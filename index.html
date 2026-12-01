@@ -1177,6 +1177,7 @@ function solveBeams(S,h){
 }
 function collide(S,h){
   const P=S.P,Po=S.Po,W=S.world,n=S.n,N=S.N;if(!W)return;const hsk=S.hullSink||0;
+  if(W.dynStep)W.dynStep(h);   // derby: the AI cars (dynamic boxes) move inside the substeps of the player's car
   for(let i=0;i<n;i++){const i3=i*3,r=S.rad[i],isW=i>=N;let x=P[i3],y=P[i3+1],z=P[i3+2];
     const g=W.ground(x,z)-(isW?0:hsk),gx=W.gx,gz=W.gz;
     if(isW)S.wheels[i-N].contact=0;
@@ -1200,6 +1201,7 @@ function collide(S,h){
       const nxw=nxl*c+nzl*s,nzw=-nxl*s+nzl*c;
       if(isW){const vb=-((P[i3]-Po[i3])*nxw+(P[i3+1]-Po[i3+1])*nyl+(P[i3+2]-Po[i3+2])*nzw)/h,w=S.wheels[i-N];if(vb>w.hitB)w.hitB=vb}
       P[i3]+=nxw*pp;P[i3+1]+=nyl*pp;P[i3+2]+=nzw*pp;
+      if(bx.dyn){const im=S.invM[i];if(im>0){const jj=pp/(h*im),fxx=-nxw*jj,fzz=-nzw*jj;bx.jx+=fxx;bx.jz+=fzz;bx.jq+=fxx*(P[i3+2]-bx.cz)-fzz*(P[i3]-bx.cx)}}   // reaction on a moving car (impulse, torque about its centre)
       const dxp=P[i3]-Po[i3],dyp=P[i3+1]-Po[i3+1],dzp=P[i3+2]-Po[i3+2],dn=dxp*nxw+dyp*nyl+dzp*nzw;
       if(dn>0&&!isW){S.hitT=Math.max(S.hitT,.35)}
       const tx=dxp-dn*nxw,ty=dyp-dn*nyl,tz=dzp-dn*nzw,tl=Math.hypot(tx,ty,tz);
@@ -3457,9 +3459,10 @@ setTOD(0);
 
 // ---- rallyscene.js ----
 // ===== rallyscene.js: visuals of the rally stage (built lazily on first use) + map switching =====
-var MAPID='okruh',WORLDS={okruh:WORLD},RWORLD=null,AWORLD=null,HWORLD=null,TRWORLD=null,RAMPO=RAMPM,RAMPR=[];
-const MAPN={okruh:'Okruh',rally:'Rally (offroad)',airport:'Letiště (test rychlosti)',hill:'Hillclimb (do vrchu)',trial:'Trial (technická trasa)'};
-const MAPSFX={okruh:'',rally:' @ Rally',airport:' @ Letiště',hill:' @ Hillclimb',trial:' @ Trial'};
+var MAPID='okruh',WORLDS={okruh:WORLD},RWORLD=null,AWORLD=null,HWORLD=null,TRWORLD=null,DWORLD=null,RAMPO=RAMPM,RAMPR=[];
+const MAPN={okruh:'Okruh',rally:'Rally (offroad)',airport:'Letiště (test rychlosti)',hill:'Hillclimb (do vrchu)',trial:'Trial (technická trasa)',derby:'Derby (aréna)'};
+const MAPSFX={okruh:'',rally:' @ Rally',airport:' @ Letiště',hill:' @ Hillclimb',trial:' @ Trial',derby:' @ Derby'};
+function noRace(){return MAPID==='airport'||MAPID==='derby'}   // maps without a timed race mode
 function buildRallyScene(){
   const W=buildRally(),T=W.track,M=T.M,G=new THREE.Group(),R=W.raster,RP=[],PIT=W.pit;
   const sm=W.sm,hs=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
@@ -3681,7 +3684,7 @@ function buildRallyScene(){
   G.visible=false;
   return{world:W,group:G,ramps:RP}}
 // ---- the two maps: build the stage on first use, swap world/track/ramps ----
-function setMap(id,quiet){id=id==='rally'||id==='airport'||id==='hill'||id==='trial'?id:'okruh';
+function setMap(id,quiet){id=id==='rally'||id==='airport'||id==='hill'||id==='trial'||id==='derby'?id:'okruh';
   if(id==='rally'&&!RWORLD){if(typeof busy==='function')busy('Stavím rally trať…');
     setTimeout(()=>{let ok=true;try{const o=buildRallyScene();RWORLD=o.group;WORLDS.rally=o.world;RAMPR=o.ramps;sc.add(RWORLD)}catch(e){console.warn('rally',e);ok=false}
       if(typeof busy==='function')busy('');setMap(ok?'rally':'okruh',quiet)},30);return}
@@ -3694,13 +3697,16 @@ function setMap(id,quiet){id=id==='rally'||id==='airport'||id==='hill'||id==='tr
   if(id==='airport'&&!AWORLD){if(typeof busy==='function')busy('Stavím letiště…');
     setTimeout(()=>{let ok=true;try{const o=buildAirportScene();AWORLD=o.group;WORLDS.airport=o.world;sc.add(AWORLD)}catch(e){console.warn('airport',e);ok=false;if(typeof toast==='function')toast('Letiště se nepodařilo postavit – zůstává okruh')}
       if(typeof busy==='function')busy('');setMap(ok?'airport':'okruh',quiet)},30);return}
+  if(id==='derby'&&!DWORLD){if(typeof busy==='function')busy('Stavím derby arénu…');
+    setTimeout(()=>{let ok=true;try{const o=buildDerbyScene();DWORLD=o.group;WORLDS.derby=o.world;sc.add(DWORLD)}catch(e){console.warn('derby',e);ok=false;if(typeof toast==='function')toast('Derby arénu se nepodařilo postavit – zůstává okruh')}
+      if(typeof busy==='function')busy('');setMap(ok?'derby':'okruh',quiet)},30);return}
   const changed=id!==MAPID;MAPID=id;try{propsSelect(id)}catch(e){}WORLD=WORLDS[id];TRK=WORLD.track;
-  TWORLD.visible=id==='okruh';if(RWORLD)RWORLD.visible=id==='rally';if(AWORLD)AWORLD.visible=id==='airport';if(HWORLD)HWORLD.visible=id==='hill';if(TRWORLD)TRWORLD.visible=id==='trial';RAMPM=id==='okruh'?RAMPO:id==='rally'?RAMPR:[];
-  {const fk=id==='airport'?.42:id==='hill'?.6:id==='trial'?.75:1;if(fk!==FOGK){FOGK=fk;sc.fog.density=TODS[tod].fd*FOGK}}   // long sight lines on the runway
+  TWORLD.visible=id==='okruh';if(RWORLD)RWORLD.visible=id==='rally';if(AWORLD)AWORLD.visible=id==='airport';if(HWORLD)HWORLD.visible=id==='hill';if(TRWORLD)TRWORLD.visible=id==='trial';if(DWORLD)DWORLD.visible=id==='derby';RAMPM=id==='okruh'?RAMPO:id==='rally'?RAMPR:[];
+  {const fk=id==='airport'?.42:id==='hill'?.6:id==='trial'?.75:id==='derby'?.8:1;if(fk!==FOGK){FOGK=fk;sc.fog.density=TODS[tod].fd*FOGK}}   // long sight lines on the runway
   try{localStorage.setItem('okruh.map',id)}catch(e){}
   {const b=$('wmMap');if(b)b.textContent=MAPN[id]}
   if(typeof mapSwitched==='function')mapSwitched(changed,quiet)}
-function toggleMap(){setMap(MAPID==='okruh'?'rally':MAPID==='rally'?'hill':MAPID==='hill'?'trial':MAPID==='trial'?'airport':'okruh')}
+function toggleMap(){setMap(MAPID==='okruh'?'rally':MAPID==='rally'?'hill':MAPID==='hill'?'trial':MAPID==='trial'?'airport':MAPID==='airport'?'derby':'okruh')}
 
 // ---- trackdeco.js ----
 // ===== trackdeco.js: scenery, smashable props and the stunt park for the circuit (Okruh) and the rally stage =====
@@ -4005,6 +4011,294 @@ function buildAirportScene(){
   G.visible=false;
   return{world:W,group:G}}
 
+// ---- derby.js ----
+// ===== derby.js: demolition-derby arena + up to 5 AI drivers =====
+// World : circular dirt bowl (R 46 m) inside a concrete ring, a few tyre stacks / junk cars as obstacles. Flat ground.
+// AI    : rigid 2-D cars (bicycle model, friction circle) – the player's soft-body lattice cannot afford 5 more lattices, so every AI car is a DYNAMIC BOX in the
+//         world: sim.js collide() pushes the player's nodes out of it and hands the reaction impulse back (bx.jx / jz / jq); the AI integrates inside the same substeps
+//         (W.dynStep), collides with the walls, the obstacles and the other AI cars (SAT) and loses hit points from the speed change it suffers.
+// Rules : last car moving wins. A car is out when its HP is 0 (AI) / its engine is dead or on fire (player), or when it stands still for ~8 s.
+const DB_R=46;
+function buildDerby(){
+  const R0=DB_R,WT=1.3,NW=64,LR=30,PI2=Math.PI*2,key=(a,b)=>a*4096+b;
+  // ---- closed loop for minimap / respawn code (a circle through the middle of the bowl) ----
+  const M=240,LEN=PI2*LR,T={len:LEN,M,ds:LEN/M,x:new Float32Array(M),z:new Float32Array(M),yaw:new Float32Array(M),curv:new Float32Array(M),half:R0-LR,derby:true,ramps:[]};
+  for(let i=0;i<M;i++){const th=i/M*PI2;T.x[i]=LR*Math.cos(th);T.z[i]=LR*Math.sin(th);T.yaw[i]=Math.atan2(-Math.cos(th),-Math.sin(th));T.curv[i]=-1/LR}
+  T.nearest=function(x,z){let th=Math.atan2(z,x);if(th<0)th+=PI2;T.nd=Math.abs(Math.hypot(x,z)-LR);return Math.round(th/PI2*M)%M};
+  T.start=[T.x[0],T.z[0],T.yaw[0]];
+  // ---- colliders (OBB list in the circuit's format; the dynamic car boxes are appended by addDyn) ----
+  const boxes=[],addBox=(cx,cy,cz,hx,hy,hz,yaw,ex)=>{const b={cx,cy,cz,hx,hy,hz,yaw:yaw||0,c:Math.cos(yaw||0),s:Math.sin(yaw||0)};if(ex)Object.assign(b,ex);boxes.push(b);return boxes.length-1};
+  const L={R0,WT,NW,LR,tyres:[],junk:[],obst:[]};
+  {const r=R0+WT/2,sg=PI2*r/NW;for(let i=0;i<NW;i++){const th=(i+.5)/NW*PI2;addBox(r*Math.cos(th),.85,r*Math.sin(th),sg/2*1.06,.85,WT/2,Math.atan2(-Math.cos(th),-Math.sin(th)))}}   // local x = tangent, local z = radial
+  for(let k=0;k<4;k++){const th=Math.PI/4+k*Math.PI/2,x=17*Math.cos(th),z=17*Math.sin(th);L.tyres.push({x,z,yaw:th});addBox(x,.85,z,1.3,.85,1.3,th);L.obst.push({x,z,yaw:th,hx:1.3,hz:1.3,im:0,ii:0,vx:0,vz:0,w:0})}
+  for(const[x,z,yaw]of[[-9,7,.5],[11,-8,2.3],[-3,-15,-.9]]){L.junk.push({x,z,yaw});addBox(x,.75,z,2.0,.75,.9,yaw);L.obst.push({x,z,yaw,hx:2.0,hz:.9,im:0,ii:0,vx:0,vz:0,w:0})}
+  const CS=10,hash=new Map();
+  boxes.forEach((b,idx)=>{const r=Math.max(b.hx,b.hz)+1.5,x0=Math.floor((b.cx-r)/CS),x1=Math.floor((b.cx+r)/CS),z0=Math.floor((b.cz-r)/CS),z1=Math.floor((b.cz+r)/CS);
+    for(let a=x0;a<=x1;a++)for(let c=z0;c<=z1;c++){const k=key(a+2048,c+2048);let l=hash.get(k);if(!l)hash.set(k,l=[]);l.push(idx)}});
+  const dynIdx=[],tmp=[];
+  const W={id:'derby',gx:0,gz:0,boxes,track:T,sm:t=>t,rampsOn:false,setRamps(){},bog:null,pit:null,layout:L,
+    surfCode(x,z){return x*x+z*z<R0*R0?1:3},
+    surface(x,z){return x*x+z*z<R0*R0?.84:.62},
+    mud(){return 0},bogDepth(){return 0},nearBog(){return false},pathDist(){return 1e9},
+    dig(){},digAt(){return 0},track_(){},trAt(){return 0},clearDig(){},
+    ground(x,z){this.gx=0;this.gz=0;return 0},
+    // static boxes of the cell + every AI car close enough (the list is reused: sim.js reads it at once)
+    cell(x,z){let n=0;const l=hash.get(key(Math.floor(x/CS)+2048,Math.floor(z/CS)+2048));if(l)for(let i=0;i<l.length;i++)tmp[n++]=l[i];
+      for(let k=0;k<dynIdx.length;k++){const b=boxes[dynIdx[k]];if(!b.on)continue;const dx=x-b.cx,dz=z-b.cz;if(dx*dx+dz*dz<b.rr)tmp[n++]=dynIdx[k]}
+      if(!n)return null;tmp.length=n;return tmp},
+    addDyn(hx,hz,hy){const i=addBox(0,hy,0,hx,hy,hz,0,{dyn:true,on:false,jx:0,jz:0,jq:0,rr:(Math.hypot(hx,hz)+1.2)*(Math.hypot(hx,hz)+1.2)});dynIdx.push(i);return boxes[i]},
+    dynStep:null};
+  W.miniBox=[-R0-6,R0+6,-R0-6,R0+6];
+  W.drawMini=function(g,s,ox,oz){g.fillStyle='rgba(168,140,96,.55)';g.beginPath();g.arc(ox,oz,R0*s,0,PI2);g.fill();g.strokeStyle='rgba(225,225,220,.9)';g.lineWidth=3;g.beginPath();g.arc(ox,oz,(R0+WT/2)*s,0,PI2);g.stroke();
+    g.fillStyle='rgba(30,30,32,.85)';for(const t of L.tyres){g.beginPath();g.arc(t.x*s+ox,t.z*s+oz,1.4*s,0,PI2);g.fill()}
+    g.fillStyle='rgba(120,92,70,.9)';for(const j of L.junk){g.save();g.translate(j.x*s+ox,j.z*s+oz);g.rotate(-j.yaw);g.fillRect(-2*s,-.9*s,4*s,1.8*s);g.restore()}};
+  W.progress=function(x,z){const i=T.nearest(x,z);return i<0?-1:i/M};
+  return W}
+
+function buildDerbyScene(){
+  const W=buildDerby(),L=W.layout,G=new THREE.Group(),R0=L.R0,HP=Math.PI/2,PI2=Math.PI*2;
+  const m4=new THREE.Matrix4(),q4=new THREE.Quaternion(),sv=new THREE.Vector3(),pv=new THREE.Vector3(),ay=new THREE.Vector3(0,1,0);
+  const put=(m,x,y,z,cs)=>{m.position.set(x,y,z);if(cs)m.castShadow=true;m.receiveShadow=true;G.add(m);return m};
+  const lampC=[],lamp=(r,g,b)=>{const m=new THREE.MeshBasicMaterial({color:0xffffff});lampC.push([m,[r,g,b]]);return m};
+  // ---- ground: grass all around, the bowl is one big painted dirt texture (tyre rings, scuffs) ----
+  const TS=MOB?768:1536;
+  const dirt=cvs(TS,TS,(g,w,h)=>{g.fillStyle='#8a6e49';g.fillRect(0,0,w,h);noise(g,w,h,w*h/6,[138,110,73],26);noise(g,w,h,w*h/30,[112,88,58],20);
+    for(let i=0;i<26;i++){g.fillStyle='rgba(60,42,26,'+rnd(.05,.12)+')';g.beginPath();g.ellipse(rnd(0,w),rnd(0,h),rnd(w*.04,w*.2),rnd(w*.02,w*.08),rnd(0,3),0,7);g.fill()}
+    const c=w/2,sc=w/(2*(R0+.6));g.lineCap='round';
+    for(let i=0;i<34;i++){const r=rnd(8,R0-3)*sc,a0=rnd(0,6.28),a1=a0+rnd(.8,3.6);g.strokeStyle='rgba(40,28,18,'+rnd(.12,.3)+')';g.lineWidth=rnd(2,5)*sc*.4;g.beginPath();g.arc(c,c,r,a0,a1);g.stroke();
+      g.beginPath();g.arc(c,c,r+g.lineWidth*1.6,a0,a1);g.stroke()}
+    for(let i=0;i<40;i++){const a=rnd(0,6.28),r=rnd(2,R0-2)*sc,x=c+Math.cos(a)*r,y=c+Math.sin(a)*r,dx=rnd(-14,14)*sc*.5,dy=rnd(-14,14)*sc*.5;g.strokeStyle='rgba(40,28,18,'+rnd(.15,.3)+')';g.lineWidth=rnd(1.5,3.5);g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+dx,y+dy*.2,x+dx*2,y+dy*2);g.stroke()}
+    const gr=g.createRadialGradient(c,c,R0*sc*.86,c,c,R0*sc*1.02);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(20,14,8,.5)');g.fillStyle=gr;g.fillRect(0,0,w,h)});
+  const grs=cvs(512,512,(g,w,h)=>{g.fillStyle='#5f7a40';g.fillRect(0,0,w,h);for(let i=0;i<w*h/30;i++){const v=rnd(-22,22);g.fillStyle='rgb('+(95+v|0)+','+(124+v*1.3|0)+','+(62+v*.5|0)+')';g.fillRect(rnd(0,w),rnd(0,h),2,rnd(2,6))}});
+  {const m=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),mat({map:tx(grs,300,300),roughness:1}));m.rotation.x=-HP;put(m,0,-.06,0)}
+  {const d=new THREE.Mesh(new THREE.CircleGeometry(R0+.6,96),mat({map:tx(dirt,1,1),roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));d.rotation.x=-HP;put(d,0,-.01,0)}
+  // ---- concrete ring: alternating red / white jersey blocks ----
+  {const NW=L.NW,seg=PI2*(R0+L.WT/2)/NW,a=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mat({color:0xb5342b,roughness:.9}),NW/2),b=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mat({color:0xdcdad2,roughness:.9}),NW/2);
+    for(let i=0;i<NW;i++){const th=(i+.5)/NW*PI2,r=R0+L.WT/2;q4.setFromAxisAngle(ay,Math.atan2(-Math.cos(th),-Math.sin(th)));pv.set(r*Math.cos(th),.85,r*Math.sin(th));sv.set(seg*1.04,1.7,L.WT);m4.compose(pv,q4,sv);(i%2?b:a).setMatrixAt(i>>1,m4)}
+    for(const im of[a,b]){im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;im.castShadow=true;im.receiveShadow=true;G.add(im)}}
+  // ---- fence: posts + a faint wire mesh, crowd stands, floodlights ----
+  {const NP=96,posts=new THREE.InstancedMesh(new THREE.CylinderGeometry(.09,.09,6,6),mat({color:0x5b6168,roughness:.7}),NP);
+    for(let i=0;i<NP;i++){const th=i/NP*PI2,r=R0+L.WT+.3;pv.set(r*Math.cos(th),3.2,r*Math.sin(th));q4.identity();sv.set(1,1,1);m4.compose(pv,q4,sv);posts.setMatrixAt(i,m4)}
+    posts.instanceMatrix.needsUpdate=true;posts.frustumCulled=false;G.add(posts);
+    const wc=cvs(128,128,(g,w,h)=>{g.strokeStyle='rgba(220,224,228,.9)';g.lineWidth=2;for(let i=0;i<=8;i++){g.beginPath();g.moveTo(i*16,0);g.lineTo(i*16+64,128);g.moveTo(i*16,0);g.lineTo(i*16-64,128);g.stroke()}}),wt=tx(wc,40,2);
+    const fm=new THREE.Mesh(new THREE.CylinderGeometry(R0+L.WT+.3,R0+L.WT+.3,5,96,1,true),new THREE.MeshBasicMaterial({map:wt,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}));fm.position.y=3.6;G.add(fm)}
+  {const cr=cvs(512,64,(g,w,h)=>{g.fillStyle='#3d4046';g.fillRect(0,0,w,h);const cols=['#d9d4c8','#c0392b','#2e6fb4','#e0b030','#3f9a55','#222','#e8e8e8','#8a4fb0'];for(let i=0;i<900;i++){g.fillStyle=cols[(Math.random()*cols.length)|0];const x=rnd(0,w),y=rnd(0,h);g.fillRect(x,y,3,4);g.fillStyle='#d8b79a';g.fillRect(x,y-2,3,2)}}),ct=tx(cr,10,1);
+    for(let k=0;k<3;k++){const r=R0+9+k*2.4,m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,2.4,96,1,true),mat({map:ct,roughness:1,side:THREE.DoubleSide}));m.position.y=1.2+k*2.4;G.add(m)}
+    const roof=new THREE.Mesh(new THREE.CylinderGeometry(R0+17.5,R0+17.5,.3,96,1,true),mat({color:0x2b2f36,roughness:.8,side:THREE.DoubleSide}));roof.position.y=8.6;G.add(roof)}
+  {const fl=lamp(1,.93,.78);for(let i=0;i<8;i++){const th=(i+.5)/8*PI2,r=R0+19,x=r*Math.cos(th),z=r*Math.sin(th);put(new THREE.Mesh(new THREE.CylinderGeometry(.25,.4,26,8),mat({color:0x6d7378,roughness:.7})),x,13,z,1);
+      const lm=new THREE.Mesh(new THREE.BoxGeometry(3.2,1.1,.5),fl);lm.position.set(x*.985,26.6,z*.985);lm.lookAt(0,4,0);G.add(lm)}}
+  // ---- obstacles: tyre stacks, junk cars ----
+  {const tc=cvs(128,64,(g,w,h)=>{g.fillStyle='#1b1b1e';g.fillRect(0,0,w,h);for(let i=0;i<4;i++){g.fillStyle='#2c2c30';g.fillRect(0,i*16+1,w,2);g.fillStyle='#0b0b0c';g.fillRect(0,i*16+13,w,3)}noise(g,w,h,500,[34,34,38],14)});
+    for(const t of L.tyres){const m=new THREE.Mesh(new THREE.CylinderGeometry(1.3,1.3,1.7,14),mat({map:tx(tc,3,1),roughness:.95}));put(m,t.x,.85,t.z,1);
+      const ring=new THREE.Mesh(new THREE.CylinderGeometry(1.34,1.34,.08,14),mat({color:0xd0a820,roughness:.8}));put(ring,t.x,1.2,t.z)}}
+  const mk=(col,num,opt)=>derbyCarMesh(col,num,opt);
+  for(const j of L.junk){const c=mk(0x7a5a44,0,{junk:true});c.g.position.set(j.x,0,j.z);c.g.rotation.y=j.yaw;G.add(c.g)}
+  // ---- banners on the stands + distant hills ----
+  {const bn=cvs(1024,128,(g,w,h)=>{g.fillStyle='#14171c';g.fillRect(0,0,w,h);g.fillStyle='#27e0d0';g.fillRect(0,0,w,8);g.fillRect(0,h-8,w,8);g.fillStyle='#f2f2ee';g.font='bold 78px Arial,Helvetica,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('HOF-ONE  DEMOLITION  DERBY',w/2,h/2+2)}),bt=tx(bn,1,1);
+    for(let i=0;i<4;i++){const th=i/4*PI2+Math.PI/4,r=R0+8,m=new THREE.Mesh(new THREE.PlaneGeometry(26,3.2),new THREE.MeshBasicMaterial({map:bt,side:THREE.DoubleSide}));m.position.set(r*Math.cos(th),4.6,r*Math.sin(th));m.lookAt(0,4.6,0);G.add(m)}}
+  {const hm=mat({color:0x59654a,roughness:1,flatShading:true});for(let i=0;i<30;i++){const a=i/30*PI2+rnd(-.05,.05),Rr=rnd(480,900),w=rnd(90,220),h=rnd(40,130),m=new THREE.Mesh(new THREE.ConeGeometry(w,h,7),hm);m.position.set(Math.cos(a)*Rr,h/2-6,Math.sin(a)*Rr);m.rotation.y=rnd(0,6);G.add(m)}}
+  // ---- AI cars (5 meshes, shown as needed) ----
+  W.carMeshes=[];for(let i=0;i<5;i++){const c=mk(DBY_COLS[i],DBY_NUMS[i+1]);c.g.visible=false;G.add(c.g);W.carMeshes.push(c)}
+  const night=T0=>{const k=.5+T0.night*2.4;for(const[m,c]of lampC)m.color.setRGB(c[0]*k,c[1]*k,c[2]*k)};
+  TODH.push(night);night(TODS[tod]);
+  G.visible=false;
+  return{world:W,group:G}}
+
+const DBY_COLS=[0xd23b2e,0xe7b21c,0x2f7fd1,0x3aa655,0xe27a1c,0x8b4bc4],DBY_NUMS=['07','23','42','66','88','13'],DBY_NAMES=['Šrotář','Bubák','Drtič','Rambo','Tank'];
+// a banger: chassis, tilting hood, glassy cabin, bumpers, four wheels, door / roof numbers. Returns the parts the controller animates.
+function derbyCarMesh(col,num,opt){opt=opt||{};
+  const g=new THREE.Group(),body=new THREE.Group(),paint=mat({color:col,roughness:.62,metalness:.15}),dark=mat({color:0x1b1d20,roughness:.8}),glass=mat({color:0x20262e,roughness:.2,metalness:.3}),trim=mat({color:0x555a60,roughness:.6,metalness:.3});
+  const B=(w,h,d,m,x,y,z,p)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;(p||body).add(o);return o};
+  B(4.3,.5,1.8,paint,0,.58,0);B(1.3,.14,1.7,paint,-1.6,.88,0);                                   // chassis, boot lid
+  const hood=new THREE.Group();hood.position.set(.7,.86,0);body.add(hood);B(1.45,.16,1.7,paint,.75,.04,0,hood);   // hood hinged at its rear edge
+  B(1.85,.2,1.66,paint,-.3,.88,0);B(1.88,.46,1.62,glass,-.3,1.14,0);B(1.7,.07,1.5,paint,-.3,1.4,0);   // cabin: belt, glass, roof
+  B(.28,.32,1.95,trim,2.18,.48,0);B(.28,.32,1.95,trim,-2.18,.48,0);B(.5,.1,1.9,dark,1.7,.3,0);        // bumpers, skid plate
+  if(!opt.junk){B(.08,.14,.34,mat({color:0xfff6c8,emissive:0xffe9a0,emissiveIntensity:.6}),2.2,.66,.62);B(.08,.14,.34,mat({color:0xfff6c8,emissive:0xffe9a0,emissiveIntensity:.6}),2.2,.66,-.62);
+    B(.08,.12,.36,mat({color:0xb01818,emissive:0x701010,emissiveIntensity:.5}),-2.2,.68,.62);B(.08,.12,.36,mat({color:0xb01818,emissive:0x701010,emissiveIntensity:.5}),-2.2,.68,-.62)}
+  const wheels=[];for(const[x,z,fr]of[[1.35,.93,1],[1.35,-.93,1],[-1.35,.93,0],[-1.35,-.93,0]]){const piv=new THREE.Group();piv.position.set(x,.34,z);g.add(piv);const sp=new THREE.Group();piv.add(sp);
+    const t=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.28,14),dark);t.rotation.x=HPI;t.castShadow=true;sp.add(t);const r=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.3,8),trim);r.rotation.x=HPI;sp.add(r);wheels.push({piv,sp,fr})}
+  if(num){const c=cvs(128,128,(c2,w,h)=>{c2.fillStyle='#f1efe6';c2.fillRect(0,0,w,h);c2.strokeStyle='#15171a';c2.lineWidth=6;c2.strokeRect(4,4,w-8,h-8);c2.fillStyle='#15171a';c2.font='bold 76px Arial,Helvetica,sans-serif';c2.textAlign='center';c2.textBaseline='middle';c2.fillText(num,w/2,h/2+4)}),t=tx(c,1,1),dm=new THREE.MeshBasicMaterial({map:t});
+    for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(.78,.78),dm);p.position.set(-.1,.62,s*.915);p.rotation.y=s>0?0:Math.PI;body.add(p)}
+    const rp=new THREE.Mesh(new THREE.PlaneGeometry(.9,.9),dm);rp.rotation.x=-HPI;rp.rotation.z=-HPI;rp.position.set(-.3,1.445,0);body.add(rp)}
+  g.add(body);
+  return{g,body,hood,wheels,paint,col:new THREE.Color(col),dark:new THREE.Color(0x2a211b)}}
+const HPI=Math.PI/2;
+
+// ---------------------------------------------------------------- game controller ----------------------------------------------------------------
+var DBY=(function(){
+  const PI2=Math.PI*2,KEY='hof.derby.v1',MAXN=5,GR=9.81,HX=2.15,HZ=.92;
+  const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+  const D={dif:null,on:false,n:3,diff:1,state:'idle',res:'',why:'',t:0,kills:0,world:null,cars:[],px:0,pz:0,pvx:0,pvz:0,pOut:false,pStall:0,pImm:0,hpP:100,stats:{w:0,r:0,k:0},hudT:0,hudS:''};
+  try{const n=parseInt(localStorage.getItem('okruh.derbyN'),10);if(n>=1&&n<=MAXN)D.n=n;const d=parseInt(localStorage.getItem('okruh.derbyD'),10);if(d>=0&&d<=2)D.diff=d;const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)D.stats=Object.assign(D.stats,s)}catch(e){}
+  const DIF=[{n:'lehká',pw:.8,hp:80,ag:.25,sk:.7},{n:'střední',pw:1,hp:100,ag:.45,sk:.85},{n:'těžká',pw:1.15,hp:125,ag:.7,sk:1}];
+  D.dif=DIF[D.diff];
+  const saveStats=()=>{try{localStorage.setItem(KEY,JSON.stringify(D.stats))}catch(e){}};
+  const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+  // ---------------- panel ----------------
+  const css=el('style',null,'#dby{display:none;left:12px;top:190px;width:244px;z-index:2;padding:9px 11px;pointer-events:auto}#dby h2{margin:0 0 5px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between;gap:8px;align-items:baseline}#dbyst{font-weight:800;color:var(--ac)}'
+    +'#dby .dr{display:grid;grid-template-columns:12px 1fr 74px;gap:6px;align-items:center;font-size:12px;margin:3px 0}#dby .dr i{width:10px;height:10px;border-radius:3px;display:block}#dby .dr em{display:block;height:7px;background:rgba(255,255,255,.12);border-radius:4px;overflow:hidden}#dby .dr em b{display:block;height:100%;border-radius:4px}#dby .dr.out{opacity:.42;text-decoration:line-through}'
+    +'#dby .ct{display:flex;gap:6px;align-items:center;margin-top:7px;font-size:12px;color:var(--dim);flex-wrap:wrap}#dby .ct button{padding:3px 9px;font-size:12px}#dby .ct b{color:var(--tx);min-width:14px;text-align:center}#dby .ct span{margin-left:auto}#dbyt{margin-top:6px;font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}#dbyr{width:100%;margin-top:7px;font-weight:700}'
+    +'#dbyb{display:none;position:fixed;left:50%;top:26%;transform:translateX(-50%);z-index:3;text-align:center;pointer-events:none;text-shadow:0 2px 14px rgba(0,0,0,.7)}#dbyb b{display:block;font-size:46px;font-weight:900;letter-spacing:.06em}#dbyb small{display:block;margin-top:4px;font-size:14px;color:#e8ecf2}#dbyb.win b{color:#6fd16b}#dbyb.lose b{color:#ff5a46}'
+    +'body.mmon #dby,body.lgon #dby,body.mmon #dbyb,body.lgon #dbyb{visibility:hidden!important}');
+  document.head.appendChild(css);
+  const pn=el('div','pn',''),ban=el('div','','');pn.id='dby';ban.id='dbyb';
+  pn.innerHTML='<h2><span>Derby aréna</span><span id="dbyst">PŘIPRAVEN</span></h2><div id="dbyl"></div>'
+    +'<div class="ct"><span style="margin:0">Soupeři</span><button id="dbym" type="button">−</button><b id="dbyn">3</b><button id="dbyp" type="button">+</button><span id="dbyd" style="cursor:pointer">Obtížnost: <u>střední</u></span></div>'
+    +'<div id="dbyt"></div><button id="dbyr" type="button">Nové kolo (Enter)</button>';
+  document.body.appendChild(pn);document.body.appendChild(ban);
+  const $d=id=>document.getElementById(id);
+  for(const b of pn.querySelectorAll('button'))b.addEventListener('mousedown',e=>e.preventDefault());
+  $d('dbym').onclick=()=>setN(D.n-1);$d('dbyp').onclick=()=>setN(D.n+1);$d('dbyr').onclick=()=>restart();
+  $d('dbyd').onclick=()=>{D.diff=(D.diff+1)%3;try{localStorage.setItem('okruh.derbyD',D.diff)}catch(e){}restart()};
+  function setN(n){n=clamp(n,1,MAXN);if(n===D.n)return;D.n=n;try{localStorage.setItem('okruh.derbyN',n)}catch(e){}restart()}
+  function restart(){if(R){placeStart(R);if(typeof resetRun==='function')resetRun()}}
+  // ---------------- AI cars: state ----------------
+  function mkCar(i){return{i,name:DBY_NAMES[i],col:DBY_COLS[i],num:DBY_NUMS[i+1],on:false,alive:false,hold:true,hp:100,hp0:100,x:0,z:0,yaw:0,vx:0,vz:0,w:0,m:1050,im:1/1050,Iz:2000,ii:1/2000,hx:HX,hz:HZ,a:1.25,b:1.35,
+    th:0,st:0,pw:115000,maxSt:.52,mode:'atk',modeT:0,tgt:-1,tmr:0,stk:0,imm:0,recDir:-1,recSt:1,bias:0,pwk:1,aggr:.45,skill:.85,revOK:true,hitAcc:0,hitT:0,hitFront:false,lastSrc:'',lastSrcT:0,deadT:0,aff:0,afl:0,fireT:0,smkT:0,box:null,phase:Math.random()*6,spin:0,rev:false}}
+  function ensure(){const W=WORLD;if(D.world===W&&D.cars.length)return;D.world=W;D.cars=[];for(let i=0;i<MAXN;i++){const c=mkCar(i);c.box=W.addDyn(HX,HZ,.75);D.cars.push(c)}W.dynStep=dynStep}
+  const act=()=>D.cars.filter(c=>c.on);
+  // ---------------- 2-D rigid contacts (SAT on rectangles) ----------------
+  function rectContact(A,B){const ca=Math.cos(A.yaw||0),sa=Math.sin(A.yaw||0),cb=Math.cos(B.yaw||0),sb=Math.sin(B.yaw||0),ax0=[ca,-sa],ax1=[sa,ca],bx0=[cb,-sb],bx1=[sb,cb],ax=[ax0,ax1,bx0,bx1],dx=B.x-A.x,dz=B.z-A.z;let best=1e9,nx=0,nz=0;
+    for(let k=0;k<4;k++){const u=ax[k],ra=A.hx*Math.abs(u[0]*ax0[0]+u[1]*ax0[1])+A.hz*Math.abs(u[0]*ax1[0]+u[1]*ax1[1]),rb=B.hx*Math.abs(u[0]*bx0[0]+u[1]*bx0[1])+B.hz*Math.abs(u[0]*bx1[0]+u[1]*bx1[1]),d=dx*u[0]+dz*u[1],ov=ra+rb-Math.abs(d);
+      if(ov<=0)return null;if(ov<best){best=ov;const s=d>=0?1:-1;nx=u[0]*s;nz=u[1]*s}}
+    // contact point: midway between the deepest corner of B and the deepest corner of A along n
+    let bd=1e9,bpx=B.x,bpz=B.z,ad=-1e9,apx=A.x,apz=A.z;
+    for(const sx of[-1,1])for(const sz of[-1,1]){let px=B.x+sx*B.hx*bx0[0]+sz*B.hz*bx1[0],pz=B.z+sx*B.hx*bx0[1]+sz*B.hz*bx1[1],p=px*nx+pz*nz;if(p<bd){bd=p;bpx=px;bpz=pz}
+      px=A.x+sx*A.hx*ax0[0]+sz*A.hz*ax1[0];pz=A.z+sx*A.hx*ax0[1]+sz*A.hz*ax1[1];p=px*nx+pz*nz;if(p>ad){ad=p;apx=px;apz=pz}}
+    return{nx,nz,d:best,px:(bpx+apx)/2,pz:(bpz+apz)/2}}
+  // impulse between A and B (inverse mass 0 = static); n points from A to B. returns the normal impulse
+  function resolve(A,B,ct,e){const imA=A.im||0,imB=B.im||0,iiA=A.ii||0,iiB=B.ii||0,rax=ct.px-A.x,raz=ct.pz-A.z,rbx=ct.px-B.x,rbz=ct.pz-B.z,tot=imA+imB;
+    if(tot>0){const k=Math.max(ct.d-.005,0)*.85/tot;A.x-=ct.nx*k*imA;A.z-=ct.nz*k*imA;B.x+=ct.nx*k*imB;B.z+=ct.nz*k*imB}
+    const wa=A.w||0,wb=B.w||0,vax=(A.vx||0)+wa*raz,vaz=(A.vz||0)-wa*rax,vbx=(B.vx||0)+wb*rbz,vbz=(B.vz||0)-wb*rbx,rvx=vbx-vax,rvz=vbz-vaz,vn=rvx*ct.nx+rvz*ct.nz;if(vn>=0)return 0;
+    const rnA=ct.nx*raz-ct.nz*rax,rnB=ct.nx*rbz-ct.nz*rbx,den=imA+imB+rnA*rnA*iiA+rnB*rnB*iiB,j=-(1+e)*vn/den;
+    if(imA){A.vx-=j*ct.nx*imA;A.vz-=j*ct.nz*imA;A.w-=j*rnA*iiA}if(imB){B.vx+=j*ct.nx*imB;B.vz+=j*ct.nz*imB;B.w+=j*rnB*iiB}
+    // friction along the contact (glancing hits spin the cars)
+    const tx_=-ct.nz,tz_=ct.nx,wa2=A.w||0,wb2=B.w||0,vt=((B.vx||0)+wb2*rbz-(A.vx||0)-wa2*raz)*tx_+((B.vz||0)-wb2*rbx-(A.vz||0)+wa2*rax)*tz_,rtA=tx_*raz-tz_*rax,rtB=tx_*rbz-tz_*rbx,dt_=imA+imB+rtA*rtA*iiA+rtB*rtB*iiB,jt=clamp(-vt/dt_,-.4*j,.4*j);
+    if(imA){A.vx-=jt*tx_*imA;A.vz-=jt*tz_*imA;A.w-=jt*rtA*iiA}if(imB){B.vx+=jt*tx_*imB;B.vz+=jt*tz_*imB;B.w+=jt*rtB*iiB}
+    return j}
+  function hurt(c,dv,src,px,pz,k){if(!c.alive)return;c.hitAcc+=dv*(k||1);c.hitT=.25;c.lastSrc=src;c.lastSrcT=0;const co=Math.cos(c.yaw),si=Math.sin(c.yaw),lf=(px-c.x)*co-(pz-c.z)*si;c.hitFront=lf>0;c.hitX=px;c.hitZ=pz;c.hitDv=Math.max(c.hitDv||0,dv)}
+  const WALL={x:0,z:0,im:0,ii:0,vx:0,vz:0,w:0,yaw:0,hx:1,hz:1};
+  function collideAll(){const L=act(),R0=DB_R;
+    for(let i=0;i<L.length;i++){const A=L[i];
+      for(let j=i+1;j<L.length;j++){const B=L[j],dx=B.x-A.x,dz=B.z-A.z;if(dx*dx+dz*dz>23)continue;const ct=rectContact(A,B);if(!ct)continue;const jn=resolve(A,B,ct,.22);if(jn>0){
+        hurt(A,jn*A.im,B.alive?'c'+B.i:'w',ct.px,ct.pz,1);hurt(B,jn*B.im,A.alive?'c'+A.i:'w',ct.px,ct.pz,1);if(B.alive)A.lastSrc='c'+B.i;if(A.alive)B.lastSrc='c'+A.i}}
+      for(const o of D.world.layout.obst){const dx=A.x-o.x,dz=A.z-o.z;if(dx*dx+dz*dz>20)continue;const ct=rectContact(o,A);if(!ct)continue;const jn=resolve(o,A,ct,.2);if(jn>0)hurt(A,jn*A.im,'o',ct.px,ct.pz,.35)}
+      // arena wall: any corner outside the ring
+      const co=Math.cos(A.yaw),si=Math.sin(A.yaw);if(A.x*A.x+A.z*A.z<(R0-4.5)*(R0-4.5))continue;
+      for(const sx of[-1,1])for(const sz of[-1,1]){const px=A.x+sx*A.hx*co+sz*A.hz*si,pz=A.z-sx*A.hx*si+sz*A.hz*co,d=Math.hypot(px,pz);if(d<=R0-.02)continue;
+        const ct={nx:-px/d,nz:-pz/d,d:d-(R0-.02),px,pz};const jn=resolve(WALL,A,ct,.25);if(jn>0)hurt(A,jn*A.im,'w',px,pz,.25)}}}
+  // ---------------- substep hook: called by sim.js collide() once per substep of the player's car ----------------
+  function dynStep(h){if(!D.on||typeof showroom!=='undefined'&&showroom)return;
+    for(const c of D.cars){if(!c.on)continue;const b=c.box,co=Math.cos(c.yaw),si=Math.sin(c.yaw);
+      if(b.jx||b.jz||b.jq){const dvx=b.jx*c.im,dvz=b.jz*c.im;c.vx+=dvx;c.vz+=dvz;c.w+=b.jq*c.ii;hurt(c,Math.hypot(dvx,dvz),'p',c.x,c.z,1);c.hitFront=(dvx*co-dvz*si)<0;b.jx=b.jz=b.jq=0}
+      if(c.hold){c.vx=c.vz=c.w=0;continue}
+      // ---- bicycle model with friction circle ----
+      const fx=co,fz=-si,lx=-si,lz=-co,vf=c.vx*fx+c.vz*fz,vl=c.vx*lx+c.vz*lz,va=Math.abs(vf),L=c.a+c.b,Nf=c.m*GR*c.b/L,Nr=c.m*GR*c.a/L,mu=c.mu||.92;
+      const dl=c.st*c.maxSt/(1+va*va*.011),cd=Math.cos(dl),sd=Math.sin(dl),vyf=vl+c.a*c.w,vyr=vl-c.b*c.w,vpp=vyf*cd-vf*sd,vpa=vf*cd+vyf*sd;
+      const Cf=82000,Cr=88000;let Fyf=-Cf*Math.atan2(vpp,Math.max(Math.abs(vpa),2.5)),Fyr=-Cr*Math.atan2(vyr,Math.max(va,2.5));
+      let Fx=0;const idle=!c.alive||D.state!=='run',th=idle?0:c.th;
+      if(th>0){if(vf<-1.5)Fx=Math.min(th,1)*.8*c.m*GR*.6;else Fx=Math.min(c.pw*c.pwk*th/Math.max(va,4),.62*c.m*GR*.62)}
+      else if(th<0){if(vf>1.5)Fx=-Math.min(-th,1)*.8*c.m*GR*.6;else Fx=-(va>10?0:Math.min(-th,1)*Math.min(c.pw*c.pwk*.7/Math.max(va,4),.5*c.m*GR*.62))}
+      else if(idle)Fx=-Math.sign(vf)*Math.min(.32*c.m*GR,Math.abs(vf)*c.m/h*.5);
+      const fm=mu*Nf,rm=Math.sqrt(Math.max(0,(mu*Nr)*(mu*Nr)-Math.min(Math.abs(Fx),mu*Nr)*Math.min(Math.abs(Fx),mu*Nr)));Fyf=clamp(Fyf,-fm,fm);Fyr=clamp(Fyr,-rm,rm);
+      const drag=-.52*va*vf-.028*c.m*GR*clamp(vf*2,-1,1);
+      const Ff=Fx+drag-Fyf*sd,Fl=Fyr+Fyf*cd,tq=c.a*Fyf*cd-c.b*Fyr-900*c.w;
+      const ax=(Ff*fx+Fl*lx)/c.m,az=(Ff*fz+Fl*lz)/c.m;c.aff+=(Ff/c.m-c.aff)*.02;c.afl+=(Fl/c.m-c.afl)*.02;
+      c.vx+=ax*h;c.vz+=az*h;c.w+=tq/c.Iz*h;c.yaw+=c.w*h;c.x+=c.vx*h;c.z+=c.vz*h;c.spin+=vf*h/.34}
+    collideAll();
+    for(const c of D.cars){if(!c.on)continue;const b=c.box;b.cx=c.x;b.cz=c.z;b.yaw=c.yaw;b.c=Math.cos(c.yaw);b.s=Math.sin(c.yaw)}}
+  // ---------------- brains (once per rendered frame) ----------------
+  function ents(){const L=[{x:D.px,z:D.pz,vx:D.pvx,vz:D.pvz,alive:!D.pOut,isP:true,id:-1}];for(const c of act())L.push({x:c.x,z:c.z,vx:c.vx,vz:c.vz,alive:c.alive,isP:false,id:c.i,c});return L}
+  function pickTarget(c,E){let bd=1e9,bi=-1;for(const e of E){if(!e.alive||e.id===c.i)continue;const d=Math.hypot(e.x-c.x,e.z-c.z)-(e.isP?c.aggr*9:0)+Math.random()*7;if(d<bd){bd=d;bi=e.id}}return bi}
+  function brain(c,dt,E){c.th=0;c.st=0;if(!c.alive||D.state!=='run'||D.noAI)return;
+    const co=Math.cos(c.yaw),si=Math.sin(c.yaw),fx=co,fz=-si,lx=-si,lz=-co,vf=c.vx*fx+c.vz*fz,sp=Math.hypot(c.vx,c.vz),R0=DB_R;
+    c.tmr-=dt;c.modeT-=dt;c.phase+=dt;
+    let te=null;if(c.tgt>=-1)for(const e of E)if(e.id===c.tgt){te=e;break}
+    if(!te||!te.alive||c.tmr<=0){c.tgt=pickTarget(c,E);c.tmr=1.3+Math.random()*1.6;te=null;for(const e of E)if(e.id===c.tgt){te=e;break}}
+    if(!te){c.th=0;return}
+    const dx0=te.x-c.x,dz0=te.z-c.z,dd=Math.hypot(dx0,dz0)||1,lead=Math.min(1.1,dd/Math.max(sp,6))*c.skill,tx_=te.x+te.vx*lead-c.x,tz_=te.z+te.vz*lead-c.z,tl=Math.hypot(tx_,tz_)||1;
+    let ax=tx_/tl,az=tz_/tl;
+    // keep off the wall and the obstacles
+    const pr=Math.hypot(c.x,c.z);if(pr>R0-10){const k=(pr-(R0-10))/10*2.4;ax-=c.x/pr*k;az-=c.z/pr*k}
+    for(const o of D.world.layout.obst){const rx=c.x-o.x,rz=c.z-o.z,rd=Math.hypot(rx,rz),lim=7.5;if(rd<lim&&rd>.01){const k=(lim-rd)/lim*2.6;ax+=rx/rd*k;az+=rz/rd*k}}
+    const al=Math.hypot(ax,az)||1;ax/=al;az/=al;
+    const front=fx*ax+fz*az,side=lx*ax+lz*az,ang=Math.atan2(side,front);
+    // stuck / recovery
+    if(sp<1.4)c.stk+=dt;else c.stk=Math.max(0,c.stk-dt*2);
+    if(c.mode!=='rec'&&c.stk>1.0){c.mode='rec';c.modeT=1.1+Math.random()*.6;c.recDir=c.hitFront?-1:1;c.recSt=Math.random()<.5?-1:1;c.stk=0}
+    if(c.mode==='rec'){if(c.modeT<=0)c.mode='atk';else{c.th=c.recDir;c.st=c.recSt;return}}
+    if(c.mode==='atk'){if(c.revOK&&front<-.5&&dd<17&&c.modeT<=0){c.mode='rev';c.modeT=1.2+Math.random()*1.2}
+      else if(front<-.3&&sp<4&&c.modeT<=0){c.mode='rev';c.modeT=1.0+Math.random()*.8}}
+    else if(c.mode==='rev'){if(c.modeT<=0||front>.5){c.mode='atk';c.modeT=.5}}
+    const wob=Math.sin(c.phase*1.7)*.05*(1-c.skill);
+    if(c.mode==='rev'){c.th=vf<-11?0:-1;c.st=clamp(1.9*Math.atan2(side,Math.abs(front))-.22*c.w,-1,1)+wob}
+    else{c.st=clamp(2.3*ang-.38*c.w,-1,1)+wob;c.th=(Math.abs(ang)>1.5&&sp>9)?.25:Math.abs(ang)>.7?.7:1}
+    c.st=clamp(c.st+c.bias*(1-c.hp/c.hp0),-1,1)}
+  // ---------------- per-frame step: AI brains, damage, effects, rules ----------------
+  function step(dt,cx,cz,S){if(!D.on)return;D.px=cx;D.pz=cz;const vc=S.ctrl.vcm;D.pvx=vc[0];D.pvz=vc[2];
+    if(D.state==='ready'&&RACE.cd<=0){D.state='run';D.t=0;for(const c of act())c.hold=false}
+    const E=ents();
+    for(const c of act()){
+      if(c.hitT>0){c.hitT-=dt;if(c.hitT<=0&&c.hitAcc>0){const dm=Math.max(0,c.hitAcc-2.2)*1.7*(c.hitFront?1.3:.9);
+          if(c.hitDv>4&&Math.hypot(c.x-D.px,c.z-D.pz)<45){try{beep(55+Math.random()*35,.16,Math.min(.26,.05+c.hitDv*.012),'square')}catch(e){}}
+          if(dm>.01&&c.alive&&D.state==='run'){c.hp-=dm;const k=c.lastSrc[0]||'?';c.dmgS=c.dmgS||{};c.dmgS[k]=(c.dmgS[k]||0)+dm;if(c.hitDv>4)sparks(c.hitX,c.hitZ,Math.min(14,c.hitDv*1.5))}c.hitAcc=0;c.hitDv=0}}
+      c.lastSrcT+=dt;
+      brain(c,dt,E);
+      c.pwk=D.dif.pw*(c.alive?.4+.6*clamp(c.hp/c.hp0,0,1):0);
+      if(c.alive&&c.hold===false&&D.state==='run'){if(Math.hypot(c.vx,c.vz)<1)c.imm+=dt;else c.imm=0;if(c.imm>9)c.hp=0}
+      if(c.alive&&c.hp<=0)kill(c);
+      carFX(c,dt)}
+    // player
+    if(D.state==='run'){const h=S.hl,eng=h.comp['Motor']==null?1:h.comp['Motor'];D.hpP=Math.round(100*clamp((eng-.12)/.88,0,1));if(h.fire>0)D.hpP=Math.min(D.hpP,Math.round(100*(1-h.fire)));
+      if(h.stall||h.fire>.9)D.pStall+=dt;else D.pStall=Math.max(0,D.pStall-dt*.5);
+      if(S.ctrl.speed<1.2)D.pImm+=dt;else D.pImm=0;D.t+=dt;
+      if(!D.pOut&&(D.pStall>1.6||D.pImm>10)){D.pOut=true;D.why=D.pStall>1.6?'motor zničen':'uvíznul jsi';end('lose')}
+      const alive=act().filter(c=>c.alive).length;if(!D.pOut&&alive===0)end('win')}
+    else if(D.state==='ready'){D.hpP=100}
+    D.hudT-=dt;if(D.hudT<=0){D.hudT=.12;hud()}}
+  function kill(c){c.alive=false;c.hp=0;c.deadT=0;if(c.lastSrc==='p'&&c.lastSrcT<3){D.kills++;D.stats.k++;toast('Zničen: '+c.name+' (č. '+c.num+')')}else toast(c.name+' je venku');try{beep(120,.35,.2,'sawtooth')}catch(e){}}
+  function end(res){D.state='over';D.res=res;D.stats.r++;if(res==='win')D.stats.w++;saveStats();
+    for(const c of act()){c.th=0;c.st=0}
+    ban.className=res;ban.style.display='block';ban.innerHTML=res==='win'?'<b>VÍTĚZSTVÍ!</b><small>Přežil jsi · zničeno '+D.kills+' · čas '+fmtT(D.t)+' · Enter = nové kolo</small>':'<b>VYŘAZEN</b><small>'+D.why+' · zbývá '+act().filter(c=>c.alive).length+' · Enter = nové kolo</small>';
+    try{beep(res==='win'?880:140,.5,.22,res==='win'?'sine':'square')}catch(e){}}
+  const fmtT=t=>(t/60|0)+':'+('0'+(t%60|0)).slice(-2);
+  // smoke / fire / dust / sparks of the AI cars (shared particle systems of the player's car)
+  function sparks(x,z,n){if(typeof FIRE==='undefined')return;for(let i=0;i<n;i++){const s=3+Math.random()*7;FIRE.emit(x,.6+Math.random()*.5,z,(Math.random()-.5)*s,Math.random()*s*.7,(Math.random()-.5)*s,.25+Math.random()*.4,.08,.03,1,.62+Math.random()*.3,.2,1,9)}}
+  function carFX(c,dt){if(typeof SMOKE==='undefined')return;const f=clamp(c.hp/c.hp0,0,1),co=Math.cos(c.yaw),si=Math.sin(c.yaw),sp=Math.hypot(c.vx,c.vz);
+    if(c.alive&&sp>7&&typeof DUST!=='undefined'){c.dT=(c.dT||0)-dt;if(c.dT<=0){c.dT=.06;for(const s of[-1,1]){const px=c.x-1.35*co+s*.9*si,pz=c.z+1.35*si+s*.9*co;DUST.emit(px,.15,pz,c.vx*.15+(Math.random()-.5)*1.5,.6+Math.random()*1.2,c.vz*.15+(Math.random()-.5)*1.5,1.3+Math.random()*1.1,.5,2+Math.random()*1.5,.68,.56,.42,.16+Math.random()*.1,-.15,1.1)}}}
+    c.smkT-=dt;if(c.smkT>0)return;
+    if(!c.alive){c.deadT+=dt;if(c.deadT<40){c.smkT=.05;const px=c.x+1.4*co,pz=c.z-1.4*si;SMOKE.emit(px,.9,pz,(Math.random()-.5)*1.2,1.6+Math.random()*1.2,(Math.random()-.5)*1.2,1.6+Math.random(),.6,2.8,.14,.14,.14,.55,-.15);
+        if(c.deadT<22)FIRE.emit(px,.85+Math.random()*.3,pz,(Math.random()-.5)*1.4,1+Math.random()*1.4,(Math.random()-.5)*1.4,.3+Math.random()*.35,.28,.05,1,.55+Math.random()*.3,.15,1,9)}}
+    else if(f<.5){c.smkT=.08+f*.15;const px=c.x+1.4*co,pz=c.z-1.4*si;SMOKE.emit(px,.9,pz,(Math.random()-.5)*.8,1+Math.random(),(Math.random()-.5)*.8,1.2+Math.random()*.8,.4,2,f<.25?.12:.5,f<.25?.12:.5,f<.25?.12:.5,.4,-.1);
+      if(f<.22)FIRE.emit(px,.9,pz,(Math.random()-.5),.8+Math.random(),(Math.random()-.5),.25+Math.random()*.3,.22,.04,1,.55+Math.random()*.3,.15,1,9)}}
+  // ---------------- hud ----------------
+  function hud(){if(!D.on)return;const rows=[],hpP=D.state==='ready'?100:D.hpP;
+    rows.push('<div class="dr'+(D.pOut?' out':'')+'"><i style="background:#e8ecf2"></i><span>TY</span><em><b style="width:'+(D.pOut?0:hpP)+'%;background:'+hpC(hpP)+'"></b></em></div>');
+    for(const c of act()){const p=c.alive?Math.max(0,Math.round(100*c.hp/c.hp0)):0;rows.push('<div class="dr'+(c.alive?'':' out')+'"><i style="background:#'+('000000'+c.col.toString(16)).slice(-6)+'"></i><span>'+c.num+' '+c.name+'</span><em><b style="width:'+p+'%;background:'+hpC(p)+'"></b></em></div>')}
+    const left=act().filter(c=>c.alive).length+(D.pOut?0:1),st=D.state==='ready'?'ODPOČET':D.state==='run'?'BOJ · zbývá '+left:D.res==='win'?'VÍTĚZ':'VYŘAZEN',
+      tl='Čas '+fmtT(D.t)+' · zničeno '+D.kills+' · výhry '+D.stats.w+'/'+D.stats.r,s=rows.join('')+'|'+st+'|'+tl+'|'+D.n+'|'+D.diff;
+    if(s===D.hudS)return;D.hudS=s;$d('dbyl').innerHTML=rows.join('');$d('dbyst').textContent=st;$d('dbyt').textContent=tl;$d('dbyn').textContent=D.n;$d('dbyd').innerHTML='Obtížnost: <u>'+DIF[D.diff].n+'</u>'}
+  const hpC=p=>p>60?'#6fd16b':p>30?'#ffb44d':'#ff4a3a';
+  // ---------------- rendering ----------------
+  function render(dt){if(!D.on||!D.world.carMeshes)return;const ms=D.world.carMeshes;
+    for(let i=0;i<MAXN;i++){const c=D.cars[i],m=ms[i];if(!m)continue;m.g.visible=c.on;if(!c.on)continue;
+      const f=clamp(c.hp/c.hp0,0,1),d=1-f,sp=c.spin;m.g.position.set(c.x,0,c.z);m.g.rotation.y=c.yaw;
+      m.body.rotation.x=clamp(c.afl*.012,-.07,.07);m.body.rotation.z=clamp(c.aff*.01,-.05,.05);m.body.scale.set(1-.07*d,1-.1*d,1);m.hood.rotation.z=.55*d*d+(c.alive?0:.25);
+      const dv=c.alive?d*.5:.78;m.paint.color.copy(m.col).lerp(m.dark,dv);
+      for(const w of m.wheels){w.sp.rotation.z=-sp;w.piv.rotation.y=w.fr?c.st*.45*(c.alive?1:0):0}}}
+  // ---------------- lifecycle ----------------
+  function spawnSlots(n){const out=[],th0=Math.PI;for(let k=0;k<=n;k++){const th=th0+k*PI2/(n+1),r=30,x=r*Math.cos(th),z=r*Math.sin(th);out.push({x,z,yaw:Math.atan2(Math.sin(th),-Math.cos(th))})}return out}   // heading = toward the middle
+  D.newRound=function(){ensure();const n=D.n,sl=spawnSlots(n),df=DIF[D.diff];D.dif=df;D.state='ready';D.res='';D.why='';D.t=0;D.kills=0;D.pOut=false;D.pStall=0;D.pImm=0;D.hpP=100;ban.style.display='none';
+    for(const c of D.cars){const i=c.i,on=i<n;c.on=on;c.box.on=on;if(!on)continue;const s=sl[i+1];Object.assign(c,{x:s.x,z:s.z,yaw:s.yaw+(Math.random()-.5)*.08,vx:0,vz:0,w:0,hp:df.hp,hp0:df.hp,alive:true,hold:true,mode:'atk',modeT:0,tgt:-2,tmr:0,stk:0,imm:0,hitAcc:0,hitT:0,hitDv:0,
+        aggr:df.ag*(.6+Math.random()*.8),skill:df.sk*(.9+Math.random()*.1),bias:(Math.random()-.5)*.5,revOK:Math.random()<.6,th:0,st:0,aff:0,afl:0,deadT:0,smkT:0,lastSrc:'',lastSrcT:9,spin:0,mu:.9,pwk:df.pw});
+      c.box.cx=c.x;c.box.cz=c.z;c.box.yaw=c.yaw;c.box.c=Math.cos(c.yaw);c.box.s=Math.sin(c.yaw);c.box.jx=c.box.jz=c.box.jq=0}
+    if(typeof RACE!=='undefined'){RACE.cd=3.3;RACE.go=0;RACE.beep=0}
+    hud();return sl[0]};
+  D.mapChanged=function(){const on=typeof MAPID!=='undefined'&&MAPID==='derby';D.on=on;pn.style.display=on?'block':'none';if(!on){ban.style.display='none';for(const c of D.cars){c.on=false;c.box.on=false}if(typeof RACE!=='undefined'&&D.state!=='idle'){RACE.cd=0;RACE.go=0}D.state='idle'}else{ensure();D.hudS=''}};
+  D.mini=function(g,MM){if(!D.on)return;for(const c of act()){g.fillStyle=c.alive?'#'+('000000'+c.col.toString(16)).slice(-6):'#555';g.beginPath();g.arc(c.x*MM.s+MM.ox,c.z*MM.s+MM.oz,3.6,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=1;g.stroke()}};
+  D.step=step;D.render=render;D.hud=hud;D.restart=restart;D.setN=setN;D.act=act;D.dynStep=dynStep;D.brain=brain;D.collideAll=collideAll;D.rectContact=rectContact;D.resolve=resolve;
+  return D})();
+
 // ---- speedtest.js ----
 // ===== speedtest.js: top-speed test panel for the airfield map =====
 // The car stands still (armed) -> the run starts by itself when it moves off. Measured along the driven path:
@@ -4228,7 +4522,7 @@ function tuneApply(r){const S=r.sim,b=S.base,t=r.tune,TF=TIRES[t.tire]||TIRES.ro
   if(x.on&&x.lvls!==lk){x.lvls=lk;x.lvl=0;xcApply(S)}
   if(S.opt.tsplit)splitSet(S,t.split==null?(S.opt.split==null?.5:S.opt.split):t.split);
   applyTune(S,t)}
-function placeStart(r){try{propsReset()}catch(e){}if(typeof SPT!=='undefined')SPT.abort();r.sim.dirtT=r.sim.dirtB=0;r.sim.snowT=r.sim.snowB=0;if(WORLD.clearDig)WORLD.clearDig();const k=TRK.hill?TRK.k0:(TRK.M-5)%TRK.M;spawn(r.sim,TRK.x[k],TRK.z[k],TRK.yaw[k]);for(let f=0;f<45;f++)simStep(r.sim,1/60,{});r.sim.V.fill(0);syncAfterTeleport(r)}
+function placeStart(r){try{propsReset()}catch(e){}if(typeof SPT!=='undefined')SPT.abort();r.sim.dirtT=r.sim.dirtB=0;r.sim.snowT=r.sim.snowB=0;if(WORLD.clearDig)WORLD.clearDig();const k=TRK.hill?TRK.k0:(TRK.M-5)%TRK.M,ds=MAPID==='derby'&&typeof DBY!=='undefined'?DBY.newRound():null;spawn(r.sim,ds?ds.x:TRK.x[k],ds?ds.z:TRK.z[k],ds?ds.yaw:TRK.yaw[k]);for(let f=0;f<45;f++)simStep(r.sim,1/60,{});r.sim.V.fill(0);syncAfterTeleport(r)}
 function setPaint(hex){if(!R)return;R.cfg.paint=hex;R.mats.forEach(m=>{if(m.userData.paint){if(R.vcm&&R.vcm!==true)m.color.copy(paintTint(hex,R.vcm));else if(R.vcm)m.color.setRGB(1,1,1);else m.color.setHex(hex);m.map=null;m.needsUpdate=true}})}
 // rigid re-pose (keeps damage): put the car back on the track at nearest sample
 function reposeOnTrack(r){const S=r.sim,P=S.P,W=S.wheels;S.tyreGrace=1.2;let cx=0,cy=0,cz=0;for(const w of W){cx+=P[w.i*3];cy+=P[w.i*3+1];cz+=P[w.i*3+2]}cx/=4;cy/=4;cz/=4;
@@ -4436,7 +4730,7 @@ const RACE={mode:'free',cd:0,go:0,beep:0,exc:false,offT:0,onT:0,lastI:0,iOut:0,n
 const setT=(e,t)=>{if(e&&e.textContent!==t)e.textContent=t};
 const wrapD=d=>{const M=TRK.M;return((d%M)+M*1.5)%M-M/2};    // signed index distance on the closed loop
 function resetRun(){LAP.run=false;LAP.fin=false;LAP.t=0;LAP.pen=0;LAP.inv=false;LAP.invWhy='';LAP.sec=2;LAP.s1=LAP.s2=false;
-  RACE.exc=false;RACE.offT=RACE.onT=0;RACE.nExc=0;RACE.go=0;RACE.beep=0;RACE.dist=0;RACE.top=0;RACE.td=0;RACE.lastI=0;RACE.iOut=0;RACE.cd=RACE.mode==='race'?3:0;
+  RACE.exc=false;RACE.offT=RACE.onT=0;RACE.nExc=0;RACE.go=0;RACE.beep=0;RACE.dist=0;RACE.top=0;RACE.td=0;RACE.lastI=0;RACE.iOut=0;RACE.cd=RACE.mode==='race'?3:MAPID==='derby'&&typeof DBY!=='undefined'&&DBY.state==='ready'?3.3:0;   // derby: the round starts with the same 3-2-1 lights
   if(PL&&PL.stopRec)PL.stopRec();const rc=$('rcd');if(rc)rc.className=''}
 function beep(f,d,v,ty){try{if(!AU||AU.muted)return;const ac=AU.ac,o=ac.createOscillator(),g=ac.createGain();o.type=ty||'sine';o.frequency.value=f;g.gain.value=v||.18;g.gain.setTargetAtTime(0,ac.currentTime+d*.6,d*.12);o.connect(g);g.connect(AU.mg);o.start();o.stop(ac.currentTime+d+.15)}catch(e){}}
 // Hillclimb: one timed run from the start line to the gate on the summit – the clock starts with the 3-2-1, sector 1 ends at the rock garden, sector 2 where the snow begins
@@ -4478,7 +4772,7 @@ function modeUpdate(dt,S,cx,cz){const sp=Math.abs(S.ctrl.vfwd);RACE.td+=dt;RACE.
     if(!RACE.exc&&RACE.offT>.25){RACE.exc=true;RACE.iOut=RACE.lastI;RACE.nExc++;LAP.pen+=RACE.PEN;toast('Mimo trať · +'+RACE.PEN+' s');beep(220,.25,.2,'square')}
     if(RACE.exc){LAP.pen+=RACE.RATE*dt;const ci=TRK.nearest(cx,cz);if(ci>=0&&wrapD(ci-RACE.iOut)>RACE.SHORT)voidLap('zkratka')}}}
 // R / "Na trať": rigid re-pose on the road; in a timed lap it costs +10 s and may not skip ahead
-function resetCar(){if(!R)return;const S=R.sim;let ref=RACE.exc?RACE.iOut:RACE.lastI;
+function resetCar(){if(!R)return;if(MAPID==='derby'&&typeof DBY!=='undefined'&&DBY.state==='run'){toast('V derby nejde „zpět na trať“ – Enter = nové kolo');return}const S=R.sim;let ref=RACE.exc?RACE.iOut:RACE.lastI;
   reposeOnTrack(R);
   if(RACE.mode==='race'&&LAP.run){let cx=0,cz=0;for(const w of S.wheels){cx+=S.P[w.i*3];cz+=S.P[w.i*3+2]}const ni=TRK.nearest(cx/4,cz/4);
     LAP.pen+=RACE.RESET;RACE.exc=false;RACE.offT=RACE.onT=0;toast('Auto vráceno na trať · +'+RACE.RESET+' s');
@@ -4501,16 +4795,16 @@ function modeHud(){const race=RACE.mode==='race',pe=$('penl');
     $('offv').style.opacity=RACE.exc?1:0}
   else{setT($('lapt'),(RACE.dist/1000).toFixed(2)+' km');setT($('bestt'),Math.round(RACE.top)+' km/h');const t=RACE.td|0;setT($('lastt'),(t/60|0)+':'+('0'+t%60).slice(-2))}}
 // map change (called by setMap): new world for the car, ramps per mode, minimap, a fresh start; the lap table keys carry the map (players.js)
-function mapSwitched(changed,quiet){if(MAPID==='airport'){if(RACE.mode==='race')RACE.prevMode='race';RACE.mode='free'}else if(RACE.prevMode){RACE.mode=RACE.prevMode;RACE.prevMode=null}   // the airfield has no race mode
-  {const h=document.querySelector('#top h1');if(h){if(h._o==null)h._o=h.textContent;h.textContent=MAPID==='airport'?'Letiště · dráha 4 km':MAPID==='hill'?'Hillclimb · výjezd 2,8 km':MAPID==='trial'?'Trial · technická trasa 850 m':h._o}}
+function mapSwitched(changed,quiet){if(typeof DBY!=='undefined')DBY.mapChanged();if(noRace()){if(RACE.mode==='race')RACE.prevMode='race';RACE.mode='free'}else if(RACE.prevMode){RACE.mode=RACE.prevMode;RACE.prevMode=null}   // the airfield has no race mode
+  {const h=document.querySelector('#top h1');if(h){if(h._o==null)h._o=h.textContent;h.textContent=MAPID==='derby'?'Derby aréna · přežije poslední':MAPID==='airport'?'Letiště · dráha 4 km':MAPID==='hill'?'Hillclimb · výjezd 2,8 km':MAPID==='trial'?'Trial · technická trasa 850 m':h._o}}
   if(typeof SPT!=='undefined')SPT.mapChanged();const free=RACE.mode==='free';WORLD.setRamps(free);RAMPM.forEach(o=>{o.visible=free});buildMini();
   if(typeof skC!=='undefined'){skH=0;skC=0;skM.count=0}
   if(typeof clearTerrainFX==='function')clearTerrainFX();
   if(R){R.sim.world=WORLD;placeStart(R)}resetRun();modeUi();if(PL&&PL.mapChanged)PL.mapChanged();
   if(typeof MENU!=='undefined'&&MENU.mapReady)MENU.mapReady();
-  if(changed&&!quiet)toast('Mapa: '+MAPN[MAPID]+(MAPID==='rally'?' – asfalt, šotolina, štěrk, bahno, brody a skoky. Časy se píšou zvlášť pro tuto mapu.':MAPID==='hill'?' – 2,8 km do vrchu: asfalt, šotolina, bahenní brod, kamenné pole s kameny k přejetí a výmoly, štěrk, sněžný brod, hluboký sníh mimo trať a kousek ledu. Offroad auta, terénní pneu, vyšší auta přejedou kameny. Závod = odpočet a měření výjezdu, Enter = zpět na start.':MAPID==='trial'?' – 850 m technické trasy: kamenný slalom, schody, strž, hlína a strmý svah; 16 bránek (dotek = +5 s). Chce trial / terénní pneu, 4×4. Závod = odpočet a měření, Enter = zpět na start.':MAPID==='airport'?' – rovná dráha 4 km, panel s testem rychlosti vlevo; Enter = zpět na start':''))}
-function setMode(m,quiet){if(MAPID==='airport'&&m==='race'){m='free';if(!quiet)toast('Na letišti je jen volná jízda')}RACE.mode=m==='race'?'race':'free';const free=RACE.mode==='free';WORLD.setRamps(free);RAMPM.forEach(o=>{o.visible=free});
-  if(MAPID!=='airport')try{localStorage.setItem('okruh.mode',RACE.mode)}catch(e){}
+  if(changed&&!quiet)toast('Mapa: '+MAPN[MAPID]+(MAPID==='rally'?' – asfalt, šotolina, štěrk, bahno, brody a skoky. Časy se píšou zvlášť pro tuto mapu.':MAPID==='hill'?' – 2,8 km do vrchu: asfalt, šotolina, bahenní brod, kamenné pole s kameny k přejetí a výmoly, štěrk, sněžný brod, hluboký sníh mimo trať a kousek ledu. Offroad auta, terénní pneu, vyšší auta přejedou kameny. Závod = odpočet a měření výjezdu, Enter = zpět na start.':MAPID==='trial'?' – 850 m technické trasy: kamenný slalom, schody, strž, hlína a strmý svah; 16 bránek (dotek = +5 s). Chce trial / terénní pneu, 4×4. Závod = odpočet a měření, Enter = zpět na start.':MAPID==='airport'?' – rovná dráha 4 km, panel s testem rychlosti vlevo; Enter = zpět na start':MAPID==='derby'?' – kruhová aréna a až 5 AI soupeřů. Přežije poslední: vyřaď je nárazy, ale hlídej motor. Panel vlevo mění počet soupeřů, Enter = nové kolo':''))}
+function setMode(m,quiet){if(noRace()&&m==='race'){m='free';if(!quiet)toast(MAPID==='derby'?'V derby je jen volná jízda':'Na letišti je jen volná jízda')}RACE.mode=m==='race'?'race':'free';const free=RACE.mode==='free';WORLD.setRamps(free);RAMPM.forEach(o=>{o.visible=free});
+  if(!noRace())try{localStorage.setItem('okruh.mode',RACE.mode)}catch(e){}
   if(R)placeStart(R);resetRun();modeUi();
   if(!quiet){const rp=TRK.ramps.length>0;toast(free?'Volná jízda: '+(rp?'rampy, ':'')+(MAPID==='okruh'?'bažina, ':'')+'čas se neměří':'Závod: '+(rp?'bez ramp, ':'')+'3-2-1 start. Mimo trať = penalizace, čas jde do tabulky')}}
 function toggleMode(){setMode(RACE.mode==='race'?'free':'race')}
@@ -4537,7 +4831,7 @@ function buildMini(){const c=MM.c,w=c.width,h=c.height,T=TRK,B=WORLD.bog||WORLD.
   g.fillStyle='#27e0d0';g.fillRect(T.x[0]*s+ox-4,T.z[0]*s+oz-1.5,8,3);MM.bg=b}
 buildMini();
 function drawMini(){const g=MM.c.getContext('2d');g.clearRect(0,0,MM.c.width,MM.c.height);g.drawImage(MM.bg,0,0);if(!R)return;const P=R.sim.P,w0=R.sim.wheels[0].i*3,x=P[w0]*MM.s+MM.ox,z=P[w0+2]*MM.s+MM.oz;
-  g.fillStyle='#ff5a36';g.beginPath();g.arc(x,z,4.5,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();if(PL)PL.mini(g)}
+  g.fillStyle='#ff5a36';g.beginPath();g.arc(x,z,4.5,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();if(DBY.on)DBY.mini(g,MM);if(PL)PL.mini(g)}
 // ---- damage maps ----
 const DM={side:$('dmS'),top:$('dmT')};
 function dcol(v){v=Math.min(1,v/2.6);if(v<.03)return'#334458';const r=v<.5?220*v*2+30:250,g=v<.5?200:200*(1-(v-.5)*2),b=40;return'rgb('+(r|0)+','+(Math.max(30,g)|0)+','+b+')'}
@@ -4712,8 +5006,8 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
     if(acc>1/60)acc=0;if(WORLD.healDig)WORLD.healDig(dt);if(WORLD.anim)WORLD.anim(dt);rutT+=dt;if(rutT>.25){rutT=0;if(WORLD.rutUpdate)WORLD.rutUpdate()}
     if(++frames%30===0){if(simMs>10&&S.nsub>14)S.nsub-=2;else if(simMs<6&&S.nsub<24)S.nsub+=2}
     const imp=S.maxImpact;S.maxImpact=0;
-    if(st){let cx=0,cz=0;for(const w of S.wheels){cx+=S.P[w.i*3];cz+=S.P[w.i*3+2]}const sdt=st/60;lapUpdate(sdt,cx/4,cz/4);modeUpdate(sdt,S,cx/4,cz/4);try{propsUpdate(sdt,S)}catch(e){if(!window._pe){window._pe=1;console.warn('props',e)}}if(typeof SPT!=='undefined'&&SPT.on)SPT.step(sdt,cx/4,cz/4,inp);if(PL)PL.sim(dt,cx/4,cz/4);effects(dt,imp);if(S.P[1]<-30)resetCar()}
-    exhaustFX(dt);applyPose(R,acc*60);if(WORLD.heapFX){try{WORLD.heapFX(S,dt)}catch(e){if(!window._hfe){window._hfe=1;console.warn('heapFX',e)}}}SMOKE.update(dt);FIRE.update(dt);fxTick(dt);DUST.update(dt);CLOD.update(dt);updateCamera(dt);updateLights(TODS[tod].night);hud(dt,TODS[tod].night)}
+    if(st){let cx=0,cz=0;for(const w of S.wheels){cx+=S.P[w.i*3];cz+=S.P[w.i*3+2]}const sdt=st/60;lapUpdate(sdt,cx/4,cz/4);modeUpdate(sdt,S,cx/4,cz/4);try{propsUpdate(sdt,S)}catch(e){if(!window._pe){window._pe=1;console.warn('props',e)}}if(typeof SPT!=='undefined'&&SPT.on)SPT.step(sdt,cx/4,cz/4,inp);if(PL)PL.sim(dt,cx/4,cz/4);if(DBY.on)DBY.step(sdt,cx/4,cz/4,S);effects(dt,imp);if(S.P[1]<-30)resetCar()}
+    exhaustFX(dt);applyPose(R,acc*60);if(DBY.on)DBY.render(dt);if(WORLD.heapFX){try{WORLD.heapFX(S,dt)}catch(e){if(!window._hfe){window._hfe=1;console.warn('heapFX',e)}}}SMOKE.update(dt);FIRE.update(dt);fxTick(dt);DUST.update(dt);CLOD.update(dt);updateCamera(dt);updateLights(TODS[tod].night);hud(dt,TODS[tod].night)}
   else if(R){if(showroom){const S=R.sim;acc+=dt;let st=0;while(acc>=1/60&&st<2){simStep(S,1/60,{hand:true,t:0,steer:0});acc-=1/60;st++}if(acc>1/60)acc=0;applyPose(R,acc*60);SMOKE.update(dt);FIRE.update(dt);DUST.update(dt);CLOD.update(dt)}updateCamera(dt)}  // workshop open: the car idles on the handbrake so suspension / tyre changes show
 
   if(PL)PL.frame(dt,now);if(FX.ok){FX.grade.uniforms.time.value=(now*.001)%10;FX.comp.render()}else rd.render(sc,cam)}
@@ -4732,7 +5026,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
 
 // ---- boot: remembered mode ----
 {let m='free';try{m=localStorage.getItem('okruh.mode')||'free'}catch(e){}setMode(m,true)}
-{let mp='okruh';try{mp=localStorage.getItem('okruh.map')||'okruh'}catch(e){}if(mp==='rally'||mp==='airport'||mp==='hill'||mp==='trial')setTimeout(()=>setMap(mp,true),0)}
+{let mp='okruh';try{mp=localStorage.getItem('okruh.map')||'okruh'}catch(e){}if(mp==='rally'||mp==='airport'||mp==='hill'||mp==='trial'||mp==='derby')setTimeout(()=>setMap(mp,true),0)}
 
 // ---- wpanel.js ----
 // ===== garage: wheel / parts panel (side + top preview, per-part assignment, cylinder editor) =====
@@ -5026,7 +5320,7 @@ const put=(el,...kids)=>{el.textContent='';for(const k of kids.flat(3))if(k!=nul
 const when=ts=>{try{return new Date(ts).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
 const sfmt=v=>v==null||!isFinite(v)?'–':v.toFixed(2);
 const curCar=()=>R?{name:R.name,dims:[R.L,R.W,R.H]}:null;
-const MAPC=()=>MAPID==='rally'?'r':MAPID==='airport'?'a':MAPID==='hill'?'h':MAPID==='trial'?'t':'o';   // map code sent with the presence
+const MAPC=()=>MAPID==='rally'?'r':MAPID==='airport'?'a':MAPID==='hill'?'h':MAPID==='trial'?'t':MAPID==='derby'?'d':'o';   // map code sent with the presence
 const RK=()=>R?R.name+(MAPSFX[MAPID]||''):'';   // lap-table key of the current car: each map has its own times
 function parseT(s){s=String(s||'').trim().replace(',','.').replace(/\s+/g,'');let m=/^(\d+):(\d{1,2}(?:\.\d{1,3})?)$/.exec(s);if(m){if(+m[2]>=60)return NaN;return +m[1]*60+ +m[2]}
   m=/^(\d+)\.(\d{1,2})\.(\d{1,3})$/.exec(s);if(m){if(+m[2]>=60)return NaN;return +m[1]*60+parseFloat(m[2]+'.'+m[3])}
@@ -5213,7 +5507,7 @@ function boot(n){if(window.claude&&window.claude.use){initCaps().catch(e=>{conso
 try{lsLoad();wire();if(LS.players.length&&!LS.cur)LS.cur=LS.players[0];const first=!LS.cur;if(LS.cur){P.name=cleanName(LS.cur)}
   boot(16);hudNow();
   if(first)setTimeout(()=>{if(P.name&&!P.open)toast('Hraješ jako „'+P.name+'“. Jméno, žebříček časů a duchy najdeš v „Hráči a časy“ (P).')},6500)}catch(e){console.warn('players',e)}
-function mapChanged(){rec.on=false;if(P.ghost&&(P.ghost.carName.endsWith(MAPSFX.rally)?'r':P.ghost.carName.endsWith(MAPSFX.airport)?'a':P.ghost.carName.endsWith(MAPSFX.hill)?'h':P.ghost.carName.endsWith(MAPSFX.trial)?'t':'o')!==MAPC())clearGhost();P.carName=null;if(R){P.carName=RK();syncBest();render()}}
+function mapChanged(){rec.on=false;if(P.ghost&&(P.ghost.carName.endsWith(MAPSFX.rally)?'r':P.ghost.carName.endsWith(MAPSFX.airport)?'a':P.ghost.carName.endsWith(MAPSFX.hill)?'h':P.ghost.carName.endsWith(MAPSFX.trial)?'t':P.ghost.carName.endsWith(MAPSFX.derby)?'d':'o')!==MAPC())clearGhost();P.carName=null;if(R){P.carName=RK();syncBest();render()}}
 PL={rk:RK,mapChanged,stopRec:()=>{rec.on=false},isOpen,toggle,close:()=>toggle(false),lapStart,lapDone,sim,frame,mini,state:P,ls:()=>LS,entries,setPlayer,nextPlayer,parseT,pidOf,loadGhost,buildGhost,gAt,gTimeAt};
 })();
 
@@ -5288,7 +5582,9 @@ var MENU=(function(){
     {id:'trial',n:'Trial (technická trasa)',d:'Vedle Hillclimbu: 850 m úzké trasy mezi 16 bránami, kamenné schody, strž, mokrá hlína a strmý svah. Dotek bránky = +5 s. Chce trial pneu a 4×4.',
      svg:'<path d="M0 70L30 34 52 46 78 16 120 70Z" fill="#8f98a3" opacity=".5"/><path d="M10 62C28 66 30 50 46 52s20-14 34-8 22 8 28-8" fill="none" stroke="#d2b384" stroke-width="2.6" stroke-linecap="round"/><g stroke="#fff" stroke-width="2"><path d="M30 50v-10M38 50v-10" stroke="#e0392c"/><path d="M56 52v-10M64 50v-10" stroke="#f4f1e2"/><path d="M82 46v-10M90 44v-10" stroke="#e0392c"/></g><circle cx="10" cy="62" r="2.6" fill="#27e0d0"/>'},
     {id:'airport',n:'Letiště',d:'Rovná dráha 4 km. Test maximální rychlosti: 0–100, 402 m, 1 km, brzdná dráha, rekordy aut.',
-     svg:'<rect x="6" y="20" width="108" height="9" rx="1" fill="#6b7078"/><path d="M10 24.5h100" stroke="#fff" stroke-width="1" stroke-dasharray="5 4"/><path d="M12 44h96" stroke="#c9a94a" stroke-width="2"/><path d="M30 29v15M64 29v15M96 29v15" stroke="#7b8088" stroke-width="3"/><rect x="40" y="50" width="38" height="10" fill="#9aa0a6"/><rect x="104" y="14" width="3" height="22" fill="#ff5a3c"/>'}];
+     svg:'<rect x="6" y="20" width="108" height="9" rx="1" fill="#6b7078"/><path d="M10 24.5h100" stroke="#fff" stroke-width="1" stroke-dasharray="5 4"/><path d="M12 44h96" stroke="#c9a94a" stroke-width="2"/><path d="M30 29v15M64 29v15M96 29v15" stroke="#7b8088" stroke-width="3"/><rect x="40" y="50" width="38" height="10" fill="#9aa0a6"/><rect x="104" y="14" width="3" height="22" fill="#ff5a3c"/>'},
+    {id:'derby',n:'Derby aréna',d:'Kruhová aréna s betonovým valem, pneumatikami a vraky. Až 5 AI soupeřů, přežije poslední: nárazy ničí motor – tvůj i jejich. Počet soupeřů a obtížnost nastavíš v panelu vlevo.',
+     svg:'<circle cx="60" cy="36" r="30" fill="#a88c60" opacity=".55"/><circle cx="60" cy="36" r="30" fill="none" stroke="#e6e4dc" stroke-width="3.4" stroke-dasharray="6 4"/><g fill="#1d1d20"><circle cx="60" cy="22" r="3"/><circle cx="46" cy="40" r="3"/><circle cx="74" cy="40" r="3"/></g><g fill="#d23b2e"><rect x="32" y="33" width="9" height="5" rx="1.5" transform="rotate(-20 36 36)"/></g><g fill="#e7b21c"><rect x="80" y="32" width="9" height="5" rx="1.5" transform="rotate(30 84 35)"/></g><g fill="#27e0d0"><rect x="56" y="50" width="9" height="5" rx="1.5" transform="rotate(80 60 52)"/></g>'}];
   // ---------------- the three setup presets (players have nothing else) ----------------
   const PRE=[
     {id:'road',n:'Silnice',tag:'Stabilní · odpouští chyby',tc:0,
@@ -5392,9 +5688,9 @@ var MENU=(function(){
 var WM=(function(){
   const W={open:false};
   const dim=on=>{try{if(AU&&AU.mg){const t=AU.ac.currentTime;AU.mg.gain.cancelScheduledValues(t);AU.mg.gain.setTargetAtTime(on?0:.55,t,.06)}}catch(e){}};
-  function sync(){const race=RACE.mode==='race',air=MAPID==='airport';
+  function sync(){const race=RACE.mode==='race',air=noRace();
     $('wmMap').textContent=MAPN[MAPID]||'';
-    const bm=$('bMode');bm.textContent=air?'Volná jízda (na letišti jen volná)':race?'Závod · měřené kolo (klik = volná jízda)':'Volná jízda (klik = závod)';bm.disabled=air;
+    const bm=$('bMode');bm.textContent=air?(MAPID==='derby'?'Volná jízda (v derby jen volná)':'Volná jízda (na letišti jen volná)'):race?'Závod · měřené kolo (klik = volná jízda)':'Volná jízda (klik = závod)';bm.disabled=air;
     $('bTod').textContent=TODS[tod]?TODS[tod].n:'Čas dne';
     $('bQual').textContent='Grafika: '+QLV[QI].n;
     $('bSnd').textContent=AU&&AU.muted?'Zvuk: vypnutý (M)':'Zvuk: zapnutý (M)';
@@ -5412,7 +5708,7 @@ var WM=(function(){
     if(e.target===$('wm'))W.hide();const b=e.target.closest&&e.target.closest('#bPl,#bGar,#bWs');if(b)W.hide()},true);
   $('wmHome').onclick=()=>{MENU.show('home')};
   $('bMap').onclick=()=>{MENU.show('map')};
-  $('bMode').onclick=()=>{if(MAPID==='airport')return;toggleMode();sync()};
+  $('bMode').onclick=()=>{if(noRace())return;toggleMode();sync()};
   $('bTod').onclick=$('wmTodN').onclick=()=>{setTOD(tod+1);sync()};$('wmTodP').onclick=()=>{setTOD(tod-1);sync()};
   $('bQual').onclick=()=>{applyQuality((QI+1)%3);QUAL.maxNodes=QLV[QI].nodes;sync();toast('Grafika: '+QLV[QI].n+' – jemnost deformační sítě se změní po novém výběru auta v garáži')};
   $('bSnd').onclick=()=>{initAudio();soundToggle();sync()};
