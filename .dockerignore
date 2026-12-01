@@ -1,0 +1,7 @@
+data
+*.zip
+*.md
+fly.toml
+.github
+.git
+.gitignore
