@@ -3030,8 +3030,14 @@ const MODEL_PRESETS={
   exh:[[.06,.32,.7],[.06,.32,-.7]]},
  // Lamborghini Urus Rally kit (3D model as built: body lifted on taller wheels, widened fenders, bare tube bumpers, central triangular exhaust): same 478 kW V8, gravel tyres, long-travel setup
  urusrally:{ds:1,cal:0xe8590c,tsplit:1,offK:1.5,name:'Lamborghini Urus Rally',rh:[-3,10],steerK:1.25,agile:.7,ayA:.2,susK:.65,L:5.28,mass:2120,roll:5,power:478,drive:'AWD',engine:'front',cdA:1.15,fs:.56,eff:.84,mu:1.14,redline:6800,idle:800,vmax:78,sag:.16,zeta:.46,bump:.3,dforce:.2,diff:'lsd',bias:2.5,xcase:false,tire:'gravel',pops:true,snd:'v8big',wade:.5,zones:{xwr:.19,xwf:.75,belt:.74},
-  exh:[[.02,.615,.08],[.02,.615,-.08]]}};
-const MODEL_URL={jeep:'models/jeep.txt',pagani:'models/pagani.txt',lexus:'models/lexus.txt',r5:'models/r5.txt',rallyx:'models/rallyx.txt',bajax:'models/bajax.txt',chiron:'models/chiron.txt',f430:'models/f430.txt',urus:'models/urus.txt',urusrally:'models/urusrally.txt'}; // base64 text (artifacts only serve text/image/media types)
+  exh:[[.02,.615,.08],[.02,.615,-.08]]},
+ // Custom widebody sports car (Tripo scan, Toyota 86-style coupe with a GT wing): front-engined RWD, turbo straight-six swap, ~1.3 t
+ csc:{ds:1,name:'Custom Sports Car',tyreW:.78,L:4.3,mass:1290,roll:2.6,power:300,drive:'RWD',engine:'front',cdA:.7,fs:.54,eff:.88,mu:1.3,redline:7600,idle:900,vmax:80,sag:.06,zeta:.52,bump:.12,dforce:.38,pops:true,snd:'i6race',wade:.3,zones:{xwr:.19,xwf:.75,belt:.66},
+  exh:[[.1,.31,.56],[.1,.31,-.56]]},
+ // Skoda Fabia R5 (Tripo scan, blue/white/orange rally livery with GT wing): 1.6 l turbo, ~260 kW (350 PS), permanent AWD with LSD, gravel tyres, long-travel setup
+ fabia:{ds:1,tsplit:1,offK:1.4,name:'Škoda Fabia R5',rh:[-3,9],steerK:1.28,agile:.8,ayA:.2,susK:.6,L:4.1,mass:1230,roll:6,power:260,drive:'AWD',engine:'front',cdA:.78,fs:.56,eff:.82,mu:1.12,redline:7600,idle:1000,vmax:62,sag:.16,zeta:.46,bump:.3,dforce:.2,diff:'lsd',bias:2.4,xcase:false,tire:'gravel',pops:true,snd:'r5turbo',wade:.42,zones:{xwr:.08,xwf:.715,belt:.70},
+  exh:[[.05,.39,.46],[.05,.39,-.46]]}};
+const MODEL_URL={jeep:'models/jeep.txt',pagani:'models/pagani.txt',lexus:'models/lexus.txt',r5:'models/r5.txt',rallyx:'models/rallyx.txt',bajax:'models/bajax.txt',chiron:'models/chiron.txt',f430:'models/f430.txt',urus:'models/urus.txt',urusrally:'models/urusrally.txt',csc:'models/csc.txt',fabia:'models/fabia.txt'}; // base64 text (artifacts only serve text/image/media types)
 
 // ---- brakes.js ----
 // ===== brakes.js: finds the brake calipers inside the (welded) wheel meshes so they can stand still while the wheel spins =====
@@ -4805,6 +4811,8 @@ const BUILTIN=[
  {name:'Bugatti Chiron',note:'3D model (originál), W16 8,0 l se 4 turby, 1 103 kW (1 500 k), trvalé AWD, ~420 km/h, mohutný letecký zvuk',model:MODEL_URL.chiron,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.chiron,{cam:[.52,.76]})},
  {name:'Lamborghini Urus',note:'3D model (originál), V8 4,0 l biturbo 478 kW (650 k), trvalé AWD, 2,2 t, ~305 km/h, hluboký zvuk V8',model:MODEL_URL.urus,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.urus,{cam:[.56,.74]})},
  {name:'Lamborghini Urus Rally',note:'3D model, rallye kit: zvednutá karoserie na vyšších kolech, rozšířené blatníky, holé trubkové nárazníky, dvojitá koncovka výfuku uprostřed, 478 kW (650 k), AWD s LSD, šotolina',model:MODEL_URL.urusrally,kits:[{id:'std',name:'Rally kit',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.urusrally,{cam:[.55,.72]})},
+ {name:'Škoda Fabia R5',note:'3D model (rallyový hatchback v modro-bílo-oranžovém polepu s GT křídlem), 1,6 l turbo 260 kW (350 k), trvalé AWD s LSD, šotolinové gumy, dlouhý zdvih na skoky, ~220 km/h',model:MODEL_URL.fabia,kits:[{id:'std',name:'Rally R5',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.fabia,{cam:[.46,.72]})},
+ {name:'Custom Sports Car',note:'3D model (tuning coupé s widebody a GT křídlem), přeplňovaná řadová šestka 300 kW (400 k), zadní pohon, ~1,3 t, přítlak od křídla',model:MODEL_URL.csc,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.csc,{cam:[.5,.72]})},
  {name:'Ferrari F430',note:'3D model (originál), V8 4,3 l 360 kW, zadní pohon, řezaná plochá klika – zvuk jako superbike, ~315 km/h',model:MODEL_URL.f430,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.f430,{cam:[.52,.74]})},
  {name:'Fiesta R5 Rally',note:'3D model (originál), 340 kW (462 k), trvalé AWD s LSD, šotolinové gumy, dlouhý zdvih na skoky, ~220 km/h',model:MODEL_URL.r5,kits:[{id:'std',name:'Rally R5',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.r5,{cam:[.46,.72]})},
  {name:'Rallye Special WRC',note:'3D model (originál, livrej), 360 kW (490 k), trvalé AWD s LSD, šotolinové gumy, agilní řízení, zadní křídlo',model:MODEL_URL.rallyx,kits:[{id:'std',name:'Rally WRC',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.rallyx,{cam:[.47,.71]})},
