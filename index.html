@@ -3026,10 +3026,10 @@ const MODEL_PRESETS={
  f430:{name:'Ferrari F430',cal:0xc4161c,tyreW:.82,L:4.51,mass:1450,roll:2.3,power:360,drive:'RWD',engine:'rear',cdA:.62,fs:.43,eff:.88,mu:1.34,redline:8500,idle:1000,vmax:87,sag:.05,zeta:.56,bump:.1,dforce:.2,pops:true,snd:'v8flat',wade:.3,zones:{xwr:.21,xwf:.77,belt:.66},
   exh:[[.05,.34,.3],[.05,.34,-.3]]},
  // Lamborghini Urus: 4.0 l twin-turbo V8, 478 kW (650 PS), 850 Nm, permanent AWD (rear-biased), 2.2 t, ~305 km/h - original as supplied
- urus:{name:'Lamborghini Urus',tyreW:.8,L:5.11,mass:2200,roll:3.4,power:478,drive:'AWD',engine:'front',cdA:1.05,fs:.57,eff:.86,mu:1.28,redline:6800,idle:800,vmax:85,sag:.09,zeta:.5,bump:.16,dforce:.3,pops:true,snd:'v8big',diff:'lsd',bias:2,xcase:false,wade:.4,zones:{xwr:.18,xwf:.76,belt:.72},
+ urus:{ds:1,name:'Lamborghini Urus',tyreW:.8,L:5.11,mass:2200,roll:3.4,power:478,drive:'AWD',engine:'front',cdA:1.05,fs:.57,eff:.86,mu:1.28,redline:6800,idle:800,vmax:85,sag:.09,zeta:.5,bump:.16,dforce:.3,pops:true,snd:'v8big',diff:'lsd',bias:2,xcase:false,wade:.4,zones:{xwr:.18,xwf:.76,belt:.72},
   exh:[[.06,.32,.7],[.06,.32,-.7]]},
  // Lamborghini Urus Rally kit (3D model as built: body lifted on taller wheels, widened fenders, bare tube bumpers, central triangular exhaust): same 478 kW V8, gravel tyres, long-travel setup
- urusrally:{cal:0xe8590c,tsplit:1,offK:1.5,name:'Lamborghini Urus Rally',rh:[-3,10],steerK:1.25,agile:.7,ayA:.2,susK:.65,L:5.28,mass:2120,roll:5,power:478,drive:'AWD',engine:'front',cdA:1.15,fs:.56,eff:.84,mu:1.14,redline:6800,idle:800,vmax:78,sag:.16,zeta:.46,bump:.3,dforce:.2,diff:'lsd',bias:2.5,xcase:false,tire:'gravel',pops:true,snd:'v8big',wade:.5,zones:{xwr:.19,xwf:.75,belt:.74},
+ urusrally:{ds:1,cal:0xe8590c,tsplit:1,offK:1.5,name:'Lamborghini Urus Rally',rh:[-3,10],steerK:1.25,agile:.7,ayA:.2,susK:.65,L:5.28,mass:2120,roll:5,power:478,drive:'AWD',engine:'front',cdA:1.15,fs:.56,eff:.84,mu:1.14,redline:6800,idle:800,vmax:78,sag:.16,zeta:.46,bump:.3,dforce:.2,diff:'lsd',bias:2.5,xcase:false,tire:'gravel',pops:true,snd:'v8big',wade:.5,zones:{xwr:.19,xwf:.75,belt:.74},
   exh:[[.02,.615,.08],[.02,.615,-.08]]}};
 const MODEL_URL={jeep:'models/jeep.txt',pagani:'models/pagani.txt',lexus:'models/lexus.txt',r5:'models/r5.txt',rallyx:'models/rallyx.txt',bajax:'models/bajax.txt',chiron:'models/chiron.txt',f430:'models/f430.txt',urus:'models/urus.txt',urusrally:'models/urusrally.txt'}; // base64 text (artifacts only serve text/image/media types)
 
@@ -4146,6 +4146,7 @@ function buildVehicle(src,cfg){
 function makeRender(a,src,cfg){
   const {m,mtl,cf,mats,body,cls,lat,sim}=a,vcm=m.vc?(m.pb||true):null;if(m.pb&&cfg.paint==null)cfg.paint=linHex(m.pb);
   const paint=cfg.paint!=null?cfg.paint:null,matList=mats.map(n=>makeMat(n,cls[n],mtl[n],src.tex,paint,vcm));
+  if(cfg.ds)matList.forEach(q=>{const c=q.userData.cls;if(c!=='glass'&&c!=='tire')q.side=THREE.DoubleSide});   // scanned bodies with thin slits at the glass edges: the inside of the shell is drawn too, so no sky shows through
   const sk=createSkin(sim,body),geo=new THREE.BufferGeometry(),col=new Float32Array(body.nS*3).fill(1);let bake=null,visS=null;
   if(m.bk){bake=new Float32Array(body.nS);for(let s=0;s<body.nS;s++){const q=m.bk[body.pidx[s]];if(q<0){bake[s]=-q;if(!visS)visS=new Uint8Array(body.nS);visS[s]=1}else bake[s]=q}}
   geo.setAttribute('position',new THREE.BufferAttribute(sk.pos,3).setUsage(THREE.DynamicDrawUsage));
