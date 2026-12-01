@@ -3025,7 +3025,7 @@ const MODEL_PRESETS={
  // Ferrari F430: 4.3 l 90-degree flat-plane V8, 360 kW (490 PS), 8500 rpm, rear-wheel drive, 315 km/h - original as supplied
  f430:{name:'Ferrari F430',cal:0xc4161c,tyreW:.82,L:4.51,mass:1450,roll:2.3,power:360,drive:'RWD',engine:'rear',cdA:.62,fs:.43,eff:.88,mu:1.34,redline:8500,idle:1000,vmax:87,sag:.05,zeta:.56,bump:.1,dforce:.2,pops:true,snd:'v8flat',wade:.3,zones:{xwr:.21,xwf:.77,belt:.66},
   exh:[[.05,.34,.3],[.05,.34,-.3]]}};
-const MODEL_URL={jeep:'models/jeep.txt',pagani:'models/pagani.txt',lexus:'models/lexus.txt',r5:'models/r5.txt',rallyx:'models/rallyx.txt',bajax:'models/bajax.txt',chiron:'models/chiron.txt',f430:'models/f430.txt'}; // base64 text (artifacts only serve text/image/media types)
+const MODEL_URL={jeep:'models/jeep.txt',pagani:'models/pagani.txt',lexus:'models/lexus.txt',lexuslb:'models/lexus_lb.txt',r5:'models/r5.txt',rallyx:'models/rallyx.txt',bajax:'models/bajax.txt',chiron:'models/chiron.txt',f430:'models/f430.txt'}; // base64 text (artifacts only serve text/image/media types)
 
 // ---- brakes.js ----
 // ===== brakes.js: finds the brake calipers inside the (welded) wheel meshes so they can stand still while the wheel spins =====
@@ -4794,7 +4794,7 @@ const BUILTIN=[
    {id:'exp',name:'Expediční special',note:'nosič na střeše, šnorchl, naviják-rám, rezerva, dvoustupňové uzávěrky, redukce 4,1:1, terénní gumy',cfg:JEEP_EXP_CFG}],cfg:Object.assign({},PRESETS.jeepM,{paint:0x2d5a3d,cam:[.483,.755]})},
  {name:'Pagani Zonda',note:'3D model, 560 kW, zadní pohon, přítlak, střední motor',model:MODEL_URL.pagani,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},PRESETS.pagani,{paint:0x1f4fbf,cam:[.5,.8],wade:.28})},
  {name:'Lexus LFA',note:'3D model (originál), V10 4,8 l 440 kW, zadní pohon, plameny z výfuku, legendární zvuk',model:MODEL_URL.lexus,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.lexus,{cam:[.5,.7],wade:.3})},
- {name:'Lexus LFA Widebody',note:'3D model (originál) + widebody kit v japonském stylu (Liberty Walk): přišroubované blatníky s nýty, rozchod +13 cm, splitr, difuzor, GT křídlo, sníženo',model:MODEL_URL.lexus,kits:[{id:'std',name:'Widebody',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.lexus,{cam:[.5,.7],wade:.3,extras:'lbwalk',mass:1520,dforce:.85,cdA:.64,rh:[-6,3],rhDef:-3,paint:0x7b3fc4})},
+ {name:'Lexus LFA Liberty Walk',note:'3D model Liberty Walk widebody: rozšířené blatníky, splitr, difuzor, GT křídlo, sníženo; V10 4,8 l 440 kW, zadní pohon',model:MODEL_URL.lexuslb,kits:[{id:'std',name:'Liberty Walk',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.lexus,{name:'Lexus LFA Liberty Walk',cam:[.5,.7],wade:.3,mass:1520,dforce:.85,cdA:.64,rh:[-6,3],rhDef:-3})},
  {name:'Bugatti Chiron',note:'3D model (originál), W16 8,0 l se 4 turby, 1 103 kW (1 500 k), trvalé AWD, ~420 km/h, mohutný letecký zvuk',model:MODEL_URL.chiron,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.chiron,{cam:[.52,.76]})},
  {name:'Ferrari F430',note:'3D model (originál), V8 4,3 l 360 kW, zadní pohon, řezaná plochá klika – zvuk jako superbike, ~315 km/h',model:MODEL_URL.f430,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.f430,{cam:[.52,.74]})},
  {name:'Fiesta R5 Rally',note:'3D model (originál), 216 kW, trvalé AWD s LSD, šotolinové gumy, dlouhý zdvih na skoky, ~220 km/h',model:MODEL_URL.r5,kits:[{id:'std',name:'Rally R5',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.r5,{cam:[.46,.72]})},

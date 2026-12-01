@@ -6,7 +6,7 @@ Hra běží celá v prohlížeči. Server je potřeba jen pro **sdílený žebř
 | Soubor | K čemu |
 |---|---|
 | `index.html` | celá hra (jeden soubor) |
-| `models/` | modely aut (8 souborů, dohromady ~11 MB) |
+| `models/` | modely aut (8 souborů, dohromady ~13 MB) |
 | `config.js` | heslo admina (otisk) a adresa serveru |
 | `server.js` | malý server bez závislostí (Node.js 16+): hra + žebříček + online hráči |
 | `tools/hash.js` | vytvoří nový otisk hesla pro `config.js` |
