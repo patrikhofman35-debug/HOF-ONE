@@ -2959,13 +2959,13 @@ function db9Off(b){const{box,Yt,Wd,S}=b;flares(b,S,.07,.06,'plastic_black','flar
     box(.48,.52,.1,.34,...zz(.5,.9),'plastic_black','mudflap');box(3.1,3.14,.1,.34,...zz(.5,.9),'plastic_black','mudflap')}}
 function carOut(r,dy){const obj=dy?liftObj(r.obj,dy):r.obj;return{obj,mtl:r.mtl,L:objLen(obj)}}
 // special builds of the Jeep (shared by the 3D model and the procedural body)
-const JEEP_RALLY_CFG={tsplit:1,offK:1.4,steerK:1.32,agile:.8,ayA:.2,susK:.6,mass:1380,power:205,drive:'AWD',xcase:false,diff:'lsd',bias:2.6,fs:.48,eff:.8,mu:1.05,redline:6800,idle:900,cdA:.92,vmax:62,sag:.1,zeta:.58,bump:.2,tire:'gravel',extras:'rally',wade:.42,paint:0xe8e8ea};
+const JEEP_RALLY_CFG={tsplit:1,offK:1.4,steerK:1.32,agile:.8,ayA:.2,susK:.6,mass:1380,power:335,drive:'AWD',xcase:false,diff:'lsd',bias:2.6,fs:.48,eff:.8,mu:1.05,redline:6800,idle:900,cdA:.92,vmax:62,sag:.1,zeta:.58,bump:.2,tire:'gravel',extras:'rally',wade:.42,paint:0xe8e8ea};
 const JEEP_EXP_CFG={offK:1.3,mass:1800,power:150,drive:'AWD',xcase:true,diff:'open',lockLevels:2,lowRatio:4.1,fs:.55,eff:.62,mu:1,redline:5200,idle:800,cdA:1.05,sag:.2,zeta:.44,bump:.3,tire:'mud',wade:1.3,extras:'expedition',paint:0xb9a06a};
 const KITS={
   jeep:[{id:'std',name:'Terénní (sériová, zvednutá)',note:'zvednutý podvozek, 4x4 s redukcí a uzávěrkou',gen:()=>carOut(makeCar2(JEEP_SPEC2)),cfg:{}},
     {id:'gt',name:'GT Racing kit',note:'snížený podvozek, body kit, slicky, 330 kW, zadní pohon, přítlak',gen:()=>carOut(makeCar2(jeepSpec({JD:-.1,uc:false,R:.335,rimR:.25,tw:.30,track:1.6,kit:jeepGT}))),
       cfg:{mass:1320,power:330,drive:'RWD',xcase:false,diff:'',fs:.5,eff:.8,mu:1.2,redline:7400,cdA:.78,vmax:92,sag:.05,zeta:.55,bump:.1,dforce:1,tire:'slick',pops:true,exh:[[.0,.34,.43],[.0,.34,-.43]],paint:0x2058b8}},
-    {id:'rally',name:'Rally special',note:'205 kW, trvalé AWD s LSD, šotolinové gumy, tvrdší podvozek, střešní sání, světla',gen:()=>carOut(makeCar2(jeepSpec({JD:-.02,uc:false,R:.35,rimR:.235,tw:.26,kit:xRally}))),cfg:JEEP_RALLY_CFG},
+    {id:'rally',name:'Rally special',note:'335 kW (455 k), trvalé AWD s LSD, šotolinové gumy, tvrdší podvozek, střešní sání, světla',gen:()=>carOut(makeCar2(jeepSpec({JD:-.02,uc:false,R:.35,rimR:.235,tw:.26,kit:xRally}))),cfg:JEEP_RALLY_CFG},
     {id:'exp',name:'Expediční special',note:'střešní nosič, šnorchl, naviják-rám, uzávěrky obou náprav, redukce 4,1:1, terénní gumy',gen:()=>carOut(makeCar2(jeepSpec({JD:.2,R:.43,rimR:.235,tw:.3,kit:xExpedition}))),cfg:JEEP_EXP_CFG}],
   db9:[{id:'std',name:'Sériový GT',note:'silniční DB9',gen:()=>carOut(makeCar2(DB9_SPEC2)),cfg:{}},
     {id:'off',name:'Offroad kit (lehký)',note:'zvýšený podvozek, terénní pneu, AWD s redukcí, ochrana podvozku, světla',gen:()=>carOut(makeCar2(db9Spec({off:true,R:.395,rimR:.245,tw:.285,archGap:.06,track:1.62,trackR:1.64,kit:db9Off})),.115),
@@ -3011,10 +3011,10 @@ const MODEL_PRESETS={
  // originals as supplied (geometry untouched): wheels, lights, exhaust tips and damage zones are annotated only
  lexus:{name:'Lexus LFA',tyreW:.8,L:4.5,mass:1480,roll:2.3,power:440,drive:'RWD',engine:'front',cdA:.58,fs:.48,eff:.9,mu:1.38,redline:9000,idle:1000,vmax:90,sag:.05,zeta:.56,bump:.1,dforce:.45,pops:true,snd:'v10lfa',zones:{xwr:.21,xwf:.72,belt:.60},
   exh:[[.05,.35,.54],[.05,.35,-.54],[.09,.335,.69],[.09,.335,-.69]]},
- r5:{tsplit:1,offK:1.4,name:'Fiesta R5 Rally',rh:[-3,9],steerK:1.28,agile:.8,ayA:.2,susK:.6,L:4.1,mass:1230,roll:6,power:216,drive:'AWD',engine:'front',cdA:.78,fs:.55,eff:.82,mu:1.12,redline:7600,idle:1000,vmax:62,sag:.16,zeta:.46,bump:.3,diff:'lsd',bias:2.4,xcase:false,tire:'gravel',pops:true,snd:'r5turbo',wade:.42,zones:{xwr:.12,xwf:.71,belt:.66},
+ r5:{tsplit:1,offK:1.4,name:'Fiesta R5 Rally',rh:[-3,9],steerK:1.28,agile:.8,ayA:.2,susK:.6,L:4.1,mass:1230,roll:6,power:340,drive:'AWD',engine:'front',cdA:.78,fs:.55,eff:.82,mu:1.12,redline:7600,idle:1000,vmax:62,sag:.16,zeta:.46,bump:.3,diff:'lsd',bias:2.4,xcase:false,tire:'gravel',pops:true,snd:'r5turbo',wade:.42,zones:{xwr:.12,xwf:.71,belt:.66},
   exh:[[.07,.28,.58],[.03,.28,.50],[.03,.28,-.51],[.07,.28,-.58]]},
- // Rallye Special (WRC-style hatchback, livery as supplied): 1.6 l turbo, ~350 hp, permanent AWD with LSD, gravel tyres, rear wing
- rallyx:{tsplit:1,offK:1.4,name:'Rallye Special WRC',rh:[-3,9],steerK:1.3,agile:.8,ayA:.2,susK:.6,L:4.0,mass:1190,roll:6,power:257,drive:'AWD',engine:'front',cdA:.8,fs:.52,eff:.82,mu:1.14,redline:8000,idle:1000,vmax:66,sag:.16,zeta:.46,bump:.3,dforce:.22,diff:'lsd',bias:2.6,xcase:false,tire:'gravel',pops:true,snd:'r5turbo',wade:.42,zones:{xwr:.08,xwf:.74,belt:.65},
+ // Rallye Special (WRC-style hatchback, livery as supplied): 1.6 l turbo, 360 kW (~490 hp), permanent AWD with LSD, gravel tyres, rear wing
+ rallyx:{tsplit:1,offK:1.4,name:'Rallye Special WRC',rh:[-3,9],steerK:1.3,agile:.8,ayA:.2,susK:.6,L:4.0,mass:1190,roll:6,power:360,drive:'AWD',engine:'front',cdA:.8,fs:.52,eff:.82,mu:1.14,redline:8000,idle:1000,vmax:66,sag:.16,zeta:.46,bump:.3,dforce:.22,diff:'lsd',bias:2.6,xcase:false,tire:'gravel',pops:true,snd:'r5turbo',wade:.42,zones:{xwr:.08,xwf:.74,belt:.65},
   exh:[[.1,.26,.5],[.1,.26,.42],[.1,.26,-.42],[.1,.26,-.5]]},
  // Baja Trophy Truck as a real 3D model (livery as supplied): the same monster powertrain as the procedural truck
  bajax:{tsplit:1,offK:1.9,name:'Baja Trophy Truck 7600 k (3D model)',L:4.5,mass:2150,power:5600,drive:'AWD',engine:'front',cdA:1.4,fs:.5,eff:.8,mu:1.1,redline:7500,idle:1300,vmax:82,sag:.24,zeta:.42,bump:.3,roll:5.5,xcase:true,diff:'lsd',bias:2.2,lowRatio:3.45,lockLevels:2,pops:true,tire:'mud',wade:.6,zones:{xwr:.23,xwf:.71,belt:.52},
@@ -3024,8 +3024,14 @@ const MODEL_PRESETS={
   exh:[[.06,.38,.2],[.06,.38,-.2],[.06,.38,.46],[.06,.38,-.46]]},
  // Ferrari F430: 4.3 l 90-degree flat-plane V8, 360 kW (490 PS), 8500 rpm, rear-wheel drive, 315 km/h - original as supplied
  f430:{name:'Ferrari F430',cal:0xc4161c,tyreW:.82,L:4.51,mass:1450,roll:2.3,power:360,drive:'RWD',engine:'rear',cdA:.62,fs:.43,eff:.88,mu:1.34,redline:8500,idle:1000,vmax:87,sag:.05,zeta:.56,bump:.1,dforce:.2,pops:true,snd:'v8flat',wade:.3,zones:{xwr:.21,xwf:.77,belt:.66},
-  exh:[[.05,.34,.3],[.05,.34,-.3]]}};
-const MODEL_URL={jeep:'models/jeep.txt',pagani:'models/pagani.txt',lexus:'models/lexus.txt',r5:'models/r5.txt',rallyx:'models/rallyx.txt',bajax:'models/bajax.txt',chiron:'models/chiron.txt',f430:'models/f430.txt'}; // base64 text (artifacts only serve text/image/media types)
+  exh:[[.05,.34,.3],[.05,.34,-.3]]},
+ // Lamborghini Urus: 4.0 l twin-turbo V8, 478 kW (650 PS), 850 Nm, permanent AWD (rear-biased), 2.2 t, ~305 km/h - original as supplied
+ urus:{name:'Lamborghini Urus',tyreW:.8,L:5.11,mass:2200,roll:3.4,power:478,drive:'AWD',engine:'front',cdA:1.05,fs:.57,eff:.86,mu:1.28,redline:6800,idle:800,vmax:85,sag:.09,zeta:.5,bump:.16,dforce:.3,pops:true,snd:'v8big',diff:'lsd',bias:2,xcase:false,wade:.4,zones:{xwr:.18,xwf:.76,belt:.72},
+  exh:[[.06,.32,.7],[.06,.32,-.7]]},
+ // Lamborghini Urus Rally kit (3D model as built: body lifted on taller wheels, widened fenders, bare tube bumpers, central triangular exhaust): same 478 kW V8, gravel tyres, long-travel setup
+ urusrally:{cal:0xe8590c,tsplit:1,offK:1.5,name:'Lamborghini Urus Rally',rh:[-3,10],steerK:1.25,agile:.7,ayA:.2,susK:.65,L:5.28,mass:2120,roll:5,power:478,drive:'AWD',engine:'front',cdA:1.15,fs:.56,eff:.84,mu:1.14,redline:6800,idle:800,vmax:78,sag:.16,zeta:.46,bump:.3,dforce:.2,diff:'lsd',bias:2.5,xcase:false,tire:'gravel',pops:true,snd:'v8big',wade:.5,zones:{xwr:.19,xwf:.75,belt:.74},
+  exh:[[.02,.615,.08],[.02,.615,-.08]]}};
+const MODEL_URL={jeep:'models/jeep.txt',pagani:'models/pagani.txt',lexus:'models/lexus.txt',r5:'models/r5.txt',rallyx:'models/rallyx.txt',bajax:'models/bajax.txt',chiron:'models/chiron.txt',f430:'models/f430.txt',urus:'models/urus.txt',urusrally:'models/urusrally.txt'}; // base64 text (artifacts only serve text/image/media types)
 
 // ---- brakes.js ----
 // ===== brakes.js: finds the brake calipers inside the (welded) wheel meshes so they can stand still while the wheel spins =====
@@ -4790,15 +4796,17 @@ function wpInit(){$('pvS').onclick=e=>pvClick(e,'S');$('pvT').onclick=e=>pvClick
 const GAR={list:[],cur:-1,pend:null};
 const BUILTIN=[
  {name:'Jeep Cherokee XJ 1989',note:'3D model, 4x4 s redukcí 2,72:1, terénní',model:MODEL_URL.jeep,kits:[{id:'std',name:'Sériový',note:'4,0 l R6, 4x4 s redukcí 2,72:1, jedna uzávěrka',cfg:{}},
-   {id:'rally',name:'Rally special',note:'205 kW, trvalé AWD s LSD, šotolinové gumy, tvrdý podvozek, střešní sání, světla na kapotě, čísla na dveřích',cfg:JEEP_RALLY_CFG},
+   {id:'rally',name:'Rally special',note:'335 kW (455 k), trvalé AWD s LSD, šotolinové gumy, tvrdý podvozek, střešní sání, světla na kapotě, čísla na dveřích',cfg:JEEP_RALLY_CFG},
    {id:'exp',name:'Expediční special',note:'nosič na střeše, šnorchl, naviják-rám, rezerva, dvoustupňové uzávěrky, redukce 4,1:1, terénní gumy',cfg:JEEP_EXP_CFG}],cfg:Object.assign({},PRESETS.jeepM,{paint:0x2d5a3d,cam:[.483,.755]})},
  {name:'Pagani Zonda',note:'3D model, 560 kW, zadní pohon, přítlak, střední motor',model:MODEL_URL.pagani,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},PRESETS.pagani,{paint:0x1f4fbf,cam:[.5,.8],wade:.28})},
  {name:'Lexus LFA',note:'3D model (originál), V10 4,8 l 440 kW, zadní pohon, plameny z výfuku, legendární zvuk',model:MODEL_URL.lexus,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.lexus,{cam:[.5,.7],wade:.3})},
  {name:'Lexus LFA Widebody',note:'3D model (originál) + widebody kit v japonském stylu (Liberty Walk): přišroubované blatníky s nýty, rozchod +13 cm, splitr, difuzor, GT křídlo, sníženo',model:MODEL_URL.lexus,kits:[{id:'std',name:'Widebody',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.lexus,{cam:[.5,.7],wade:.3,extras:'lbwalk',mass:1520,dforce:.85,cdA:.64,rh:[-6,3],rhDef:-3,paint:0x7b3fc4})},
  {name:'Bugatti Chiron',note:'3D model (originál), W16 8,0 l se 4 turby, 1 103 kW (1 500 k), trvalé AWD, ~420 km/h, mohutný letecký zvuk',model:MODEL_URL.chiron,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.chiron,{cam:[.52,.76]})},
+ {name:'Lamborghini Urus',note:'3D model (originál), V8 4,0 l biturbo 478 kW (650 k), trvalé AWD, 2,2 t, ~305 km/h, hluboký zvuk V8',model:MODEL_URL.urus,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.urus,{cam:[.56,.74]})},
+ {name:'Lamborghini Urus Rally',note:'3D model, rallye kit: zvednutá karoserie na vyšších kolech, rozšířené blatníky, holé trubkové nárazníky, dvojitá koncovka výfuku uprostřed, 478 kW (650 k), AWD s LSD, šotolina',model:MODEL_URL.urusrally,kits:[{id:'std',name:'Rally kit',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.urusrally,{cam:[.55,.72]})},
  {name:'Ferrari F430',note:'3D model (originál), V8 4,3 l 360 kW, zadní pohon, řezaná plochá klika – zvuk jako superbike, ~315 km/h',model:MODEL_URL.f430,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.f430,{cam:[.52,.74]})},
- {name:'Fiesta R5 Rally',note:'3D model (originál), 216 kW, trvalé AWD s LSD, šotolinové gumy, dlouhý zdvih na skoky, ~220 km/h',model:MODEL_URL.r5,kits:[{id:'std',name:'Rally R5',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.r5,{cam:[.46,.72]})},
- {name:'Rallye Special WRC',note:'3D model (originál, livrej), 257 kW, trvalé AWD s LSD, šotolinové gumy, agilní řízení, zadní křídlo',model:MODEL_URL.rallyx,kits:[{id:'std',name:'Rally WRC',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.rallyx,{cam:[.47,.71]})},
+ {name:'Fiesta R5 Rally',note:'3D model (originál), 340 kW (462 k), trvalé AWD s LSD, šotolinové gumy, dlouhý zdvih na skoky, ~220 km/h',model:MODEL_URL.r5,kits:[{id:'std',name:'Rally R5',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.r5,{cam:[.46,.72]})},
+ {name:'Rallye Special WRC',note:'3D model (originál, livrej), 360 kW (490 k), trvalé AWD s LSD, šotolinové gumy, agilní řízení, zadní křídlo',model:MODEL_URL.rallyx,kits:[{id:'std',name:'Rally WRC',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.rallyx,{cam:[.47,.71]})},
  {name:'Jeep Cherokee XJ (zjednodušený)',note:'procedurální model s kity (GT Racing)',kits:KITS.jeep,cfg:Object.assign({},PRESETS.jeep,{paint:0x3d6a4c})},
  {name:'Aston Martin DB9',note:'ZÁSTUPNÝ tvar – nahraj svůj .OBJ',kits:KITS.db9,cfg:Object.assign({},PRESETS.db9,{paint:0x9ea4ad,wade:.3})},
  {name:'Baja Trophy Truck 7600 k (3D model)',note:'3D model (livrej), 7 600 koní, 4x4 s LSD, dlouhý zdvih odpružení, ruční výrobek z kovových trubek',model:MODEL_URL.bajax,kits:[{id:'std',name:'Trophy Truck',note:'AWD, LSD, dlouhý zdvih',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.bajax,{cam:[.46,.68]})},
