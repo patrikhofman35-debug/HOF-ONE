@@ -4637,15 +4637,21 @@ var RIV=(function(){
       catch(e){console.warn('rival car',e);Q.err=true;if(typeof toast==='function')toast('Soupeř AI se nepodařilo postavit')}
       finally{Q.busy=false;Q.msg='';if(!ok&&!Q.err&&SPEC[Q.id]&&Q.on&&(!Q.c||Q.key!==SPEC[Q.id].key))ensureCar();refresh();syncBtn()}},60)}
   // starting spot of the opponent (next to the player's grid slot)
-  function gridSpot(){const W=Q.world,T=W.track,M=T.M,k=T.hill?Math.max(0,(T.k0||0)-2):((M-5)%M-2+M)%M,y=T.yaw[k],off=T.hill?2.3:2.7;return{k,y,off,x:T.x[k]-Math.sin(y)*off,z:T.z[k]-Math.cos(y)*off}}
-  function placeAt(car,sp){const g=gridSpot();car.S.world=Q.world;SOFT.place(car,g.x,g.z,g.y)}
+  // lateral half extent of a lattice (all nodes, wheels included) in its own frame
+  function halfW(S){if(!S||!S.P)return 1;const P=S.P,C=S.ctrl,rx=-C.fz,rz=C.fx;let cx=0,cz=0;for(let i=0;i<S.n;i++){cx+=P[i*3];cz+=P[i*3+2]}cx/=S.n;cz/=S.n;let m=0;for(let i=0;i<S.n;i++){const v=Math.abs((P[i*3]-cx)*rx+(P[i*3+2]-cz)*rz);if(v>m)m=v}return m}
+  // the grid slot beside the player's: wide enough for the two lattices (a wide AI car like the Urus next to a wide garage car must not start inside the other one's contact proxies)
+  function gridSpot(car){const W=Q.world,T=W.track,M=T.M,k=T.hill?Math.max(0,(T.k0||0)-2):((M-5)%M-2+M)%M,y=T.yaw[k];let off=T.hill?2.3:2.7;
+    const pS=(typeof R!=='undefined'&&R&&R.sim)||(typeof SOFT!=='undefined'&&SOFT.A.pl&&SOFT.A.pl.S)||null;
+    if(car&&car.S&&pS){const w=halfW(car.S)+halfW(pS)+.9;if(w>off)off=Math.min(w,4.2,(T.half||6)-.8)}
+    return{k,y,off,x:T.x[k]-Math.sin(y)*off,z:T.z[k]-Math.cos(y)*off}}
+  function placeAt(car,sp){const g=gridSpot(car);car.S.world=Q.world;SOFT.place(car,g.x,g.z,g.y)}
   function mapChanged(){const nid=SPEC[MAPID]?MAPID:null;
     if(Q.c){SOFT.setOn(Q.c.car,false);SOFT.show(Q.c.car,false);SOFT.detach(Q.c.car)}
     Q.id=nid;Q.world=typeof WORLD!=='undefined'?WORLD:null;Q.T=typeof TRK!=='undefined'?TRK:null;Q.closed=!(Q.T&&Q.T.hill);Q.pInit=false;Q.pre=null;Q.preKey='';
     if(Q.c&&nid&&SPEC[nid].key===Q.key&&Q.world&&Q.world.boxes&&Q.world.cell){const car=Q.c.car;car.S.world=Q.world;SOFT.attach(car,Q.world);ensurePre()}
     else{Q.c=null;Q.key=null;if(nid&&Q.world&&Q.world.boxes&&Q.world.cell)ensureCar()}
     ui();refresh()}
-  function placeGrid(){const c=Q.c,pre=Q.pre;if(!c||!pre)return;const T=pre.T,M=pre.M,g=gridSpot(),k=g.k;
+  function placeGrid(){const c=Q.c,pre=Q.pre;if(!c||!pre)return;const T=pre.T,M=pre.M,g=gridSpot(c.car),k=g.k;
     SOFT.place(c.car,g.x,g.z,g.y);sync(c);
     c.th=c.st=0;c.off=g.off;c.passSide=0;c.passT=0;c.j=k;c.laps=(!T.hill&&k>M/2)?-1:0;c.abs=(c.laps*M+k)*pre.ds;c.lat=g.off;c.hold=true;c.started=false;c.t=0;c.lapT0=0;c.lapN=0;c.lastLap=null;c.bestLap=null;
     c.fin=false;c.finT=0;c.dnf=false;c.tow=0;c.towMsg=false;c.stuckT=0;c.offT=0;c.flipT=0;c.deadT=0;c.guard=0;c.rec=0;c.placed=true;c.sf=pre.sf[k];c.sfT=0;
