@@ -860,7 +860,7 @@ function createSim(veh,cf,opt){
     for(let i=0;i<N;i++)mm[i]=m1[i];S.cgInfo={from:cg(m0,1),to:cg(mm,1),be,dx:cg(mm,0)-x0,dz:cg(mm,2)-z0}}}
   for(let i=0;i<N;i++)S.invM[i]=1/mm[i];
   S.wheels=cf.wheels.map((w,k)=>{const i=N+k;S.P0[i*3]=w.cx;S.P0[i*3+1]=w.cy;S.P0[i*3+2]=w.cz;S.invM[i]=1/mW;S.rad[i]=w.R;S.fric[i]=0;const tw=Math.max(.06,(w.width>0?w.width:.6*w.R)/2+.025);return{i,k,front:k<2,R:w.R,tw,k2:Math.max(0,(w.R/tw)*(w.R/tw)-1),load:mass*GRAV/4,contact:0,spin:0,vf:0,mu:1,tp:1,leak:0,bt:0,hit:0,hitB:0,hitC:0,vl:0,s0:1,sus:0,toe:0,cam:0,kmul:1,cmul:1,dsg:k&1?1:-1,suT:0}});
-  S.tyreEv=[];S.tyreGrace=1;S.brkK=opt.brk!=null?opt.brk:.8; // brake force vs. tyre grip: ABS-type braking reaches ~0.9 of the tyre's peak, not more (perf.js assumes the same)
+  S.tyreEv=[];S.tyreGrace=1;S.brkK=opt.brk!=null?opt.brk:(opt.agile>0?1.1:.8); // brake force vs. tyre grip: ABS-type braking reaches ~0.9 of the tyre's peak (perf.js assumes the same); rally cars (agile) have rally-spec brakes with rally ABS: they use the whole peak of the tyre, ~20 % shorter stops on tarmac / gravel
   // beams
   S.nB=veh.nB;S.bA=veh.bA;S.bB=veh.bB;S.rest0=Float32Array.from(veh.bRest);S.rest=Float32Array.from(veh.bRest);S.alive=new Uint8Array(S.nB).fill(1);
   S.bk=veh.bBk;S.alpha=new Float32Array(S.nB);S.lam=new Float32Array(S.nB);
@@ -3265,7 +3265,7 @@ function perfEst(S,o){const G=S.gb,m=o.mass,g=9.81,pw=o.power*1000,eff=S.opt.eff
     if(gear<G.n&&kg*v>G.redline*.95&&sh<=0){gear++;sh=.3}
     v+=a*dt;t+=dt;if(v>16.67&&t60==null)t60=t;if(v>27.78&&t100==null)t100=t;if(v>vmax)vmax=v;if(t>150||(t>8&&!cut&&a<.003&&gear===G.n))break}
   // braking from 100 km/h: tyre grip (front axle carries more of it) + aero + downforce
-  let bv=27.78,bd=0;for(let i=0;i<4000&&bv>0;i++){const a=(o.mu*(m*g+df(bv))*.9+kd*bv*bv+.015*o.rr*m*g)/m;bd+=bv*dt;bv-=a*dt}
+  const bk=o.brk!=null?o.brk:(o.agile>0?1.1:.8),bkf=.9+Math.min(.2,.8*(bk-.8));let bv=27.78,bd=0;for(let i=0;i<4000&&bv>0;i++){const a=(o.mu*(m*g+df(bv))*bkf+kd*bv*bv+.015*o.rr*m*g)/m;bd+=bv*dt;bv-=a*dt}
   const lat=o.mu*(1+df(27.78)/(m*g)),tk=o.tk;
   return{t60:t60,t100:t100,vmax:Math.max(vmax,0)*3.6,brake:bd,lat:lat,latG:lat*tk[0],gravel:o.mu*tk[1],loose:o.mu*tk[2],grass:o.mu*tk[3],mud:o.mudK*(tk[4]||1),pw:o.power,wkg:o.power*1000/m,mass:m,tough:1/o.tough,
     roll:100/o.spring,zeta:(S.opt.zeta||.32)*o.damp/Math.sqrt(o.spring),wade:o.wade,low:S.xc&&S.xc.on?S.xc.ratio:0}}
@@ -4614,8 +4614,14 @@ var SOFT=(function(){
     S.V.fill(0);const vx=Math.cos(yaw)*(v||0),vz=-Math.sin(yaw)*(v||0);if(v)for(let i=0;i<n;i++){S.V[i*3]=vx;S.V[i*3+2]=vz}
     S.ctrl.steer=0;S.tyreGrace=1.2;if(car.r&&typeof syncAfterTeleport==='function')syncAfterTeleport(car.r);sense(car);car.steps=0;car.vx=vx;car.vz=vz;car.w=0;car.afl=car.aff=0;car.flipT=0;fit(car,A.T);inertia(car)}
   // new car (repaired) on a spot; settles on its springs like the player's start
-  function place(car,x,z,yaw){const S=car.S;A.foreign.length=0;car.on=false;for(const b of car.bx)b.on=false;
-    spawn(S,x,z,yaw);for(let f=0;f<45;f++)simStep(S,DT,{});S.V.fill(0);S.ctrl.steer=0;
+  // a blown-up lattice (NaN / Infinity in the node arrays, wheel or hub state) must not poison the repaired car: every non-finite number in the sim state is zeroed before it is respawned
+  function purge(o,d,seen){if(!o||typeof o!=='object'||seen.has(o))return 0;seen.add(o);let n=0;
+    if(ArrayBuffer.isView(o)){for(let i=0;i<o.length;i++)if(!Number.isFinite(o[i])){o[i]=0;n++}return n}
+    if(d>5||(Array.isArray(o)&&o.length>6000))return 0;
+    for(const k of Object.keys(o)){if(k==='world'||k==='veh')continue;const v=o[k];if(typeof v==='number'){if(!Number.isFinite(v)){o[k]=0;n++}}else if(v&&typeof v==='object')n+=purge(v,d+1,seen)}return n}
+  function place(car,x,z,yaw){const S=car.S;A.foreign.length=0;purge(S,0,new Set());for(const k of Object.keys(car)){if(typeof car[k]==='number'&&!Number.isFinite(car[k]))car[k]=0}purge(car.bx,0,new Set());car.on=false;for(const b of car.bx)b.on=false;
+    spawn(S,x,z,yaw);for(let f=0;f<45;f++)simStep(S,DT,{});S.V.fill(0);S.ctrl.steer=0;S.nd.fill(0);S.rest.set(S.rest0);   // (the settling on a slope must not count as a crash: a repaired car is as good as new)
+    for(const w of S.wheels){w.hit=w.hitB=w.hitC=0;w.suT=0;if(!w.gone){w.sus=0;w.toe=0;w.cam=0}}
     if(car.r&&typeof syncAfterTeleport==='function')syncAfterTeleport(car.r);car.steps=0;car.afl=car.aff=car.w=0;sense(car);car.vx=car.vz=0;car.hitT=0;car.imp=0;car.flipT=0;car.kick=0;S.maxImpact=0;
     for(const b of car.bx)b.jx=b.jz=b.jq=0;fit(car,A.T);inertia(car);S.hl&&makeHealthReset(S)}
   function makeHealthReset(S){const H=S.hl;H.power=1;H.fire=0;H.wear=0;H.temp=0;H.stall=0;H.seize=0;H.hotRev=0;H.lastT=1;try{zoneDamage(S)}catch(e){}if(S.health)S.health.power=1}
@@ -4709,7 +4715,7 @@ var RIV=(function(){
   // ---------------------------------------------------------------- the driver record: a SOFT car + the numbers the planner needs ----------------------------------------------------------------
   function mkDrv(car,sp){const c={sp,car,S:car.S,a:1.3,b:1.3,L:2.6,m:1500,mu:1.1,pw:3e5,tr:.8,br:.9,cdA:.7,vmax:80,awd:false,K:0,gk:1,
       x:0,z:0,yaw:0,vx:0,vz:0,vf:0,w:0,afl:0,th:0,st:0,j:0,laps:0,abs:0,lat:0,off:0,passSide:0,passT:0,hold:true,started:false,t:0,
-      lapT0:0,lapN:0,lastLap:null,bestLap:null,fin:false,finT:0,dnf:false,stuckT:0,offT:0,flipT:0,deadT:0,sf:1,guard:0,rec:0,hitT:0,placed:false,sfT:0,dI:0,bs:0,bt:0,hb:0,hbT:0,pdI:0,hbS:0,fl:0,kA:0,big:false};return c}
+      lapT0:0,lapN:0,lastLap:null,bestLap:null,fin:false,finT:0,dnf:false,stuckT:0,offT:0,flipT:0,deadT:0,sf:1,guard:0,rec:0,wait:0,cau:0,safe:0,esc:0,recT:99,prgT:0,bestAbs:-1e9,badT:0,airT:0,fireT:0,hitT:0,placed:false,sfT:0,dI:0,bs:0,bt:0,hb:0,hbT:0,pdI:0,hbS:0,fl:0,kA:0,big:false};return c}
   // read the car's measures off the (undamaged, just placed) lattice: axle positions, mass, grip, power
   function derive(c){const car=c.car,S=car.S,C=S.ctrl,P=S.P,o=S.opt,preset=(typeof MODEL_PRESETS!=='undefined'&&MODEL_PRESETS[c.sp.key])||{};
     SOFT.sense(car);SOFT.inertia(car);const fx=C.fx,fz=C.fz;let xf=0,xr=0,nf=0,nr=0;
@@ -4771,9 +4777,21 @@ var RIV=(function(){
     c.hold=false;if(!c.started){c.started=true;c.t=0;c.lapT0=0}
     if(!c.fin&&!c.dnf)c.t+=dt;
     const fx=Math.cos(c.yaw),fz=-Math.sin(c.yaw),vf=c.vf,v=Math.hypot(c.vx,c.vz);
-    // wrecked (engine dead for good) or finished: stop on the spot
-    {const H=c.S.hl;if(H&&H.stall&&!H.drown)c.deadT+=dt;else c.deadT=Math.max(0,c.deadT-dt*.5);if(c.deadT>4&&!c.dnf&&!c.fin){c.dnf=true;Q.msg='AI vyřazen (motor)';if(typeof toast==='function')toast('Soupeř ('+c.sp.short+') je vyřazen – rozbitý motor')}}
+    // finished: stop on the spot
     if(c.fin||c.dnf){inp.t=v>1.5?-1:0;inp.hand=v<=2.5;return}
+    // the opponent always gets to the finish: a car that is wrecked (engine dead / burning / a wheel gone / thrown off the map) is repaired by the service crew and put back on the road
+    c.recT+=dt;
+    if(c.started&&!c.wait&&!(c.tow>0)){const H=c.S.hl,g=W.ground?(W.ground(c.x,c.z)||0):0,y=car.y!=null?car.y:g;
+      if(H&&H.stall&&!H.drown)c.deadT+=dt;else c.deadT=Math.max(0,c.deadT-dt*.5);
+      if(H&&H.fire>.55)c.fireT+=dt;else c.fireT=Math.max(0,c.fireT-dt);
+      let gone=0;for(const w of c.S.wheels)if(w.gone)gone++;if(gone)c.badT+=dt;else c.badT=Math.max(0,c.badT-dt);
+      if(y-g>9||y-g<-4)c.airT+=dt;else c.airT=Math.max(0,c.airT-dt);
+      const blow=!isFinite(c.x+c.z+c.vx+c.vz+y)||v>Math.max(70,c.vmax*1.35);
+      if(blow)rescue(c,'blow');else if(c.deadT>2.5)rescue(c,'dead');else if(c.fireT>2)rescue(c,'fire');else if(c.badT>1.5)rescue(c,'wheel');else if(c.airT>1.2)rescue(c,'air');
+      // no progress along the route for a long time (stuck on something, going the wrong way, floating in a lake): marshals
+      if(c.abs>c.bestAbs+2){c.bestAbs=c.abs;c.prgT=0}else c.prgT+=dt;
+      if(c.prgT>22)rescue(c,'idle')}
+    if(c.wait>0){c.wait-=dt;inp.hand=true;inp.t=0;inp.steer=0;c.st=0;if(c.wait<0)c.wait=0;return}
     if(c.tow>0){c.tow-=dt;inp.hand=true;inp.t=0;inp.steer=0;c.st=0;if(c.tow<=0){c.tow=0;towOut(c)}return}
     const idx=j=>pre.closed?((j%M)+M)%M:clamp(j,0,M-1);
     // other car: the player's position on the track decides whether we have to pass him
@@ -4790,6 +4808,8 @@ var RIV=(function(){
     const ae=Math.abs(c.lat-c.off),ar=Math.abs(c.lat)-half;if(ae>half-.3)vt*=.78;if(ar>-.4)vt*=.82;if(ar>1.5)vt*=.7;
     {const ay=Math.abs(c.afl)/(c.mu*c.sf*GR),sm=car.S.ctrl.sMax||.3;if(ay>.9||Math.abs(car.S.ctrl.steer)>.97*sm)c.guard=Math.min(.35,c.guard+dt*.9);else c.guard=Math.max(0,c.guard-dt*.45);vt*=1-c.guard}
     if(Math.abs(c.off-c.lat)>1.1||c.passT>0)vt*=.9;
+    if(c.cau>0){c.cau-=dt;vt*=.72}
+    vt*=[1,.93,.85,.76][c.safe];
     vt=Math.min(vt,vcap);
     const ev=vt-vf;let th=0;if(ev>0)th=clamp(ev*.55+.12,0,1);else if(ev<-.6)th=-clamp((-ev-.4)*.5,0,1);
     if(vf<2&&vt>2)th=1;
@@ -4806,7 +4826,7 @@ var RIV=(function(){
     // target sideslip: the nose points into the corner by B (bt = yaw - course has the sign of the corner's curvature in an oversteer slide)
     let bstar=0;c.dI=0;
     const vmin=pre.closed?DR.vmin:DR.hvmin,k0=pre.closed?DR.k0:DR.hk0,k1=pre.closed?DR.k1:DR.hk1;
-    if(DR.on&&c.sp.drift&&v>vmin&&c.started){const la=idx(c.j+Math.round((Math.max(vf,0)*DR.look+4)/ds)),kS=T.curv[la],kA=Math.max(Math.abs(kS),Math.abs(kff),pre.kap[la]);
+    if(DR.on&&c.sp.drift&&v>vmin&&c.started&&c.cau<=0&&c.safe<2){const la=idx(c.j+Math.round((Math.max(vf,0)*DR.look+4)/ds)),kS=T.curv[la],kA=Math.max(Math.abs(kS),Math.abs(kff),pre.kap[la]);
       const dI=clamp((kA-k0)/(k1-k0),0,1),sg=Math.sign(Math.abs(kS)>Math.abs(kff)?kS:kff);let sc=DR.B*DR.dif[Q.dif]*(pre.closed?1:DR.hill);
       if(Math.abs(c.lat)>half-1.6)sc*=.3;if(c.passT>0||Math.abs(c.off-c.lat)>1.4)sc*=.4;if(c.guard>.2)sc*=.5;
       const fkx=c.sp.fk||(pre.closed?DR.fk:DR.hfk);c.dI=dI*clamp((v-vmin)/(pre.closed?DR.vw:DR.hvw),0,1)*clamp((kA-fkx*.7)/(fkx*.5),0,1);c.kA=kA;bstar=sg*sc*c.dI}
@@ -4823,14 +4843,25 @@ var RIV=(function(){
     const flip=car.upY<.3;if(flip)c.flipT+=dt;else c.flipT=0;
     if(c.started){if(v<1.2&&vt>3)c.stuckT+=dt;else c.stuckT=Math.max(0,c.stuckT-dt*2);
       if(ed>half+4)c.offT+=dt;else c.offT=Math.max(0,c.offT-dt);
-      if(c.stuckT>3.5||c.offT>2.4||c.flipT>1.6){if(pre.mud[c.j]>.5&&c.stuckT>3.5)tow(c);else recover(c)}}
+      if(c.stuckT>3.5||c.offT>2.4||c.flipT>1.6){if(pre.mud[c.j]>.5&&c.stuckT>3.5)tow(c);else rescue(c,c.flipT>1.6?'flip':c.offT>2.4?'off':'stuck')}}
     if(!pre.closed&&c.j>=M-4&&!c.fin){c.fin=true;c.finT=c.t;onFinish(c)}}
   // deep mud swallowed the car: marshals pull it out and put it on firm ground behind the mud (the damage stays, the time is lost)
   function tow(c){c.tow=5;c.stuckT=0;c.rec++;if(typeof toast==='function'&&!c.towMsg){c.towMsg=true;toast('Soupeř ('+c.sp.short+') uvízl v bahně – vyprošťují ho')}}
   function towOut(c){const pre=Q.pre,M=pre.M,T=pre.T;let j=c.j;for(let k=1;k<=450;k++){let q=j+k;if(pre.closed)q=((q%M)+M)%M;else if(q>=M){q=M-1;break}if(pre.mud[q]<.3&&pre.sf[q]>.5){j=q;break}j=q}
-    const y=T.yaw[j];SOFT.teleport(c.car,T.x[j],T.z[j],y,9);sync(c);c.st=0;c.off=0;c.offT=0;c.flipT=0;c.stuckT=0;locate(c)}
-  function recover(c){const pre=Q.pre,T=pre.T,j=c.j,y=T.yaw[j],vv=Math.max(4,pre.vp[j]*.4);
-    SOFT.teleport(c.car,T.x[j],T.z[j],y,vv);sync(c);c.st=0;c.off=0;c.stuckT=0;c.offT=0;c.flipT=0;c.rec++}
+    putBack(c,j,9,SOFT.damage(c.car)>.5)}
+  // back on the road at track index j: either the same (damaged) lattice moved rigidly (v: speed it is given) or – repair – a brand new one (full health, a pause in the pits)
+  function putBack(c,j,v,repair){const pre=Q.pre,T=pre.T,y=T.yaw[j];
+    if(repair){SOFT.place(c.car,T.x[j],T.z[j],y);SOFT.setOn(c.car,true);c.wait=5;c.S.ctrl.noAsst=false;c.S.ctrl.tc=1;c.S.opt.hbKick=0}
+    else SOFT.teleport(c.car,T.x[j],T.z[j],y,v);
+    sync(c);c.st=0;c.off=0;c.offT=0;c.flipT=0;c.stuckT=0;c.deadT=0;c.fireT=0;c.badT=0;c.airT=0;c.fl=0;c.hb=0;c.bs=0;c.big=false;c.pdI=0;c.prgT=0;c.recT=0;locate(c);c.bestAbs=c.abs}
+  // marshals / service crew: why = flip | off | stuck | idle (the same lattice is put back, the damage stays) or blow | dead | fire | wheel | air (repaired). A second rescue within half a minute is always a repair
+  function rescue(c,why){const pre=Q.pre;if(!pre)return;const j=c.j,vv=Math.max(4,pre.vp[j]*.4),dmg=SOFT.damage(c.car),rep=['blow','dead','fire','wheel','air'].indexOf(why)>=0||dmg>.45||(c.recT<35&&c.esc>=1);
+    c.esc=c.recT<35?c.esc+1:0;c.rec++;c.why=why+(rep?'*':'');c.safe=Math.min(3,c.rec>>1);c.cau=10+5*c.safe;
+    // a repair puts the car a few metres BEHIND where it went wrong (a run-up) – but never back past the start
+    let jj=j;if(rep){jj=pre.closed?(((j-Math.round(6/pre.ds))%pre.M)+pre.M)%pre.M:Math.max(0,j-Math.round(6/pre.ds))}
+    putBack(c,jj,vv,rep);c.msgT=c.msgT||0;
+    if(typeof toast==='function'&&(c.t-c.msgT>12||!c.msgT)){c.msgT=c.t||.001;toast('Soupeř ('+c.sp.short+') '+(rep?'měl poruchu – opravili ho a jede dál':'vypadl z trati – vrací ho zpět'))}}
+  function recover(c){rescue(c,'off')}
   function onFinish(c){Q.msg='AI v cíli '+fmt(c.finT);if(typeof toast==='function'){const mine=Q.pFinT;toast('Soupeř ('+c.sp.short+') v cíli za '+fmt(c.finT)+(mine!=null?(mine<=c.finT?' · porazil jsi ho o '+(c.finT-mine).toFixed(2)+' s':' · byl o '+(mine-c.finT).toFixed(2)+' s rychlejší'):''))}}
 
   // ---------------------------------------------------------------- lifecycle ----------------------------------------------------------------
@@ -4869,7 +4900,7 @@ var RIV=(function(){
   function placeGrid(){const c=Q.c,pre=Q.pre;if(!c||!pre)return;const T=pre.T,M=pre.M,g=gridSpot(c.car),k=g.k;
     SOFT.place(c.car,g.x,g.z,g.y);sync(c);
     c.th=c.st=0;c.off=g.off;c.passSide=0;c.passT=0;c.j=k;c.laps=(!T.hill&&k>M/2)?-1:0;c.abs=(c.laps*M+k)*pre.ds;c.lat=g.off;c.hold=true;c.started=false;c.t=0;c.lapT0=0;c.lapN=0;c.lastLap=null;c.bestLap=null;
-    c.fin=false;c.finT=0;c.dnf=false;c.tow=0;c.towMsg=false;c.stuckT=0;c.offT=0;c.flipT=0;c.deadT=0;c.guard=0;c.rec=0;c.placed=true;c.sf=pre.sf[k];c.sfT=0;
+    c.fin=false;c.finT=0;c.dnf=false;c.tow=0;c.towMsg=false;c.stuckT=0;c.offT=0;c.flipT=0;c.deadT=0;c.guard=0;c.rec=0;c.wait=0;c.cau=0;c.safe=0;c.esc=0;c.recT=99;c.prgT=0;c.bestAbs=-1e9;c.badT=0;c.airT=0;c.fireT=0;c.msgT=0;c.placed=true;c.sf=pre.sf[k];c.sfT=0;
     Q.pInit=false;Q.pFin=false;Q.pFinT=null;Q.msg='';Q.plT=-1}
   function refresh(){const on=isActive();const c=Q.c;if(c){SOFT.setOn(c.car,on&&c.placed);SOFT.show(c.car,on&&c.placed)}SOFT.setActive(on,'rival');
     if(Q.el)Q.el.classList.toggle('on',on||(Q.on&&Q.busy&&modeRace()&&!!SPEC[MAPID]));if(Q.btn)syncBtn()}
@@ -4914,7 +4945,7 @@ var RIV=(function(){
     if(typeof resetRun==='function')resetRun();refresh();syncBtn()}
   function hud(force){if(!Q.el||!isActive())return;const now=typeof performance!=='undefined'?performance.now():0;if(!force&&now-Q.hudT<150)return;Q.hudT=now;const c=Q.c,pre=Q.pre;
     const nm=c.sp.short,dot=colOf(c.sp);let pos='',gap='',sub='';
-    if(c.dnf){pos='vyřazen';sub='rozbitý motor · poškození '+Math.round(SOFT.damage(c.car)*100)+' %'}
+    if(c.wait>0||c.tow>0){pos='v servisu';sub='oprava · poškození '+Math.round(SOFT.damage(c.car)*100)+' %'}
     else if(RACE.cd>0||!c.started){pos='na startu';sub=''}
     else{const d=c.abs-Q.pAbs,ahead=d>0;pos=ahead?'před tebou':'za tebou';gap=Math.abs(d)>=1?Math.round(Math.abs(d))+' m':'bok po boku';
       const dm=Math.round(SOFT.damage(c.car)*100);
@@ -5366,7 +5397,7 @@ function trdWheel(w,P,wx,wz,md,sl){try{
 // then the van drives off. Works for repairable damage; a burnt-out / completely crushed wreck is refused (Enter / R as before). In a timed race the call costs a time penalty.
 // Top part = pure logic (svcAssess / svcFixPose, tested in Node); the rest builds the van + mechanic from three.js primitives and runs the little scene.
 const SVC={st:'idle',t:0,pen:25,r:null,map:null,ui:0,wait:0,fx:0,fz:0};
-const SVCX={};
+const SVCX={},SVCV={hw:1,door:1.2,R:.38,spark:.7};   // SVCV = measures of the van that is shown (primitives or the imported truck): half width, cab door distance from the centre, wheel radius, spark distance
 // ---- how bad is it? (same "Celkem" figure the damage panel shows + wheels / beams / engine / fire) ----
 function svcAssess(S){const H=S.hl,W=S.wheels;let tot=0;for(const z of H.zones)tot+=z.dmg;tot=H.zones.length?Math.min(1,tot/H.zones.length*2.2):0;
   let gone=0,bent=0,flat=0;for(const w of W){if(w.gone)gone++;if(w.sus>.3||w.hubOk===0)bent++;if(w.tp<.9)flat++}
@@ -5425,7 +5456,7 @@ function svcPlan(p){const pts=[];let ok=false;
 function svcLen(pts){let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);return L}
 // parking spot beside the car (on the side the van comes from), heading parallel to the car
 function svcSpot(p,from){const yaw=Math.atan2(-p.fz,p.fx),sx=Math.sin(yaw),sz=Math.cos(yaw),D=SVC.dim,dx=from[0]-p.x,dz=from[1]-p.z;
-  const s=(dx*sx+dz*sz)>=0?1:-1,off=D.W/2+2.7,tx=p.x+s*sx*off,tz=p.z+s*sz*off;
+  const s=(dx*sx+dz*sz)>=0?1:-1,off=D.W/2+SVCV.hw+1.7,tx=p.x+s*sx*off,tz=p.z+s*sz*off;
   const ax=tx-from[0],az=tz-from[1],al=Math.hypot(ax,az)||1,sg=((p.fx*ax+p.fz*az)/al)>=0?1:-1,hx=p.fx*sg,hz=p.fz*sg;
   return{tx,tz,hx,hz,s,sx,sz}}
 
@@ -5438,7 +5469,52 @@ const _svM=[];function svcPlace(o,x,z,hx,hz,yoff){if(!_svM.length)_svM.push(new 
 function svcPlaceVan(){svcPlace(SVCX.g,SVC.pos[0],SVC.pos[1],SVC.hd[0],SVC.hd[1])}
 
 // ---- visuals ----
-function svcBuild(){try{
+// the real thing: the supplied truck + mechanic (models/svctruck.txt, models/svcman.txt – compact files: quantised vertices, per-triangle colour index, parts with pivots).
+// Loaded in the background while the game runs; until then (or when the files are missing) the primitive van above is used.
+function svcDecode(buf){const dv=new DataView(buf);if(dv.getUint32(0,false)!==0x4f4b4d31)throw new Error('svc model');
+  const jl=dv.getUint32(4,true),hdr=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,jl))),base=8+jl,o=hdr.o,sc=hdr.s,parts=[];
+  for(const p of hdr.parts){const q=new Uint16Array(buf,base+p.V,p.nv*3),pos=new Float32Array(p.nv*3);for(let i=0;i<p.nv*3;i++)pos[i]=o[i%3]+q[i]*sc;
+    parts.push({name:p.name,piv:p.piv||null,nv:p.nv,nt:p.nt,pos,idx:new Uint16Array(buf,base+p.F,p.nt*3),mt:new Uint8Array(buf,base+p.M,p.nt)})}
+  return{parts,mats:hdr.mats.map(m=>m.kd),meta:hdr.meta||{}}}
+function svcLoadModels(){if(SVCX.ld||typeof fetch!=='function'||typeof location==='undefined')return;
+  SVCX.ld=Promise.all(['svctruck','svcman'].map(async n=>{const r=await fetch('models/'+n+'.txt');if(!r.ok)throw new Error(n+' HTTP '+r.status);const s=atob((await r.text()).trim()),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return svcDecode(u.buffer)}))
+    .then(a=>{SVCX.mdl={truck:a[0],man:a[1]}}).catch(e=>{console.warn('svc models',e);SVCX.mdl=null})}
+// triangle soup with a colour per face (non-indexed): flat shading for the angular truck body, smoothed vertex normals for the round parts
+function svcGeo(p,mats,flat){const nt=p.nt,P=p.pos,I=p.idx,pos=new Float32Array(nt*9),col=new Float32Array(nt*9),nor=new Float32Array(nt*9),vn=flat?null:new Float32Array(p.nv*3),tri=[0,0,0];
+  if(!flat)for(let t=0;t<nt;t++){const a=I[t*3]*3,b=I[t*3+1]*3,c=I[t*3+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const k of[a,b,c]){vn[k]+=nx;vn[k+1]+=ny;vn[k+2]+=nz}}
+  for(let t=0;t<nt;t++){const kd=mats[p.mt[t]]||[.5,.5,.5];tri[0]=I[t*3]*3;tri[1]=I[t*3+1]*3;tri[2]=I[t*3+2]*3;let fx=0,fy=0,fz=0;
+    if(flat){const a=tri[0],b=tri[1],c=tri[2],ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];fx=uy*vz-uz*vy;fy=uz*vx-ux*vz;fz=ux*vy-uy*vx;const l=Math.hypot(fx,fy,fz)||1;fx/=l;fy/=l;fz/=l}
+    for(let j=0;j<3;j++){const v=tri[j],o=t*9+j*3;pos[o]=P[v];pos[o+1]=P[v+1];pos[o+2]=P[v+2];col[o]=kd[0];col[o+1]=kd[1];col[o+2]=kd[2];
+      if(flat){nor[o]=fx;nor[o+1]=fy;nor[o+2]=fz}else{const l=Math.hypot(vn[v],vn[v+1],vn[v+2])||1;nor[o]=vn[v]/l;nor[o+1]=vn[v+1]/l;nor[o+2]=vn[v+2]/l}}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));return g}
+function svcDispose(){for(const o of[SVCX.g,SVCX.man&&SVCX.man.g,SVCX.kit,SVCX.sp&&SVCX.sp.g]){if(!o)continue;sc.remove(o);if(o.traverse)o.traverse(x=>{if(x.geometry&&x.geometry.dispose)x.geometry.dispose()})}SVCX.g=null;SVCX.man=null;SVCX.kit=null;SVCX.sp=null;SVCX.prim=0}
+function svcBuild(){if(SVCX.mdl){try{svcBuildMdl();return}catch(e){console.warn('svcBuildMdl',e);if(SVCX.g)svcDispose()}}svcBuildPrim()}
+function svcBuildMdl(){const T=SVCX.mdl.truck,Mn=SVCX.mdl.man,M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.15},o||{})),g=new THREE.Group(),wh=[];
+  const tm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.12,side:THREE.DoubleSide});
+  for(const p of T.parts){const m=new THREE.Mesh(svcGeo(p,T.mats,p.name==='body'),tm);m.castShadow=true;if(p.piv){m.position.set(p.piv[0],p.piv[1],p.piv[2]);wh.push(m)}g.add(m)}
+  const B=(w,h,d,m,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=true;g.add(b);return b},dark=M(0x1a1f26,{roughness:.8}),mt=T.meta;
+  // two amber beacons on the cab roof, flashing alternately
+  const bm=[new THREE.MeshBasicMaterial({color:0xffa000}),new THREE.MeshBasicMaterial({color:0xffa000})];
+  B(.4,.12,1.7,dark,1.16,3.3,0);const bl=[B(.3,.2,.5,bm[0],1.16,3.46,-.5),B(.3,.2,.5,bm[1],1.16,3.46,.5)];
+  // "SERVIS" lettering on both sides of the cargo bed
+  const lab=new THREE.CanvasTexture(cvs(512,160,(c,w,h)=>{c.fillStyle='#ececec';c.fillRect(0,0,w,h);c.fillStyle='#f08a14';c.fillRect(0,h-26,w,26);c.fillStyle='#1b2430';c.font='bold 74px system-ui,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('🔧 SERVIS',w/2,h/2-8);c.font='bold 26px system-ui,Arial,sans-serif';c.fillText('HOF-ONE · MECHANIK 24/7',w/2,h-52)}));lab.encoding=THREE.sRGBEncoding;
+  const lm=new THREE.MeshBasicMaterial({map:lab});for(const z of[-1.29,1.29]){const p=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.81),lm);p.position.set(-1.2,2.15,z);if(z<0)p.rotation.y=Math.PI;g.add(p)}
+  g.visible=false;sc.add(g);
+  // mechanic: torso + head, two arms (pivot = shoulder) and two legs (pivot = hip)
+  const mg=new THREE.Group(),mm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.75,metalness:.02,side:THREE.DoubleSide}),lim={};
+  for(const p of Mn.parts){const m=new THREE.Mesh(svcGeo(p,Mn.mats,false),mm);m.castShadow=true;if(p.piv){const q=new THREE.Group();q.position.set(p.piv[0],p.piv[1],p.piv[2]);q.add(m);mg.add(q);lim[p.name]=q}else mg.add(m)}
+  const tool=new THREE.Mesh(new THREE.BoxGeometry(.05,.36,.07),M(0xb8bec4,{metalness:.7}));tool.position.set(.06,-.44,.23);tool.castShadow=true;lim.armR.add(tool);
+  mg.visible=false;sc.add(mg);
+  // toolbox + cone next to the car while he works
+  const grey=M(0x6c747c),kit=new THREE.Group(),bx=(par,w,h,d,m,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=true;par.add(b);return b};
+  bx(kit,.62,.3,.34,M(0xc8281e),0,.15,0);bx(kit,.64,.05,.36,M(0x2b2f34),0,.32,0);bx(kit,.22,.04,.05,grey,0,.38,0);
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(.17,.5,10),M(0xff5a10));cone.position.set(.7,.25,.2);cone.castShadow=true;kit.add(cone);bx(kit,.4,.03,.4,M(0xf4f4f4),.7,.015,.2);
+  kit.visible=false;sc.add(kit);
+  const NSP=48,sg=new THREE.BufferGeometry(),sp=new Float32Array(NSP*3),sv=new Float32Array(NSP*3),sl=new Float32Array(NSP);for(let i=0;i<NSP;i++)sp[i*3+1]=-999;
+  sg.setAttribute('position',new THREE.BufferAttribute(sp,3));const spm=new THREE.PointsMaterial({color:0xffb030,size:.12,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}),pts=new THREE.Points(sg,spm);pts.frustumCulled=false;sc.add(pts);
+  SVCX.g=g;SVCX.wh=wh;SVCX.bm=bm;SVCX.bl=bl;SVCX.man={g:mg,legL:lim.legL,legR:lim.legR,armL:lim.armL,armR:lim.armR,tool,ph:0};SVCX.kit=kit;SVCX.sp={g:pts,p:sp,v:sv,l:sl,n:NSP,i:0,geo:sg};
+  SVCX.prim=0;SVCV.hw=(mt.W||2.67)/2;SVCV.door=.2*(mt.S||5.8);SVCV.R=mt.R||.61;SVCV.spark=.6}
+function svcBuildPrim(){try{
   const g=new THREE.Group(),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.15},o||{})),B=(w,h,d,m,x,y,z,par)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=true;(par||g).add(b);return b};
   const white=M(0xe9ecee),orange=M(0xf08a14),dark=M(0x1a1f26,{roughness:.8}),glass=M(0x16222e,{roughness:.15,metalness:.6}),grey=M(0x6c747c);
   B(4.9,.86,1.98,orange,.0,.78,0);                    // lower body (orange)
@@ -5478,7 +5554,7 @@ function svcBuild(){try{
   // sparks
   const NSP=48,sg=new THREE.BufferGeometry(),sp=new Float32Array(NSP*3),sv=new Float32Array(NSP*3),sl=new Float32Array(NSP);for(let i=0;i<NSP;i++)sp[i*3+1]=-999;
   sg.setAttribute('position',new THREE.BufferAttribute(sp,3));const spm=new THREE.PointsMaterial({color:0xffb030,size:.12,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}),pts=new THREE.Points(sg,spm);pts.frustumCulled=false;sc.add(pts);
-  SVCX.g=g;SVCX.wh=wh;SVCX.bm=bm;SVCX.bl=bl;SVCX.man={g:mg,legL,legR,armL,armR,tool,ph:0};SVCX.kit=kit;SVCX.sp={g:pts,p:sp,v:sv,l:sl,n:NSP,i:0,geo:sg};
+  SVCX.g=g;SVCX.wh=wh;SVCX.bm=bm;SVCX.bl=bl;SVCX.man={g:mg,legL,legR,armL,armR,tool,ph:0};SVCX.kit=kit;SVCX.sp={g:pts,p:sp,v:sv,l:sl,n:NSP,i:0,geo:sg};SVCX.prim=1;SVCV.hw=1;SVCV.door=1.2;SVCV.R=.38;SVCV.spark=.7;
   }catch(e){console.warn('svcBuild',e);SVCX.g=null}}
 function svcSpark(x,y,z,n){const s=SVCX.sp;if(!s)return;for(let k=0;k<n;k++){const i=s.i;s.i=(s.i+1)%s.n;s.p[i*3]=x;s.p[i*3+1]=y;s.p[i*3+2]=z;const a=Math.random()*6.283,u=1.2+Math.random()*2.4;s.v[i*3]=Math.cos(a)*u;s.v[i*3+1]=1.2+Math.random()*2.2;s.v[i*3+2]=Math.sin(a)*u;s.l[i]=.35+Math.random()*.35}}
 function svcSparkStep(dt){const s=SVCX.sp;if(!s)return;let any=false;for(let i=0;i<s.n;i++){if(s.l[i]>0){s.l[i]-=dt;s.v[i*3+1]-=9*dt;s.p[i*3]+=s.v[i*3]*dt;s.p[i*3+1]+=s.v[i*3+1]*dt;s.p[i*3+2]+=s.v[i*3+2]*dt;any=true;if(s.l[i]<=0)s.p[i*3+1]=-999}}if(any||s.dirty){s.geo.attributes.position.needsUpdate=true;s.dirty=any}}
@@ -5497,7 +5573,7 @@ function svcUi(){const b=document.getElementById('bSvc'),p=document.getElementBy
   if(b.textContent!==txt)b.textContent=txt;b.classList.toggle('pri',pri||on);
   if(p){p.classList.toggle('on',on);if(on){if(t.textContent!==ptxt)t.textContent=ptxt;f.style.width=(pw*100).toFixed(0)+'%'}}}
 function svcUpdate(dt,S){
-  if(SVC.st==='idle'){SVC.ui-=dt;if(SVC.ui<=0){SVC.ui=.4;svcUi();const a=SVC.a0;   // one gentle hint per crash: the car is hurt but can still be fixed
+  if(SVC.st==='idle'){if(!SVCX.ld)svcLoadModels();else if(SVCX.mdl&&SVCX.prim)svcDispose();SVC.ui-=dt;if(SVC.ui<=0){SVC.ui=.4;svcUi();const a=SVC.a0;   // one gentle hint per crash: the car is hurt but can still be fixed
     if(a){if(a.need&&!a.loss&&a.sev>.25&&!SVC.hinted&&MAPID!=='derby'){SVC.hinted=1;toast('🔧 Auto je poškozené – H = přivolat servis (mechanik ho opraví na místě)')}else if(a.sev<.05)SVC.hinted=0}}return}
   if(!R||R!==SVC.r||MAPID!==SVC.map){svcClear();return}
   if(typeof showroom!=='undefined'&&showroom){svcClear();return}
@@ -5532,10 +5608,10 @@ function svcDrive(dt,p){const st=SVC.st;let tx,tz,rem;
   const k=Math.min(1,dt*(2.2+SVC.v*.12));SVC.hd[0]+=(dx-SVC.hd[0])*k;SVC.hd[1]+=(dz-SVC.hd[1])*k;const hl=Math.hypot(SVC.hd[0],SVC.hd[1])||1;SVC.hd[0]/=hl;SVC.hd[1]/=hl;
   SVC.pos[0]+=SVC.hd[0]*SVC.v*dt;SVC.pos[1]+=SVC.hd[1]*SVC.v*dt;
   if(st!=='leave'){const r2=Math.hypot(tx-SVC.pos[0],tz-SVC.pos[1]);if(r2<(last?.35:Math.max(3,SVC.v*.28)))SVC.pi++}
-  svcPlaceVan();const spin=SVC.v*dt/.38;for(const w of SVCX.wh)w.rotation.z-=spin}
+  svcPlaceVan();const spin=SVC.v*dt/SVCV.R;for(const w of SVCX.wh)w.rotation.z-=spin}
 // mechanic: door -> side -> bonnet -> boot, hammering and sparking at each, then back to the door
 function svcStartWork(p){const sp=SVC.spot,D=SVC.dim,nx=sp.sx*sp.s,nz=sp.sz*sp.s,hl=D.L/2+.9,hw=D.W/2+.9,fx=p.fx,fz=p.fz;   // (nx,nz) = from the car towards the van
-  const door=[SVC.pos[0]-nx*1.25+SVC.hd[0]*1.2,SVC.pos[1]-nz*1.25+SVC.hd[1]*1.2];   // the cab door on the side facing the car
+  const dw=SVCV.hw+.25,door=[SVC.pos[0]-nx*dw+SVC.hd[0]*SVCV.door,SVC.pos[1]-nz*dw+SVC.hd[1]*SVCV.door];   // the cab door on the side facing the car
   const mid=[p.x+nx*hw,p.z+nz*hw],front=[p.x+fx*hl+nx*hw*.6,p.z+fz*hl+nz*hw*.6],back=[p.x-fx*hl+nx*hw*.6,p.z-fz*hl+nz*hw*.6];
   SVC.stn=[door,mid,front,back];SVC.mp=[door[0],door[1]];SVC.mh=[-nx,-nz];SVC.st='work';SVC.t=0;SVC.hit=0;
   SVCX.man.g.visible=true;SVCX.kit.visible=true;SVCX.kit.position.set(mid[0]+nx*.7+fx*.3,WORLD.ground(mid[0]+nx*.7,mid[1]+nz*.7),mid[1]+nz*.7+fz*.3);SVCX.kit.rotation.y=Math.atan2(-fz,fx);
@@ -5550,7 +5626,7 @@ function svcWork(dt,p,S){const n=SVC.stn,T=SVC.dur,prog=Math.min(1,SVC.t/T),m=SV
   let dx=tgt[0]-SVC.mp[0],dz=tgt[1]-SVC.mp[1];const d=Math.hypot(dx,dz);
   if(d>.18){walk=true;const stp=Math.min(d,1.7*dt);SVC.mp[0]+=dx/d*stp;SVC.mp[1]+=dz/d*stp;SVC.mh=[dx/d,dz/d]}
   else{const fx=p.x-SVC.mp[0],fz=p.z-SVC.mp[1],l=Math.hypot(fx,fz)||1;SVC.mh[0]+=(fx/l-SVC.mh[0])*Math.min(1,dt*6);SVC.mh[1]+=(fz/l-SVC.mh[1])*Math.min(1,dt*6);
-    SVC.hit-=dt;if(SVC.hit<=0){SVC.hit=.18+Math.random()*.22;svcSpark(SVC.mp[0]+SVC.mh[0]*.7,.95+Math.random()*.4,SVC.mp[1]+SVC.mh[1]*.7,3+(Math.random()*3|0));if(Math.random()<.5)beep(1400+Math.random()*1200,.05,.035,'square')}}
+    SVC.hit-=dt;if(SVC.hit<=0){SVC.hit=.18+Math.random()*.22;svcSpark(SVC.mp[0]+SVC.mh[0]*SVCV.spark,.95+Math.random()*.4,SVC.mp[1]+SVC.mh[1]*SVCV.spark,3+(Math.random()*3|0));if(Math.random()<.5)beep(1400+Math.random()*1200,.05,.035,'square')}}
   svcMan(dt,SVC.mp[0],SVC.mp[1],SVC.mh[0],SVC.mh[1],walk,!walk);
   if(prog>=1){
     // done: the car is made whole on the spot
