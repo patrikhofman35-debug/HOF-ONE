@@ -3222,8 +3222,12 @@ const MODEL_PRESETS={
   exh:[[.05,.39,.46],[.05,.39,-.46]]},
  // McLaren P1 (Tripo scan, blue with GT wing): 3.8 l twin-turbo flat-plane V8 + electric motor, 673 kW (916 PS), mid-engine RWD, ~1.4 t, 350 km/h
  p1:{ds:1,name:'McLaren P1',tyreW:.8,L:4.59,mass:1395,roll:2,power:673,drive:'RWD',engine:'rear',cdA:.68,fs:.42,eff:.9,mu:1.42,redline:7500,idle:900,vmax:97,sag:.05,zeta:.56,bump:.1,dforce:.6,pops:true,snd:'v8flat',wade:.3,zones:{xwr:.22,xwf:.70,belt:.69},
-  exh:[[.15,.52,.22],[.15,.52,-.22]]}};
-const MODEL_URL={jeep:'models/jeep.txt',pagani:'models/pagani.txt',lexus:'models/lexus.txt',r5:'models/r5.txt',rallyx:'models/rallyx.txt',bajax:'models/bajax.txt',chiron:'models/chiron.txt',f430:'models/f430.txt',urus:'models/urus.txt',urusrally:'models/urusrally.txt',csc:'models/csc.txt',fabia:'models/fabia.txt',p1:'models/p1.txt'}; // base64 text (artifacts only serve text/image/media types)
+  exh:[[.15,.52,.22],[.15,.52,-.22]]},
+ // Hypercar V12 (Tripo scan, big GT wing, SIDE-EXIT exhausts in front of the rear wheels that spit long golden flames): 6.3 l naturally aspirated V12 ~574 kW (780 PS), mid-engine RWD, ~1.25 t, ~335 km/h
+ // exh tips = [x from the rear end, height, z, direction x/y/z (car frame, flames shoot along it)]: the pipes point sideways and a little backwards
+ hyper:{ds:1,name:'Hypercar V12',tyreW:.8,L:4.7,mass:1250,roll:1.9,power:574,drive:'RWD',engine:'rear',cdA:.66,fs:.44,eff:.9,mu:1.45,redline:8800,idle:1000,vmax:93,sag:.045,zeta:.58,bump:.09,dforce:1,pops:true,snd:'zondar',wade:.3,zones:{xwr:.184,xwf:.783,belt:.72},
+  flk:1.7,crack:24,exh:[[1.48,.37,1.0,-.35,-.04,1],[1.48,.37,-1.0,-.35,-.04,-1]]}};
+const MODEL_URL={jeep:'models/jeep.txt',pagani:'models/pagani.txt',lexus:'models/lexus.txt',r5:'models/r5.txt',rallyx:'models/rallyx.txt',bajax:'models/bajax.txt',chiron:'models/chiron.txt',f430:'models/f430.txt',urus:'models/urus.txt',urusrally:'models/urusrally.txt',csc:'models/csc.txt',fabia:'models/fabia.txt',p1:'models/p1.txt',hyper:'models/hyper.txt'}; // base64 text (artifacts only serve text/image/media types)
 
 // ---- brakes.js ----
 // ===== brakes.js: finds the brake calipers inside the (welded) wheel meshes so they can stand still while the wheel spins =====
@@ -5905,12 +5909,16 @@ function effects(dt,imp){const S=R.sim,C=S.ctrl,P=S.P,N=S.veh.N;
 const PX={thr:0,gear:1,lim:0,crk:0,cool:0,pop:0};
 function exhaustBurst(S,k){const W=S.wheels,P=S.P,P0=S.P0,F=S.fr,C=S.ctrl,cf=S.cf,cfg=R.cfg||{};if(!F||!F.f)return;let ax=0,ay=0,az=0,ox=0,oy=0,oz=0;
   for(const w of W){ax+=P0[w.i*3];ay+=P0[w.i*3+1];az+=P0[w.i*3+2];ox+=P[w.i*3];oy+=P[w.i*3+1];oz+=P[w.i*3+2]}ax/=4;ay/=4;az/=4;ox/=4;oy/=4;oz/=4;
-  const f=F.f,u=F.u,r=F.r,tips=cfg.exh||[[.02,.28*cf.H,.28*cf.W],[.02,.28*cf.H,-.28*cf.W]],V=C.vcm;
-  for(const t of tips){const dx=t[0]-ax,dy=t[1]-ay,dz=t[2]-az,x=ox+f[0]*dx+u[0]*dy+r[0]*dz,y=oy+f[1]*dx+u[1]*dy+r[1]*dz,z=oz+f[2]*dx+u[2]*dy+r[2]*dz,n=Math.round(7+k*9);
-    for(let j=0;j<n;j++){const sp=5+Math.random()*9*k,up=Math.random()*1.2,sd=(Math.random()-.5)*1.8,core=j<n/3;
-      FIRE.emit(x,y,z,V[0]*.8-f[0]*sp+u[0]*up+r[0]*sd,V[1]*.8-f[1]*sp+u[1]*up+r[1]*sd,V[2]*.8-f[2]*sp+u[2]*up+r[2]*sd,.09+Math.random()*.15,.1+k*.06,.32+k*.2,core?.4:1,core?.6:.5+Math.random()*.3,core?1:.12,.9,0)}
-    for(let j=0;j<Math.round(2+k*3);j++){const sp=3+Math.random()*9;FIRE.emit(x,y,z,V[0]*.8-f[0]*sp+(Math.random()-.5)*3,V[1]*.8+Math.random()*3,V[2]*.8-f[2]*sp+(Math.random()-.5)*3,.35+Math.random()*.3,.05,.03,1,.82,.45,1,9)}
-    SMOKE.emit(x,y,z,V[0]*.6-f[0]*2,V[1]*.6+.5,V[2]*.6-f[2]*2,.8+Math.random()*.5,.15,.6,.26,.26,.28,.32,-.2)}
+  const f=F.f,u=F.u,r=F.r,tips=cfg.exh||[[.02,.28*cf.H,.28*cf.W],[.02,.28*cf.H,-.28*cf.W]],V=C.vcm,fk=cfg.flk||1;
+  for(const t of tips){const dx=t[0]-ax,dy=t[1]-ay,dz=t[2]-az,x=ox+f[0]*dx+u[0]*dy+r[0]*dz,y=oy+f[1]*dx+u[1]*dy+r[1]*dz,z=oz+f[2]*dx+u[2]*dy+r[2]*dz,n=Math.round((7+k*9)*fk);
+    // flames shoot along the pipe: straight back by default, a 6-number tip [x,y,z,dx,dy,dz] carries its own direction (side exhausts spit sideways)
+    let d0=-f[0],d1=-f[1],d2=-f[2];if(t.length>=6){const a=t[3],b=t[4],c=t[5],l=Math.hypot(a,b,c)||1;d0=(f[0]*a+u[0]*b+r[0]*c)/l;d1=(f[1]*a+u[1]*b+r[1]*c)/l;d2=(f[2]*a+u[2]*b+r[2]*c)/l}
+    // spread axis: perpendicular to the flame and to "up"
+    let q0=d1*u[2]-d2*u[1],q1=d2*u[0]-d0*u[2],q2=d0*u[1]-d1*u[0];const ql=Math.hypot(q0,q1,q2)||1;q0/=ql;q1/=ql;q2/=ql;
+    for(let j=0;j<n;j++){const sp=(5+Math.random()*9*k)*(fk>1?1+(fk-1)*.6:1),up=Math.random()*1.2,sd=(Math.random()-.5)*1.8,core=j<n/3;
+      FIRE.emit(x,y,z,V[0]*.8+d0*sp+u[0]*up+q0*sd,V[1]*.8+d1*sp+u[1]*up+q1*sd,V[2]*.8+d2*sp+u[2]*up+q2*sd,(.09+Math.random()*.15)*(fk>1?1+(fk-1)*.5:1),(.1+k*.06)*fk,(.32+k*.2)*fk,core?.4:1,core?.6:.5+Math.random()*.3,core?1:.12,.9,0)}
+    for(let j=0;j<Math.round((2+k*3)*fk);j++){const sp=3+Math.random()*9;FIRE.emit(x,y,z,V[0]*.8+d0*sp+(Math.random()-.5)*3,V[1]*.8+d1*sp+Math.random()*3,V[2]*.8+d2*sp+(Math.random()-.5)*3,.35+Math.random()*.3,.05,.03,1,.82,.45,1,9)}   // sparks
+    SMOKE.emit(x,y,z,V[0]*.6+d0*2,V[1]*.6+.5,V[2]*.6+d2*2,.8+Math.random()*.5,.15,.6,.26,.26,.28,.32,-.2)}
   sfxPop(Math.min(1,k))}
 function exhaustFX(dt){if(!R)return;const S=R.sim,C=S.ctrl,G=S.gb,cfg=R.cfg||{},pops=cfg.pops!=null?cfg.pops:(cfg.power/cfg.mass*1000>=200);
   if(!pops||S.hl.stall){PX.thr=C.thr;PX.gear=C.gear;PX.lim=C.lim;return}
@@ -5918,7 +5926,7 @@ function exhaustFX(dt){if(!R)return;const S=R.sim,C=S.ctrl,G=S.gb,cfg=R.cfg||{},
   if(C.lim){PX.cool-=dt;if(!PX.lim||PX.cool<=0){k=.9;PX.cool=.07+Math.random()*.06}}else PX.cool=0;
   if(C.gear!==PX.gear&&C.gear>0&&PX.gear>0){if(C.gear>PX.gear&&PX.thr>.5&&rf>.5)k=Math.max(k,1.25);else if(C.gear<PX.gear&&rf>.35){k=Math.max(k,.7);PX.crk=.8+Math.random()*.5}}
   if(PX.thr>.6&&C.thr<.05&&rf>.45)PX.crk=Math.max(PX.crk,1+Math.random()*.7);
-  if(PX.crk>0){PX.crk-=dt;if(C.thr>.3)PX.crk=0;else if(Math.random()<dt*13&&rf>.25)k=Math.max(k,.3+Math.random()*.35)}
+  if(PX.crk>0){PX.crk-=dt;if(C.thr>.3)PX.crk=0;else if(Math.random()<dt*(cfg.crack||13)&&rf>.25)k=Math.max(k,.3+Math.random()*.35)}
   if(k>0)exhaustBurst(S,k);
   PX.thr=C.thr;PX.gear=C.gear;PX.lim=C.lim}
 // ---- telemetry panel: wheel loads, slip, G-meter, pedals, steering ----
@@ -6073,6 +6081,7 @@ const BUILTIN=[
  {name:'Lamborghini Urus Rally',cat:'rally',note:'3D model, rallye kit: zvednutá karoserie na vyšších kolech, rozšířené blatníky, holé trubkové nárazníky, dvojitá koncovka výfuku uprostřed, 478 kW (650 k), AWD s LSD, šotolina',model:MODEL_URL.urusrally,kits:[{id:'std',name:'Rally kit',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.urusrally,{cam:[.55,.72]})},
  {name:'Škoda Fabia R5',cat:'rally',note:'3D model (rallyový hatchback v modro-bílo-oranžovém polepu s GT křídlem), 1,6 l turbo 260 kW (350 k), trvalé AWD s LSD, šotolinové gumy, dlouhý zdvih na skoky, ~220 km/h',model:MODEL_URL.fabia,kits:[{id:'std',name:'Rally R5',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.fabia,{cam:[.46,.72]})},
  {name:'McLaren P1',cat:'ss',note:'3D model (hypercar s GT křídlem), kit GTR závodní: slicky, velký přítlak, odlehčený (1250 kg), 735 kW (1000 k), zadní pohon s LSD – postavený na nejlepší čas na okruhu; kit Silniční: 673 kW (916 k), ~350 km/h',model:MODEL_URL.p1,kits:[{id:'gtr',name:'GTR závodní',note:'slicky, přítlak, 1250 kg, 735 kW, LSD, tuhé podvozek',cfg:{tire:'slick',mu:1.5,mass:1250,power:735,dforce:1.1,cdA:.7,sag:.035,zeta:.6,roll:1.4,bump:.08,diff:'lsd',bias:2.2,vmax:100}},{id:'std',name:'Silniční',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.p1,{cam:[.5,.7]})},
+ {name:'Hypercar V12',cat:'ss',note:'3D model (hypercar s GT křídlem), V12 6,3 l 574 kW (780 k), zadní pohon, střední motor, BOČNÍ VÝFUKY: při řazení a po sundání plynu střílí dlouhé zlaté plameny; kit Závodní: slicky, přítlak',model:MODEL_URL.hyper,kits:[{id:'gtr',name:'Závodní',note:'slicky, větší přítlak, 1150 kg, 640 kW, LSD',cfg:{tire:'slick',mu:1.55,mass:1150,power:640,dforce:1.3,cdA:.7,sag:.035,zeta:.6,roll:1.4,bump:.08,diff:'lsd',bias:2.2,vmax:96}},{id:'std',name:'Silniční',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.hyper,{paint:0xe9a10c,cam:[.5,.7]})},
  {name:'Ferrari F430',cat:'ss',note:'3D model (originál), V8 4,3 l 360 kW, zadní pohon, řezaná plochá klika – zvuk jako superbike, ~315 km/h',model:MODEL_URL.f430,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.f430,{cam:[.52,.74]})},
  {name:'Fiesta R5 Rally',cat:'rally',note:'3D model (originál), 340 kW (462 k), trvalé AWD s LSD, šotolinové gumy, dlouhý zdvih na skoky, ~220 km/h',model:MODEL_URL.r5,kits:[{id:'std',name:'Rally R5',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.r5,{cam:[.46,.72]})},
  {name:'Rallye Special WRC',cat:'rally',note:'3D model (originál, livrej), 360 kW (490 k), trvalé AWD s LSD, šotolinové gumy, agilní řízení, zadní křídlo',model:MODEL_URL.rallyx,kits:[{id:'std',name:'Rally WRC',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.rallyx,{cam:[.47,.71]})},
