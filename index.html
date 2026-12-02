@@ -75,6 +75,7 @@ body.lgon #top,body.lgon #tb,body.lgon #dmg,body.lgon #tele,body.lgon #spw,body.
 body.touch #spt{left:calc(max(8px,env(safe-area-inset-left,0px)) + 106px);width:min(250px,calc(100vw - 230px));padding:5px 8px}body.touch #spt h2{font-size:10px;margin-bottom:1px}body.touch #sptv{font-size:24px}body.touch #spt .lt{grid-template-columns:auto auto auto auto;font-size:10px;gap:0 6px}body.touch #spt .lt b{font-size:10.5px}body.touch #sptw,body.touch #sptt{display:none}body.touch .kb{display:none}@media(max-width:560px){body.touch #spt{left:max(8px,env(safe-area-inset-left,0px));width:calc(100vw - max(8px,env(safe-area-inset-left,0px)) - max(8px,env(safe-area-inset-right,0px)))}body.touch #spt .lt{grid-template-columns:auto auto auto auto;font-size:11px}}body.touch .sptb{margin-top:3px}body.touch .sptb button{font-size:10.5px;padding:3px 6px;min-height:30px}
 #help{position:fixed;left:256px;bottom:14px;color:var(--dim);font-size:11.5px;max-width:270px;line-height:1.7}@media(max-width:1100px){#help{display:none}}
 #help kbd{background:rgba(255,255,255,.1);border:1px solid var(--ln);border-radius:4px;padding:0 5px;color:var(--tx);font:inherit;font-size:11px}
+#svcp{position:fixed;z-index:3;top:112px;left:50%;transform:translateX(-50%);display:none;min-width:230px;max-width:80vw;background:rgba(10,14,20,.9);border:1px solid var(--ln);border-radius:10px;padding:8px 14px;text-align:center;font-size:13px;pointer-events:none}#svcp.on{display:block}#svcp i{display:block;height:6px;background:rgba(255,255,255,.12);border-radius:3px;margin-top:6px;overflow:hidden}#svcp b{display:block;height:100%;width:0;background:#ffb02e;transition:width .2s}body.touch #svcp{top:calc(max(8px,env(safe-area-inset-top,0px)) + 96px)}
 #toast{z-index:3;position:fixed;top:70px;left:50%;transform:translate(-50%,-10px);background:rgba(10,14,20,.9);border:1px solid var(--ln);border-radius:10px;padding:8px 14px;opacity:0;pointer-events:none;transition:.25s;max-width:70vw;text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}
 #busy{position:fixed;inset:0;background:rgba(5,8,12,.78);display:none;align-items:center;justify-content:center;font-size:16px;z-index:30}#busy.on{display:flex}
 #err{position:fixed;left:12px;right:12px;bottom:170px;background:#4a1612;border:1px solid var(--wr);border-radius:10px;padding:10px 14px;display:none;z-index:40;font-family:monospace;font-size:12px}#err.on{display:block;white-space:pre-wrap;max-height:30vh;overflow:auto;cursor:pointer}
@@ -209,7 +210,7 @@ body.touch #plw input,body.touch #plw select{font-size:16px}body.touch #plw butt
 .vpaint{display:flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.04em;cursor:pointer}
 .vrow{display:grid;grid-template-columns:86px 1fr auto auto;gap:5px;align-items:center;margin:4px 0}.vrow .vl{font-size:11.5px;color:var(--dim);line-height:1.15}
 .vrow button{padding:6px 8px;font-size:12.5px;min-width:0;white-space:nowrap}.vrow button.on{background:rgba(255,210,74,.18);border-color:rgba(255,210,74,.6);color:#ffd24a}.vrow button[disabled]{opacity:.4;cursor:default}
-.vrow.vgrid{grid-template-columns:1fr 1fr;margin-top:8px}.vrow.vgrid button{padding:7px 8px}
+.vrow.vgrid{grid-template-columns:1fr 1fr;margin-top:8px}.vrow.vgrid .svcb{grid-column:1/-1}.vrow.vgrid button{padding:7px 8px}
 #tb .vmenu{width:100%;margin-top:8px;padding:8px}
 #dmg{top:12px;right:272px}
 #wm{position:fixed;inset:0;z-index:26;display:none;align-items:center;justify-content:center;background:rgba(4,6,10,.55);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}#wm.on{display:flex}
@@ -253,7 +254,7 @@ setTimeout(function(){if(L.on&&!L.fin){L.msg("Načítání trvá neobvykle dlouh
 <div class="vrow"><span class="vl">Uzávěrky</span><button id="bLk" title="Uzávěrky diferenciálů (Z)">vyp</button></div>
 <div class="vrow"><span class="vl">Trakce</span><button id="bTc" title="Trakční kontrola / drift (B)">TC sport</button></div>
 <div class="vrow"><span class="vl">Brzda</span><button id="bHb" title="Ruční brzda – drž tlačítko (mezerník)">Ruční brzda</button></div>
-<div class="vrow vgrid"><button id="bLt" title="Světla (L)">Světla</button><button id="bCam" title="Kamera (V)">Kamera</button><button id="bFix" title="Oprava a nový start (Enter)">Oprava</button><button id="bRes" title="Postavit na trať (R)">Na trať</button></div>
+<div class="vrow vgrid"><button id="bLt" title="Světla (L)">Světla</button><button id="bCam" title="Kamera (V)">Kamera</button><button id="bFix" title="Oprava a nový start (Enter)">Oprava</button><button id="bRes" title="Postavit na trať (R)">Na trať</button><button id="bSvc" class="svcb" title="Přivolat mechanika – servisní vůz přijede, mechanik opraví auto na místě a odjede (H) · v závodě +25 s k času">🔧 Přivolat servis</button></div>
 <button id="bMenu" class="pri vmenu">☰ Menu · nastavení světa<span class="kb"> (Esc)</span></button></div>
 <div id="wm" role="dialog" aria-modal="true" aria-label="Nastavení světa"><div class="wmbox"><div class="wmhd"><div><div class="mmlogo">HOF<span>-ONE</span></div><div class="mmsub">Pauza · nastavení světa</div></div><button id="wmx" class="mmx" title="Zavřít (Esc)">✕</button></div>
 <div class="wmsc"><section><h3>Trasa a režim</h3>
@@ -270,7 +271,7 @@ setTimeout(function(){if(L.on&&!L.fin){L.msg("Načítání trvá neobvykle dlouh
 <div id="vig"></div><div id="offv"></div><div id="rcd"></div><canvas class="pn" id="tele" width="236" height="150"></canvas><div class="pn" id="spw"><span id="spd">0</span> <small>km/h</small><span id="gear">N</span><span id="gmode">AUTO</span><span id="xmode"></span><span id="tcmode"></span><span id="dirt"></span><span id="smash"></span><div id="rpmw"><div id="rpm"></div></div></div>
 <canvas id="mini" width="460" height="280"></canvas>
 <div class="pn" id="spt"><h2><span>Test rychlosti</span><span id="sptst">…</span></h2><div class="sb"><b id="sptv">0</b> km/h <small>max <b id="sptm">0</b> km/h</small></div><div id="sptt">0.0 s · 0 m</div><div class="lt"><span>0–100</span><b id="spt1">–</b><span>0–200</span><b id="spt2">–</b><span>0–300</span><b id="spt3">–</b><span>Vmax po</span><b id="sptmd">–</b><span>402 m</span><b id="spt4">–</b><span>1000 m</span><b id="spt5">–</b><span>Brzdění</span><b id="spt6">–</b></div><div id="sptw"></div><div class="sptb"><button id="sptr">Na start<span class="kb"> (Enter)</span></button><button id="spth">Rekordy</button></div><div id="sptrec"></div><button id="sptdel" style="display:none;margin-top:6px;font-size:11px">Smazat rekordy</button></div>
-<div id="help"><kbd>W</kbd><kbd>S</kbd> plyn/brzda · <kbd>A</kbd><kbd>D</kbd> zatáčení · <kbd>Mezerník</kbd> ruční brzda (+ plyn ze stoje = burnout) · <kbd>X</kbd> manuál/auto · <kbd>E</kbd><kbd>Q</kbd> řazení · <kbd>F</kbd> 2H/4H/4L · <kbd>Z</kbd> uzávěrka · <kbd>[</kbd><kbd>]</kbd> moment přední/zadní (rally, Baja) · <kbd>B</kbd> trakční kontrola (vyp = drift) · <kbd>J</kbd> volná jízda / závod · <kbd>Esc</kbd> pauza + nastavení světa (trasa, režim, čas dne, grafika, zvuk) · <span class="ao"><kbd>N</kbd> další trasa · <kbd>G</kbd> vozy (výběr auta) · <kbd>U</kbd> garáž (úpravy + jejich dopad) · </span><kbd>Enter</kbd> oprava a nový start · <kbd>L</kbd> světla · <kbd>I</kbd> rentgen (mechanika pod karoserií) · <kbd>K</kbd> telemetrie · <kbd>V</kbd> kamera · <kbd>P</kbd> hráči a časy · <b>táhni myší</b> otáčí kamerou kolem auta, kolečko zoom, <kbd>C</kbd>/dvojklik reset · <b>offroad bažina</b> vpravo za startem okruhu, na rally trial jáma u startu (4L + uzávěrka + trial pneu)</div>
+<div id="help"><kbd>W</kbd><kbd>S</kbd> plyn/brzda · <kbd>A</kbd><kbd>D</kbd> zatáčení · <kbd>Mezerník</kbd> ruční brzda (+ plyn ze stoje = burnout) · <kbd>X</kbd> manuál/auto · <kbd>E</kbd><kbd>Q</kbd> řazení · <kbd>F</kbd> 2H/4H/4L · <kbd>Z</kbd> uzávěrka · <kbd>[</kbd><kbd>]</kbd> moment přední/zadní (rally, Baja) · <kbd>B</kbd> trakční kontrola (vyp = drift) · <kbd>J</kbd> volná jízda / závod · <kbd>Esc</kbd> pauza + nastavení světa (trasa, režim, čas dne, grafika, zvuk) · <span class="ao"><kbd>N</kbd> další trasa · <kbd>G</kbd> vozy (výběr auta) · <kbd>U</kbd> garáž (úpravy + jejich dopad) · </span><kbd>Enter</kbd> oprava a nový start · <kbd>H</kbd> přivolat servis (mechanik opraví auto na místě) · <kbd>L</kbd> světla · <kbd>I</kbd> rentgen (mechanika pod karoserií) · <kbd>K</kbd> telemetrie · <kbd>V</kbd> kamera · <kbd>P</kbd> hráči a časy · <b>táhni myší</b> otáčí kamerou kolem auta, kolečko zoom, <kbd>C</kbd>/dvojklik reset · <b>offroad bažina</b> vpravo za startem okruhu, na rally trial jáma u startu (4L + uzávěrka + trial pneu)</div>
 <div id="mm"><div class="mmbox"><div class="mmhd"><div><div class="mmlogo">HOF<span>-ONE</span></div><div class="mmsub">Race Team Sim</div><div id="mmRole" class="mmrole"></div></div><button id="mmx" class="mmx" title="Zavřít (Esc)">✕</button></div>
 <div class="mmsc"><div id="mmHome"><section id="mmGuest" class="mmgst" style="display:none"></section>
 <button id="mmPlay" class="mmbig pri"><b>HRÁT ▶</b><small id="mmPlaySub">Vyber trasu a jeď</small></button>
@@ -285,7 +286,7 @@ setTimeout(function(){if(L.on&&!L.fin){L.msg("Načítání trvá neobvykle dlouh
 <div id="lg" role="dialog" aria-modal="true" aria-label="Přihlášení"><div class="lgbox"><div class="mmlogo">HOF<span>-ONE</span></div><div class="mmsub">Race Team Sim</div><h2>Přihlášení</h2>
 <div class="lgcols"><div class="lgc"><b>Host</b><small>Výběr mapy, auta, přednastavení (Silnice / Závod / Terén) a režimu. Bez úprav auta.</small><button id="lgGo" class="pri" type="button">Pokračovat jako host</button></div>
 <form class="lgc lgadm" id="lgForm" autocomplete="on"><b>Admin</b><small>Plný přístup: garáž a import vozů, dílna, vlastní nastavení.</small><input id="lgU" name="username" placeholder="Jméno" autocomplete="username" autocapitalize="none" spellcheck="false"><input id="lgP" name="password" type="password" placeholder="Heslo" autocomplete="current-password"><label class="lgr"><input type="checkbox" id="lgR"> Zůstat přihlášen na tomto zařízení</label><div id="lgE" class="lge" role="alert"></div><button class="pri" type="submit">Přihlásit</button></form></div></div></div>
-<div id="toast"></div><div id="busy"></div><div id="err" onclick="this.className='';this.textContent=''" title="klikni pro zavření"></div>
+<div id="svcp"><span id="svct"></span><i><b id="svcb"></b></i></div><div id="toast"></div><div id="busy"></div><div id="err" onclick="this.className='';this.textContent=''" title="klikni pro zavření"></div>
 <script>(function(){var oe=console.error,ow=console.warn;function show(t){var b=document.getElementById("err");if(!b)return;b.textContent=(b.textContent?b.textContent+"\n":"")+String(t).slice(0,320);b.className="on"}
 console.error=function(){oe.apply(console,arguments);try{show("console.error: "+Array.prototype.slice.call(arguments).map(String).join(" "))}catch(e){}};
 console.warn=function(){ow.apply(console,arguments);try{var t=Array.prototype.slice.call(arguments).map(String).join(" ");if(/WebGL|shader|THREE\./.test(t))show("warn: "+t)}catch(e){}}})();</script>
@@ -5150,7 +5151,7 @@ function tuneApply(r){const S=r.sim,b=S.base,t=r.tune,TF=TIRES[t.tire]||TIRES.ro
   if(x.on&&x.lvls!==lk){x.lvls=lk;x.lvl=0;xcApply(S)}
   if(S.opt.tsplit)splitSet(S,t.split==null?(S.opt.split==null?.5:S.opt.split):t.split);
   applyTune(S,t)}
-function placeStart(r){try{propsReset()}catch(e){}try{trdClear()}catch(e){}if(typeof SPT!=='undefined')SPT.abort();r.sim.dirtT=r.sim.dirtB=0;r.sim.snowT=r.sim.snowB=0;if(WORLD.clearDig)WORLD.clearDig();const k=TRK.hill?TRK.k0:(TRK.M-5)%TRK.M,ds=MAPID==='derby'&&typeof DBY!=='undefined'?DBY.newRound():null;spawn(r.sim,ds?ds.x:TRK.x[k],ds?ds.z:TRK.z[k],ds?ds.yaw:TRK.yaw[k]);for(let f=0;f<45;f++)simStep(r.sim,1/60,{});r.sim.V.fill(0);syncAfterTeleport(r)}
+function placeStart(r){try{svcClear()}catch(e){}try{propsReset()}catch(e){}try{trdClear()}catch(e){}if(typeof SPT!=='undefined')SPT.abort();r.sim.dirtT=r.sim.dirtB=0;r.sim.snowT=r.sim.snowB=0;if(WORLD.clearDig)WORLD.clearDig();const k=TRK.hill?TRK.k0:(TRK.M-5)%TRK.M,ds=MAPID==='derby'&&typeof DBY!=='undefined'?DBY.newRound():null;spawn(r.sim,ds?ds.x:TRK.x[k],ds?ds.z:TRK.z[k],ds?ds.yaw:TRK.yaw[k]);for(let f=0;f<45;f++)simStep(r.sim,1/60,{});r.sim.V.fill(0);syncAfterTeleport(r)}
 function setPaint(hex){if(!R)return;R.cfg.paint=hex;R.mats.forEach(m=>{if(m.userData.paint){if(R.vcm&&R.vcm!==true)m.color.copy(paintTint(hex,R.vcm));else if(R.vcm)m.color.setRGB(1,1,1);else m.color.setHex(hex);m.map=null;m.needsUpdate=true}})}
 // rigid re-pose (keeps damage): put the car back on the track at nearest sample
 function reposeOnTrack(r){const S=r.sim,P=S.P,W=S.wheels;S.tyreGrace=1.2;let cx=0,cy=0,cz=0;for(const w of W){cx+=P[w.i*3];cy+=P[w.i*3+1];cz+=P[w.i*3+2]}cx/=4;cy/=4;cz/=4;
@@ -5359,6 +5360,208 @@ function trdWheel(w,P,wx,wz,md,sl){try{
   const sk=Math.min(1,sl*1.1+(w.slipV||0)/8),wd=(w.tw||.12)*2*(kind===3&&md>.25?1.5:1.12)*(1+.55*sk);
   trdStamp(kind,w.tkx,w.tkz,px,pz,wd,sk);w.tkx=px;w.tkz=pz}catch(e){if(!TRD.err){TRD.err=1;console.warn('treads',e)}}}
 
+// ---- svc.js ----
+// ===== svc.js: mobile mechanic ("servisní ambulance") =====
+// H / the "Přivolat servis" button calls a service van: it drives to the car (along the road when there is one), parks beside it, a mechanic walks round the car and fixes it on the spot,
+// then the van drives off. Works for repairable damage; a burnt-out / completely crushed wreck is refused (Enter / R as before). In a timed race the call costs a time penalty.
+// Top part = pure logic (svcAssess / svcFixPose, tested in Node); the rest builds the van + mechanic from three.js primitives and runs the little scene.
+const SVC={st:'idle',t:0,pen:25,r:null,map:null,ui:0,wait:0,fx:0,fz:0};
+const SVCX={};
+// ---- how bad is it? (same "Celkem" figure the damage panel shows + wheels / beams / engine / fire) ----
+function svcAssess(S){const H=S.hl,W=S.wheels;let tot=0;for(const z of H.zones)tot+=z.dmg;tot=H.zones.length?Math.min(1,tot/H.zones.length*2.2):0;
+  let gone=0,bent=0,flat=0;for(const w of W){if(w.gone)gone++;if(w.sus>.3||w.hubOk===0)bent++;if(w.tp<.9)flat++}
+  let dead=0;for(let b=0;b<S.nB;b++)if(!S.alive[b])dead++;const deadF=S.nB?dead/S.nB:0;
+  const eng=H.comp&&H.comp['Motor']!=null?H.comp['Motor']:1,fire=H.fire||0,wear=H.wear||0,flood=S.drown>0||H.drown?1:0;
+  const need=tot>.02||gone>0||bent>0||flat>0||deadF>.002||wear>.03||fire>0||eng<.97||!!H.seize||flood>0||(H.temp||0)>.9;
+  const sev=Math.min(1,Math.max(tot,wear,fire,deadF*2.5,gone*.25+bent*.15+flat*.05,flood*.3));
+  let loss='';if(fire>.7)loss='Auto vyhořelo – servis už nemá co zachraňovat (Enter = nový start)';else if(tot>=.88||deadF>.25||gone>=3)loss='Auto je totálka – tohle už mechanik nedá dohromady (Enter = nový start)';
+  return{tot,gone,bent,flat,deadF,eng,fire,wear,need,sev,loss,time:Math.min(14,3.5+7*sev+1.5*gone+.6*bent)}}
+function svcDims(S){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<S.N;i++){const x=S.P0[i*3],z=S.P0[i*3+2];if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}return{L:Math.max(3,x1-x0),W:Math.max(1.5,z1-z0)}}
+// where the car is: centre of the wheels + heading (fx,fz) of the body
+function svcPose(S){const W=S.wheels,P=S.P;let cx=0,cz=0,n=0;for(const w of W){if(w.gone)continue;cx+=P[w.i*3];cz+=P[w.i*3+2];n++}
+  if(!n){for(let i=0;i<S.N;i++){cx+=P[i*3];cz+=P[i*3+2]}n=S.N}cx/=n;cz/=n;
+  const f=frameOf(S,{}).f;let fx=f[0],fz=f[2],l=Math.hypot(fx,fz);if(l<.25){fx=S.ctrl.fx||1;fz=S.ctrl.fz||0;l=Math.hypot(fx,fz)||1}
+  return{x:cx,z:cz,fx:fx/l,fz:fz/l}}
+// the repair itself: a factory-new lattice put back where the wreck stands (same heading, on the ground) – no visuals here
+function svcFixPose(S){const p=svcPose(S),yaw=Math.atan2(-p.fz,p.fx),c=Math.cos(yaw),s=Math.sin(yaw);
+  let mx=0,mz=0;for(const w of S.wheels){mx+=S.P0[w.i*3];mz+=S.P0[w.i*3+2]}mx/=4;mz/=4;   // spawn() places the lattice ORIGIN: shift it so the wheel centre lands where the wreck's wheels were
+  const sp0=S.spawn;spawn(S,p.x-(mx*c+mz*s),p.z-(-mx*s+mz*c),yaw);S.spawn=sp0;
+  const H=S.hl;if(H){H.power=1;H.seize=0;H.lastT=1;H.drown=0;H.cool=1}S.maxImpact=0;S.engWear=0;if(S.health)S.health.power=1;S.dirtT=S.dirtB=0;S.snowT=S.snowB=0;   // the mechanic washes the car too
+  for(let f=0;f<45;f++)simStep(S,1/60,{});S.V.fill(0);S.maxImpact=0;S.hitT=0;return p}
+function svcFix(r){const p=svcFixPose(r.sim);try{syncAfterTeleport(r)}catch(e){console.warn('svcFix',e)}return p}
+
+// ---- the call ----
+function svcKey(){if(!R)return;
+  if(SVC.st!=='idle'){if(SVC.st==='back'||SVC.st==='leave')return;svcCancel(true);return}
+  if(typeof showroom!=='undefined'&&showroom)return;
+  if(MAPID==='derby'){toast('V derby servis nejezdí – Enter = nové kolo');return}
+  if(RACE.cd>0){toast('Během odpočtu servis nejede');return}
+  const S=R.sim,a=svcAssess(S);
+  if(a.loss){toast('🔧 '+a.loss);return}
+  if(!a.need){toast('🔧 Auto je v pořádku – servis není potřeba');return}
+  const p=svcPose(S);if(S.inW&&WORLD.water&&WORLD.water(p.x,p.z)>.35){toast('🔧 Do vody servis nedojede – R = zpět na trať');return}
+  svcStart(R,a,p)}
+function svcStart(r,a,p){if(!SVCX.g)svcBuild();if(!SVCX.g)return;
+  SVC.r=r;SVC.map=MAPID;SVC.a=a;SVC.dur=a.time;SVC.t=0;SVC.p=0;SVC.wait=0;SVC.drop=0;SVC.cx=p.x;SVC.cz=p.z;SVC.dim=svcDims(r.sim);
+  const pts=svcPlan(p);SVC.base=pts;SVC.pts=pts;SVC.pi=1;SVC.len=svcLen(pts);SVC.pos=[pts[0][0],pts[0][1]];SVC.hd=[pts[1][0]-pts[0][0],pts[1][1]-pts[0][1]];const l=Math.hypot(SVC.hd[0],SVC.hd[1])||1;SVC.hd[0]/=l;SVC.hd[1]/=l;SVC.v=14;SVC.wph=0;SVC.sir=0;
+  SVC.st='come';SVCX.g.visible=true;SVCX.man.g.visible=false;SVCX.kit.visible=false;svcPlaceVan();
+  toast('🔧 Servis vyjel · opravit '+Math.round(a.sev*100)+' % poškození (H = zrušit)');svcUi()}
+function svcCancel(byUser){if(SVC.st==='idle')return;
+  if(SVC.st==='work'){SVC.st='back';SVC.t=0;SVC.cancel=1}else if(SVC.st!=='back'&&SVC.st!=='leave')svcLeave();
+  if(byUser)toast('🔧 Servis zrušen');svcUi()}
+function svcClear(){SVC.st='idle';SVC.r=null;if(SVCX.g){SVCX.g.visible=false;SVCX.man.g.visible=false;SVCX.kit.visible=false}svcUi()}
+function svcLeave(){SVC.st='leave';SVC.t=0;SVC.v=Math.max(SVC.v||0,1);if(SVCX.man)SVCX.man.g.visible=false;if(SVCX.kit)SVCX.kit.visible=false}
+// route of the van: along the track samples when the car is near the road, otherwise a straight run from behind; ends at the road point nearest to the car
+function svcPlan(p){const pts=[];let ok=false;
+  try{if(typeof TRK!=='undefined'&&TRK&&TRK.x&&TRK.M>24){const ni=TRK.nearest(p.x,p.z);
+    if(ni>=0&&Math.hypot(TRK.x[ni]-p.x,TRK.z[ni]-p.z)<70){const M=TRK.M,sp=Math.max(.5,Math.hypot(TRK.x[1]-TRK.x[0],TRK.z[1]-TRK.z[0])),n=Math.round(95/sp),st=Math.max(1,Math.round(10/sp));
+      let dir=-1;if(TRK.hill&&ni-n<0)dir=1;
+      for(let q=n;q>=0;q-=st){let k=ni+dir*q;if(TRK.hill)k=Math.max(0,Math.min(M-1,k));else k=((k%M)+M)%M;pts.push([TRK.x[k],TRK.z[k]])}
+      const k=ni;pts.push([TRK.x[k],TRK.z[k]]);ok=pts.length>=3}}}catch(e){ok=false}
+  if(!ok){pts.length=0;const a=Math.atan2(-p.fz,p.fx)+Math.PI+.45;pts.push([p.x+Math.cos(a)*95,p.z-Math.sin(a)*95]);pts.push([p.x+Math.cos(a)*35,p.z-Math.sin(a)*35]);}
+  // never start on top of the car
+  while(pts.length>2&&Math.hypot(pts[0][0]-p.x,pts[0][1]-p.z)<30)pts.shift();
+  return pts}
+function svcLen(pts){let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);return L}
+// parking spot beside the car (on the side the van comes from), heading parallel to the car
+function svcSpot(p,from){const yaw=Math.atan2(-p.fz,p.fx),sx=Math.sin(yaw),sz=Math.cos(yaw),D=SVC.dim,dx=from[0]-p.x,dz=from[1]-p.z;
+  const s=(dx*sx+dz*sz)>=0?1:-1,off=D.W/2+2.7,tx=p.x+s*sx*off,tz=p.z+s*sz*off;
+  const ax=tx-from[0],az=tz-from[1],al=Math.hypot(ax,az)||1,sg=((p.fx*ax+p.fz*az)/al)>=0?1:-1,hx=p.fx*sg,hz=p.fz*sg;
+  return{tx,tz,hx,hz,s,sx,sz}}
+
+// ---- ground-following placement of an object with local axes x = forward, y = up, z = right ----
+const _svM=[];function svcPlace(o,x,z,hx,hz,yoff){if(!_svM.length)_svM.push(new THREE.Matrix4(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3());const [M,A,B,C]=_svM;
+  const h=WORLD.ground(x,z),gx=WORLD.gx||0,gz=WORLD.gz||0;let nx=-gx,ny=1,nz=-gz;const nl=Math.hypot(nx,ny,nz);nx/=nl;ny/=nl;nz/=nl;
+  let fx=hx,fy=0,fz=hz;const dp=fx*nx+fy*ny+fz*nz;fx-=nx*dp;fy-=ny*dp;fz-=nz*dp;const fl=Math.hypot(fx,fy,fz)||1;fx/=fl;fy/=fl;fz/=fl;
+  const rx=fy*nz-fz*ny,ry=fz*nx-fx*nz,rz=fx*ny-fy*nx;
+  M.makeBasis(A.set(fx,fy,fz),B.set(nx,ny,nz),C.set(rx,ry,rz));o.quaternion.setFromRotationMatrix(M);o.position.set(x,h+(yoff||0),z)}
+function svcPlaceVan(){svcPlace(SVCX.g,SVC.pos[0],SVC.pos[1],SVC.hd[0],SVC.hd[1])}
+
+// ---- visuals ----
+function svcBuild(){try{
+  const g=new THREE.Group(),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.15},o||{})),B=(w,h,d,m,x,y,z,par)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=true;(par||g).add(b);return b};
+  const white=M(0xe9ecee),orange=M(0xf08a14),dark=M(0x1a1f26,{roughness:.8}),glass=M(0x16222e,{roughness:.15,metalness:.6}),grey=M(0x6c747c);
+  B(4.9,.86,1.98,orange,.0,.78,0);                    // lower body (orange)
+  B(3.05,1.38,2.0,white,-.95,1.9,0);                  // box body
+  B(1.75,1.02,1.96,white,1.52,1.72,0);                // cab
+  B(.06,.72,1.74,glass,2.41,1.72,0);                  // windscreen
+  for(const z of[-.99,.99])B(1.0,.55,.03,glass,1.6,1.82,z);   // side windows
+  B(.2,.34,2.06,dark,2.52,.55,0);B(.2,.34,2.06,dark,-2.52,.55,0);   // bumpers
+  B(2.9,.1,.24,dark,-.95,2.64,.55);B(2.9,.1,.24,dark,-.95,2.64,-.55);   // roof rails
+  B(1.5,.16,.46,grey,-.95,2.76,0);                      // ladder / tool box on the roof
+  const hl=new THREE.MeshBasicMaterial({color:0xfff2c8});for(const z of[-.7,.7])B(.05,.2,.4,hl,2.5,.95,z);
+  const tl=new THREE.MeshBasicMaterial({color:0xff2a1a});for(const z of[-.8,.8])B(.05,.22,.3,tl,-2.46,.95,z);
+  // beacons on the cab roof: two amber lamps, flashing alternately
+  const bm=[new THREE.MeshBasicMaterial({color:0xffa000}),new THREE.MeshBasicMaterial({color:0xffa000})];
+  B(.34,.1,1.3,dark,1.55,2.28,0);const bl=[B(.26,.18,.42,bm[0],1.55,2.4,-.38),B(.26,.18,.42,bm[1],1.55,2.4,.38)];
+  // side labels
+  const lab=new THREE.CanvasTexture(cvs(512,160,(c,w,h)=>{c.fillStyle='#ececec';c.fillRect(0,0,w,h);c.fillStyle='#f08a14';c.fillRect(0,h-26,w,26);c.fillStyle='#1b2430';c.font='bold 74px system-ui,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('🔧 SERVIS',w/2,h/2-8);c.font='bold 26px system-ui,Arial,sans-serif';c.fillText('HOF-ONE · MECHANIK 24/7',w/2,h-52)}));lab.encoding=THREE.sRGBEncoding;
+  const lm=new THREE.MeshBasicMaterial({map:lab});for(const z of[-1.012,1.012]){const p=new THREE.Mesh(new THREE.PlaneGeometry(2.7,.84),lm);p.position.set(-.95,1.9,z);if(z<0)p.rotation.y=Math.PI;g.add(p)}
+  // wheels
+  const wg=new THREE.CylinderGeometry(.38,.38,.28,18);wg.rotateX(Math.PI/2);const hg=new THREE.CylinderGeometry(.2,.2,.3,10);hg.rotateX(Math.PI/2);const wm=M(0x15171a,{roughness:.9}),hm=M(0x9aa2aa,{metalness:.6}),wh=[];
+  for(const [x,z] of[[1.6,-.92],[1.6,.92],[-1.45,-.92],[-1.45,.92]]){const w=new THREE.Mesh(wg,wm),h=new THREE.Mesh(hg,hm);w.position.set(x,.38,z);w.castShadow=true;w.add(h);g.add(w);wh.push(w)}
+  g.visible=false;sc.add(g);
+  // mechanic
+  const mg=new THREE.Group(),skin=M(0xd8a67c),vest=M(0xff7a00),shirt=M(0x39424c),pants=M(0x273241),helm=M(0xf2c200),pv=(par,x,y,z)=>{const q=new THREE.Group();q.position.set(x,y,z);par.add(q);return q};
+  const bx=(par,w,h,d,m,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=true;par.add(b);return b};
+  const legL=pv(mg,0,.9,-.11),legR=pv(mg,0,.9,.11);bx(legL,.17,.86,.19,pants,0,-.43,0);bx(legR,.17,.86,.19,pants,0,-.43,0);bx(legL,.26,.1,.2,dark,.04,-.86,0);bx(legR,.26,.1,.2,dark,.04,-.86,0);
+  bx(mg,.3,.62,.46,vest,0,1.22,0);bx(mg,.31,.07,.47,M(0xdfe4e8),0,1.1,0);bx(mg,.31,.07,.47,M(0xdfe4e8),0,1.3,0);
+  const armL=pv(mg,0,1.46,-.28),armR=pv(mg,0,1.46,.28);bx(armL,.13,.56,.13,shirt,0,-.26,0);bx(armR,.13,.56,.13,shirt,0,-.26,0);
+  const tool=bx(armR,.05,.36,.07,M(0xb8bec4,{metalness:.7}),.0,-.6,0);
+  const hd=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),skin);hd.position.set(0,1.64,0);hd.castShadow=true;mg.add(hd);
+  const hm2=new THREE.Mesh(new THREE.SphereGeometry(.145,12,8,0,Math.PI*2,0,Math.PI/2),helm);hm2.position.set(0,1.66,0);hm2.castShadow=true;mg.add(hm2);
+  mg.visible=false;sc.add(mg);
+  // toolbox + cone next to the car while he works
+  const kit=new THREE.Group();bx(kit,.62,.3,.34,M(0xc8281e),0,.15,0);bx(kit,.64,.05,.36,M(0x2b2f34),0,.32,0);bx(kit,.22,.04,.05,grey,0,.38,0);
+  const cone=new THREE.Mesh(new THREE.ConeGeometry(.17,.5,10),M(0xff5a10));cone.position.set(.7,.25,.2);cone.castShadow=true;kit.add(cone);bx(kit,.4,.03,.4,M(0xf4f4f4),.7,.015,.2);
+  kit.visible=false;sc.add(kit);
+  // sparks
+  const NSP=48,sg=new THREE.BufferGeometry(),sp=new Float32Array(NSP*3),sv=new Float32Array(NSP*3),sl=new Float32Array(NSP);for(let i=0;i<NSP;i++)sp[i*3+1]=-999;
+  sg.setAttribute('position',new THREE.BufferAttribute(sp,3));const spm=new THREE.PointsMaterial({color:0xffb030,size:.12,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}),pts=new THREE.Points(sg,spm);pts.frustumCulled=false;sc.add(pts);
+  SVCX.g=g;SVCX.wh=wh;SVCX.bm=bm;SVCX.bl=bl;SVCX.man={g:mg,legL,legR,armL,armR,tool,ph:0};SVCX.kit=kit;SVCX.sp={g:pts,p:sp,v:sv,l:sl,n:NSP,i:0,geo:sg};
+  }catch(e){console.warn('svcBuild',e);SVCX.g=null}}
+function svcSpark(x,y,z,n){const s=SVCX.sp;if(!s)return;for(let k=0;k<n;k++){const i=s.i;s.i=(s.i+1)%s.n;s.p[i*3]=x;s.p[i*3+1]=y;s.p[i*3+2]=z;const a=Math.random()*6.283,u=1.2+Math.random()*2.4;s.v[i*3]=Math.cos(a)*u;s.v[i*3+1]=1.2+Math.random()*2.2;s.v[i*3+2]=Math.sin(a)*u;s.l[i]=.35+Math.random()*.35}}
+function svcSparkStep(dt){const s=SVCX.sp;if(!s)return;let any=false;for(let i=0;i<s.n;i++){if(s.l[i]>0){s.l[i]-=dt;s.v[i*3+1]-=9*dt;s.p[i*3]+=s.v[i*3]*dt;s.p[i*3+1]+=s.v[i*3+1]*dt;s.p[i*3+2]+=s.v[i*3+2]*dt;any=true;if(s.l[i]<=0)s.p[i*3+1]=-999}}if(any||s.dirty){s.geo.attributes.position.needsUpdate=true;s.dirty=any}}
+
+// ---- per-frame ----
+function svcInput(inp){if(SVC.st==='final'||SVC.st==='park'||SVC.st==='work'){inp.t=0;inp.steer=0;inp.hand=true}}   // the car stands still while he works on it
+function svcUi(){const b=document.getElementById('bSvc'),p=document.getElementById('svcp'),t=document.getElementById('svct'),f=document.getElementById('svcb');if(!b)return;
+  let txt='🔧 Přivolat servis',pri=false,on=false,ptxt='',pw=0;
+  if(SVC.st!=='idle'){const dist=SVC.pos&&SVC.cx!=null?Math.round(Math.hypot(SVC.pos[0]-SVC.cx,SVC.pos[1]-SVC.cz)):0;on=true;txt='🔧 Zrušit servis';
+    if(SVC.st==='come'){ptxt='🔧 Servis jede · '+dist+' m';pw=Math.max(0,Math.min(1,1-dist/Math.max(40,SVC.len||100)))*.3}
+    else if(SVC.st==='wait'){ptxt='🔧 Servis čeká – zastav auto';pw=.3}
+    else if(SVC.st==='final'||SVC.st==='park'){ptxt='🔧 Servis parkuje…';pw=.3}
+    else if(SVC.st==='work'){ptxt='🔧 Mechanik opravuje · '+Math.round(SVC.p*100)+' %';pw=.3+.7*SVC.p}
+    else{ptxt=SVC.cancel?'🔧 Servis odjíždí':'🔧 Hotovo – servis odjíždí';pw=1}}
+  else if(R&&R.sim&&R.sim.hl){const a=svcAssess(R.sim);SVC.a0=a;if(a.need&&!a.loss){pri=true;txt='🔧 Přivolat servis ('+Math.round(a.sev*100)+' %)'}else if(a.loss)txt='🔧 Totálka'}
+  if(b.textContent!==txt)b.textContent=txt;b.classList.toggle('pri',pri||on);
+  if(p){p.classList.toggle('on',on);if(on){if(t.textContent!==ptxt)t.textContent=ptxt;f.style.width=(pw*100).toFixed(0)+'%'}}}
+function svcUpdate(dt,S){
+  if(SVC.st==='idle'){SVC.ui-=dt;if(SVC.ui<=0){SVC.ui=.4;svcUi();const a=SVC.a0;   // one gentle hint per crash: the car is hurt but can still be fixed
+    if(a){if(a.need&&!a.loss&&a.sev>.25&&!SVC.hinted&&MAPID!=='derby'){SVC.hinted=1;toast('🔧 Auto je poškozené – H = přivolat servis (mechanik ho opraví na místě)')}else if(a.sev<.05)SVC.hinted=0}}return}
+  if(!R||R!==SVC.r||MAPID!==SVC.map){svcClear();return}
+  if(typeof showroom!=='undefined'&&showroom){svcClear();return}
+  const V=SVCX,st=SVC.st,p=svcPose(S);SVC.cx=p.x;SVC.cz=p.z;SVC.t+=dt;
+  // siren (two tones) while he drives, fading with distance
+  if(st==='come'||st==='wait'||st==='final'||st==='leave'){SVC.sir-=dt;if(SVC.sir<=0){SVC.sir=.55;SVC.sirT=(SVC.sirT||0)^1;const d=Math.hypot(SVC.pos[0]-p.x,SVC.pos[1]-p.z),vol=.09*Math.max(0,1-d/110);if(vol>.004)beep(SVC.sirT?960:720,.5,vol,'triangle')}}
+  // beacons
+  {const ph=(performance.now()/230)|0,a=ph&1;V.bm[0].color.setHex(a?0xffb020:0x4a3000);V.bm[1].color.setHex(a?0x4a3000:0xffb020)}
+  if(st==='come'||st==='final'||st==='leave')svcDrive(dt,p);
+  if(st==='come'&&SVC.pi>=SVC.pts.length){SVC.st='wait';SVC.t=0}
+  if(SVC.st==='wait'){const sp=S.ctrl.speed;SVC.wait=sp<1.6?SVC.wait+dt:0;
+    if(SVC.t>45){svcLeave();toast('🔧 Servis odjel – nikdo na něj nečekal');}
+    else if(SVC.wait>.5){SVC.spot=svcSpot(p,SVC.pos);const q=SVC.spot;SVC.pts=[[q.tx-q.hx*8,q.tz-q.hz*8],[q.tx,q.tz]];SVC.pi=0;SVC.len=svcLen([SVC.pos,...SVC.pts]);SVC.st='final';SVC.t=0}}
+  if(SVC.st==='final'&&SVC.pi>=SVC.pts.length){SVC.st='park';SVC.t=0;SVC.v=0}
+  if(SVC.st==='park'){SVC.v=0;
+    // heading settles parallel to the car, then the door opens
+    const sp0=SVC.spot;SVC.hd[0]+=(sp0.hx-SVC.hd[0])*Math.min(1,dt*4);SVC.hd[1]+=(sp0.hz-SVC.hd[1])*Math.min(1,dt*4);const l=Math.hypot(SVC.hd[0],SVC.hd[1])||1;SVC.hd[0]/=l;SVC.hd[1]/=l;svcPlaceVan();
+    if(SVC.t>.9){svcStartWork(p)}}
+  if(SVC.st==='work')svcWork(dt,p,S);
+  if(SVC.st==='back')svcBack(dt,p,S);
+  if(SVC.st==='leave'){if(SVC.t>5.4||Math.hypot(SVC.pos[0]-p.x,SVC.pos[1]-p.z)>150){svcClear();return}}
+  svcSparkStep(dt);
+  SVC.ui-=dt;if(SVC.ui<=0){SVC.ui=.12;svcUi()}}
+function svcDrive(dt,p){const st=SVC.st;let tx,tz,rem;
+  if(st==='leave'){tx=SVC.pos[0]+SVC.hd[0]*50;tz=SVC.pos[1]+SVC.hd[1]*50;rem=1e3}
+  else{const w=SVC.pts[Math.min(SVC.pi,SVC.pts.length-1)];tx=w[0];tz=w[1];rem=Math.hypot(tx-SVC.pos[0],tz-SVC.pos[1]);for(let i=SVC.pi+1;i<SVC.pts.length;i++)rem+=Math.hypot(SVC.pts[i][0]-SVC.pts[i-1][0],SVC.pts[i][1]-SVC.pts[i-1][1])}
+  let dx=tx-SVC.pos[0],dz=tz-SVC.pos[1];const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;
+  const last=st!=='leave'&&SVC.pi>=SVC.pts.length-1,vmax=st==='final'?9:20,sharp=Math.max(0,1-(SVC.hd[0]*dx+SVC.hd[1]*dz));
+  let vT=st==='leave'?20:Math.min(vmax,Math.sqrt(2*4*Math.max(0,rem-.15))+(last?.3:2.5))*(1-.55*Math.min(1,sharp*1.4));
+  if(st==='leave'&&SVC.t<.8)vT=3;
+  SVC.v+=Math.max(-7*dt,Math.min(3.8*dt,vT-SVC.v));if(SVC.v<0)SVC.v=0;
+  const k=Math.min(1,dt*(2.2+SVC.v*.12));SVC.hd[0]+=(dx-SVC.hd[0])*k;SVC.hd[1]+=(dz-SVC.hd[1])*k;const hl=Math.hypot(SVC.hd[0],SVC.hd[1])||1;SVC.hd[0]/=hl;SVC.hd[1]/=hl;
+  SVC.pos[0]+=SVC.hd[0]*SVC.v*dt;SVC.pos[1]+=SVC.hd[1]*SVC.v*dt;
+  if(st!=='leave'){const r2=Math.hypot(tx-SVC.pos[0],tz-SVC.pos[1]);if(r2<(last?.35:Math.max(3,SVC.v*.28)))SVC.pi++}
+  svcPlaceVan();const spin=SVC.v*dt/.38;for(const w of SVCX.wh)w.rotation.z-=spin}
+// mechanic: door -> side -> bonnet -> boot, hammering and sparking at each, then back to the door
+function svcStartWork(p){const sp=SVC.spot,D=SVC.dim,nx=sp.sx*sp.s,nz=sp.sz*sp.s,hl=D.L/2+.9,hw=D.W/2+.9,fx=p.fx,fz=p.fz;   // (nx,nz) = from the car towards the van
+  const door=[SVC.pos[0]-nx*1.25+SVC.hd[0]*1.2,SVC.pos[1]-nz*1.25+SVC.hd[1]*1.2];   // the cab door on the side facing the car
+  const mid=[p.x+nx*hw,p.z+nz*hw],front=[p.x+fx*hl+nx*hw*.6,p.z+fz*hl+nz*hw*.6],back=[p.x-fx*hl+nx*hw*.6,p.z-fz*hl+nz*hw*.6];
+  SVC.stn=[door,mid,front,back];SVC.mp=[door[0],door[1]];SVC.mh=[-nx,-nz];SVC.st='work';SVC.t=0;SVC.hit=0;
+  SVCX.man.g.visible=true;SVCX.kit.visible=true;SVCX.kit.position.set(mid[0]+nx*.7+fx*.3,WORLD.ground(mid[0]+nx*.7,mid[1]+nz*.7),mid[1]+nz*.7+fz*.3);SVCX.kit.rotation.y=Math.atan2(-fz,fx);
+  if(SVC.pen&&RACE.mode==='race'&&LAP.run&&!LAP.fin){LAP.pen+=SVC.pen;toast('🔧 Servis zasahuje · +'+SVC.pen+' s k času')}}
+function svcMan(dt,x,z,hx,hz,walk,work){const m=SVCX.man;m.ph+=dt*(walk?9:0);const sw=walk?Math.sin(m.ph)*.62:0;
+  m.legL.rotation.z=sw;m.legR.rotation.z=-sw;m.armL.rotation.z=-sw*.8;
+  if(work){const t=SVC.t*7.5;m.armR.rotation.z=1.3+Math.sin(t)*.5;m.armL.rotation.z=.5+Math.sin(t*.5)*.2}else m.armR.rotation.z=sw*.8;
+  m.g.position.set(x,WORLD.ground(x,z),z);m.g.rotation.y=Math.atan2(-hz,hx)}
+function svcWork(dt,p,S){const n=SVC.stn,T=SVC.dur,prog=Math.min(1,SVC.t/T),m=SVCX.man;SVC.p=prog;
+  // 3 working slots: mid, front, back (each a third of the time); between them he walks
+  const slot=Math.min(2,Math.floor(prog*3)),tgt=n[1+slot];let walk=false;
+  let dx=tgt[0]-SVC.mp[0],dz=tgt[1]-SVC.mp[1];const d=Math.hypot(dx,dz);
+  if(d>.18){walk=true;const stp=Math.min(d,1.7*dt);SVC.mp[0]+=dx/d*stp;SVC.mp[1]+=dz/d*stp;SVC.mh=[dx/d,dz/d]}
+  else{const fx=p.x-SVC.mp[0],fz=p.z-SVC.mp[1],l=Math.hypot(fx,fz)||1;SVC.mh[0]+=(fx/l-SVC.mh[0])*Math.min(1,dt*6);SVC.mh[1]+=(fz/l-SVC.mh[1])*Math.min(1,dt*6);
+    SVC.hit-=dt;if(SVC.hit<=0){SVC.hit=.18+Math.random()*.22;svcSpark(SVC.mp[0]+SVC.mh[0]*.7,.95+Math.random()*.4,SVC.mp[1]+SVC.mh[1]*.7,3+(Math.random()*3|0));if(Math.random()<.5)beep(1400+Math.random()*1200,.05,.035,'square')}}
+  svcMan(dt,SVC.mp[0],SVC.mp[1],SVC.mh[0],SVC.mh[1],walk,!walk);
+  if(prog>=1){
+    // done: the car is made whole on the spot
+    svcFix(R);if(S.ctrl)S.ctrl.steer=0;SVC.st='back';SVC.t=0;SVC.cancel=0;SVC.done=1;
+    svcSpark(p.x,1.0,p.z,40);beep(880,.14,.12);setTimeout(()=>beep(1320,.22,.12),130);
+    toast('🔧 Auto je opravené – dobrá práce, mechaniku!')}}
+function svcBack(dt,p,S){const door=SVC.stn?SVC.stn[0]:SVC.pos,m=SVCX.man;let dx=door[0]-SVC.mp[0],dz=door[1]-SVC.mp[1];const d=Math.hypot(dx,dz);
+  if(d>.2){const stp=Math.min(d,2.0*dt);SVC.mp[0]+=dx/d*stp;SVC.mp[1]+=dz/d*stp;SVC.mh=[dx/d,dz/d];svcMan(dt,SVC.mp[0],SVC.mp[1],SVC.mh[0],SVC.mh[1],true,false)}
+  else{m.g.visible=false;SVCX.kit.visible=false;if(SVC.t>.4)svcLeave()}
+  if(SVC.t>6)svcLeave()}
+
 // ---- game4.js ----
 // ===== game part 4: input, lap timing, HUD, effects, main loop =====
 const keys={};var paused=false,focusUI=false,showroom=false,PL=null;   // PL = players / shared lap table / ghosts (players.js)
@@ -5367,7 +5570,7 @@ addEventListener('keydown',e=>{if(typeof LG!=='undefined'&&LG.open)return;if(foc
   if(e.repeat)return;
   if(e.code==='KeyV'){camMode=(camMode+1)%4;orbReset();toast(['Kamera: za autem','Kamera: kokpit','Kamera: shora','Kamera: prohlídka (táhni myší, kolečko = zoom)'][camMode])}else if(e.code==='KeyC'){orbReset();toast('Kamera vyrovnána')}else if(e.code==='KeyT')setTOD(tod+1);else if(e.code==='KeyL')lightsOn=!lightsOn;
   else if(e.code==='KeyR'&&R)resetCar();else if(e.code==='Enter'&&R){placeStart(R);resetRun();toast(RACE.mode==='race'?'Závod od začátku – odpočet na startu':'Auto opraveno a vráceno na start')}else if(e.code==='KeyJ')modeKey();
-  else if(e.code==='KeyX'&&R)setManual(!GBMAN);else if(e.code==='KeyB'&&R)tcKey();else if(e.code==='KeyK'){teleOn=!teleOn;$('tele').style.display=teleOn?'':'none';toast(teleOn?'Telemetrie zapnuta':'Telemetrie vypnuta')}else if(e.code==='KeyF'&&R)xcKey(0);else if(e.code==='BracketLeft'&&R)splitKey(-1);else if(e.code==='BracketRight'&&R)splitKey(1);else if(e.code==='KeyZ'&&R)xcKey(1);else if((e.code==='KeyE'||e.code==='KeyQ')&&R)shiftKey(e.code==='KeyE'?1:-1);
+  else if(e.code==='KeyX'&&R)setManual(!GBMAN);else if(e.code==='KeyB'&&R)tcKey();else if(e.code==='KeyK'){teleOn=!teleOn;$('tele').style.display=teleOn?'':'none';toast(teleOn?'Telemetrie zapnuta':'Telemetrie vypnuta')}else if(e.code==='KeyF'&&R)xcKey(0);else if(e.code==='BracketLeft'&&R)splitKey(-1);else if(e.code==='BracketRight'&&R)splitKey(1);else if(e.code==='KeyZ'&&R)xcKey(1);else if((e.code==='KeyE'||e.code==='KeyQ')&&R)shiftKey(e.code==='KeyE'?1:-1);else if(e.code==='KeyH'&&R)svcKey();
   else if(e.code==='KeyI'&&R){setXray(!XRAY);toast(XRAY?'Rentgen: vidíš motor, rám a zavěšení (I = zpět)':'Rentgen vypnut')}else if(e.code==='KeyN'){if(isAdm())mapKey();else MENU.show('map')}else if(e.code==='KeyP'&&PL)PL.toggle();else if(e.code==='KeyU'){if(isAdm())toggleWs();else MENU.show('pre')}else if(e.code==='KeyG'){if(PL&&PL.isOpen())PL.close();else if(isAdm())toggleGarage();else MENU.show('car')}else if(e.code==='Escape'){if(PL&&PL.isOpen())PL.close();else if(wsOpen())toggleWs(false);else if($('garage').classList.contains('on'))toggleGarage(false);else MENU.esc()}else if(e.code==='KeyM')soundToggle()});
 function soundToggle(){if(!AU)return;AU.muted=!AU.muted;if(AU.muted){AU.eg.gain.value=0;AU.sg.gain.value=0;AU.wg.gain.value=0}toast(AU.muted?'Zvuk vypnut':'Zvuk zapnut')}
 addEventListener('keyup',e=>{keys[e.code]=false});
@@ -5682,7 +5885,7 @@ let rutT=0,stuckT=0,last=performance.now(),acc=0,frames=0,simMs=8,fps=60,fpsT=0,
 function adaptRes(){if(fps<46){goodN=0;if(PR>.55){PR=Math.max(.55,PR-.15);rd.setPixelRatio(PR);rs()}else if(FX.ok&&FX.bloom.enabled!==false){FX.bloom.enabled=false}else if(sun.castShadow&&fps<30){sun.castShadow=false;toast('Slabý výkon: stíny vypnuty (menu → Grafika je vrátí)')}}else if(fps>57){if(++goodN>=4&&PR<PRMAX){PR=Math.min(PRMAX,PR+.1);rd.setPixelRatio(PR);rs();goodN=0}}else goodN=0}
 function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);last=now;
   fpsT+=dt;fpsN++;if(fpsT>1){fps=fpsN/fpsT;fpsT=0;fpsN=0;const q=$('fps');if(q)q.textContent=Math.round(fps)+' fps · '+Math.round(PR*100)+'% · '+QLV[QI].n;adaptRes()}
-  if(R&&!paused){const S=R.sim,inp=readInput();if(RACE.cd>0||RACE.go>0)raceLights(dt);if(RACE.cd>0){inp.t=0;inp.hand=true}acc+=dt;let st=0;
+  if(R&&!paused){const S=R.sim,inp=readInput();if(RACE.cd>0||RACE.go>0)raceLights(dt);if(RACE.cd>0){inp.t=0;inp.hand=true}svcInput(inp);acc+=dt;let st=0;
     while(acc>=1/60&&st<3){const t0=performance.now();const sf=typeof SOFT!=='undefined'&&SOFT.A.act;if(sf)SOFT.pre(S);simStep(S,1/60,inp);updateHealth(S,1/60,S.ctrl.thr);afterStep(R);if(sf){SOFT.post(S);SOFT.stepAI(1/60)}acc-=1/60;st++;simMs+=(performance.now()-t0-simMs)*.1}
     if(acc>1/60)acc=0;if(WORLD.healDig)WORLD.healDig(dt);if(WORLD.anim)WORLD.anim(dt);rutT+=dt;if(rutT>.25){rutT=0;if(WORLD.rutUpdate)WORLD.rutUpdate()}
     if(++frames%30===0){const nA=typeof SOFT!=='undefined'&&SOFT.A.act?SOFT.A.cars.filter(c=>c.on).length:0,hi=nA>2?11.5:10+nA*2,lo=nA>2?8:6+nA*2.5,mN=nA?SOFT.A.minN:12,xN=nA?SOFT.A.maxN:99;   // the AI opponents' soft-body sims share the frame budget
@@ -5691,7 +5894,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
       if(nA&&simMs>hi*(nA>2?1.6:1.9)&&S.nsub<=14&&SOFT.nsub<=mN){if(++slowAI>=6){slowAI=0;try{SOFT.slow()}catch(e){}}}else slowAI=0}
     const imp=S.maxImpact;S.maxImpact=0;
     if(st){let cx=0,cz=0;for(const w of S.wheels){cx+=S.P[w.i*3];cz+=S.P[w.i*3+2]}const sdt=st/60;lapUpdate(sdt,cx/4,cz/4);modeUpdate(sdt,S,cx/4,cz/4);try{propsUpdate(sdt,S)}catch(e){if(!window._pe){window._pe=1;console.warn('props',e)}}if(typeof SPT!=='undefined'&&SPT.on)SPT.step(sdt,cx/4,cz/4,inp);if(PL)PL.sim(dt,cx/4,cz/4);if(DBY.on)DBY.step(sdt,cx/4,cz/4,S);if(typeof RIV!=='undefined')RIV.step(sdt,cx/4,cz/4,S);effects(dt,imp);if(S.P[1]<-30)resetCar()}
-    exhaustFX(dt);applyPose(R,acc*60);if(DBY.on)DBY.render(dt,acc*60);if(typeof RIV!=='undefined')RIV.render(dt,acc*60);if(WORLD.heapFX){try{WORLD.heapFX(S,dt)}catch(e){if(!window._hfe){window._hfe=1;console.warn('heapFX',e)}}}SMOKE.update(dt);FIRE.update(dt);fxTick(dt);DUST.update(dt);CLOD.update(dt);updateCamera(dt);updateLights(TODS[tod].night);hud(dt,TODS[tod].night)}
+    exhaustFX(dt);try{svcUpdate(dt,S)}catch(e){if(!window._sve){window._sve=1;console.warn('svc',e);try{svcClear()}catch(_){}}}applyPose(R,acc*60);if(DBY.on)DBY.render(dt,acc*60);if(typeof RIV!=='undefined')RIV.render(dt,acc*60);if(WORLD.heapFX){try{WORLD.heapFX(S,dt)}catch(e){if(!window._hfe){window._hfe=1;console.warn('heapFX',e)}}}SMOKE.update(dt);FIRE.update(dt);fxTick(dt);DUST.update(dt);CLOD.update(dt);updateCamera(dt);updateLights(TODS[tod].night);hud(dt,TODS[tod].night)}
   else if(R){if(showroom){const S=R.sim;acc+=dt;let st=0;while(acc>=1/60&&st<2){simStep(S,1/60,{hand:true,t:0,steer:0});acc-=1/60;st++}if(acc>1/60)acc=0;applyPose(R,acc*60);SMOKE.update(dt);FIRE.update(dt);DUST.update(dt);CLOD.update(dt)}updateCamera(dt)}  // workshop open: the car idles on the handbrake so suspension / tyre changes show
 
   if(PL)PL.frame(dt,now);if(FX.ok){FX.grade.uniforms.time.value=(now*.001)%10;FX.comp.render()}else rd.render(sc,cam)}
@@ -5909,7 +6112,7 @@ $('wsFix').onclick=()=>{if(!R)return;placeStart(R);resetRun();toast('Auto oprave
 const press=c=>window.dispatchEvent(new KeyboardEvent('keydown',{code:c}));
 $('bQual').textContent='Grafika: '+QLV[QI].n;   // the world-menu buttons (mode, map, time of day, graphics, sound, x-ray) are wired in menu.js (WM)
 $('bGar').onclick=()=>toggleGarage();$('bWs').onclick=()=>toggleWs();$('bLt').onclick=()=>{press('KeyL');vpSync()};$('bCam').onclick=()=>{press('KeyV');vpSync()};$('bFix').onclick=()=>press('Enter');$('bRes').onclick=()=>press('KeyR');
-$('bGb').onclick=()=>{setManual(!GBMAN)};$('bSd').onclick=()=>{shiftKey(-1);vpSync()};$('bSu').onclick=()=>{shiftKey(1);vpSync()};$('bXc').onclick=()=>{xcKey(0);vpSync()};$('bLk').onclick=()=>{xcKey(1);vpSync()};$('bTc').onclick=()=>{tcKey();vpSync()};$('bSpD').onclick=()=>{splitKey(-1)};$('bSpU').onclick=()=>{splitKey(1)};$('bSp').onclick=()=>{splitKey(0)};
+$('bGb').onclick=()=>{setManual(!GBMAN)};$('bSd').onclick=()=>{shiftKey(-1);vpSync()};$('bSu').onclick=()=>{shiftKey(1);vpSync()};$('bXc').onclick=()=>{xcKey(0);vpSync()};$('bLk').onclick=()=>{xcKey(1);vpSync()};$('bTc').onclick=()=>{tcKey();vpSync()};$('bSvc').onclick=()=>{svcKey();vpSync()};$('bSpD').onclick=()=>{splitKey(-1)};$('bSpU').onclick=()=>{splitKey(1)};$('bSp').onclick=()=>{splitKey(0)};
 (function(){const b=$('bHb');let id=null;   // handbrake: hold the button (same as holding Space)
   const dn=e=>{e.preventDefault();id=e.pointerId;try{b.setPointerCapture(id)}catch(_){}keys.Space=true;b.classList.add('on')},up=e=>{if(id==null||(e.pointerId!=null&&e.pointerId!==id))return;id=null;keys.Space=false;b.classList.remove('on')};
   b.addEventListener('pointerdown',dn);['pointerup','pointercancel','lostpointercapture'].forEach(n=>b.addEventListener(n,up));b.addEventListener('contextmenu',e=>e.preventDefault())})();
@@ -5955,7 +6158,7 @@ wpInit();
   // these two open overlays, so they react on click (after the finger lifts) – a pointerdown handler would get the tap's own click on the new overlay
   $q('tMenu').addEventListener('click',()=>{if(window.WM)WM.toggle()});
   $q('tVeh').addEventListener('click',()=>{const o=document.body.classList.toggle('menuopen');$q('tVeh').classList.toggle('open',o)});
-  tb.addEventListener('click',e=>{if(TOUCH.on&&e.target.tagName==='BUTTON'&&/^(bMenu|bFix|bRes|bCam)$/.test(e.target.id)){document.body.classList.remove('menuopen');$q('tVeh').classList.remove('open')}});
+  tb.addEventListener('click',e=>{if(TOUCH.on&&e.target.tagName==='BUTTON'&&/^(bMenu|bFix|bRes|bCam|bSvc)$/.test(e.target.id)){document.body.classList.remove('menuopen');$q('tVeh').classList.remove('open')}});
   // ---- steering slider: thumb follows the finger, springs back to centre on release; fine response around the middle ----
   const sk=$q('tsk'),th=$q('tth');let sid=null,tgt=0,sv=0,lastT=performance.now();
   const fromEv=e=>{const r=sk.getBoundingClientRect(),h=Math.max(20,r.width/2-30);tgt=Math.max(-1,Math.min(1,(e.clientX-(r.left+r.width/2))/h))};
