@@ -1755,6 +1755,139 @@ function propsHud(){const e=document.getElementById('smash');if(!e)return;const 
   if(PROPS.score>PROPS.best){PROPS.best=PROPS.score;if(PROPS.score%10===0||PROPS.score>PROPS.bestSaved+30){try{localStorage.setItem('okruh.smash',String(PROPS.best));PROPS.bestSaved=PROPS.best}catch(e2){}}}}
 try{PROPS.best=+localStorage.getItem('okruh.smash')||0}catch(e){}PROPS.bestSaved=PROPS.best;
 
+// ---- scenery.js ----
+// ===== scenery.js: natural trees, bushes and rocks (merged, vertex-shaded, smooth-lit instanced meshes with distance LOD) =====
+// The geometry builders are plain JS (arrays in, arrays out - no THREE), so they can be tested and drawn outside the browser.
+// Vertex colours carry the shading (dark inside / light at the tips / dark underneath = fake ambient occlusion); the instance colour carries the species / rock tint.
+function scRng(a){a=a>>>0;return function(){a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+function scH3(i,j,k,s){let h=Math.imul(i,374761393)^Math.imul(j,668265263)^Math.imul(k,1274126177)^Math.imul(s|0,2147483647);h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return(h>>>0)/4294967296}
+function scN3(x,y,z,s){const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),fx=x-i,fy=y-j,fz=z-k,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),w=fz*fz*(3-2*fz),a=(di,dj,dk)=>scH3(i+di,j+dj,k+dk,s);
+  const c00=a(0,0,0)*(1-u)+a(1,0,0)*u,c10=a(0,1,0)*(1-u)+a(1,1,0)*u,c01=a(0,0,1)*(1-u)+a(1,0,1)*u,c11=a(0,1,1)*(1-u)+a(1,1,1)*u;
+  return(c00*(1-v)+c10*v)*(1-w)+(c01*(1-v)+c11*v)*w}
+// indexed triangle soup with area-weighted smooth normals
+function scMB(){const P=[],C=[],I=[];
+  return{P,C,I,
+    v(x,y,z,c){P.push(x,y,z);C.push(c[0],c[1],c[2]);return P.length/3-1},
+    t(a,b,c){I.push(a,b,c)},
+    done(upMix){const n=P.length/3,N=new Float32Array(n*3);
+      for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+        N[a]+=nx;N[a+1]+=ny;N[a+2]+=nz;N[b]+=nx;N[b+1]+=ny;N[b+2]+=nz;N[c]+=nx;N[c+1]+=ny;N[c+2]+=nz}
+      for(let i=0;i<n;i++){let l=Math.hypot(N[i*3],N[i*3+1],N[i*3+2])||1;N[i*3]/=l;N[i*3+1]/=l;N[i*3+2]/=l;if(upMix){N[i*3]*=1-upMix;N[i*3+1]=N[i*3+1]*(1-upMix)+upMix;N[i*3+2]*=1-upMix;l=Math.hypot(N[i*3],N[i*3+1],N[i*3+2])||1;N[i*3]/=l;N[i*3+1]/=l;N[i*3+2]/=l}}
+      return{pos:Float32Array.from(P),nor:N,col:Float32Array.from(C),idx:n>65535?Uint32Array.from(I):Uint16Array.from(I),tris:I.length/3}}}}
+// point on a circle seen from above: increasing angle runs counter-clockwise, so (apex, P(k), P(k+1)) faces up
+const scP=(a,r,y)=>[Math.cos(a)*r,y,-Math.sin(a)*r];
+// ---- trunk: tapered, root flare, bark streaks (instance colour = bark tint). bands>0 = dark horizontal marks (birch) ----
+function scTrunk(seed,o){const R=scRng(seed),mb=scMB(),S=o.sides||7,ys=o.ys,rs=o.rs,col=[],V=[];
+  const col0=Array.from({length:S},()=>.72+.5*R());
+  for(let r=0;r<ys.length;r++){const row=[];for(let k=0;k<S;k++){const a=k/S*6.2832+.2*(R()-.5),rr=rs[r]*(.9+.2*R()),b=o.bands?(Math.sin(ys[r]*o.bands+k*1.7)>.55?.3:1):1,sh=col0[k]*b*(r===0?.7:1)*(.92+.16*R());
+      const p=scP(a,rr,ys[r]);row.push(mb.v(p[0]+(o.lx||0)*ys[r]/ys[ys.length-1],p[1],p[2],[sh,sh*.97,sh*.94]))}V.push(row)}
+  for(let r=0;r<ys.length-1;r++)for(let k=0;k<S;k++){const k2=(k+1)%S,a=V[r][k],b=V[r][k2],c=V[r+1][k2],d=V[r+1][k];mb.t(a,b,c);mb.t(a,c,d)}
+  return mb.done()}
+// ---- spruce / fir: whorls of drooping, jagged branch skirts, dark inside, bright tips, dark underneath ----
+function scConifer(seed,hi){const R=scRng(seed),mb=scMB(),lite=typeof MOB!=='undefined'&&MOB,nW=hi?(lite?10:13):(lite?4:5),m=hi?(lite?10:14):(lite?6:7),H=7.4,yb=1.35,yt=H-1.6;
+  for(let i=0;i<nW;i++){const t=i/(nW-1),y=yb+(yt-yb)*t+(R()-.5)*.14,Rw=2.3*Math.pow(1-t,.82)+.3+(R()-.5)*.18,a0=R()*6.2832,up=1.04+.12*t,gl=up*(.92+.16*R());
+    const ya=y+.5+.22*Rw,A=mb.v(0,ya,0,[gl*.42,gl*.44,gl*.4]),mid=[],out=[],out2=[];
+    for(let k=0;k<m;k++){const a=a0+k/m*6.2832+.1*(R()-.5),lg=k%2===0?1:.74,r=Rw*lg*(.88+.26*R()),yt2=y-.42*r-.1+.1*(R()-.5),ym=ya+(yt2-ya)*.4+.09*Rw,rm=r*.52;
+      const pm=scP(a,rm,ym),po=scP(a,r,yt2),tipc=gl*(.95+.3*R())*(lg>.9?1:.9);
+      mid.push(mb.v(pm[0],pm[1],pm[2],[gl*.72,gl*.75,gl*.68]));out.push(mb.v(po[0],po[1],po[2],[tipc,tipc*1.02,tipc*.9]));
+      if(hi)out2.push(mb.v(po[0],po[1],po[2],[.34,.35,.32]))}
+    for(let k=0;k<m;k++){const k2=(k+1)%m;mb.t(A,mid[k],mid[k2]);mb.t(mid[k],out[k],out[k2]);mb.t(mid[k],out[k2],mid[k2])}
+    if(hi){const B=mb.v(0,y-.3,0,[.3,.3,.28]);for(let k=0;k<m;k++){const k2=(k+1)%m;mb.t(B,out2[k2],out2[k])}}}
+  // leader
+  {const base=yt-.15,top=H,sd=hi?6:4,ring=[],ap=mb.v(0,top,0,[1.05,1.08,.95]);for(let k=0;k<sd;k++){const p=scP(k/sd*6.2832,.28,base);ring.push(mb.v(p[0],p[1],p[2],[.72,.75,.68]))}
+    for(let k=0;k<sd;k++)mb.t(ap,ring[k],ring[(k+1)%sd])}
+  return mb.done()}
+// ---- broadleaf: overlapping displaced blobs, fake AO by height and distance from the crown centre ----
+function scIco(d){const t=(1+Math.sqrt(5))/2;let V=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(v=>{const l=Math.hypot(v[0],v[1],v[2]);return[v[0]/l,v[1]/l,v[2]/l]}),
+  F=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+  for(let s=0;s<d;s++){const cache={},mid=(a,b)=>{const k=a<b?a+'_'+b:b+'_'+a;if(cache[k]!=null)return cache[k];const p=V[a],q=V[b],x=p[0]+q[0],y=p[1]+q[1],z=p[2]+q[2],l=Math.hypot(x,y,z);V.push([x/l,y/l,z/l]);return cache[k]=V.length-1},NF=[];
+    for(const f of F){const a=mid(f[0],f[1]),b=mid(f[1],f[2]),c=mid(f[2],f[0]);NF.push([f[0],a,c],[f[1],b,a],[f[2],c,b],[a,b,c])}F=NF}
+  return{V,F}}
+// a lumpy blob into mb (centre cx,cy,cz, radii rx,ry,rz); shade(x,y,z,nrm) -> [r,g,b]
+function scBlob(mb,R,seed,cx,cy,cz,rx,ry,rz,lump,det,shade){const{V,F}=scIco(det),o=mb.P.length/3,ls=1.6/Math.max(rx,rz);
+  for(const v of V){const n=scN3(v[0]*ls*2+seed,v[1]*ls*2,v[2]*ls*2,seed|0)*1.0+.5*scN3(v[0]*ls*5,v[1]*ls*5+seed,v[2]*ls*5,seed+7),k=1+lump*(n/1.5-.5)*2,x=cx+v[0]*rx*k,y=cy+v[1]*ry*k,z=cz+v[2]*rz*k;mb.v(x,y,z,shade(x,y,z,v))}
+  for(const f of F)mb.t(o+f[0],o+f[1],o+f[2])}
+function scBroadleaf(seed,hi,birch){const R=scRng(seed),mb=scMB(),n=hi?7:3,cy=birch?4.6:4.1,cr=birch?1.5:2.0,yc0=cy-cr*.8,yc1=cy+cr*1.1;
+  const shade=(x,y,z,v)=>{const h=Math.max(0,Math.min(1,(y-yc0)/(yc1-yc0))),rad=Math.min(1,Math.hypot(x,z-0)/(cr*1.15)),g=(.5+.62*h)*(.8+.3*rad)*(.92+.16*R());return[g*.98,g,g*.9]};
+  const cs=[];for(let i=0;i<n;i++){const a=R()*6.2832,rr=i===0?0:cr*.5*(.5+R()*.7);cs.push([Math.cos(a)*rr,cy+(i===0?.25*cr:(R()-.35)*cr*.7),Math.sin(a)*rr,cr*(i===0?1:.62+.3*R())])}
+  cs.forEach((c,i)=>scBlob(mb,R,seed*3+i,c[0],c[1],c[2],c[3]*(birch?.8:1),c[3]*(birch?1.1:.86),c[3]*(birch?.8:1),.34,hi?1:0,shade));
+  return mb.done()}
+function scBush(seed,hi){const R=scRng(seed),mb=scMB(),n=hi?4:2,shade=(x,y,z)=>{const g=(.45+.7*Math.max(0,Math.min(1,y/1.1)))*(.9+.2*R());return[g,g,g*.9]};
+  for(let i=0;i<n;i++){const a=R()*6.2832,rr=i?.5*R()+.2:0;scBlob(mb,R,seed*5+i,Math.cos(a)*rr,.55+.12*R(),Math.sin(a)*rr,.6+.25*R(),.5+.2*R(),.6+.25*R(),.38,hi?1:0,shade)}
+  return mb.done()}
+// ---- grass tuft: curved blades, dark roots to bright tips; normals blended towards up so it is lit softly from any side (use a DoubleSide material) ----
+function scGrass(seed){const R=scRng(seed),mb=scMB(),nb=8;
+  for(let b=0;b<nb;b++){const a=R()*6.2832,r0=.03+.1*R(),h=.5+.5*R(),w=(.05+.035*R()),lean=.2+.35*R(),dx=Math.cos(a),dz=-Math.sin(a),tx=-dz,tz=dx,px=dx*r0,pz=dz*r0,g=.9+.2*R();
+    const bl=mb.v(px-tx*w,0,pz-tz*w,[.4*g,.42*g,.3*g]),br=mb.v(px+tx*w,0,pz+tz*w,[.4*g,.42*g,.3*g]),
+      mx=px+dx*lean*h*.35,mz=pz+dz*lean*h*.35,ml=mb.v(mx-tx*w*.75,h*.55,mz-tz*w*.75,[.75*g,.8*g,.55*g]),mr=mb.v(mx+tx*w*.75,h*.55,mz+tz*w*.75,[.75*g,.8*g,.55*g]),
+      tp=mb.v(px+dx*lean*h,h,pz+dz*lean*h,[1.15*g,1.1*g,.8*g]);
+    mb.t(bl,br,mr);mb.t(bl,mr,ml);mb.t(ml,mr,tp)}
+  return mb.done(.6)}
+// ---- rocks: displaced sphere, optionally cut by random planes (angular), flat bottom; vertex colour: strata, dark crevices / underside, a little moss on top ----
+function scRock(seed,kind,det){const R=scRng(seed),mb=scMB(),{V,F}=scIco(det),cuts=[];
+  if(kind===1)for(let i=0;i<5;i++){const a=R()*6.2832,e=(R()-.25)*1.2,c=Math.cos(e);cuts.push([Math.cos(a)*c,Math.sin(e),Math.sin(a)*c,.62+.22*R()])}
+  const moss=R()<.5;
+  for(const v of V){let r=1+.2*(scN3(v[0]*1.8+seed,v[1]*1.8,v[2]*1.8,seed|0)-.5)*2+.1*(scN3(v[0]*4.5,v[1]*4.5+seed,v[2]*4.5,seed+3)-.5)*2;
+    if(kind===1)for(const c of cuts){const d=v[0]*c[0]+v[1]*c[1]+v[2]*c[2];if(d>.05)r=Math.min(r,c[3]/d)}
+    if(kind===2){r*=1.05+.1*Math.sin(v[1]*5+seed)} // layered / bedded stone
+    let x=v[0]*r,y=v[1]*r*(kind===2?.62:.8),z=v[2]*r*(kind===2?1.1:1);if(y<-.55)y=-.55+(y+.55)*.15;
+    const up=Math.max(0,v[1]),strata=.92+.08*Math.sin(y*8+scN3(x*2,y*2,z*2,seed)*5),sp=.88+.24*scN3(x*7,y*7,z*7,seed+9),dk=y<-.2?.62:1,g=strata*sp*dk,mo=moss?Math.max(0,up-.55)*scN3(x*3,0,z*3,seed+5)*1.4:0;
+    mb.v(x,y,z,[g*(1-.28*mo),g*(1+.05*mo),g*(1-.38*mo)])}
+  for(const f of F)mb.t(f[0],f[1],f[2]);return mb.done()}
+// ---- geometry cache (THREE objects are made lazily, once per kind) ----
+const SCG={};
+function scGeoOf(key,fn){if(SCG[key])return SCG[key];const d=fn(),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(d.pos,3));g.setAttribute('normal',new THREE.BufferAttribute(d.nor,3));g.setAttribute('color',new THREE.BufferAttribute(d.col,3));g.setIndex(new THREE.BufferAttribute(d.idx,1));g.userData={tris:d.tris};return SCG[key]=g}
+// ---- tree species ----
+// ty 0 spruce, 1 broadleaf, 2 birch, 3 bush.  Returns the instance colours (crown, bark) for a tint 0..1 and a shade sh
+function scTreeCols(ty,tn,sh,crown,bark){
+  if(ty===0){crown[0]=(.085+.065*tn)*sh*1.3;crown[1]=(.235+.1*tn)*sh*1.3;crown[2]=(.11+.05*tn)*sh*1.3;bark[0]=.2;bark[1]=.13;bark[2]=.08}
+  else if(ty===1){if(tn>.92){crown[0]=.6*sh;crown[1]=.38*sh;crown[2]=.07*sh}else{crown[0]=(.15+.12*tn)*sh*1.2;crown[1]=(.32+.1*tn)*sh*1.2;crown[2]=(.07+.04*tn)*sh*1.2}bark[0]=.22;bark[1]=.16;bark[2]=.1}
+  else if(ty===2){crown[0]=(.22+.1*tn)*sh*1.2;crown[1]=(.4+.08*tn)*sh*1.2;crown[2]=(.1+.03*tn)*sh*1.2;bark[0]=.8;bark[1]=.78;bark[2]=.72}
+  else{crown[0]=(.17+.1*tn)*sh*1.2;crown[1]=(.3+.1*tn)*sh*1.2;crown[2]=(.09+.05*tn)*sh*1.2;bark[0]=bark[1]=bark[2]=0}}
+const SCT=[ // per type: crown hi / lo builders, trunk builder (none for bushes)
+  {hi:s=>scConifer(s,true),lo:s=>scConifer(s,false),tr:s=>scTrunk(s,{sides:7,ys:[-.25,.3,1.1,3.4],rs:[.5,.37,.29,.16]})},
+  {hi:s=>scBroadleaf(s,true,false),lo:s=>scBroadleaf(s,false,false),tr:s=>scTrunk(s,{sides:7,ys:[-.25,.3,1.2,3.6],rs:[.55,.4,.3,.2],lx:.15})},
+  {hi:s=>scBroadleaf(s,true,true),lo:s=>scBroadleaf(s,false,true),tr:s=>scTrunk(s,{sides:6,ys:[-.2,.3,1.6,4.8],rs:[.3,.24,.2,.13],bands:7})},
+  {hi:s=>scBush(s,true),lo:s=>scBush(s,false),tr:null}];
+// list: [{x,y,z,s,ty,tn,sh,cr:[r,g,b] optional crown colour override}] -> instanced meshes in group G; returns {update(force),count}. Near trees get the detailed crown + trunk, far ones the cheap crown.
+function scTreeSet(G,list,o){o=o||{};const near=o.near||(typeof MOB!=='undefined'&&MOB?60:85),near2=near*near,NV0=o.variants||2,cast=o.cast!==false&&!(typeof MOB!=='undefined'&&MOB),groups=[[],[],[],[]];
+  list.forEach(t=>groups[t.ty||0].push(t));
+  const sets=[];
+  for(let ty=0;ty<4;ty++){const L=groups[ty];if(!L.length)continue;
+    const T=SCT[ty],n=L.length,NV=(ty===2||n<10)?1:NV0,mats=new Float32Array(n*16),cols=new Float32Array(n*3),bark=new Float32Array(n*3),vr=new Int8Array(n),crown=[0,0,0],bk=[0,0,0];
+    L.forEach((t,i)=>{const r1=Math.random(),r2=Math.random(),yaw=Math.random()*6.2832,s=t.s||1,sx=s*(.88+.26*r1),sz=s*(.88+.26*r2),sy=s*(.94+.14*Math.random()),c=Math.cos(yaw),sn=Math.sin(yaw),ax=(Math.random()-.5)*.07,az=(Math.random()-.5)*.07,o16=i*16;
+      // M = T * Ry(yaw) * Rx(ax) * Rz(az) * S   (small lean)
+      const cx=Math.cos(ax),sx1=Math.sin(ax),cz=Math.cos(az),sz1=Math.sin(az);
+      // Rx*Rz columns
+      const m00=cz,m01=-sz1,m02=0,m10=cx*sz1,m11=cx*cz,m12=-sx1,m20=sx1*sz1,m21=sx1*cz,m22=cx;
+      // Ry * (RxRz)
+      const e00=c*m00+sn*m20,e01=c*m01+sn*m21,e02=c*m02+sn*m22,e10=m10,e11=m11,e12=m12,e20=-sn*m00+c*m20,e21=-sn*m01+c*m21,e22=-sn*m02+c*m22;
+      mats.set([e00*sx,e10*sx,e20*sx,0,e01*sy,e11*sy,e21*sy,0,e02*sz,e12*sz,e22*sz,0,t.x,t.y,t.z,1],o16);
+      scTreeCols(ty,t.tn==null?Math.random():t.tn,t.sh||1,crown,bk);if(t.cr){crown[0]=t.cr[0];crown[1]=t.cr[1];crown[2]=t.cr[2]}
+      cols[i*3]=crown[0];cols[i*3+1]=crown[1];cols[i*3+2]=crown[2];bark[i*3]=bk[0];bark[i*3+1]=bk[1];bark[i*3+2]=bk[2];vr[i]=(Math.random()*NV)|0});
+    const mk=(geo,withBark)=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0}),im=new THREE.InstancedMesh(geo,m,n);im.count=0;im.frustumCulled=false;im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3);G.add(im);return im};
+    const hiM=[],loM=[],trM=T.tr?[]:null;
+    for(let v=0;v<NV;v++){const seed=ty*101+v*17+3;hiM.push(mk(scGeoOf('t'+ty+'h'+v,()=>T.hi(seed))));loM.push(mk(scGeoOf('t'+ty+'l'+v,()=>T.lo(seed))));if(trM)trM.push(mk(scGeoOf('t'+ty+'t'+v,()=>T.tr(seed))))}
+    for(const m of hiM)m.castShadow=cast&&ty!==3;
+    sets.push({n,nv:NV,mats,cols,bark,vr,hiM,loM,trM,L});
+  }
+  let lx=1e9,lz=1e9,lt=0;
+  const fill=(im,k,mats,i,src,off)=>{im.instanceMatrix.array.set(mats.subarray(i*16,i*16+16),k*16);const ca=im.instanceColor.array;ca[k*3]=src[i*3];ca[k*3+1]=src[i*3+1];ca[k*3+2]=src[i*3+2]};
+  const api={count:list.length,update(force){let cx=0,cz=0;try{cx=cam.position.x;cz=cam.position.z}catch(e){}
+      const now=performance.now();if(!force&&(cx-lx)*(cx-lx)+(cz-lz)*(cz-lz)<25&&now-lt<2500)return;lx=cx;lz=cz;lt=now;
+      for(const S of sets){const NV=S.nv,nh=new Int32Array(NV),nl=new Int32Array(NV),{mats,cols,bark,vr,hiM,loM,trM,L}=S;
+        for(let i=0;i<S.n;i++){const dx=L[i].x-cx,dz=L[i].z-cz,v=vr[i];
+          if(dx*dx+dz*dz<near2){fill(hiM[v],nh[v]++,mats,i,cols);if(trM)fill(trM[v],nh[v]-1,mats,i,bark)}else fill(loM[v],nl[v]++,mats,i,cols)}
+        for(let v=0;v<NV;v++){hiM[v].count=nh[v];loM[v].count=nl[v];if(trM)trM[v].count=nh[v];for(const m of[hiM[v],loM[v],trM&&trM[v]])if(m){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}}}}};
+  api.update(true);return api}
+// ---- rocks: list [{x,y,z,sx,sy,sz,yaw,col:[r,g,b],k:0..2}] ; one InstancedMesh per shape variant ----
+function scRockSet(G,list,o){o=o||{};const det=o.det==null?1:o.det,vs=o.variants||4,by=[];for(let i=0;i<vs;i++)by.push([]);list.forEach((r,i)=>by[r.k!=null?r.k%vs:i%vs].push(r));
+  const ms=[],cast=o.cast!==false&&!(typeof MOB!=='undefined'&&MOB&&o.mobNoCast!==false);
+  by.forEach((L,v)=>{if(!L.length)return;const geo=scGeoOf('r'+det+'_'+v,()=>scRock(40+v*13,v%3,det)),m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0}),im=new THREE.InstancedMesh(geo,m,L.length),col=new Float32Array(L.length*3);
+    L.forEach((r,i)=>{const c=Math.cos(r.yaw||0),s=Math.sin(r.yaw||0),sx=r.sx,sy=r.sy,sz=r.sz;im.instanceMatrix.array.set([c*sx,0,-s*sx,0,0,sy,0,0,s*sz,0,c*sz,0,r.x,r.y,r.z,1],i*16);col[i*3]=r.col[0];col[i*3+1]=r.col[1];col[i*3+2]=r.col[2]});
+    im.instanceColor=new THREE.InstancedBufferAttribute(col,3);im.instanceMatrix.needsUpdate=true;im.castShadow=cast;im.receiveShadow=true;im.frustumCulled=false;G.add(im);ms.push(im)});
+  return ms}
+
 // ---- track.js ----
 // ===== circuit (~2 km closed loop), ground, surface, barriers =====
 function buildTrack(){
@@ -2437,27 +2570,22 @@ function buildHillScene(kind){
     const m=new THREE.Mesh(g,mat(RM[code]||RM[1]));m.receiveShadow=true;G.add(m)}
   // ---- trees: the ones with trunks the physics knows about + decorative ones on the lower slopes ----
   const gAt=(x,z)=>W.alt(x,z),nodeAt=(x,z)=>{const i=Math.round((x-x0)/RC),j=Math.round((z-z0)/RC);return i<1||j<1||i>=NX||j>=NZ?-1:j*NW+i};
-  {const NT=T.trees.length,ND=TR?(MOB?160:380):MOB?380:900,TOT=NT+ND,TIERS=[[2.5,3.4,2.4],[1.95,3,4.4],[1.35,2.6,6.2]],tki=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.32,2.4,6),mat({color:0x4a3a2a,roughness:1}),TOT),
-      tis=TIERS.map(([r,h])=>new THREE.InstancedMesh(new THREE.ConeGeometry(r,h,8),mat({color:0xffffff,roughness:1,flatShading:true}),TOT));let nt=0;const tcol=new THREE.Color();
-    const addTree=(x,z,s)=>{const gy=gAt(x,z),q=q4.setFromAxisAngle(ax,rnd(0,6.28)),sh=.72+.5*Math.random(),tint=Math.random(),fr=hsSm(ySnow-70,ySnow+5,gy)*.85;
-      TIERS.forEach((t,k)=>{m4.compose(pv.set(x,gy+t[2]*s,z),q,sv.set(s,s,s));tis[k].setMatrixAt(nt,m4);
-        const r=(.1+.1*tint)*sh*(.9+.1*k),g2=(.27+.14*tint)*sh*(.92+.08*k),b=(.13+.05*tint)*sh;tcol.setRGB(r+(.85-r)*fr,g2+(.88-g2)*fr,b+(.9-b)*fr);tis[k].setColorAt(nt,tcol)});
-      m4.compose(pv.set(x,gy+1.2*s,z),q4,sv.set(s,s,s));tki.setMatrixAt(nt,m4);nt++};
+  let TSET=null;
+  try{const NT=T.trees.length,ND=TR?(MOB?160:380):MOB?380:900,TOT=NT+ND,TL=[],c1=[0,0,0],c2=[0,0,0];
+    const addTree=(x,z,s)=>{const gy=gAt(x,z),tn=Math.random(),sh=.72+.5*Math.random(),fr=hsSm(ySnow-70,ySnow+5,gy)*.85,rr=Math.random(),ty=fr>.25||rr<.72?0:rr<.9?1:2;
+      let cr=null;if(fr>.01){scTreeCols(ty,tn,sh,c1,c2);cr=[c1[0]+(.85-c1[0])*fr,c1[1]+(.88-c1[1])*fr,c1[2]+(.9-c1[2])*fr]}
+      TL.push({x,y:gy,z,s,ty,tn,sh,cr})};
     for(const t of T.trees)addTree(t[0],t[1],t[2]);
-    for(let k=0;k<12000&&nt<TOT;k++){const x=rnd(x0+12,x0+NX*RC-12),z=rnd(z0+12,z0+NZ*RC-12),n=T.nearest(x,z);if(n<0||T.nd<18)continue;const q=nodeAt(x,z);if(q<0||RS[q]!==3)continue;const y=H[q];if(y>ySnow-14)continue;
+    for(let k=0;k<12000&&TL.length<TOT;k++){const x=rnd(x0+12,x0+NX*RC-12),z=rnd(z0+12,z0+NZ*RC-12),n=T.nearest(x,z);if(n<0||T.nd<18)continue;const q=nodeAt(x,z);if(q<0||RS[q]!==3)continue;const y=H[q];if(y>ySnow-14)continue;
       if(Math.abs(H[q+1]-H[q-1])+Math.abs(H[q+NW]-H[q-NW])>RC*1.3)continue;const f=n/M;if(!(f<.5)&&Math.random()<.6)continue;addTree(x,z,rnd(.8,1.7)*(y>yRock0?.8:1))}
-    tki.count=nt;tki.frustumCulled=false;G.add(tki);tis.forEach((m,k)=>{m.count=nt;m.frustumCulled=false;m.castShadow=k<2;if(m.instanceColor)m.instanceColor.needsUpdate=true;G.add(m)})}
+    TSET=scTreeSet(G,TL)}catch(e){console.warn('trees',e)}
   // ---- stones in the road (the bumps of the physics), boulders beside / in it, scattered rocks ----
-  {const st=RA.stones.filter(q=>q.length<5),rm=mat({color:0x8a857a,roughness:1,flatShading:true}),si=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),rm,Math.max(1,st.length));
-    st.forEach((s,i)=>{const gy=gAt(s[0],s[1])-s[3],r=s[2]*.92;q4.setFromAxisAngle(ax,hsHash(i,3)*6.28);m4.compose(pv.set(s[0],gy+s[3]*.35,s[1]),q4,sv.set(r,s[3]*1.35+.04,r*(.8+.3*hsHash(i,5))));si.setMatrixAt(i,m4)});
-    si.count=st.length;si.castShadow=si.receiveShadow=true;si.frustumCulled=false;G.add(si)}
-  {const nT=T.trees.length,rk=T.rocks,ri=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),mat({color:0x7e7a70,roughness:1,flatShading:true}),Math.max(1,rk.length));
-    rk.forEach((r,i)=>{const b=W.boxes[nT+i];if(!b)return;q4.setFromAxisAngle(ax,Math.atan2(b.s,b.c));sv.set(b.hx*1.15,b.hy*1.25,b.hz*1.15);pv.set(b.cx,b.cy,b.cz);m4.compose(pv,q4,sv);ri.setMatrixAt(i,m4)});
-    ri.count=rk.length;ri.castShadow=ri.receiveShadow=true;ri.frustumCulled=false;G.add(ri)}
-  {const NR=TR?(MOB?420:1000):MOB?260:700,rk=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),mat({color:0xffffff,roughness:1,flatShading:true}),NR),i0=Math.round((TR?.03:.36)*(M-1)),i1=Math.round((TR?.98:.8)*(M-1));let a=0;const cc=new THREE.Color();
-    for(let k=0;k<NR*5&&a<NR;k++){const i=i0+(Math.random()*(i1-i0)|0),sd=Math.random()<.5?-1:1,yw=T.yaw[i],off=HW+rnd(.8,14),x=T.x[i]+Math.sin(yw)*off*sd,z=T.z[i]+Math.cos(yw)*off*sd,q=nodeAt(x,z);if(q<0||RS[q]===7)continue;
-      const s=rnd(.15,.7),tn=Math.random();m4.compose(pv.set(x,H[q]+s*.25,z),q4.setFromAxisAngle(ax,rnd(0,6.28)),sv.set(s*rnd(.9,1.5),s*.7,s*rnd(.9,1.4)));rk.setMatrixAt(a,m4);cc.setRGB(.34+.16*tn,.32+.15*tn,.29+.12*tn);rk.setColorAt(a,cc);a++}
-    rk.count=a;rk.frustumCulled=false;if(rk.instanceColor)rk.instanceColor.needsUpdate=true;G.add(rk)}
+  try{const st=RA.stones.filter(q=>q.length<5),SL=st.map((s,i)=>{const gy=gAt(s[0],s[1])-s[3],r=s[2]*.92;return{x:s[0],y:gy+s[3]*.35,z:s[1],sx:r*.95,sy:s[3]*1.69+.05,sz:r*(.8+.3*hsHash(i,5)),yaw:hsHash(i,3)*6.28,col:[.55,.53,.48],k:i}});scRockSet(G,SL,{det:1})}catch(e){console.warn('stones',e)}
+  try{const nT=T.trees.length,rk=T.rocks,BL=[];rk.forEach((r,i)=>{const b=W.boxes[nT+i];if(!b)return;BL.push({x:b.cx,y:b.cy-.1*b.hy,z:b.cz,sx:b.hx*1.15,sy:b.hy*1.55,sz:b.hz*1.15,yaw:Math.atan2(b.s,b.c),col:[.5,.48,.43],k:i})});scRockSet(G,BL,{det:2})}catch(e){console.warn('boulders',e)}
+  try{const NR=TR?(MOB?420:1000):MOB?260:700,RL=[],i0=Math.round((TR?.03:.36)*(M-1)),i1=Math.round((TR?.98:.8)*(M-1));
+    for(let k=0;k<NR*5&&RL.length<NR;k++){const i=i0+(Math.random()*(i1-i0)|0),sd=Math.random()<.5?-1:1,yw=T.yaw[i],off=HW+rnd(.8,14),x=T.x[i]+Math.sin(yw)*off*sd,z=T.z[i]+Math.cos(yw)*off*sd,q=nodeAt(x,z);if(q<0||RS[q]===7)continue;
+      const s=rnd(.15,.7),tn=Math.random();RL.push({x,y:H[q]+s*.26,z,sx:s*rnd(.9,1.5),sy:s*.75,sz:s*rnd(.9,1.4),yaw:rnd(0,6.28),col:[(.34+.16*tn)*1.12,(.32+.15*tn)*1.12,(.29+.12*tn)*1.12]})}
+    scRockSet(G,RL,{det:1,cast:false})}catch(e){console.warn('scatter rocks',e)}
   // ---- the fords, the rocks you can drive over, the potholes ----
   let mwT=null;
   if(!TR&&W.fords){
@@ -2549,7 +2677,7 @@ function buildHillScene(kind){
         let dx=fp[k]-cx,dz=fp[k+2]-cz;dx-=BX*Math.round(dx/BX);dz-=BX*Math.round(dz/BX);fp[k]=cx+dx;fp[k+2]=cz+dz;
         if(fp[k+1]<cy-6||fp[k+1]>cy-6+BH+3)fp[k+1]=cy-6+BH*(.6+.4*Math.random())}
       fa.needsUpdate=true}}
-  {const a0=W.anim;W.anim=function(dt){if(a0)a0(dt);if(mwT)mwT.offset.y-=dt*.22}}
+  {const a0=W.anim;W.anim=function(dt){if(a0)a0(dt);if(mwT)mwT.offset.y-=dt*.22;if(TSET)TSET.update()}}
   G.visible=false;
   return{world:W,group:G}}
 
@@ -3584,17 +3712,17 @@ function buildRallyScene(){
       D[o]=128*k;D[o+1]=110*k;D[o+2]=80*k;D[o+3]=a*235}
     g.putImageData(im,0,0)}),1,1);
   vgT.wrapS=THREE.ClampToEdgeWrapping;
-  function ribbon(code,vs,y,matl,hw){const pos=[],uv=[],idx=[],NC=4,bedF=W.bed;let n=0;
+  function ribbon(code,vs,y,matl,hw,vc){const pos=[],uv=[],col=[],idx=[],NC=4,bedF=W.bed;let n=0;
     for(let i=0;i<M;i++){if(code>=0&&T.sf[i]!==code)continue;const k2=(i+1)%M,hh=hw||T.half;
       for(const q of[i,k2]){const y2=T.yaw[q],rx=Math.sin(y2),rz=Math.cos(y2),v=(q===k2&&k2===0?M:q)*T.ds/vs;
-        for(let c=0;c<NC;c++){const f=c/(NC-1),o=(f*2-1)*hh,x=T.x[q]+rx*o,z=T.z[q]+rz*o;pos.push(x,y-bedF(x,z),z);uv.push(f,v)}} // the road dips into the ford
+        for(let c=0;c<NC;c++){const f=c/(NC-1),o=(f*2-1)*hh,x=T.x[q]+rx*o,z=T.z[q]+rz*o;pos.push(x,y-bedF(x,z),z);uv.push(f,v);if(vc){const m=.88+.24*vn(x*.045+3,z*.045)+.12*(vn(x*.33,z*.33+5)-.5),e=m*(1-.07*Math.abs(f*2-1));col.push(e,e*.996,e*.985)}}} // the road dips into the ford; vertex colours break up the texture tiling (wet / dry / dusty patches, darker edges)
       for(let c=0;c<NC-1;c++){const a=n+c,b=n+NC+c;idx.push(a,a+1,b,a+1,b+1,b)}n+=2*NC}
-    if(!n)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+    if(!n)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));if(vc)g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
     const m=new THREE.Mesh(g,matl);m.receiveShadow=true;G.add(m)}
   ribbon(-1,8,.006,mat({map:vgT,roughness:1,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),T.half+2.8);
-  ribbon(0,16,.012,mat({map:asT,bumpMap:asT,bumpScale:.35,roughness:.86}));
-  ribbon(1,10,.012,mat({map:dtT,bumpMap:dtT,bumpScale:.8,roughness:1}));
-  ribbon(2,10,.012,mat({map:grT,bumpMap:grT,bumpScale:1.6,roughness:1}));
+  ribbon(0,16,.012,mat({map:asT,bumpMap:asT,bumpScale:.35,roughness:.86,vertexColors:true}),undefined,true);
+  ribbon(1,10,.012,mat({map:dtT,bumpMap:dtT,bumpScale:.8,roughness:1,vertexColors:true}),undefined,true);
+  ribbon(2,10,.012,mat({map:grT,bumpMap:grT,bumpScale:1.6,roughness:1,vertexColors:true}),undefined,true);
   // ---- large-scale ground tint: dry/lush patches, forest floor, dust-covered road sides (one texture over the whole stage) ----
   {const OW=MOB?512:1024,ox0=R.x0,oz0=R.z0,owx=R.NX*R.RC,owz=R.NZ*R.RC,FG=96,fW=new Float32Array(FG*FG);
     for(let q=0;q<FG;q++)for(let p=0;p<FG;p++){const i=T.nearest(ox0+(p+.5)/FG*owx,oz0+(q+.5)/FG*owz);let fo=0;if(i>=0&&T.nd<70){const f=i/M;fo=((f>.07&&f<.44)||(f>.56&&f<.8)||(f>.9&&f<.98))?1:0}fW[q*FG+p]=fo}
@@ -3611,18 +3739,28 @@ function buildRallyScene(){
     const ot=new THREE.CanvasTexture(oc);ot.wrapS=ot.wrapT=THREE.ClampToEdgeWrapping;ot.encoding=THREE.sRGBEncoding;ot.anisotropy=2;
     const om=new THREE.Mesh(new THREE.PlaneGeometry(owx,owz),mat({map:ot,transparent:true,roughness:1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
     om.rotation.x=-Math.PI/2;om.position.set(ox0+owx/2,-.012,oz0+owz/2);om.receiveShadow=true;G.add(om)}
-  // ---- mud: decals painted from the very field the physics reads (static part; ruts come on top) ----
-  function mudDecal(X0,X1,Z0,Z1,ppm,pit){const TW=Math.max(8,Math.round((X1-X0)*ppm)),TH=Math.max(8,Math.round((Z1-Z0)*ppm)),mc=document.createElement('canvas');mc.width=TW;mc.height=TH;
-    const g2=mc.getContext('2d'),im=g2.createImageData(TW,TH),D=im.data;
+  // ---- mud: decals painted from the very field the physics reads (static part; ruts come on top). Two textures: albedo (wet clay / silt patches, a pale cracked crust where it is shallow and drying, dark standing water in the deepest parts)
+  // and a packed data texture (R = height for the bump, G = roughness: matt crust, shiny wet mud, mirror-like puddles) ----
+  const NTB=(()=>{const A=new Float32Array(256*256);for(let i=0;i<A.length;i++)A[i]=hs(i&255,i>>8);return A})();
+  const vt=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),i0=i&255,i1=(i+1)&255,j0=(j&255)<<8,j1=((j+1)&255)<<8;return NTB[i0+j0]*(1-u)*(1-v)+NTB[i1+j0]*u*(1-v)+NTB[i0+j1]*(1-u)*v+NTB[i1+j1]*u*v};
+  function mudDecal(X0,X1,Z0,Z1,ppm,pit){const TW=Math.max(8,Math.round((X1-X0)*ppm)),TH=Math.max(8,Math.round((Z1-Z0)*ppm)),mc=document.createElement('canvas'),hc=document.createElement('canvas');mc.width=hc.width=TW;mc.height=hc.height=TH;
+    const g2=mc.getContext('2d'),im=g2.createImageData(TW,TH),D=im.data,h2=hc.getContext('2d'),hm=h2.createImageData(TW,TH),HD=hm.data,cl8=v=>v<0?0:v>255?255:v;
     for(let py=0;py<TH;py++)for(let px=0;px<TW;px++){const x=X0+(px+.5)/TW*(X1-X0),z=Z0+(py+.5)/TH*(Z1-Z0),dep=W.bogDepth(x,z),k=(py*TW+px)*4;
-      const t=.42*vn(x*.35,z*.35)+.27*vn(x*1.4,z*1.4)+.19*vn(x*4.5,z*4.5)+.12*vn(x*11,z*11),wet=Math.min(1,dep/1.2);let r=58+34*t,gg=43+27*t,b=29+17*t,a=0;const dk=1-.38*wet-(dep>1?.18:0);r*=dk;gg*=dk;b*=dk;
-      if(dep>0)a=sm(dep*3.2);
+      const t=.42*vt(x*.35,z*.35)+.27*vt(x*1.4,z*1.4)+.19*vt(x*4.5,z*4.5)+.12*vt(x*11,z*11),wet=Math.min(1,dep/1.2),cy=vt(x*.12+31,z*.12+7)-.5,spk=hs(px*.77+3,py*1.31)-.5;
+      let r=(54+34*t+18*cy+10*spk)*(1-.4*wet-(dep>1?.18:0)),gg=(40+27*t+6*cy+8*spk)*(1-.4*wet-(dep>1?.18:0)),b=(27+17*t-10*cy+6*spk)*(1-.4*wet-(dep>1?.18:0)),a=0,hh=128+70*(t-.5),ro=170;
+      if(dep>0){a=sm(dep*3.2);
+        const dry=1-smx(.04,.32,dep);   // the shallow rim dries into a pale crust broken by cracks
+        if(dry>0){const c1=1-Math.abs(2*vt(x*2.1,z*2.1)-1),c2=1-Math.abs(2*vt(x*5.3+9,z*5.3)-1),cr=Math.max(smx(.9,.97,c1),.8*smx(.93,.985,c2));
+          const q=.55*dry;r=r*(1-q)+126*q;gg=gg*(1-q)+104*q;b=b*(1-q)+76*q;const cd=1-.5*cr*dry;r*=cd;gg*=cd;b*=cd;hh+=45*dry-100*cr*dry;ro=170+60*dry}
+        ro=Math.min(ro,215-150*wet);   // wetter = shinier
+        const pud=smx(.85,1.15,dep+.12*(t-.5));   // standing water in the deepest part: dark, flat, mirror-like
+        if(pud>0){r=r*(1-.6*pud)+36*.6*pud;gg=gg*(1-.6*pud)+34*.6*pud;b=b*(1-.6*pud)+28*.6*pud;ro=ro*(1-pud)+22*pud;hh=hh*(1-pud)+70*pud;a=Math.max(a,.9*pud)}}
       if(pit){const dx=x-PIT.x,dz=z-PIT.z,d=Math.hypot(dx,dz),Rt=PIT.R*PIT.outline(Math.atan2(dz,dx));
         if(dep<=0&&d>Rt&&d<Rt+3.2){const q=1-(d-Rt)/3.2;a=.4*q*q;r=52+20*t;gg=52+18*t;b=34+10*t}
-        const pd=W.pathDist(x,z);if(pd<PIT.pw*.5+.7){const pa=sm((PIT.pw*.5+.7-pd)/1.4),gv=.6*vn(x*2.2,z*2.2)+.4*vn(x*7,z*7);r=r*(1-pa)+(128+34*gv)*pa;gg=gg*(1-pa)+(114+30*gv)*pa;b=b*(1-pa)+(88+24*gv)*pa;a=a+(1-a)*pa}}
-      D[k]=r;D[k+1]=gg;D[k+2]=b;D[k+3]=Math.min(255,a*255)}
-    g2.putImageData(im,0,0);const mt=tx(mc,1,1);mt.wrapS=mt.wrapT=THREE.ClampToEdgeWrapping;
-    const dec=new THREE.Mesh(new THREE.PlaneGeometry(X1-X0,Z1-Z0),mat(Object.assign({map:mt,bumpMap:mt,bumpScale:1,transparent:true,roughness:.6,metalness:.02,depthWrite:false},POL)));
+        const pd=W.pathDist(x,z);if(pd<PIT.pw*.5+.7){const pa=sm((PIT.pw*.5+.7-pd)/1.4),gv=.6*vt(x*2.2,z*2.2)+.4*vt(x*7,z*7);r=r*(1-pa)+(128+34*gv)*pa;gg=gg*(1-pa)+(114+30*gv)*pa;b=b*(1-pa)+(88+24*gv)*pa;a=a+(1-a)*pa;ro=ro*(1-pa)+235*pa;hh=hh*(1-pa)+150*pa}}
+      D[k]=cl8(r);D[k+1]=cl8(gg);D[k+2]=cl8(b);D[k+3]=Math.min(255,a*255);HD[k]=cl8(hh);HD[k+1]=cl8(ro);HD[k+2]=0;HD[k+3]=255}
+    g2.putImageData(im,0,0);h2.putImageData(hm,0,0);const mt=tx(mc,1,1),ht=tx(hc,1,1,false);mt.wrapS=mt.wrapT=ht.wrapS=ht.wrapT=THREE.ClampToEdgeWrapping;
+    const dec=new THREE.Mesh(new THREE.PlaneGeometry(X1-X0,Z1-Z0),mat(Object.assign({map:mt,bumpMap:ht,bumpScale:1.5,roughnessMap:ht,roughness:1,metalness:.02,transparent:true,depthWrite:false},POL)));
     dec.rotation.x=-Math.PI/2;dec.position.set((X0+X1)/2,.028,(Z0+Z1)/2);dec.receiveShadow=true;G.add(dec)}
   // road mud: chunks of ~50 samples so each decal stays small
   {let i=0;while(i<M){if(!(T.mi[i]>0)){i++;continue}let j=i;while(j<M&&T.mi[j]>0)j++;
@@ -3671,27 +3809,22 @@ function buildRallyScene(){
     try{if(!t.hm){let any=false;for(let i=0;i<t.bm.length;i++)if(t.bm[i]>0){any=true;break}if(!any)return;t.hm=heapMesh(G,33,33,t.tx*16,t.tz*16,.5)}
       t.hm.update((i,j)=>W.bmNode(t.tx*32+i,t.tz*32+j))}catch(e){if(!window._hme){window._hme=1;console.warn('heap mesh',e)}}})}}
   const cd0=W.clearDig;W.clearDig=function(){for(const f of FW)f.reset();if(MS)MS.hide();W.DTL.forEach(t=>{if(t.hm){t.hm.dispose();t.hm=null}if(t.mesh){G.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.map.dispose();t.mesh.material.bumpMap.dispose();t.mesh.material.dispose();t.mesh=null}});cd0()};
-  // ---- trees (the ones with trunks the physics knows about + decorative ones further away), boulders ----
-  const NT=T.trees.length,ND=MOB?420:800,TOT=NT+ND,TIERS=[[2.5,3.4,2.4],[1.95,3,4.4],[1.35,2.6,6.2]],tki=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.32,2.4,6),mat({color:0x4a3a2a,roughness:1}),TOT),
-    tis=TIERS.map(([r,h])=>new THREE.InstancedMesh(new THREE.ConeGeometry(r,h,8),mat({color:0xffffff,roughness:1,flatShading:true}),TOT));let nt=0;const tcol=new THREE.Color();
-  const addTree=(x,z,s)=>{const q=q4.setFromAxisAngle(ax,rnd(0,6.28)),sh=.72+.5*Math.random(),tint=Math.random();
-    TIERS.forEach((t,k)=>{m4.compose(pv.set(x,t[2]*s,z),q,sv.set(s,s,s));tis[k].setMatrixAt(nt,m4);tcol.setRGB((.1+.1*tint)*sh*(.9+.1*k),(.27+.14*tint)*sh*(.92+.08*k),(.13+.05*tint)*sh);tis[k].setColorAt(nt,tcol)});
-    m4.compose(pv.set(x,1.2*s,z),q4,sv.set(s,s,s));tki.setMatrixAt(nt,m4);nt++};
-  for(const t of T.trees)addTree(t[0],t[1],t[2]);
-  for(let k=0;k<9000&&nt<TOT;k++){const x=rnd(R.x0,R.x0+R.NX*R.RC),z=rnd(R.z0,R.z0+R.NZ*R.RC);T.nearest(x,z);if(T.nd<16||W.water(x,z)>0||W.bogDepth(x,z)>.02||Math.hypot(x-PIT.x,z-PIT.z)<PIT.R*1.5||W.pathDist(x,z)<12)continue;
-    // thin out the open fields: more trees where the road is forested
-    const ii=T.nearest(x,z)/M;if(!((ii>.07&&ii<.44)||(ii>.56&&ii<.8)||(ii>.9&&ii<.98))&&Math.random()<.6)continue;addTree(x,z,rnd(.8,1.7))}
-  tki.count=nt;tki.frustumCulled=false;G.add(tki);tis.forEach((m,k)=>{m.count=nt;m.frustumCulled=false;m.castShadow=k<2;if(m.instanceColor)m.instanceColor.needsUpdate=true;G.add(m)});
-  // grass tufts, bushes and stones along the road sides
-  {const NTF=MOB?900:2400,NRK=MOB?160:420,tf=new THREE.InstancedMesh(new THREE.ConeGeometry(.15,.6,4),mat({color:0xffffff,roughness:1}),NTF),rk=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),mat({color:0xffffff,roughness:1,flatShading:true}),NRK);let a=0,b=0;const cc=new THREE.Color();
-    for(let k=0;k<(NTF+NRK)*6&&(a<NTF||b<NRK);k++){const i=(Math.random()*M)|0,sd=Math.random()<.5?-1:1,y=T.yaw[i],off=T.half+rnd(.5,9),x=T.x[i]+Math.sin(y)*off*sd+rnd(-1,1),z=T.z[i]+Math.cos(y)*off*sd+rnd(-1,1);
+  // ---- trees: spruce / broadleaf / birch mix (merged vertex-shaded meshes, detailed crowns + trunks near the camera, cheap crowns far away) ----
+  try{const NT=T.trees.length,ND=MOB?420:800,TOT=NT+ND,TL=[],addTree=(x,z,s)=>{const r=Math.random();TL.push({x,y:0,z,s,ty:r<.74?0:r<.9?1:2,tn:Math.random(),sh:.72+.5*Math.random()})};
+    for(const t of T.trees)addTree(t[0],t[1],t[2]);
+    for(let k=0;k<9000&&TL.length<TOT;k++){const x=rnd(R.x0,R.x0+R.NX*R.RC),z=rnd(R.z0,R.z0+R.NZ*R.RC);T.nearest(x,z);if(T.nd<16||W.water(x,z)>0||W.bogDepth(x,z)>.02||Math.hypot(x-PIT.x,z-PIT.z)<PIT.R*1.5||W.pathDist(x,z)<12)continue;
+      // thin out the open fields: more trees where the road is forested
+      const ii=T.nearest(x,z)/M;if(!((ii>.07&&ii<.44)||(ii>.56&&ii<.8)||(ii>.9&&ii<.98))&&Math.random()<.6)continue;addTree(x,z,rnd(.8,1.7))}
+    const ts=scTreeSet(G,TL),a0=W.anim;W.anim=function(dt){if(a0)a0(dt);ts.update()}}catch(e){console.warn('trees',e)}
+  // grass tufts and stones along the road sides
+  {const NTF=MOB?900:2400,NRK=MOB?160:420,tf=new THREE.InstancedMesh(scGeoOf('grass',()=>scGrass(11)),mat({vertexColors:true,roughness:1,side:THREE.DoubleSide}),NTF),RKL=[];let a=0;const cc=new THREE.Color();
+    for(let k=0;k<(NTF+NRK)*6&&(a<NTF||RKL.length<NRK);k++){const i=(Math.random()*M)|0,sd=Math.random()<.5?-1:1,y=T.yaw[i],off=T.half+rnd(.5,9),x=T.x[i]+Math.sin(y)*off*sd+rnd(-1,1),z=T.z[i]+Math.cos(y)*off*sd+rnd(-1,1);
       if(W.water(x,z)>0||W.bogDepth(x,z)>.02||Math.hypot(x-PIT.x,z-PIT.z)<PIT.R*1.5)continue;
-      if(Math.random()<.78&&a<NTF){const s2=rnd(.7,2),tn=Math.random();m4.compose(pv.set(x,.25*s2,z),q4.setFromAxisAngle(ax,rnd(0,6.28)),sv.set(s2,s2*rnd(.8,1.7),s2));tf.setMatrixAt(a,m4);cc.setRGB(.3+.3*tn,.38+.1*tn,.14+.04*tn);tf.setColorAt(a,cc);a++}
-      else if(b<NRK){const s2=rnd(.12,.5),tn=Math.random();m4.compose(pv.set(x,s2*.35,z),q4.setFromAxisAngle(ax,rnd(0,6.28)),sv.set(s2*rnd(.9,1.5),s2*.7,s2*rnd(.9,1.4)));rk.setMatrixAt(b,m4);cc.setRGB(.36+.18*tn,.34+.16*tn,.3+.12*tn);rk.setColorAt(b,cc);b++}}
-    tf.count=a;rk.count=b;tf.frustumCulled=rk.frustumCulled=false;rk.castShadow=false;if(tf.instanceColor)tf.instanceColor.needsUpdate=true;if(rk.instanceColor)rk.instanceColor.needsUpdate=true;G.add(tf,rk)}
+      if(Math.random()<.78&&a<NTF){const s2=rnd(.7,2),tn=Math.random();m4.compose(pv.set(x,-.02,z),q4.setFromAxisAngle(ax,rnd(0,6.28)),sv.set(s2,s2*rnd(.8,1.5),s2));tf.setMatrixAt(a,m4);cc.setRGB((.3+.3*tn)*1.15,(.38+.1*tn)*1.15,(.14+.04*tn)*1.15);tf.setColorAt(a,cc);a++}
+      else if(RKL.length<NRK){const s2=rnd(.12,.5),tn=Math.random();RKL.push({x,y:s2*.4,z,sx:s2*rnd(.9,1.5),sy:s2*.75,sz:s2*rnd(.9,1.4),yaw:rnd(0,6.28),col:[(.36+.18*tn)*1.12,(.34+.16*tn)*1.12,(.3+.12*tn)*1.12]})}}
+    tf.count=a;tf.frustumCulled=false;if(tf.instanceColor)tf.instanceColor.needsUpdate=true;G.add(tf);try{scRockSet(G,RKL,{det:1,cast:false})}catch(e){console.warn('rocks',e)}}
   const rocks=W.boxes.filter(b=>b.hy===.7);
-  if(rocks.length){const ri=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),mat({color:0x7a766c,roughness:1,flatShading:true}),rocks.length);
-    rocks.forEach((b,i)=>{q4.setFromAxisAngle(ax,Math.atan2(b.s,b.c));sv.set(b.hx*1.15,b.hy*1.2,b.hz*1.15);pv.set(b.cx,b.cy*.9,b.cz);m4.compose(pv,q4,sv);ri.setMatrixAt(i,m4)});ri.castShadow=ri.receiveShadow=true;ri.frustumCulled=false;G.add(ri)}
+  if(rocks.length){try{scRockSet(G,rocks.map((b,i)=>({x:b.cx,y:b.cy*.9-.1*b.hy,z:b.cz,sx:b.hx*1.15,sy:b.hy*1.5,sz:b.hz*1.15,yaw:Math.atan2(b.s,b.c),col:[.52,.5,.46],k:i})),{det:2})}catch(e){console.warn('boulders',e)}}
   // reeds around the pit
   {const NR=190,ri=new THREE.InstancedMesh(new THREE.ConeGeometry(.06,1.7,4),mat({color:0x8c8a52,roughness:1,side:THREE.DoubleSide}),NR);let nr=0;const eu=new THREE.Euler(),qq=new THREE.Quaternion(),pp2=new THREE.Vector3(),ss=new THREE.Vector3(),mm=new THREE.Matrix4();
     for(let k=0;k<2000&&nr<NR;k++){const th=Math.random()*6.2832,Rt=PIT.R*PIT.outline(th),rr=Rt*rnd(.97,1.24),x=PIT.x+Math.cos(th)*rr,z=PIT.z+Math.sin(th)*rr;if(W.pathDist(x,z)<6)continue;const s=rnd(.6,1.5);eu.set(rnd(-.18,.18),rnd(0,6.28),rnd(-.18,.18));qq.setFromEuler(eu);mm.compose(pp2.set(x,.85*s-.1,z),qq,ss.set(s,s,s));ri.setMatrixAt(nr++,mm)}
@@ -3733,6 +3866,7 @@ function buildRallyScene(){
   return{world:W,group:G,ramps:RP}}
 // ---- the two maps: build the stage on first use, swap world/track/ramps ----
 function setMap(id,quiet){id=id==='rally'||id==='airport'||id==='hill'||id==='trial'||id==='derby'?id:'okruh';
+  try{trdClear()}catch(e){}
   if(id==='rally'&&!RWORLD){if(typeof busy==='function')busy('Stavím rally trať…');
     setTimeout(()=>{let ok=true;try{const o=buildRallyScene();RWORLD=o.group;WORLDS.rally=o.world;RAMPR=o.ramps;sc.add(RWORLD)}catch(e){console.warn('rally',e);ok=false}
       if(typeof busy==='function')busy('');setMap(ok?'rally':'okruh',quiet)},30);return}
@@ -3862,15 +3996,11 @@ function okruhDeco(){const W=WORLD,T=W.track,M=T.M,H=T.half,G=TWORLD;
   try{tdStand(G,tdStandSpec(T))}catch(e){console.warn('stand',e)}
   try{tdBanners(G,T,tdBannerRuns(T),H,3.2,['NORDRING','VELOX OIL','TURBO-TEC','APEX BRAKES','KRATOS TYRES','AUTODÍLY BLESK','HOF-ONE','ŠTÍT POJIŠŤOVNA'])}catch(e){console.warn('banners',e)}
   try{const l=[];for(let i=-60;i<=62;i+=20)for(const s of[1,-1]){const k=(i+M)%M,y=T.yaw[k];if(s<0&&Math.abs(i)<16)continue;l.push([T.x[k]+Math.sin(y)*(H+7)*s,T.z[k]+Math.cos(y)*(H+7)*s,y+(s>0?Math.PI:0)])}tdLamps(G,T,H,l)}catch(e){console.warn('lamps',e)}
-  // more trees (round crowns) and bushes along the road
-  try{const R=tdRng(99),cr=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.3,0),mat({color:0xffffff,roughness:1,flatShading:true}),170),tk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.3,2.4,6),mat({color:0x4a3a2a,roughness:1}),170),
-      bu=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),mat({color:0xffffff,roughness:1,flatShading:true}),260),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sv=new THREE.Vector3(),pv=new THREE.Vector3(),c=new THREE.Color(),ax=new THREE.Vector3(0,1,0);
-    const gr=[0x3f7a3a,0x4d8a3c,0x5b8c34,0x2f6a3a,0x6a8f3a,0x8a8c3a];let nt=0,nb=0;
-    for(let k=0;k<5000&&nt<170;k++){const x=-420+R()*1200,z=-560+R()*820;T.nearest(x,z);if(T.nd<26||W.nearBog(x,z,20))continue;const dx=x-TDP.x,dz=z-TDP.z;if(Math.abs(dx)<70&&dz>-70&&dz<60)continue;const s=.8+R()*.9;
-      q.setFromAxisAngle(ax,R()*6);m4.compose(pv.set(x,2.4*s+1.2,z),q,sv.set(s*(.9+R()*.3),s*(.85+R()*.4),s));cr.setMatrixAt(nt,m4);cr.setColorAt(nt,c.setHex(gr[(R()*gr.length)|0]));m4.compose(pv.set(x,1.1*s,z),q,sv.set(s,s,s));tk.setMatrixAt(nt,m4);nt++}
-    for(let k=0;k<6000&&nb<260;k++){const x=-300+R()*900,z=-420+R()*480;T.nearest(x,z);if(T.nd<H+11||T.nd>34||W.nearBog(x,z,12))continue;if(tdBoxHit(W,x,z,1))continue;const s=.6+R()*.8;
-      q.setFromAxisAngle(ax,R()*6);m4.compose(pv.set(x,.55*s,z),q,sv.set(s*1.3,s*.8,s*1.1));bu.setMatrixAt(nb,m4);bu.setColorAt(nb,c.setHex(gr[(R()*gr.length)|0]));nb++}
-    cr.count=tk.count=nt;bu.count=nb;cr.castShadow=true;cr.frustumCulled=tk.frustumCulled=bu.frustumCulled=false;G.add(cr,tk,bu)}catch(e){console.warn('trees2',e)}
+  // more trees (broadleaf, birch, a few spruces) and bushes along the road
+  try{const R=tdRng(99),TL=[];
+    for(let k=0;k<5000&&TL.length<170;k++){const x=-420+R()*1200,z=-560+R()*820;T.nearest(x,z);if(T.nd<26||W.nearBog(x,z,20))continue;const dx=x-TDP.x,dz=z-TDP.z;if(Math.abs(dx)<70&&dz>-70&&dz<60)continue;const s=.8+R()*.9,r=R();TL.push({x,y:0,z,s,ty:r<.62?1:r<.8?2:0,tn:R(),sh:.8+.4*R()})}
+    let nb=0;for(let k=0;k<6000&&nb<260;k++){const x=-300+R()*900,z=-420+R()*480;T.nearest(x,z);if(T.nd<H+11||T.nd>34||W.nearBog(x,z,12))continue;if(tdBoxHit(W,x,z,1))continue;const s=.6+R()*.8;TL.push({x,y:0,z,s:s*1.2,ty:3,tn:R(),sh:.8+.4*R()});nb++}
+    const ts=scTreeSet(G,TL),a0=W.anim;W.anim=function(dt){if(a0)a0(dt);ts.update()}}catch(e){console.warn('trees2',e)}
   // smashable props
   try{const list=okruhLayout(W);const set=propsBuild('okruh',G,list,W);if(set){set.zone={x0:TDPAD.x0,x1:TDPAD.x1,z0:TDPAD.z0,z1:TDPAD.z1,shown:false,msg:'🎯 Stunt park: sudy, kužely a balíky = body, kombo je násobí (Enter = postavit znovu)'};propsSelect('okruh')}console.log('okruh props',list.length)}catch(e){console.warn('props okruh',e)}}
 // ---------- Rally ----------
@@ -4043,17 +4173,13 @@ function buildAirportScene(){
    for(const k of[-.6,.6]){const st=new THREE.Mesh(new THREE.CylinderGeometry(.56,.56,.5,12,1,true),new THREE.MeshStandardMaterial({color:0xf2f2f2,roughness:.7,side:THREE.DoubleSide}));st.rotation.x=HP;st.position.set(0,0,-1.8+k*1.1);st.scale.set(1-(k+.6)*.1,1,1-(k+.6)*.1);sw.add(st)}
    sw.rotation.y=-HP;W.sockG=sw}
   // ---------------- scenery: tree stands, hills ----------------
-  {const NT=MOB?380:900,col=new THREE.Color(),trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.25,.35,2.2,6),mat({color:0x4a3a2a,roughness:1}),NT),
-     c1=new THREE.InstancedMesh(new THREE.ConeGeometry(2.6,6.5,7),mat({color:0xffffff,roughness:1,flatShading:true}),NT),c2=new THREE.InstancedMesh(new THREE.ConeGeometry(1.9,5.5,7),mat({color:0xffffff,roughness:1,flatShading:true}),NT);
-   const zones=[[-300,4600,-560,-270],[-300,4600,650,950],[4700,5400,-300,300],[-700,-420,-200,400]];
-   for(let i=0;i<NT;i++){const zn=zones[i%zones.length],x=rnd(zn[0],zn[1]),z=rnd(zn[2],zn[3]),s=rnd(.8,1.8);q4.setFromAxisAngle(ay,rnd(0,6.28));
-     pv.set(x,1.1*s,z);sv.set(s,s,s);m4.compose(pv,q4,sv);trunk.setMatrixAt(i,m4);pv.set(x,4.85*s,z);m4.compose(pv,q4,sv);c1.setMatrixAt(i,m4);pv.set(x,7.15*s,z);m4.compose(pv,q4,sv);c2.setMatrixAt(i,m4);
-     col.setHSL(.27+rnd(-.03,.05),.38+rnd(0,.2),.17+rnd(0,.12));c1.setColorAt(i,col);c2.setColorAt(i,col)}
-   for(const im of[trunk,c1,c2]){im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;im.castShadow=false;G.add(im)}
-   if(c1.instanceColor){c1.instanceColor.needsUpdate=true;c2.instanceColor.needsUpdate=true}}
+  let AIRTS=null;
+  try{const NT=MOB?380:900,zones=[[-300,4600,-560,-270],[-300,4600,650,950],[4700,5400,-300,300],[-700,-420,-200,400]],TL=[];
+   for(let i=0;i<NT;i++){const zn=zones[i%zones.length],r=Math.random();TL.push({x:rnd(zn[0],zn[1]),y:0,z:rnd(zn[2],zn[3]),s:rnd(.8,1.8),ty:r<.78?0:r<.92?1:2,tn:Math.random(),sh:.72+.5*Math.random()})}
+   AIRTS=scTreeSet(G,TL)}catch(e){console.warn('trees',e)}
   {const hm=mat({color:0x66765a,roughness:1,flatShading:true});for(let i=0;i<44;i++){const a=i/44*Math.PI*2+rnd(-.06,.06),Rx=rnd(3500,4700),Rz=rnd(1100,1900),w=rnd(260,700),h=rnd(110,360),m=new THREE.Mesh(new THREE.ConeGeometry(w,h,7),hm);m.position.set(2000+Math.cos(a)*Rx,h/2-10,150+Math.sin(a)*Rz);m.rotation.y=rnd(0,6);G.add(m)}}
   // ---------------- animation + night hook ----------------
-  let st=0;W.anim=function(dt){st+=dt;if(W.sockG){W.sockG.rotation.y=-HP+.22*Math.sin(st*1.3)+.07*Math.sin(st*3.1);W.sockG.rotation.x=.07*Math.sin(st*2.2)}};
+  let st=0;W.anim=function(dt){st+=dt;if(AIRTS)AIRTS.update();if(W.sockG){W.sockG.rotation.y=-HP+.22*Math.sin(st*1.3)+.07*Math.sin(st*3.1);W.sockG.rotation.x=.07*Math.sin(st*2.2)}};
   const night=T0=>{const k=.5+T0.night*2.4;for(const[m,c]of lampC)m.color.setRGB(c[0]*k,c[1]*k,c[2]*k);for(const m of winE)m.emissiveIntensity=.05+T0.night*1.3};
   TODH.push(night);night(TODS[tod]);
   G.visible=false;
@@ -4468,6 +4594,7 @@ var SOFT=(function(){
   function stepAI(dt){if(!A.act)return;const L=A.cars;for(let k=0;k<L.length;k++){const c=L[k];if(!c.on)continue;const S=c.S;
       if(c.drive)c.drive(c,dt);
       const t0=performance.now();pre(S);S.nsub=A.nsub;simStep(S,dt,c.inp);updateHealth(S,dt,S.ctrl.thr);if(c.r&&typeof afterStep==='function'&&(c.vis!==false))afterStep(c.r);post(S);
+      if(typeof trdWheel==='function'&&S.world)for(const w of S.wheels){if(!w.contact)continue;const i3=w.i*3,vx=S.V[i3],vz=S.V[i3+2],vf=vx*w.hx+vz*w.hz,vl=-vx*w.hz+vz*w.hx;trdWheel(w,S.P,vx,vz,S.world.mud?S.world.mud(S.P[i3],S.P[i3+2]):0,Math.min(1.2,Math.abs(vl)/(Math.abs(vf)+3)+Math.min(.9,(w.slipV||0)/7)))}
       if(S.maxImpact>c.imp)c.imp=S.maxImpact;S.maxImpact=0;A.ms+=(performance.now()-t0-A.ms)*.02;
       if(c.hitT>0)c.hitT-=dt}
     A.T+=dt}
@@ -5019,7 +5146,7 @@ function tuneApply(r){const S=r.sim,b=S.base,t=r.tune,TF=TIRES[t.tire]||TIRES.ro
   if(x.on&&x.lvls!==lk){x.lvls=lk;x.lvl=0;xcApply(S)}
   if(S.opt.tsplit)splitSet(S,t.split==null?(S.opt.split==null?.5:S.opt.split):t.split);
   applyTune(S,t)}
-function placeStart(r){try{propsReset()}catch(e){}if(typeof SPT!=='undefined')SPT.abort();r.sim.dirtT=r.sim.dirtB=0;r.sim.snowT=r.sim.snowB=0;if(WORLD.clearDig)WORLD.clearDig();const k=TRK.hill?TRK.k0:(TRK.M-5)%TRK.M,ds=MAPID==='derby'&&typeof DBY!=='undefined'?DBY.newRound():null;spawn(r.sim,ds?ds.x:TRK.x[k],ds?ds.z:TRK.z[k],ds?ds.yaw:TRK.yaw[k]);for(let f=0;f<45;f++)simStep(r.sim,1/60,{});r.sim.V.fill(0);syncAfterTeleport(r)}
+function placeStart(r){try{propsReset()}catch(e){}try{trdClear()}catch(e){}if(typeof SPT!=='undefined')SPT.abort();r.sim.dirtT=r.sim.dirtB=0;r.sim.snowT=r.sim.snowB=0;if(WORLD.clearDig)WORLD.clearDig();const k=TRK.hill?TRK.k0:(TRK.M-5)%TRK.M,ds=MAPID==='derby'&&typeof DBY!=='undefined'?DBY.newRound():null;spawn(r.sim,ds?ds.x:TRK.x[k],ds?ds.z:TRK.z[k],ds?ds.yaw:TRK.yaw[k]);for(let f=0;f<45;f++)simStep(r.sim,1/60,{});r.sim.V.fill(0);syncAfterTeleport(r)}
 function setPaint(hex){if(!R)return;R.cfg.paint=hex;R.mats.forEach(m=>{if(m.userData.paint){if(R.vcm&&R.vcm!==true)m.color.copy(paintTint(hex,R.vcm));else if(R.vcm)m.color.setRGB(1,1,1);else m.color.setHex(hex);m.map=null;m.needsUpdate=true}})}
 // rigid re-pose (keeps damage): put the car back on the track at nearest sample
 function reposeOnTrack(r){const S=r.sim,P=S.P,W=S.wheels;S.tyreGrace=1.2;let cx=0,cy=0,cz=0;for(const w of W){cx+=P[w.i*3];cy+=P[w.i*3+1];cz+=P[w.i*3+2]}cx/=4;cy/=4;cz/=4;
@@ -5175,6 +5302,58 @@ function updateCamera(dt){if(!R)return;const S=R.sim,C=S.ctrl;let hx=C.fx,hz=C.f
 
   sun.position.set(_v.x+SUND.x*100,_v.y+SUND.y*100,_v.z+SUND.z*100);sun.target.position.copy(_v);
   if(SKY)SKY.position.copy(cam.position);const pr=rd.getPixelRatio(),scv=innerHeight*pr/(2*Math.tan(cam.fov*Math.PI/360));SMOKE.mt.uniforms.sc.value=scv;FIRE.mt.uniforms.sc.value=scv;DUST.mt.uniforms.sc.value=scv;CLOD.mt.uniforms.sc.value=scv}
+
+// ---- treads.js ----
+// ===== treads.js: tyre tracks on loose ground (dusty road, gravel, snow) =====
+// Every wheel in contact with šotolina / štěrk / sníh (or powder snow off the road) lays a stamp along its path: a tread-patterned, shaded strip (compacted trough + pushed-up ridges + herringbone grooves)
+// laid on the ground with its normal. Stamps are stretched to the real chord between two wheel positions, so the track is continuous. Ring buffers per surface; cleared on restart / map change.
+// (Mud keeps its own dug ruts in the physics field; asphalt keeps the black skid marks.)
+const TRD={k:null,head:[0,0,0,0],cnt:[0,0,0,0],cap:0,L:.6};
+const TRDP={ // groove colour + alpha, ridge colour + alpha, tread-line colour + alpha
+  1:{g:[84,62,40,.66],r:[196,166,122,.42],t:[58,42,27,.8],noise:.1},          // dusty road: dark compacted trough, soft pale dust pushed to the sides
+  2:{g:[118,110,98,.55],r:[222,216,200,.5],t:[78,72,64,.8],noise:.22},         // gravel: stones kicked aside show the darker fines underneath
+  3:{g:[164,180,208,.88],r:[252,253,255,.7],t:[116,134,168,.9],noise:.05}};    // snow: blue-grey packed trough, white ridges
+function trdSm(a,b,x){x=(x-a)/(b-a);x=x<0?0:x>1?1:x;return x*x*(3-2*x)}
+function trdTex(kind,bump){const P=TRDP[kind];
+  return cvs(64,128,(g,w,h)=>{const im=g.createImageData(w,h),D=im.data;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=(x+.5)/w,v=(y+.5)/h,e=Math.abs(u-.5)*2,o=(y*w+x)*4,
+        nz=(Math.sin(x*12.9898+y*78.233)*43758.5453)%1,n=nz<0?nz+1:nz,
+        edge=1-trdSm(.94,1,e),gr=1-trdSm(.68,.86,e),rim=trdSm(.6,.8,e)*(1-trdSm(.9,.97,e)),
+        ph=((1-v)*2.0+e*.72)%1,tl=(ph<.2?1:0)*(e<.84?1:0)*(1-trdSm(.7,.84,e)*.6);   // chevrons: apex towards +v (the driving direction)
+      let r,gg,b,a,bu;
+      if(bump){bu=gr>.5?70:200;bu=bu*(1-.5*tl)+(n-.5)*P.noise*120;D[o]=D[o+1]=D[o+2]=Math.max(0,Math.min(255,bu));D[o+3]=255;continue}
+      r=P.r[0]*(1-gr)+P.g[0]*gr;gg=P.r[1]*(1-gr)+P.g[1]*gr;b=P.r[2]*(1-gr)+P.g[2]*gr;a=(P.r[3]*rim+P.g[3]*gr*(1-rim))*edge;
+      if(tl>0){r=r*(1-tl)+P.t[0]*tl;gg=gg*(1-tl)+P.t[1]*tl;b=b*(1-tl)+P.t[2]*tl;a=Math.max(a,P.t[3]*tl*edge)}
+      const k=1+(n-.5)*P.noise*2;D[o]=Math.max(0,Math.min(255,r*k));D[o+1]=Math.max(0,Math.min(255,gg*k));D[o+2]=Math.max(0,Math.min(255,b*k));D[o+3]=Math.max(0,Math.min(255,a*255*(1-.18*n*P.noise*3)))}
+    g.putImageData(im,0,0)})}
+function trdInit(){if(TRD.k||typeof sc==='undefined')return;TRD.cap=(typeof MOB!=='undefined'&&MOB)?700:1500;const G=new THREE.Group(),geo=new THREE.PlaneGeometry(1,1);geo.rotateX(-Math.PI/2);TRD.k=[null];
+  for(const kind of[1,2,3]){const m=tx(trdTex(kind,false),1,1),bm=tx(trdTex(kind,true),1,1,false);m.wrapS=m.wrapT=bm.wrapS=bm.wrapT=THREE.ClampToEdgeWrapping;
+    const mt=mat({map:m,bumpMap:bm,bumpScale:kind===3?1.6:kind===2?1.2:1,transparent:true,depthWrite:false,roughness:kind===3?.7:1,metalness:0,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5}),
+      im=new THREE.InstancedMesh(geo,mt,TRD.cap);im.count=0;im.frustumCulled=false;im.receiveShadow=true;im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(TRD.cap*3),3);G.add(im);TRD.k.push(im)}
+  sc.add(G);TRD.g=G}
+function trdClear(){if(!TRD.k)return;for(let k=1;k<=3;k++){TRD.head[k]=TRD.cnt[k]=0;TRD.k[k].count=0}}
+// one stamp from (ax,az) to (bx,bz); wd = full width (m), dk = darkness 0..1 (wheelspin / sliding digs harder)
+function trdStamp(kind,ax,az,bx,bz,wd,dk){const im=TRD.k[kind],dx=bx-ax,dz=bz-az,d=Math.hypot(dx,dz);if(d<.05)return;
+  const mx=(ax+bx)/2,mz=(az+bz)/2,h=WORLD.ground(mx,mz),gx=WORLD.gx||0,gz=WORLD.gz||0;
+  let nx=-gx,ny=1,nz=-gz;const nl=Math.hypot(nx,ny,nz);nx/=nl;ny/=nl;nz/=nl;
+  let fx=dx/d,fz=dz/d;const dp=fx*nx+fz*nz;let tx_=fx-nx*dp,ty_=-ny*dp,tz_=fz-nz*dp;const tl=Math.hypot(tx_,ty_,tz_)||1;tx_/=tl;ty_/=tl;tz_/=tl;
+  const rx=ty_*nz-tz_*ny,ry=tz_*nx-tx_*nz,rz=tx_*ny-ty_*nx;   // right = forward x normal
+  const k=TRD.head[kind],a=im.instanceMatrix.array,o=k*16;
+  a[o]=rx*wd;a[o+1]=ry*wd;a[o+2]=rz*wd;a[o+3]=0;a[o+4]=nx;a[o+5]=ny;a[o+6]=nz;a[o+7]=0;a[o+8]=-tx_*d*1.04;a[o+9]=-ty_*d*1.04;a[o+10]=-tz_*d*1.04;a[o+11]=0;a[o+12]=mx+nx*.03;a[o+13]=h+ny*.03;a[o+14]=mz+nz*.03;a[o+15]=1;
+  const c=im.instanceColor.array,sh=1-.34*dk;c[k*3]=sh;c[k*3+1]=sh;c[k*3+2]=sh;
+  TRD.head[kind]=(k+1)%TRD.cap;TRD.cnt[kind]=Math.min(TRD.cap,TRD.cnt[kind]+1);im.count=TRD.cnt[kind];im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true}
+// called for every wheel in contact (game4 wheel loop): wx,wz = wheel velocity, md = mud / snow depth under it, sl = slip
+function trdWheel(w,P,wx,wz,md,sl){try{
+  const sp=Math.hypot(wx,wz);let kind=0;
+  if(md>.02&&w.sn)kind=3;else if(md<=.1){const c=w.sc;kind=c===1?1:c===2?2:c===7?3:0}
+  if(!kind||sp<.6){w.tkx=null;return}
+  if(!TRD.k){trdInit();if(!TRD.k)return}
+  const px=P[w.i*3],pz=P[w.i*3+2];
+  if(w.tkx==null||w.tkd!==kind){w.tkx=px;w.tkz=pz;w.tkd=kind;return}
+  const dx=px-w.tkx,dz=pz-w.tkz,d=Math.hypot(dx,dz);if(d<TRD.L)return;
+  if(d>2.5){w.tkx=px;w.tkz=pz;return}
+  const sk=Math.min(1,sl*1.1+(w.slipV||0)/8),wd=(w.tw||.12)*2*(kind===3&&md>.25?1.5:1.12)*(1+.55*sk);
+  trdStamp(kind,w.tkx,w.tkz,px,pz,wd,sk);w.tkx=px;w.tkz=pz}catch(e){if(!TRD.err){TRD.err=1;console.warn('treads',e)}}}
 
 // ---- game4.js ----
 // ===== game part 4: input, lap timing, HUD, effects, main loop =====
@@ -5418,6 +5597,7 @@ function effects(dt,imp){const S=R.sim,C=S.ctrl,P=S.P,N=S.veh.N;
       if(w.bt>.45&&Math.random()<dt*60*.5*Math.min(1,(w.bt-.35)*1.5))SMOKE.emit(P[w.i*3],P[w.i*3+1]-w.R+.15,P[w.i*3+2],(Math.random()-.5)*.8,.6+Math.random()*.7,(Math.random()-.5)*.8,1+Math.random()*.7,.5,2.4,.3,.3,.32,.45,-.1)}
     const onAsph=!WORLD.surfCode||w.sc==null||w.sc===0;
     if(sl>.3&&sp0&&md<.3&&onAsph){const lx=w.lsx==null?1e9:w.lsx,lz=w.lsz==null?1e9:w.lsz;if(Math.hypot(P[w.i*3]-lx,P[w.i*3+2]-lz)>.45){w.lsx=P[w.i*3];w.lsz=P[w.i*3+2];addSkid(P[w.i*3],P[w.i*3+2],C.speed>3&&(w.slipV||0)<2?Math.atan2(-wz,wx):Math.atan2(-w.hz,w.hx),Math.min(.4,w.R*.5))}}else{w.lsx=null}
+    trdWheel(w,P,wx,wz,md,sl);
     if(sl>.35&&(C.speed>4||(w.slipV||0)>2)&&md<.3&&onAsph&&Math.random()<Math.min(1,sl*dt*60*(.5+Math.min(1,(w.slipV||0)/6))))SMOKE.emit(P[w.i*3],P[w.i*3+1]-w.R+.15,P[w.i*3+2],(Math.random()-.5)*.8,.4+Math.random()*.5,(Math.random()-.5)*.8,.9+Math.random()*.6,.5,2.1,.82,.82,.84,.3,-.1)});
   R.slip=slip;
   // bow wave: a body ploughing through deep mud pushes it up and aside in front of the bumper
