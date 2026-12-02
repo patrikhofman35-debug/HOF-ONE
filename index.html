@@ -45,6 +45,7 @@ body:not(.adm) .ao{display:none!important}body:not(.real) .rl{display:none!impor
 .mc.sel{border-color:var(--ac);background:rgba(39,224,208,.11);box-shadow:0 0 0 1px var(--ac) inset}.mc.dis{opacity:.45;cursor:not-allowed}
 .mc b{display:block;font-size:14.5px}.mc b em{font-style:normal;font-weight:500;font-size:11.5px;color:var(--ac);margin-left:6px}.mc small{display:block;color:var(--dim);font-size:11.5px;line-height:1.4;margin-top:2px}
 #mmMaps,#mmPre{display:grid;gap:8px}.mmmap{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center}.mmmap svg{width:96px;height:58px;background:rgba(0,0,0,.3);border-radius:8px}
+.mmcat{grid-column:1/-1;margin:12px 0 0;font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--ac);display:flex;align-items:baseline;gap:7px;border-bottom:1px solid var(--ln);padding-bottom:4px}.mmcat:first-child{margin-top:0}.mmcat em{font-style:normal;font-weight:500;color:var(--dim);letter-spacing:0}.gcat{margin:12px 0 7px;font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--ac)}.gcat:first-child{margin-top:0}
 #mmCars{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}#mmCars .nt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .mmst{display:grid;grid-template-columns:1fr 1fr;gap:1px 12px;margin-top:7px;font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}.mmst b{display:inline;font-size:11.5px;color:var(--tx);margin-left:4px}
 #mmMode{display:flex;gap:8px}#mmMode .mc{flex:1}
@@ -948,7 +949,7 @@ function simStep(S,dt,inp){
   S.burn=!!(C.hand&&C.thr>.4&&Math.abs(C.vfwd)<4&&(S.drive[2]||S.drive[3])&&C.gear>=1&&!C.reverse); // handbrake + throttle from a standstill = burnout: the front axle is held, the driven rear wheels spin
   const av=Math.abs(C.vfwd),wbs=(W[0].gone||W[1].gone||W[2].gone||W[3].gone)?S.wbs0:(S.wbs0=Math.hypot((P[W[0].i*3]+P[W[1].i*3]-P[W[2].i*3]-P[W[3].i*3])/2,(P[W[0].i*3+2]+P[W[1].i*3+2]-P[W[2].i*3+2]-P[W[3].i*3+2])/2)),stK=S.opt.steerK||1,ag=S.opt.agile||0,sMax=Math.min(.5*stK/(1+av*av*.0016*(1-.4*ag)+av*.03*(1-.3*ag)),(inp.hand?1.9:C.tc===2?1.4:.95)*(1+.5*ag)*(S.opt.mu||1)*GRAV*wbs*stK/(av*av+25));   // agile (rally cars): more lock at speed, the tyre-limit cap is relaxed so the car turns in and slides instead of ploughing on
   // (keyboard steering never asks for much more lateral acceleration than the tyres have)// drift assist (sport: strong, tc off: light): counter-steers into a slide so a keyboard can hold an angle, the player's own steering adds on top
-  let asst=0;{const tcm=C.tc==null?1:C.tc;if(tcm>0&&!C.reverse&&!inp.hand&&C.vfwd>3){const be=Math.atan2(-vx*hz+vz*hx,Math.max(1,C.vfwd)),ab=Math.abs(be)-.1;if(ab>0&&ab<1.3)asst=-Math.sign(be)*Math.min(.5/(1+Math.pow(C.vfwd/14,2))+.05,ab*(tcm===1?2.4:2.0)/(1+C.vfwd/20))*Math.min(1,(C.vfwd-3)/4)}}
+  let asst=0;{const tcm=C.tc==null?1:C.tc;if(tcm>0&&!C.noAsst&&!C.reverse&&!inp.hand&&C.vfwd>3){const be=Math.atan2(-vx*hz+vz*hx,Math.max(1,C.vfwd)),ab=Math.abs(be)-.1;if(ab>0&&ab<1.3)asst=-Math.sign(be)*Math.min(.5/(1+Math.pow(C.vfwd/14,2))+.05,ab*(tcm===1?2.4:2.0)/(1+C.vfwd/20))*Math.min(1,(C.vfwd-3)/4)}}
   // straight-line hold: with no steering input at speed the heading is held (a slow trim integrator, +-0.5 deg of steering at most), so a tiny constant yaw drift of an asymmetric lattice does not pull the car sideways; off with TC off / handbrake / reverse / any steering input
   {const hd=Math.atan2(hz,hx);let tr=S.trim||0;
    if(S.hdP!=null){let d=hd-S.hdP;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;const yr=d/dt,tcm=C.tc==null?1:C.tc;S.hdYr=yr;
@@ -4489,30 +4490,40 @@ var SOFT=(function(){
 
 // ---- rival.js ----
 // ===== rival.js – AI race opponent: a COMPLETE garage car (same lattice, tyres, engine, damage and skin as the player's) driven by a computer =====
-// Okruh -> Lexus LFA, rally + hillclimb -> Lamborghini Urus. Race mode only. The car is built exactly like the player's (SOFT.build -> buildVehicle) and stepped with the same simStep;
+// Okruh -> Lexus LFA, rally + hillclimb -> Urus Rally / Škoda Fabia R5 / Fiesta R5 (random or chosen, driven sideways through the corners). Race mode only. The car is built exactly like the player's (SOFT.build -> buildVehicle) and stepped with the same simStep;
 // the driver only produces the inputs a keyboard would (throttle / brake / steering). Car <-> car contact and the rendering live in aicar.js (SOFT).
 // A speed profile (grip / power / steering-authority limited) is planned once per track, a Stanley-like controller follows the line, an overtaking logic keeps clear of the player.
 var RIV=(function(){
   const GR=9.81,PI=Math.PI,clamp=(v,a,b)=>v<a?a:v>b?b:v,KEY='hof.rival.v1';
+  // the rally / hillclimb opponent: one of three rally cars (livery stays the model's own), picked at random for every visit of a rally map unless the player chose one
+  const POOL=[
+    {key:'urusrally',name:'Lamborghini Urus Rally',short:'Urus Rally',col:0xe8590c,tire:'mud',drift:1,kk:1},
+    {key:'fabia',name:'Škoda Fabia R5',short:'Fabia R5',col:0x2a6fdb,tire:'mud',drift:1,kk:.35,fk:.018},
+    {key:'r5',name:'Fiesta R5 Rally',short:'Fiesta R5',col:0xd62828,tire:'mud',drift:1,kk:.35,fk:.018,gk:.9}];
   const SPEC={
     okruh:{key:'lexus',name:'Lexus LFA',short:'LFA',paint:0xff6a00},
-    rally:{key:'urus',name:'Lamborghini Urus',short:'Urus',paint:0xf2c500,tire:'mud'},
-    hill:{key:'urus',name:'Lamborghini Urus',short:'Urus',paint:0xf2c500,tire:'mud'}};
+    rally:POOL[0],hill:POOL[0]};
+  const colOf=sp=>sp.col!=null?sp.col:sp.paint;
+  function applyPick(){SPEC.rally=POOL[Q.rc];SPEC.hill=POOL[0]}   // the light R5 cars do not get up the hillclimb's hairpins reliably: the hill keeps the Urus Rally
+  function rollCar(){Q.rc=Q.rp>=0?Q.rp:Math.floor(Math.random()*POOL.length);applyPick()}
   // grip / power factors per difficulty (g: share of the car's cornering grip the driver uses, pk: share of the engine)
   const DIFS=[{n:'lehká',g:.70,pk:.88},{n:'střední',g:.78,pk:.95},{n:'těžká',g:.81,pk:1}];
+  // drift ("bokem do zatáček"): on rally maps the driver steers into a target sideslip angle B through the corners (k0..k1: curvature range where the slide builds up, vmin: no sliding when slow)
+  const DR={on:1,B:.35,Kb:1.2,k0:.003,k1:.011,hk0:.03,hk1:.06,vmin:11,hvmin:4,vw:6,hvw:3,look:.22,hill:.6,hb:.3,hbs:.3,hbv:9,hhbv:5,fk:.011,hfk:.04,hbvm:30,kick:1.5,kv:12,bf:.30,fl:.9,thf:0,tc:2,bigS:.35,dif:[.6,.85,1]};
   const TUNE={fk:3.5};   // fk: how much faster than the bare 1 g crest limit a crest may be taken (the suspension soaks part of it up)
-  const Q={on:true,dif:1,id:null,world:null,T:null,closed:true,c:null,key:null,pre:null,preKey:'',busy:false,err:false,
+  const Q={on:true,dif:1,rp:-1,rc:0,id:null,world:null,T:null,closed:true,c:null,key:null,pre:null,preKey:'',busy:false,err:false,
     pj:0,pLaps:0,pInit:false,pAbs:0,pLat:0,pvx:0,pvz:0,pvf:0,pFin:false,pFinT:null,plT:-1,hudT:0,hudS:'',el:null,btn:null,msg:'',lastAct:false};
-  try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){Q.on=!(s.on===0||s.on===false);if(s.dif>=0&&s.dif<=2)Q.dif=s.dif|0}}catch(e){}
-  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({on:Q.on?1:0,dif:Q.dif}))}catch(e){}};
+  try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){Q.on=!(s.on===0||s.on===false);if(s.dif>=0&&s.dif<=2)Q.dif=s.dif|0;if(s.car>=0&&s.car<POOL.length)Q.rp=s.car|0}}catch(e){}
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({on:Q.on?1:0,dif:Q.dif,car:Q.rp}))}catch(e){}};
   const dfn=()=>DIFS[Q.dif];
+  rollCar();
   const modeRace=()=>typeof RACE!=='undefined'&&RACE.mode==='race';
   const isActive=()=>!!(Q.c&&Q.on&&Q.id&&modeRace()&&Q.world===WORLD&&Q.id===MAPID&&Q.pre);
 
   // ---------------------------------------------------------------- the driver record: a SOFT car + the numbers the planner needs ----------------------------------------------------------------
   function mkDrv(car,sp){const c={sp,car,S:car.S,a:1.3,b:1.3,L:2.6,m:1500,mu:1.1,pw:3e5,tr:.8,br:.9,cdA:.7,vmax:80,awd:false,K:0,gk:1,
       x:0,z:0,yaw:0,vx:0,vz:0,vf:0,w:0,afl:0,th:0,st:0,j:0,laps:0,abs:0,lat:0,off:0,passSide:0,passT:0,hold:true,started:false,t:0,
-      lapT0:0,lapN:0,lastLap:null,bestLap:null,fin:false,finT:0,dnf:false,stuckT:0,offT:0,flipT:0,deadT:0,sf:1,guard:0,rec:0,hitT:0,placed:false,sfT:0};return c}
+      lapT0:0,lapN:0,lastLap:null,bestLap:null,fin:false,finT:0,dnf:false,stuckT:0,offT:0,flipT:0,deadT:0,sf:1,guard:0,rec:0,hitT:0,placed:false,sfT:0,dI:0,bs:0,bt:0,hb:0,hbT:0,pdI:0,hbS:0,fl:0,kA:0,big:false};return c}
   // read the car's measures off the (undamaged, just placed) lattice: axle positions, mass, grip, power
   function derive(c){const car=c.car,S=car.S,C=S.ctrl,P=S.P,o=S.opt,preset=(typeof MODEL_PRESETS!=='undefined'&&MODEL_PRESETS[c.sp.key])||{};
     SOFT.sense(car);SOFT.inertia(car);const fx=C.fx,fz=C.fz;let xf=0,xr=0,nf=0,nr=0;
@@ -4596,15 +4607,32 @@ var RIV=(function(){
     vt=Math.min(vt,vcap);
     const ev=vt-vf;let th=0;if(ev>0)th=clamp(ev*.55+.12,0,1);else if(ev<-.6)th=-clamp((-ev-.4)*.5,0,1);
     if(vf<2&&vt>2)th=1;
-    {const ay=Math.min(.98,Math.abs(c.afl)/(c.mu*c.sf*GR)*1.25),k=Math.sqrt(Math.max(.04,1-ay*ay));if(th>0)th=Math.min(th,k+.08);else th=Math.max(th,-k)}
+    {const ay=Math.min(.98,Math.abs(c.afl)/(c.mu*c.sf*GR)*1.25),k=Math.max(Math.sqrt(Math.max(.04,1-ay*ay)),.62*c.dI);if(th>0)th=Math.min(th,k+.08);else th=Math.max(th,-k)}
+    if(DR.thf>0&&DR.on&&c.sp.drift&&c.dI>.35&&vf<pre.vp[idx(c.j)]*DR.vover)th=Math.max(th,DR.thf*c.dI);     // keep the power on in the slide (AWD pushes the tail out), but not beyond the plan
+    if(c.big&&th>0)th=0;
+    {const tp=c.S.hl?c.S.hl.temp:0;if(tp>.78&&th>0)th=Math.min(th,clamp((.98-tp)*3,.12,1))}     // crawling through deep mud at full throttle cooks the engine: feather it when it runs hot
     c.th=th;inp.t=(th<0&&vf<1.5)?0:th;     // (the gearbox would put it into reverse: brake only while rolling)
     // steering: curvature feed-forward + heading error (against the direction of travel) + cross-track error (Stanley-like); the wheel angle is mapped on the car's own steering authority
     const Lw=c.L,ahead=clamp(Math.round(Math.max(vf,0)*.12/ds),0,4),ykp=T.yaw[idx(c.j+ahead)],course=v>3?Math.atan2(-c.vz,c.vx):c.yaw;
     let pe=ykp-course;while(pe>PI)pe-=2*PI;while(pe<-PI)pe+=2*PI;
     const kff=T.curv[idx(c.j+2+Math.round(Math.max(vf,0)*.08/ds))],vs=Math.max(vf,4),pc=-clamp((c.lat-c.off)/(Math.max(vf,5)*1.2),-.12,.12),
-      Ke=Math.max(.4*Lw,Lw+c.K*vs*vs);let bt=v>8?c.yaw-course:0;while(bt>PI)bt-=2*PI;while(bt<-PI)bt+=2*PI;const cs=Math.abs(bt)>.1?-Math.sign(bt)*Math.min(.45,(Math.abs(bt)-.1)*.9):0;
+      Ke=Math.max(.4*Lw,Lw+c.K*vs*vs);let bt=v>8?c.yaw-course:0;while(bt>PI)bt-=2*PI;while(bt<-PI)bt+=2*PI;
+    // target sideslip: the nose points into the corner by B (bt = yaw - course has the sign of the corner's curvature in an oversteer slide)
+    let bstar=0;c.dI=0;
+    const vmin=pre.closed?DR.vmin:DR.hvmin,k0=pre.closed?DR.k0:DR.hk0,k1=pre.closed?DR.k1:DR.hk1;
+    if(DR.on&&c.sp.drift&&v>vmin&&c.started){const la=idx(c.j+Math.round((Math.max(vf,0)*DR.look+4)/ds)),kS=T.curv[la],kA=Math.max(Math.abs(kS),Math.abs(kff),pre.kap[la]);
+      const dI=clamp((kA-k0)/(k1-k0),0,1),sg=Math.sign(Math.abs(kS)>Math.abs(kff)?kS:kff);let sc=DR.B*DR.dif[Q.dif]*(pre.closed?1:DR.hill);
+      if(Math.abs(c.lat)>half-1.6)sc*=.3;if(c.passT>0||Math.abs(c.off-c.lat)>1.4)sc*=.4;if(c.guard>.2)sc*=.5;
+      const fkx=c.sp.fk||(pre.closed?DR.fk:DR.hfk);c.dI=dI*clamp((v-vmin)/(pre.closed?DR.vw:DR.hvw),0,1)*clamp((kA-fkx*.7)/(fkx*.5),0,1);c.kA=kA;bstar=sg*sc*c.dI}
+    if(c.fl>0){c.fl-=dt;bstar=c.hbS*Math.max(Math.abs(bstar),DR.bf*DR.dif[Q.dif]*clamp(c.fl/.5,0,1))}
+    c.bs=(c.bs||0)+(bstar-(c.bs||0))*Math.min(1,dt*7);c.bt=bt;
+    const cs=Math.abs(c.bs)>.012?-clamp(DR.Kb*(bt-c.bs),-.5,.5):(Math.abs(bt)>.1?-Math.sign(bt)*Math.min(.45,(Math.abs(bt)-.1)*.9):0);
     const del=clamp(Ke*kff+Ke*clamp(pe+pc,-.7,.7)/(.45*vs)+cs,-.6,.6),sm=Math.max(.03,car.S.ctrl.sMax||smaxAt(c,Math.max(vf,0)));
-    c.st=clamp(del/sm,-1,1);inp.steer=c.st;
+    c.st=clamp(del/sm,-1,1);inp.steer=c.st;{const big=Math.abs(bt)>DR.bigS,dr=DR.on&&c.sp.drift&&(c.dI>.05||c.fl>0)&&!big;car.S.ctrl.noAsst=dr;if(DR.on&&c.sp.drift&&DR.tc!=null)car.S.ctrl.tc=dr?DR.tc:1;c.big=big}   // the stability assists stay off only inside a corner and while the slide is sane (more than ~20 deg: they take over again)
+       // the sim's own counter-steer assist would fight the slide the driver asks for
+    // corner entry flick: a short handbrake pull plus extra lock throws the tail out (sharp corners only)
+    if(DR.hb&&c.sp.drift){c.hbT-=dt;if(c.dI>.55&&c.pdI<=.55&&v>(pre.closed?DR.hbv:DR.hhbv)&&v<(pre.closed?DR.hbvm:99)&&c.hbT<=0&&Math.abs(bstar)>.05){c.hb=DR.hb;c.hbT=2.5;c.hbS=Math.sign(bstar);c.fl=DR.fl;car.S.opt.hbKick=DR.kick*(c.sp.kk||1)*clamp(DR.kv/Math.max(v,8),.35,1.25)}c.pdI=c.dI;
+      if(c.hb>0){c.hb-=dt;inp.hand=true;c.st=clamp(c.st+c.hbS*DR.hbs,-1,1);inp.steer=c.st}}
     // safety nets: stuck / far off the road / on its roof -> marshals put the car back on the line (the damage stays)
     const flip=car.upY<.3;if(flip)c.flipT+=dt;else c.flipT=0;
     if(c.started){if(v<1.2&&vt>3)c.stuckT+=dt;else c.stuckT=Math.max(0,c.stuckT-dt*2);
@@ -4646,6 +4674,7 @@ var RIV=(function(){
     return{k,y,off,x:T.x[k]-Math.sin(y)*off,z:T.z[k]-Math.cos(y)*off}}
   function placeAt(car,sp){const g=gridSpot(car);car.S.world=Q.world;SOFT.place(car,g.x,g.z,g.y)}
   function mapChanged(){const nid=SPEC[MAPID]?MAPID:null;
+    if(nid==='rally'&&Q.id!=='rally')rollCar();   // a new visit of a rally map: new random opponent (cached cars are reused, so no rebuild)
     if(Q.c){SOFT.setOn(Q.c.car,false);SOFT.show(Q.c.car,false);SOFT.detach(Q.c.car)}
     Q.id=nid;Q.world=typeof WORLD!=='undefined'?WORLD:null;Q.T=typeof TRK!=='undefined'?TRK:null;Q.closed=!(Q.T&&Q.T.hill);Q.pInit=false;Q.pre=null;Q.preKey='';
     if(Q.c&&nid&&SPEC[nid].key===Q.key&&Q.world&&Q.world.boxes&&Q.world.cell){const car=Q.c.car;car.S.world=Q.world;SOFT.attach(car,Q.world);ensurePre()}
@@ -4682,16 +4711,23 @@ var RIV=(function(){
       const el=document.createElement('div');el.id='riv';el.innerHTML='<i></i><b class="rn"></b> <span class="rg"></span><span class="rs"></span>';
       const ref=document.getElementById('plh');if(ref&&ref.parentNode)ref.parentNode.insertBefore(el,ref.nextSibling);else top.appendChild(el);Q.el=el}
     if(!Q.btn){const bm=document.getElementById('bMode');if(bm&&bm.parentNode){const b=document.createElement('button');b.id='bRiv';b.className=bm.className;b.onclick=()=>cycle();bm.parentNode.insertBefore(b,bm.nextSibling);Q.btn=b}}
+    if(!Q.btn2&&Q.btn&&Q.btn.parentNode){const b=document.createElement('button');b.id='bRivCar';b.className=Q.btn.className;b.onclick=()=>cycleCar();Q.btn.parentNode.insertBefore(b,Q.btn.nextSibling);Q.btn2=b}
     if(Q.btn)syncBtn()}
   function syncBtn(){const b=Q.btn;if(!b)return;const sp=SPEC[MAPID];
+    if(Q.btn2){const pl=MAPID==='rally';Q.btn2.style.display=pl?'':'none';Q.btn2.disabled=!Q.on;Q.btn2.textContent='Vůz soupeře: '+(Q.rp<0?'náhodný ('+POOL[Q.rc].short+')':POOL[Q.rp].short)+' (klik = další)'}
     if(!sp){b.textContent='Soupeř AI (jen okruh, rally a hillclimb)';b.disabled=true;return}
     b.disabled=false;b.textContent=Q.on?'Soupeř AI: '+sp.short+' · '+dfn().n+(Q.busy?' (načítám…)':' (klik = změna)'):'Soupeř AI: vypnutý (klik = zapnout)'}
   function cycle(){const s=Q.on?Q.dif:-1,n=s+1;if(n>2){Q.on=false}else{Q.on=true;Q.dif=n}save();
     if(typeof toast==='function')toast(Q.on?'Soupeř AI: '+(SPEC[MAPID]?SPEC[MAPID].name:'')+' · '+dfn().n:'Soupeř AI vypnutý');
     Q.pre=null;if(Q.on)ensureCar();ensurePre();if(typeof placeStart==='function'&&typeof R!=='undefined'&&R)try{placeStart(R)}catch(e){}
     if(typeof resetRun==='function')resetRun();refresh();syncBtn()}
+  // random -> Urus Rally -> Fabia R5 -> Fiesta R5 -> random
+  function cycleCar(){if(MAPID!=='rally')return;Q.rp=Q.rp+1>=POOL.length?-1:Q.rp+1;rollCar();save();
+    if(typeof toast==='function')toast('Vůz soupeře: '+(Q.rp<0?'náhodný · teď '+POOL[Q.rc].name:POOL[Q.rp].name));
+    mapChanged();Q.pre=null;if(Q.on)ensureCar();ensurePre();if(typeof placeStart==='function'&&typeof R!=='undefined'&&R)try{placeStart(R)}catch(e){}
+    if(typeof resetRun==='function')resetRun();refresh();syncBtn()}
   function hud(force){if(!Q.el||!isActive())return;const now=typeof performance!=='undefined'?performance.now():0;if(!force&&now-Q.hudT<150)return;Q.hudT=now;const c=Q.c,pre=Q.pre;
-    const nm=c.sp.short,dot=c.sp.paint;let pos='',gap='',sub='';
+    const nm=c.sp.short,dot=colOf(c.sp);let pos='',gap='',sub='';
     if(c.dnf){pos='vyřazen';sub='rozbitý motor · poškození '+Math.round(SOFT.damage(c.car)*100)+' %'}
     else if(RACE.cd>0||!c.started){pos='na startu';sub=''}
     else{const d=c.abs-Q.pAbs,ahead=d>0;pos=ahead?'před tebou':'za tebou';gap=Math.abs(d)>=1?Math.round(Math.abs(d))+' m':'bok po boku';
@@ -4701,9 +4737,9 @@ var RIV=(function(){
       if(dm>=3)sub+=' · poškození '+dm+' %'}
     const s=nm+'|'+pos+'|'+gap+'|'+sub;if(s===Q.hudS)return;Q.hudS=s;const e=Q.el;
     e.querySelector('i').style.background='#'+('000000'+dot.toString(16)).slice(-6);e.querySelector('.rn').textContent='AI '+nm;e.querySelector('.rg').textContent='· '+pos+(gap?' · '+gap:'');e.querySelector('.rs').textContent=sub}
-  function mini(g,MM){if(!isActive()||!Q.c.placed)return;const c=Q.c;g.fillStyle='#'+('000000'+c.sp.paint.toString(16)).slice(-6);g.beginPath();g.arc(c.x*MM.s+MM.ox,c.z*MM.s+MM.oz,4,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=1.2;g.stroke()}
+  function mini(g,MM){if(!isActive()||!Q.c.placed)return;const c=Q.c;g.fillStyle='#'+('000000'+colOf(c.sp).toString(16)).slice(-6);g.beginPath();g.arc(c.x*MM.s+MM.ox,c.z*MM.s+MM.oz,4,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=1.2;g.stroke()}
 
-  return{Q,R:Q,TUNE,SPEC,DIFS,get on(){return Q.on},get state(){return Q.c},isActive,mapChanged,newRun,step,render,mini,sync:()=>{ui();syncBtn()},cycle,prep,brain,locate,ensurePre,mkDrv,derive,refresh,useCar,placeGrid,placeAt,gridSpot,smaxAt,recover,
+  return{Q,R:Q,TUNE,SPEC,DIFS,get on(){return Q.on},get state(){return Q.c},isActive,mapChanged,newRun,step,render,mini,sync:()=>{ui();syncBtn()},cycle,cycleCar,POOL,DR,rollCar,prep,brain,locate,ensurePre,mkDrv,derive,refresh,useCar,placeGrid,placeAt,gridSpot,smaxAt,recover,
     setOn(v){Q.on=!!v;save();if(Q.on)ensureCar();refresh()},setDif(d){Q.dif=clamp(d|0,0,2);save();Q.pre=null;ensurePre()}}})();
 
 // ---- speedtest.js ----
@@ -5509,25 +5545,29 @@ function wpInit(){$('pvS').onclick=e=>pvClick(e,'S');$('pvT').onclick=e=>pvClick
 // ===== game part 5: garage, OBJ import UI, boot =====
 const GAR={list:[],cur:-1,pend:null};
 const BUILTIN=[
- {name:'Jeep Cherokee XJ 1989',note:'3D model, 4x4 s redukcí 2,72:1, terénní',model:MODEL_URL.jeep,kits:[{id:'std',name:'Sériový',note:'4,0 l R6, 4x4 s redukcí 2,72:1, jedna uzávěrka',cfg:{}},
+ {name:'Jeep Cherokee XJ 1989',cat:'suv',note:'3D model, 4x4 s redukcí 2,72:1, terénní',model:MODEL_URL.jeep,kits:[{id:'std',name:'Sériový',note:'4,0 l R6, 4x4 s redukcí 2,72:1, jedna uzávěrka',cfg:{}},
    {id:'rally',name:'Rally special',note:'335 kW (455 k), trvalé AWD s LSD, šotolinové gumy, tvrdý podvozek, střešní sání, světla na kapotě, čísla na dveřích',cfg:JEEP_RALLY_CFG},
    {id:'exp',name:'Expediční special',note:'nosič na střeše, šnorchl, naviják-rám, rezerva, dvoustupňové uzávěrky, redukce 4,1:1, terénní gumy',cfg:JEEP_EXP_CFG}],cfg:Object.assign({},PRESETS.jeepM,{paint:0x2d5a3d,cam:[.483,.755]})},
- {name:'Pagani Zonda',note:'3D model, 560 kW, zadní pohon, přítlak, střední motor',model:MODEL_URL.pagani,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},PRESETS.pagani,{paint:0x1f4fbf,cam:[.5,.8],wade:.28})},
- {name:'Lexus LFA',note:'3D model (originál), V10 4,8 l 440 kW, zadní pohon, plameny z výfuku, legendární zvuk',model:MODEL_URL.lexus,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.lexus,{cam:[.5,.7],wade:.3})},
- {name:'Lexus LFA Widebody',note:'3D model widebody coupé v japonském stylu (Liberty Walk) s GT křídlem, V10 4,8 l 440 kW, zadní pohon, plameny z výfuku, legendární zvuk',model:MODEL_URL.csc,kits:[{id:'std',name:'Widebody',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.lexus,{ds:1,cam:[.5,.72],wade:.3,zones:MODEL_PRESETS.csc.zones,exh:[[.1,.33,.59],[.1,.33,-.59]],mass:1520,dforce:.85,cdA:.64})},
- {name:'Bugatti Chiron',note:'3D model (originál), W16 8,0 l se 4 turby, 1 103 kW (1 500 k), trvalé AWD, ~420 km/h, mohutný letecký zvuk',model:MODEL_URL.chiron,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.chiron,{cam:[.52,.76]})},
- {name:'Lamborghini Urus',note:'3D model (originál), V8 4,0 l biturbo 478 kW (650 k), trvalé AWD, 2,2 t, ~305 km/h, hluboký zvuk V8',model:MODEL_URL.urus,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.urus,{cam:[.56,.74]})},
- {name:'Lamborghini Urus Rally',note:'3D model, rallye kit: zvednutá karoserie na vyšších kolech, rozšířené blatníky, holé trubkové nárazníky, dvojitá koncovka výfuku uprostřed, 478 kW (650 k), AWD s LSD, šotolina',model:MODEL_URL.urusrally,kits:[{id:'std',name:'Rally kit',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.urusrally,{cam:[.55,.72]})},
- {name:'Škoda Fabia R5',note:'3D model (rallyový hatchback v modro-bílo-oranžovém polepu s GT křídlem), 1,6 l turbo 260 kW (350 k), trvalé AWD s LSD, šotolinové gumy, dlouhý zdvih na skoky, ~220 km/h',model:MODEL_URL.fabia,kits:[{id:'std',name:'Rally R5',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.fabia,{cam:[.46,.72]})},
- {name:'McLaren P1',note:'3D model (hypercar s GT křídlem), kit GTR závodní: slicky, velký přítlak, odlehčený (1250 kg), 735 kW (1000 k), zadní pohon s LSD – postavený na nejlepší čas na okruhu; kit Silniční: 673 kW (916 k), ~350 km/h',model:MODEL_URL.p1,kits:[{id:'gtr',name:'GTR závodní',note:'slicky, přítlak, 1250 kg, 735 kW, LSD, tuhé podvozek',cfg:{tire:'slick',mu:1.5,mass:1250,power:735,dforce:1.1,cdA:.7,sag:.035,zeta:.6,roll:1.4,bump:.08,diff:'lsd',bias:2.2,vmax:100}},{id:'std',name:'Silniční',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.p1,{cam:[.5,.7]})},
- {name:'Ferrari F430',note:'3D model (originál), V8 4,3 l 360 kW, zadní pohon, řezaná plochá klika – zvuk jako superbike, ~315 km/h',model:MODEL_URL.f430,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.f430,{cam:[.52,.74]})},
- {name:'Fiesta R5 Rally',note:'3D model (originál), 340 kW (462 k), trvalé AWD s LSD, šotolinové gumy, dlouhý zdvih na skoky, ~220 km/h',model:MODEL_URL.r5,kits:[{id:'std',name:'Rally R5',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.r5,{cam:[.46,.72]})},
- {name:'Rallye Special WRC',note:'3D model (originál, livrej), 360 kW (490 k), trvalé AWD s LSD, šotolinové gumy, agilní řízení, zadní křídlo',model:MODEL_URL.rallyx,kits:[{id:'std',name:'Rally WRC',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.rallyx,{cam:[.47,.71]})},
- {name:'Jeep Cherokee XJ (zjednodušený)',note:'procedurální model s kity (GT Racing)',kits:KITS.jeep,cfg:Object.assign({},PRESETS.jeep,{paint:0x3d6a4c})},
- {name:'Aston Martin DB9',note:'ZÁSTUPNÝ tvar – nahraj svůj .OBJ',kits:KITS.db9,cfg:Object.assign({},PRESETS.db9,{paint:0x9ea4ad,wade:.3})},
- {name:'Baja Trophy Truck 7600 k (3D model)',note:'3D model (livrej), 7 600 koní, 4x4 s LSD, dlouhý zdvih odpružení, ruční výrobek z kovových trubek',model:MODEL_URL.bajax,kits:[{id:'std',name:'Trophy Truck',note:'AWD, LSD, dlouhý zdvih',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.bajax,{cam:[.46,.68]})},
- {name:'Baja Trophy Truck 7600 k',note:'7 600 koní, 4x4, dlouhý zdvih odpružení',kits:KITS.baja,cfg:Object.assign({},PRESETS.baja,{paint:0xe0a21a,wade:.6})}];
+ {name:'Pagani Zonda',cat:'ss',note:'3D model, 560 kW, zadní pohon, přítlak, střední motor',model:MODEL_URL.pagani,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},PRESETS.pagani,{paint:0x1f4fbf,cam:[.5,.8],wade:.28})},
+ {name:'Lexus LFA',cat:'ss',note:'3D model (originál), V10 4,8 l 440 kW, zadní pohon, plameny z výfuku, legendární zvuk',model:MODEL_URL.lexus,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.lexus,{cam:[.5,.7],wade:.3})},
+ {name:'Lexus LFA Widebody',cat:'ss',note:'3D model widebody coupé v japonském stylu (Liberty Walk) s GT křídlem, V10 4,8 l 440 kW, zadní pohon, plameny z výfuku, legendární zvuk',model:MODEL_URL.csc,kits:[{id:'std',name:'Widebody',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.lexus,{ds:1,cam:[.5,.72],wade:.3,zones:MODEL_PRESETS.csc.zones,exh:[[.1,.33,.59],[.1,.33,-.59]],mass:1520,dforce:.85,cdA:.64})},
+ {name:'Bugatti Chiron',cat:'ss',note:'3D model (originál), W16 8,0 l se 4 turby, 1 103 kW (1 500 k), trvalé AWD, ~420 km/h, mohutný letecký zvuk',model:MODEL_URL.chiron,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.chiron,{cam:[.52,.76]})},
+ {name:'Lamborghini Urus',cat:'suv',note:'3D model (originál), V8 4,0 l biturbo 478 kW (650 k), trvalé AWD, 2,2 t, ~305 km/h, hluboký zvuk V8',model:MODEL_URL.urus,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.urus,{cam:[.56,.74]})},
+ {name:'Lamborghini Urus Rally',cat:'rally',note:'3D model, rallye kit: zvednutá karoserie na vyšších kolech, rozšířené blatníky, holé trubkové nárazníky, dvojitá koncovka výfuku uprostřed, 478 kW (650 k), AWD s LSD, šotolina',model:MODEL_URL.urusrally,kits:[{id:'std',name:'Rally kit',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.urusrally,{cam:[.55,.72]})},
+ {name:'Škoda Fabia R5',cat:'rally',note:'3D model (rallyový hatchback v modro-bílo-oranžovém polepu s GT křídlem), 1,6 l turbo 260 kW (350 k), trvalé AWD s LSD, šotolinové gumy, dlouhý zdvih na skoky, ~220 km/h',model:MODEL_URL.fabia,kits:[{id:'std',name:'Rally R5',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.fabia,{cam:[.46,.72]})},
+ {name:'McLaren P1',cat:'ss',note:'3D model (hypercar s GT křídlem), kit GTR závodní: slicky, velký přítlak, odlehčený (1250 kg), 735 kW (1000 k), zadní pohon s LSD – postavený na nejlepší čas na okruhu; kit Silniční: 673 kW (916 k), ~350 km/h',model:MODEL_URL.p1,kits:[{id:'gtr',name:'GTR závodní',note:'slicky, přítlak, 1250 kg, 735 kW, LSD, tuhé podvozek',cfg:{tire:'slick',mu:1.5,mass:1250,power:735,dforce:1.1,cdA:.7,sag:.035,zeta:.6,roll:1.4,bump:.08,diff:'lsd',bias:2.2,vmax:100}},{id:'std',name:'Silniční',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.p1,{cam:[.5,.7]})},
+ {name:'Ferrari F430',cat:'ss',note:'3D model (originál), V8 4,3 l 360 kW, zadní pohon, řezaná plochá klika – zvuk jako superbike, ~315 km/h',model:MODEL_URL.f430,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.f430,{cam:[.52,.74]})},
+ {name:'Fiesta R5 Rally',cat:'rally',note:'3D model (originál), 340 kW (462 k), trvalé AWD s LSD, šotolinové gumy, dlouhý zdvih na skoky, ~220 km/h',model:MODEL_URL.r5,kits:[{id:'std',name:'Rally R5',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.r5,{cam:[.46,.72]})},
+ {name:'Rallye Special WRC',cat:'rally',note:'3D model (originál, livrej), 360 kW (490 k), trvalé AWD s LSD, šotolinové gumy, agilní řízení, zadní křídlo',model:MODEL_URL.rallyx,kits:[{id:'std',name:'Rally WRC',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.rallyx,{cam:[.47,.71]})},
+ {name:'Jeep Cherokee XJ (zjednodušený)',cat:'legacy',note:'procedurální model s kity (GT Racing)',kits:KITS.jeep,cfg:Object.assign({},PRESETS.jeep,{paint:0x3d6a4c})},
+ {name:'Aston Martin DB9',cat:'legacy',note:'ZÁSTUPNÝ tvar – nahraj svůj .OBJ',kits:KITS.db9,cfg:Object.assign({},PRESETS.db9,{paint:0x9ea4ad,wade:.3})},
+ {name:'Baja Trophy Truck 7600 k (3D model)',cat:'rally',note:'3D model (livrej), 7 600 koní, 4x4 s LSD, dlouhý zdvih odpružení, ruční výrobek z kovových trubek',model:MODEL_URL.bajax,kits:[{id:'std',name:'Trophy Truck',note:'AWD, LSD, dlouhý zdvih',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.bajax,{cam:[.46,.68]})},
+ {name:'Baja Trophy Truck 7600 k',cat:'legacy',note:'7 600 koní, 4x4, dlouhý zdvih odpružení',kits:KITS.baja,cfg:Object.assign({},PRESETS.baja,{paint:0xe0a21a,wade:.6})}];
 BUILTIN.forEach(b=>GAR.list.push({name:b.name,note:b.note,builtin:b}));
+// the selection is sorted into categories (menu + garage): Super sport, Rally, SUV, own imports (admin), Legacy vehicles (the early procedural models)
+const CARCATS=[['ss','Super sport'],['rally','Rally'],['suv','SUV'],['own','Vlastní vozy (import)'],['legacy','Legacy vehicles']];
+function catOf(v){return v.builtin?(v.builtin.cat||'ss'):'own'}
+function carGroups(show){const out=[];for(const[id,n]of CARCATS){const items=[];GAR.list.forEach((v,i)=>{if(catOf(v)===id&&(!show||show(v)))items.push([v,i])});if(items.length)out.push({id,n,items})}return out}
 function busy(s){if(window.HLD&&HLD.on){if(s)HLD.msg(s);else HLD.done();return}const e=$('busy');e.textContent=s||'';e.classList.toggle('on',!!s)}
 function ldp(p,m,c,sn){if(window.HLD&&HLD.on)HLD.set(p,m,c,sn)}
 function ldw(){return window.HLD&&HLD.on&&HLD.paint?HLD.paint():Promise.resolve()}
@@ -5539,10 +5579,11 @@ function toggleGarage(force){const m=$('garage'),open=force!=null?force:!m.class
 function toggleWs(force){const m=$('workshop'),open=force!=null?force:!m.classList.contains('on');if(open&&typeof isAdm==='function'&&!isAdm())return;if(open&&(!R||GAR.cur<0)){toast('Nejdřív vyber auto v garáži');return}if(open&&typeof MENU!=='undefined'&&MENU.open)MENU.hide();if(open&&typeof WM!=='undefined')WM.hide();if(open)$('garage').classList.remove('on');m.classList.toggle('on',open);syncModals();if(open)renderTune()}
 function specOf(v){const c=cfgOf(v);return Math.round(c.power||0)+' kW · '+(c.xcase?'4x4 s redukcí':c.drive||'')+' · '+Math.round(c.mass||0)+' kg · motor '+(c.engine==='rear'?'vzadu':'vpředu')}
 function renderGarage(){const L=$('glist');L.innerHTML='';
-  GAR.list.forEach((v,i)=>{const d=document.createElement('div');d.className='gitem'+(i===GAR.cur?' sel':'');let tag='';
+  carGroups().forEach(gr=>{const h=document.createElement('div');h.className='gcat';h.textContent=gr.n+' · '+gr.items.length;L.appendChild(h);
+  gr.items.forEach(([v,i])=>{const d=document.createElement('div');d.className='gitem'+(i===GAR.cur?' sel':'');let tag='';
     if(i===GAR.cur&&R){const k=kitOf(v),tn=TIRES[(R.tune||{}).tire||'road'];tag='<em>'+(k&&k.id!=='std'?k.name+' · ':'')+tn.name+'</em>'}
     d.innerHTML='<b>'+v.name.replace(/</g,'&lt;')+'</b><small>'+(v.note||'importované vozidlo')+'</small><small class="gspec">'+specOf(v)+'</small>'+tag;d.onclick=()=>selectVehicle(i);
-    if(!v.builtin){const x=document.createElement('button');x.textContent='×';x.className='gx';x.onclick=e=>{e.stopPropagation();GAR.list.splice(i,1);if(GAR.cur>=i)GAR.cur--;renderGarage()};d.appendChild(x)}L.appendChild(d)})}
+    if(!v.builtin){const x=document.createElement('button');x.textContent='×';x.className='gx';x.onclick=e=>{e.stopPropagation();GAR.list.splice(i,1);if(GAR.cur>=i)GAR.cur--;renderGarage()};d.appendChild(x)}L.appendChild(d)})})}
 function kitOf(v){return v.builtin&&v.builtin.kits?v.builtin.kits[v.kit||0]:null}
 async function srcOf(v){if(v.builtin&&v.builtin.model){const b=v.builtin;if(!b.msrc){const tw=BUILTIN.find(q=>q!==b&&q.model===b.model&&q.msrc);if(tw)b.msrc=tw.msrc}if(!b.msrc){busy('Stahuji 3D model…');const d=await loadModel(b.model,f=>ldp(20+f*40,f>=1?'Zpracovávám 3D model…':'Stahuji 3D model… '+Math.round(f*100)+' %',60,f>=1));b.msrc={mesh:d.mesh,mtlObj:d.mtl,tex:{}}}return b.msrc}
   if(v.builtin){const k=kitOf(v),g=k.gen();v.genL=g.L;return{obj:g.obj,mtl:g.mtl,tex:{}}}return v.src}
@@ -6021,9 +6062,9 @@ var MENU=(function(){
     for(const m of MAPS){const d=el('div','mc mmmap'+(MAPID===m.id?' sel':''),'<svg viewBox="0 0 120 70" aria-hidden="true">'+m.svg+'</svg><div><b>'+esc(m.n)+'</b><small>'+esc(m.d)+'</small></div>');
       d.onclick=()=>{if(M.loading)return;M.dirty=true;if(MAPID!==m.id)setMap(m.id,true);M.close()};B.appendChild(d)}}
   function renderCars(){const B=$('mmCars');B.innerHTML='';
-    GAR.list.forEach((v,i)=>{if(!v.builtin&&!isAdm())return;
-      const d=el('div','mc car'+(i===GAR.cur?' sel':''),'<b>'+esc(v.name)+'</b><small class="mn">'+esc(specOf(v))+'</small>'+(v.note&&v.builtin?'<small class="nt">'+esc(v.note)+'</small>':''));
-      d.onclick=()=>pickCar(i);B.appendChild(d)})}
+    for(const gr of carGroups(v=>v.builtin||isAdm())){B.appendChild(el('div','mmcat',esc(gr.n)+' <em>'+gr.items.length+'</em>'));
+      for(const[v,i]of gr.items){const d=el('div','mc car'+(i===GAR.cur?' sel':''),'<b>'+esc(v.name)+'</b><small class="mn">'+esc(specOf(v))+'</small>'+(v.note&&v.builtin?'<small class="nt">'+esc(v.note)+'</small>':''));
+        d.onclick=()=>pickCar(i);B.appendChild(d)}}}
   function renderPre(){const B=$('mmPre');B.innerHTML='';const ids=PRE.map((p,i)=>i);if(isAdm())ids.push(-1);
     for(const i of ids){const p=i<0?{n:'Sériové / vlastní',tag:'Admin – ladíš v dílně',d:'Nic se nepřepisuje: výchozí nastavení auta a vlastní úpravy z dílny (U).'}:PRE[i];
       const d=el('div','mc pre'+(M.preset===i?' sel':''),'<b>'+esc(p.n)+' <em>'+esc(p.tag)+'</em></b><small>'+esc(p.d)+'</small>');
