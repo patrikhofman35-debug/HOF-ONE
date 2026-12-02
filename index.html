@@ -708,25 +708,34 @@ function buildLattice(m,cf,bodyMesh,opt){
   const hasGlass=gx1>gx0,G={L:mxx,H:mxy,W:mxz-mnz,x0:mnx,y0:mny,fb:Math.min(.45,.1*mxx)};
   G.xwr=hasGlass?gx0:.26*mxx;G.xwf=hasGlass?gx1:.6*mxx;G.belt=hasGlass?gy0:.55*mxy;G.roofY=mxy;if(opt.zones){if(opt.zones.xwr!=null)G.xwr=opt.zones.xwr*mxx;if(opt.zones.xwf!=null)G.xwf=opt.zones.xwf*mxx;if(opt.zones.belt!=null)G.belt=opt.zones.belt*mxy}G.sill=mny+.22*(mxy-mny);G.doors4=(G.xwf-G.xwr)>1.9;
   // voxelize
-  let c=opt.cell||Math.min(.4,Math.max(.24,Math.cbrt(L*W*H*.55/450))),nx,ny,nz,occ,nodeId,N;
-  for(let attempt=0;attempt<18;attempt++){
-    nx=Math.floor((mxx-mnx)/c)+1;ny=Math.floor((mxy-mny)/c)+1;nz=Math.floor((mxz-mnz)/c)+1;
-    if(nx*ny*nz>3e6){c*=1.25;continue}
-    occ=new Uint8Array(nx*ny*nz);const ci=(x,y,z)=>[Math.min(nx-1,Math.max(0,Math.floor((x-mnx)/c))),Math.min(ny-1,Math.max(0,Math.floor((y-mny)/c))),Math.min(nz-1,Math.max(0,Math.floor((z-mnz)/c)))];
+  let c=opt.cell||Math.min(.4,Math.max(.24,Math.cbrt(L*W*H*.55/450))),nx,ny,nz,occ,nodeId,N,cx=c,cy=c,cz=c;
+  // occupancy of the nx*ny*nz grid with cell sizes ex,ey,ez -> occ, nodeId, N
+  const vox=(ex,ey,ez)=>{
+    occ=new Uint8Array(nx*ny*nz);const ci=(x,y,z)=>[Math.min(nx-1,Math.max(0,Math.floor((x-mnx)/ex))),Math.min(ny-1,Math.max(0,Math.floor((y-mny)/ey))),Math.min(nz-1,Math.max(0,Math.floor((z-mnz)/ez)))];
     const mark=(x,y,z)=>{const q=ci(x,y,z);occ[(q[0]*ny+q[1])*nz+q[2]]=1};
     for(const t of tris){const f=m.F[t],a=f.c[0][0]*3,b=f.c[1][0]*3,d=f.c[2][0]*3;
       const e=Math.max(Math.hypot(P[b]-P[a],P[b+1]-P[a+1],P[b+2]-P[a+2]),Math.hypot(P[d]-P[a],P[d+1]-P[a+1],P[d+2]-P[a+2]),Math.hypot(P[d]-P[b],P[d+1]-P[b+1],P[d+2]-P[b+2]));
-      const n=Math.max(1,Math.ceil(e/(c*.5)));
+      const n=Math.max(1,Math.ceil(e/(Math.min(ex,ey,ez)*.5)));
       for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++){const u=i/n,v=j/n;mark(P[a]+(P[b]-P[a])*u+(P[d]-P[a])*v,P[a+1]+(P[b+1]-P[a+1])*u+(P[d+1]-P[a+1])*v,P[a+2]+(P[b+2]-P[a+2])*u+(P[d+2]-P[a+2])*v)}}
     for(let ix=0;ix<nx;ix++)for(let iz=0;iz<nz;iz++){let lo=-1,hi=-1;for(let iy=0;iy<ny;iy++)if(occ[(ix*ny+iy)*nz+iz]){if(lo<0)lo=iy;hi=iy}
       if(lo>=0)for(let iy=lo;iy<=hi;iy++)occ[(ix*ny+iy)*nz+iz]=1}
     nodeId=new Int32Array((nx+1)*(ny+1)*(nz+1)).fill(-1);N=0;
     const nk=(i,j,k)=>(i*(ny+1)+j)*(nz+1)+k;
-    for(let ix=0;ix<nx;ix++)for(let iy=0;iy<ny;iy++)for(let iz=0;iz<nz;iz++)if(occ[(ix*ny+iy)*nz+iz])for(let d=0;d<8;d++){const k=nk(ix+(d&1),iy+((d>>1)&1),iz+((d>>2)&1));if(nodeId[k]<0)nodeId[k]=N++}
+    for(let ix=0;ix<nx;ix++)for(let iy=0;iy<ny;iy++)for(let iz=0;iz<nz;iz++)if(occ[(ix*ny+iy)*nz+iz])for(let d=0;d<8;d++){const k=nk(ix+(d&1),iy+((d>>1)&1),iz+((d>>2)&1));if(nodeId[k]<0)nodeId[k]=N++}};
+  for(let attempt=0;attempt<18;attempt++){   // the cell size is picked with a uniform grid (as always: it sets the resolution / node count)
+    nx=Math.floor((mxx-mnx)/c)+1;ny=Math.floor((mxy-mny)/c)+1;nz=Math.floor((mxz-mnz)/c)+1;
+    if(nx*ny*nz>3e6){c*=1.25;continue}
+    vox(c,c,c);
     if(N<=(opt.maxNodes||1100))break;c*=1.12}
+  // ... and then the same cell counts are stretched to span the body's bounding box exactly (cell size per axis): with a uniform cell the hull stuck out up to one cell (25-30 cm)
+  // beyond the visible body on the far sides, so the car touched walls / other cars that much too early
+  for(let k=0;k<14;k++){   // (the fitted grid fills a few more / fewer cells: stay inside the node budget with small steps)
+    nx=Math.floor((mxx-mnx)/c)+1;ny=Math.floor((mxy-mny)/c)+1;nz=Math.floor((mxz-mnz)/c)+1;
+    cx=Math.max(.5*c,(mxx-mnx)/nx);cy=Math.max(.5*c,(mxy-mny)/ny);cz=Math.max(.5*c,(mxz-mnz)/nz);vox(cx,cy,cz);
+    if(N<=(opt.maxNodes||1100)||k===13)break;c*=1.03}
   if(N>(opt.maxNodes||1100)*2.2||N<20)throw new Error('deformační síť má '+N+' uzlů (model má neobvyklý tvar nebo rozměry)');
   const nk=(i,j,k)=>(i*(ny+1)+j)*(nz+1)+k,nodes=new Float32Array(N*3),gi=new Int16Array(N*3);
-  for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++)for(let k=0;k<=nz;k++){const id=nodeId[nk(i,j,k)];if(id>=0){nodes[id*3]=mnx+i*c;nodes[id*3+1]=mny+j*c;nodes[id*3+2]=mnz+k*c;gi[id*3]=i;gi[id*3+1]=j;gi[id*3+2]=k}}
+  for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++)for(let k=0;k<=nz;k++){const id=nodeId[nk(i,j,k)];if(id>=0){nodes[id*3]=mnx+i*cx;nodes[id*3+1]=mny+j*cy;nodes[id*3+2]=mnz+k*cz;gi[id*3]=i;gi[id*3+1]=j;gi[id*3+2]=k}}
   // zones
   const zoneNames=[],zi=new Map(),zid=n=>{let q=zi.get(n);if(q===undefined){q=zoneNames.length;zi.set(n,q);zoneNames.push(n)}return q};
   const nodeZone=new Int16Array(N),sideOf=z=>z<0?' L':' P';
@@ -776,13 +785,38 @@ function buildLattice(m,cf,bodyMesh,opt){
   // skin body vertices to lattice cells (trilinear)
   const nS=bodyMesh.nS,skI=new Int32Array(nS*8),skW=new Float32Array(nS*8),pidx=bodyMesh.pidx;
   for(let s=0;s<nS;s++){const p=pidx[s],x=P[p*3],y=P[p*3+1],z=P[p*3+2];
-    let ix=Math.min(nx-1,Math.max(0,Math.floor((x-mnx)/c))),iy=Math.min(ny-1,Math.max(0,Math.floor((y-mny)/c))),iz=Math.min(nz-1,Math.max(0,Math.floor((z-mnz)/c)));
+    let ix=Math.min(nx-1,Math.max(0,Math.floor((x-mnx)/cx))),iy=Math.min(ny-1,Math.max(0,Math.floor((y-mny)/cy))),iz=Math.min(nz-1,Math.max(0,Math.floor((z-mnz)/cz)));
     if(!occ[(ix*ny+iy)*nz+iz]){let bd=1e9,bq=null;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let d=-1;d<=1;d++){const i2=ix+a,j2=iy+b,k2=iz+d;if(i2<0||j2<0||k2<0||i2>=nx||j2>=ny||k2>=nz||!occ[(i2*ny+j2)*nz+k2])continue;const dd=a*a+b*b+d*d;if(dd<bd){bd=dd;bq=[i2,j2,k2]}}
       if(bq){ix=bq[0];iy=bq[1];iz=bq[2]}}
-    const tx=Math.min(1,Math.max(0,(x-mnx)/c-ix)),ty=Math.min(1,Math.max(0,(y-mny)/c-iy)),tz=Math.min(1,Math.max(0,(z-mnz)/c-iz));
+    const tx=Math.min(1,Math.max(0,(x-mnx)/cx-ix)),ty=Math.min(1,Math.max(0,(y-mny)/cy-iy)),tz=Math.min(1,Math.max(0,(z-mnz)/cz-iz));
     for(let d=0;d<8;d++){const ox=d&1,oy=(d>>1)&1,oz=(d>>2)&1;skI[s*8+d]=Math.max(0,nodeId[nk(ix+ox,iy+oy,iz+oz)]);
       skW[s*8+d]=(ox?tx:1-tx)*(oy?ty:1-ty)*(oz?tz:1-tz)}}
-  return{c,N,nodes,nB,bA,bB,bRest,bFy,bBk,zoneNames,nodeZone,comps,skI,skW,G,glass:hasGlass,nodeGrid:gi,bridged}
+  // collision skin: the voxel hull stands off the visible body by a fraction of a cell (outside it in places, inside it in others), so a node touching a wall could be 20-30 cm from the paint.
+  // Every hull node therefore carries the vector to the nearest point of the body surface (rest pose, car frame); the sim collides that point (+ the node radius) instead of the node itself
+  const off=new Float32Array(N*3),offL=[];
+  {const NB6=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],hs=.25,H=new Map(),key=(a,b,d)=>((a+200)*1000+(b+200))*1000+d+200,T=new Float32Array(tris.length*9);let nT=0;
+    for(const t of tris){const f=m.F[t],a=f.c[0][0]*3,b=f.c[1][0]*3,d=f.c[2][0]*3;if(cf.nvBody!=null&&f.c[0][0]>=cf.nvBody)continue;const o=nT++*9;T[o]=P[a];T[o+1]=P[a+1];T[o+2]=P[a+2];T[o+3]=P[b];T[o+4]=P[b+1];T[o+5]=P[b+2];T[o+6]=P[d];T[o+7]=P[d+1];T[o+8]=P[d+2]}
+    for(let q=0;q<nT;q++){const o=q*9;const x0=Math.floor(Math.min(T[o],T[o+3],T[o+6])/hs),x1=Math.floor(Math.max(T[o],T[o+3],T[o+6])/hs),y0=Math.floor(Math.min(T[o+1],T[o+4],T[o+7])/hs),y1=Math.floor(Math.max(T[o+1],T[o+4],T[o+7])/hs),z0=Math.floor(Math.min(T[o+2],T[o+5],T[o+8])/hs),z1=Math.floor(Math.max(T[o+2],T[o+5],T[o+8])/hs);
+      if((x1-x0+1)*(y1-y0+1)*(z1-z0+1)>400)continue;for(let a=x0;a<=x1;a++)for(let b=y0;b<=y1;b++)for(let d=z0;d<=z1;d++){const k=key(a,b,d);let l=H.get(k);if(!l)H.set(k,l=[]);l.push(q)}}
+    const cp=[0,0,0],clo=(px,py,pz,o)=>{ // closest point on triangle number o/9 (Ericson)
+      const t=T,ax=t[o],ay=t[o+1],az=t[o+2],abx=t[o+3]-ax,aby=t[o+4]-ay,abz=t[o+5]-az,acx=t[o+6]-ax,acy=t[o+7]-ay,acz=t[o+8]-az,apx=px-ax,apy=py-ay,apz=pz-az;
+      const d1=abx*apx+aby*apy+abz*apz,d2=acx*apx+acy*apy+acz*apz;if(d1<=0&&d2<=0){cp[0]=ax;cp[1]=ay;cp[2]=az;return}
+      const bpx=px-t[o+3],bpy=py-t[o+4],bpz=pz-t[o+5],d3=abx*bpx+aby*bpy+abz*bpz,d4=acx*bpx+acy*bpy+acz*bpz;if(d3>=0&&d4<=d3){cp[0]=t[o+3];cp[1]=t[o+4];cp[2]=t[o+5];return}
+      const vc=d1*d4-d3*d2;if(vc<=0&&d1>=0&&d3<=0){const v=d1/(d1-d3);cp[0]=ax+v*abx;cp[1]=ay+v*aby;cp[2]=az+v*abz;return}
+      const cpx=px-t[o+6],cpy=py-t[o+7],cpz=pz-t[o+8],d5=abx*cpx+aby*cpy+abz*cpz,d6=acx*cpx+acy*cpy+acz*cpz;if(d6>=0&&d5<=d6){cp[0]=t[o+6];cp[1]=t[o+7];cp[2]=t[o+8];return}
+      const vb=d5*d2-d1*d6;if(vb<=0&&d2>=0&&d6<=0){const w=d2/(d2-d6);cp[0]=ax+w*acx;cp[1]=ay+w*acy;cp[2]=az+w*acz;return}
+      const va=d3*d6-d5*d4;if(va<=0&&(d4-d3)>=0&&(d5-d6)>=0){const w=(d4-d3)/((d4-d3)+(d5-d6)),bcx=t[o+6]-t[o+3],bcy=t[o+7]-t[o+4],bcz=t[o+8]-t[o+5];cp[0]=t[o+3]+w*bcx;cp[1]=t[o+4]+w*bcy;cp[2]=t[o+5]+w*bcz;return}
+      const dn=1/(va+vb+vc),v=vb*dn,w=vc*dn;cp[0]=ax+abx*v+acx*w;cp[1]=ay+aby*v+acy*w;cp[2]=az+abz*v+acz*w};
+    for(let i=0;i<N;i++){const a=gi[i*3],b=gi[i*3+1],d=gi[i*3+2];let hull=false;
+      for(const e of NB6){const a2=a+e[0],b2=b+e[1],d2=d+e[2];if(a2<0||b2<0||d2<0||a2>nx||b2>ny||d2>nz||nodeId[nk(a2,b2,d2)]<0){hull=true;break}}
+      if(!hull)continue;
+      const px=nodes[i*3],py=nodes[i*3+1],pz=nodes[i*3+2],ca=Math.floor(px/hs),cb=Math.floor(py/hs),cd=Math.floor(pz/hs);let best=1e9,bx=0,by=0,bz=0;
+      for(let r=0;r<=2;r++){for(let a2=-r;a2<=r;a2++)for(let b2=-r;b2<=r;b2++)for(let d2=-r;d2<=r;d2++){if(Math.max(Math.abs(a2),Math.abs(b2),Math.abs(d2))!==r)continue;const l=H.get(key(ca+a2,cb+b2,cd+d2));if(!l)continue;
+          for(const q of l){clo(px,py,pz,q*9);const dd=(cp[0]-px)**2+(cp[1]-py)**2+(cp[2]-pz)**2;if(dd<best){best=dd;bx=cp[0];by=cp[1];bz=cp[2]}}}
+        if(best<=(r*hs)*(r*hs))break}
+      const dist=Math.sqrt(best);if(!(dist<=.42))continue;   // nothing near (an open underbody, a hole in the model): leave the node as it is
+      off[i*3]=bx-px;off[i*3+1]=by-py;off[i*3+2]=bz-pz;offL.push(i)}}
+  return{c,cs:[cx,cy,cz],off,offI:Int32Array.from(offL),N,nodes,nB,bA,bB,bRest,bFy,bBk,zoneNames,nodeZone,comps,skI,skW,G,glass:hasGlass,nodeGrid:gi,bridged}
 }
 function classify(x,y,z,G){
   const sd=z<0?' L':' P',az=Math.abs(z)/(G.W/2),df=G.L-x,lowY=y<G.belt-.05;
@@ -808,6 +842,7 @@ function createSim(veh,cf,opt){
   S.P=new Float64Array(n*3);S.Po=new Float64Array(n*3);S.V=new Float64Array(n*3);S.F=new Float64Array(n*3);S.P0=new Float64Array(n*3);
   S.invM=new Float64Array(n);S.rad=new Float64Array(n).fill(.05);S.nd=new Float32Array(n);S.fric=new Float32Array(n).fill(.7);
   for(let i=0;i<N*3;i++)S.P0[i]=veh.nodes[i];
+  if(veh.offI&&veh.offI.length){S.off=veh.off;S.offI=veh.offI;S.ow=new Float32Array(n*3)}   // collision skin (car2.js): hull node -> nearest body surface point
   // masses: components heavier
   const share={'Podélníky':.05,'Příčníky':.03,'Motor':.12,'Převodovka':.035,'Kardan':.012,'Zadní diferenciál':.025,'Přední diferenciál':.02,'Chladič':.008,'Palivová nádrž':.03};
   const mm=new Float64Array(N);let used=0,nFree=N;
@@ -823,7 +858,7 @@ function createSim(veh,cf,opt){
       const s1=m1.reduce((a,b)=>a+b,0);for(let i=0;i<N;i++)m1[i]*=tot/s1}
     for(let i=0;i<N;i++)mm[i]=m1[i];S.cgInfo={from:cg(m0,1),to:cg(mm,1),be,dx:cg(mm,0)-x0,dz:cg(mm,2)-z0}}}
   for(let i=0;i<N;i++)S.invM[i]=1/mm[i];
-  S.wheels=cf.wheels.map((w,k)=>{const i=N+k;S.P0[i*3]=w.cx;S.P0[i*3+1]=w.cy;S.P0[i*3+2]=w.cz;S.invM[i]=1/mW;S.rad[i]=w.R;S.fric[i]=0;return{i,k,front:k<2,R:w.R,load:mass*GRAV/4,contact:0,spin:0,vf:0,mu:1,tp:1,leak:0,bt:0,hit:0,hitB:0,hitC:0,vl:0,s0:1,sus:0,toe:0,cam:0,kmul:1,cmul:1,dsg:k&1?1:-1,suT:0}});
+  S.wheels=cf.wheels.map((w,k)=>{const i=N+k;S.P0[i*3]=w.cx;S.P0[i*3+1]=w.cy;S.P0[i*3+2]=w.cz;S.invM[i]=1/mW;S.rad[i]=w.R;S.fric[i]=0;const tw=Math.max(.06,(w.width>0?w.width:.6*w.R)/2+.025);return{i,k,front:k<2,R:w.R,tw,k2:Math.max(0,(w.R/tw)*(w.R/tw)-1),load:mass*GRAV/4,contact:0,spin:0,vf:0,mu:1,tp:1,leak:0,bt:0,hit:0,hitB:0,hitC:0,vl:0,s0:1,sus:0,toe:0,cam:0,kmul:1,cmul:1,dsg:k&1?1:-1,suT:0}});
   S.tyreEv=[];S.tyreGrace=1;S.brkK=opt.brk!=null?opt.brk:.8; // brake force vs. tyre grip: ABS-type braking reaches ~0.9 of the tyre's peak, not more (perf.js assumes the same)
   // beams
   S.nB=veh.nB;S.bA=veh.bA;S.bB=veh.bB;S.rest0=Float32Array.from(veh.bRest);S.rest=Float32Array.from(veh.bRest);S.alive=new Uint8Array(S.nB).fill(1);
@@ -1179,6 +1214,16 @@ function solveBeams(S,h){
 function collide(S,h){
   const P=S.P,Po=S.Po,W=S.world,n=S.n,N=S.N;if(!W)return;const hsk=S.hullSink||0;
   if(W.dynStep)W.dynStep(h,S);   // derby / AI cars: the other cars (dynamic boxes) move inside the substeps of this car
+  // a tyre is a short cylinder, not a ball: against a box it reaches R radially but only half its width sideways (an oblate ellipsoid with the axle through the pair of hubs),
+  // so a wheel no longer touches a wall / another car ~25 cm before the tyre does
+  // collision skin: the point of the visible body surface belonging to a hull node is what touches the box (the offset is fixed in the car frame, turned with the car)
+  const ow=S.ow;if(ow){const fr=S.fr,OI=S.offI,off=S.off;
+    if(fr&&fr.f){const f=fr.f,u=fr.u,r=fr.r;for(let q=0;q<OI.length;q++){const i=OI[q]*3,a=off[i],b=off[i+1],d=off[i+2];ow[i]=a*f[0]+b*u[0]+d*r[0];ow[i+1]=a*f[1]+b*u[1]+d*r[1];ow[i+2]=a*f[2]+b*u[2]+d*r[2]}}
+    else for(let q=0;q<OI.length;q++){const i=OI[q]*3;ow[i]=ow[i+1]=ow[i+2]=0}}
+  const Wh=S.wheels,WQ=S._wq||(S._wq=new Float64Array(Wh.length*4));
+  for(let k=0;k<Wh.length;k++){const w=Wh[k],o=k*4;let k2=0,ax=0,ay=0,az=0;
+    if(w.k2>0&&!w.gone){const m=Wh[k^1];if(m&&!m.gone){const a=m.i*3,b=w.i*3,vx=P[a]-P[b],vy=P[a+1]-P[b+1],vz=P[a+2]-P[b+2],l=Math.sqrt(vx*vx+vy*vy+vz*vz);if(l>.5){ax=vx/l;ay=vy/l;az=vz/l;k2=w.k2}}}
+    WQ[o]=ax;WQ[o+1]=ay;WQ[o+2]=az;WQ[o+3]=k2}
   for(let i=0;i<n;i++){const i3=i*3,r=S.rad[i],isW=i>=N;let x=P[i3],y=P[i3+1],z=P[i3+2];
     const g=W.ground(x,z)-(isW?0:hsk),gx=W.gx,gz=W.gz;
     if(isW)S.wheels[i-N].contact=0;
@@ -1191,12 +1236,14 @@ function collide(S,h){
         if(tl>1e-9){const mf=W.mud&&pen>.005?(W.mud(x,z)>.3?.3:1):1,k=Math.max(0,1-S.fric[i]*mf*pen/tl);P[i3]=Po[i3]+dn*nx+tx*k;P[i3+1]=Po[i3+1]+dn*ny+ty*k;P[i3+2]=Po[i3+2]+dn*nz+tz*k}}
       if(!isW&&pen>.02&&S.maxImpact<pen*1e4)S.maxImpact=pen*1e4}
     // static boxes
-    const lst=W.cell(P[i3],P[i3+2]);
+    const ox=ow?ow[i3]:0,oy=ow?ow[i3+1]:0,oz=ow?ow[i3+2]:0;   // the contact point = node + skin offset
+    const lst=W.cell(P[i3]+ox,P[i3+2]+oz);
     if(lst)for(let q=0;q<lst.length;q++){const bx=W.boxes[lst[q]];if(bx.own===S)continue;   // a car never collides with its own proxy boxes
-      const dx=P[i3]-bx.cx,dy=P[i3+1]-bx.cy,dz=P[i3+2]-bx.cz,c=bx.c,s=bx.s,lx=dx*c-dz*s,lz=dx*s+dz*c;
+      const dx=P[i3]+ox-bx.cx,dy=P[i3+1]+oy-bx.cy,dz=P[i3+2]+oz-bx.cz,c=bx.c,s=bx.s,lx=dx*c-dz*s,lz=dx*s+dz*c;
       const qx=Math.max(-bx.hx,Math.min(bx.hx,lx)),qy=Math.max(-bx.hy,Math.min(bx.hy,dy)),qz=Math.max(-bx.hz,Math.min(bx.hz,lz));
       let ex=lx-qx,ey=dy-qy,ez=lz-qz,d=Math.hypot(ex,ey,ez),nxl,nyl,nzl,pp;
-      if(d>1e-7){if(d>=r)continue;nxl=ex/d;nyl=ey/d;nzl=ez/d;pp=r-d}
+      if(d>1e-7){let rr=r;if(isW){const o=(i-N)*4,k2=WQ[o+3];if(k2>0){const alx=WQ[o]*c-WQ[o+2]*s,alz=WQ[o]*s+WQ[o+2]*c,ea=ex*alx+ey*WQ[o+1]+ez*alz;rr=d*r/Math.sqrt(d*d+ea*ea*k2)}}
+        if(d>=rr)continue;nxl=ex/d;nyl=ey/d;nzl=ez/d;pp=rr-d}
       else{const a=[bx.hx-Math.abs(lx),bx.hy-Math.abs(dy),bx.hz-Math.abs(lz)],mi=a[0]<a[1]&&a[0]<a[2]?0:a[1]<a[2]?1:2;nxl=nyl=nzl=0;
         if(mi==0)nxl=lx>=0?1:-1;else if(mi==1)nyl=dy>=0?1:-1;else nzl=lz>=0?1:-1;pp=a[mi]+r}
       const nxw=nxl*c+nzl*s,nzw=-nxl*s+nzl*c;
@@ -1353,15 +1400,15 @@ function mBasis(p0,p1,o){let dx=p1[0]-p0[0],dy=p1[1]-p0[1],dz=p1[2]-p0[2];const 
   let ux=dy*rz-dz*ry,uy=dz*rx-dx*rz,uz=dx*ry-dy*rx;const ul=Math.hypot(ux,uy,uz)||1;ux/=ul;uy/=ul;uz/=ul;
   const vx=dy*uz-dz*uy,vy=dz*ux-dx*uz,vz=dx*uy-dy*ux;o=o||{};o.d=[dx,dy,dz];o.u=[ux,uy,uz];o.v=[vx,vy,vz];o.l=l;return o}
 // ---- skinner: trilinear weights of an arbitrary point in the lattice (same scheme as the body vertices) ----
-function mkSkinner(lat){const c=lat.c,N=lat.N,nd=lat.nodes,gi=lat.nodeGrid,mnx=nd[0]-gi[0]*c,mny=nd[1]-gi[1]*c,mnz=nd[2]-gi[2]*c;let ni=0,nj=0,nk=0;
+function mkSkinner(lat){const c=lat.c,cs=lat.cs||[c,c,c],cx=cs[0],cy=cs[1],cz=cs[2],N=lat.N,nd=lat.nodes,gi=lat.nodeGrid,mnx=nd[0]-gi[0]*cx,mny=nd[1]-gi[1]*cy,mnz=nd[2]-gi[2]*cz;let ni=0,nj=0,nk=0;
   for(let i=0;i<N;i++){if(gi[i*3]>ni)ni=gi[i*3];if(gi[i*3+1]>nj)nj=gi[i*3+1];if(gi[i*3+2]>nk)nk=gi[i*3+2]}
   const NJ=nj+1,NK=nk+1,id=new Int32Array((ni+1)*NJ*NK).fill(-1),at=(a,b,d)=>(a*NJ+b)*NK+d;for(let i=0;i<N;i++)id[at(gi[i*3],gi[i*3+1],gi[i*3+2])]=i;
   const full=(a,b,d)=>{if(a<0||b<0||d<0||a>=ni||b>=nj||d>=nk)return false;for(let k=0;k<8;k++)if(id[at(a+(k&1),b+((k>>1)&1),d+((k>>2)&1))]<0)return false;return true};
-  return function(x,y,z,I,W,o){let a=Math.min(ni-1,Math.max(0,Math.floor((x-mnx)/c))),b=Math.min(nj-1,Math.max(0,Math.floor((y-mny)/c))),d=Math.min(nk-1,Math.max(0,Math.floor((z-mnz)/c)));
+  return function(x,y,z,I,W,o){let a=Math.min(ni-1,Math.max(0,Math.floor((x-mnx)/cx))),b=Math.min(nj-1,Math.max(0,Math.floor((y-mny)/cy))),d=Math.min(nk-1,Math.max(0,Math.floor((z-mnz)/cz)));
     if(!full(a,b,d)){let bd=1e9,bq=null;for(let r=1;r<=4&&!bq;r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)for(let k=-r;k<=r;k++){const a2=a+i,b2=b+j,d2=d+k;if(!full(a2,b2,d2))continue;const dd=i*i+j*j*1.5+k*k;if(dd<bd){bd=dd;bq=[a2,b2,d2]}}
       if(!bq){bq=[0,0,0];let bn=1e9;for(let i=0;i<N;i++){const dd=(nd[i*3]-x)**2+(nd[i*3+1]-y)**2+(nd[i*3+2]-z)**2;if(dd<bn){bn=dd}}}
       a=bq[0];b=bq[1];d=bq[2]}
-    const tx=Math.min(1,Math.max(0,(x-mnx)/c-a)),ty=Math.min(1,Math.max(0,(y-mny)/c-b)),tz=Math.min(1,Math.max(0,(z-mnz)/c-d));
+    const tx=Math.min(1,Math.max(0,(x-mnx)/cx-a)),ty=Math.min(1,Math.max(0,(y-mny)/cy-b)),tz=Math.min(1,Math.max(0,(z-mnz)/cz-d));
     for(let k=0;k<8;k++){const ox=k&1,oy=(k>>1)&1,oz=(k>>2)&1;I[o+k]=Math.max(0,id[at(a+ox,b+oy,d+oz)]);W[o+k]=(ox?tx:1-tx)*(oy?ty:1-ty)*(oz?tz:1-tz)}}}
 // highest body surface above (x0..x1, |z|<zh): the engine has to fit under the bonnet
 function mechTop(cf,body,x0,x1,zh,fallback){const P=cf.P,pi=body.pidx;let top=-1;for(let s=0;s<body.nS;s++){const p=pi[s];if(cf.nvBody!=null&&p>=cf.nvBody)continue;const x=P[p*3];if(x<x0||x>x1)continue;if(Math.abs(P[p*3+2])>zh)continue;if(P[p*3+1]>top)top=P[p*3+1]}return top>0?top:fallback}
@@ -4348,7 +4395,8 @@ var SOFT=(function(){
     const car={id:o.id||'ai',own:o.own||'rival',S,r:o.r||null,isP:!!o.isP,on:false,hold:true,W:null,
       x:0,z:0,y:0,yaw:0,vx:0,vz:0,vf:0,vl:0,w:0,afl:0,aff:0,imp:0,hitT:0,steps:0,
       inp:{t:0,steer:0,hand:false},drive:null,bx:[],bi:[],px:0,pz:0,qx:0,qz:0,rr:100,tp:0,vbx:0,vbz:0,M:0,Iz:0,cmx:0,cmz:0,upY:1,flipT:0,prevNd:null};
-    for(let k=0;k<NB;k++)car.bx.push({cx:0,cy:1,cz:0,hx:1,hy:.5,hz:1,yaw:0,c:1,s:0,x0:0,z0:0,hide:true,dyn:true,on:false,jx:0,jz:0,jq:0,own:S,car});
+    car.lay=1;   // (fit() can also make two layers of boxes per slice, below / above the belt line: it gained only ~1.5 cm of contact accuracy for twice the boxes)
+    for(let k=0;k<NB*car.lay;k++)car.bx.push({cx:0,cy:1,cz:0,hx:1,hy:.5,hz:1,yaw:0,c:1,s:0,x0:0,z0:0,hide:true,dyn:true,on:false,jx:0,jz:0,jq:0,own:S,car});
     return car}
   function inertia(car){const S=car.S,P=S.P;let M=0,cx=0,cz=0;for(let i=0;i<S.n;i++){const im=S.invM[i];if(!(im>0))continue;const m=1/im;M+=m;cx+=P[i*3]*m;cz+=P[i*3+2]*m}
     cx/=M;cz/=M;let I=0;for(let i=0;i<S.n;i++){const im=S.invM[i];if(!(im>0))continue;const dx=P[i*3]-cx,dz=P[i*3+2]-cz;I+=(dx*dx+dz*dz)/im}
@@ -4361,7 +4409,7 @@ var SOFT=(function(){
         if(first){first=false;if(l)for(let i=0;i<l.length;i++)tmp[n++]=l[i]}
         for(let q=0;q<c.bi.length;q++)tmp[n++]=c.bi[q]}
       if(first)return l;tmp.length=n;return tmp};
-    let d0=W.dynStep;const mine=function(h,S){if(d0)d0.call(W,h,S);const f=A.foreign;for(let k=0;k<f.length;k++){const c=f[k],dx=c.vbx*h,dz=c.vbz*h;c.qx+=dx;c.qz+=dz;for(let q=0;q<NB;q++){const b=c.bx[q];b.cx+=dx;b.cz+=dz}}};
+    let d0=W.dynStep;const mine=function(h,S){if(d0)d0.call(W,h,S);const f=A.foreign;for(let k=0;k<f.length;k++){const c=f[k],dx=c.vbx*h,dz=c.vbz*h;c.qx+=dx;c.qz+=dz;for(let q=0;q<c.bx.length;q++){const b=c.bx[q];b.cx+=dx;b.cz+=dz}}};
     Object.defineProperty(W,'dynStep',{get(){return mine},set(fn){d0=(fn===mine)?d0:fn},configurable:true,enumerable:true});
     W._sf=sf;return sf}
   function attach(car,W){if(car.W===W)return;if(car.W)detach(car);wrapWorld(W);car.W=W;car.bi=[];for(const b of car.bx){W.boxes.push(b);car.bi.push(W.boxes.length-1)}
@@ -4384,16 +4432,22 @@ var SOFT=(function(){
     if(car.steps>0){const al=((vx-car.vx)*lx+(vz-car.vz)*lz)/DT,af=((vx-car.vx)*C.fx+(vz-car.vz)*C.fz)/DT;car.afl+=(al-car.afl)*.25;car.aff+=(af-car.aff)*.25}
     car.vx=vx;car.vz=vz;car.vf=C.vfwd;car.vl=vx*lx+vz*lz;car.upY=S.fr&&S.fr.u?S.fr.u[1]:1}
   // slices of the shell in the car's own frame (so a crumpled nose gives a shorter box, a lost door a narrower one)
-  function fit(car,tEnd){const S=car.S,P=S.P,N=S.N,C=S.ctrl,fx=C.fx,fz=C.fz,rx=-fz,rz=fx,ox=car.x,oz=car.z;
-    const u=car._u&&car._u.length>=N?car._u:(car._u=new Float32Array(N)),v=car._v&&car._v.length>=N?car._v:(car._v=new Float32Array(N));
-    let u0=1e9,u1=-1e9;for(let i=0;i<N;i++){const dx=P[i*3]-ox,dz=P[i*3+2]-oz,a=dx*fx+dz*fz;u[i]=a;v[i]=dx*rx+dz*rz;if(a<u0)u0=a;if(a>u1)u1=a}
-    const L=Math.max(1,u1-u0),sl=L/NB,v0=[1e9,1e9,1e9,1e9],v1=[-1e9,-1e9,-1e9,-1e9],y0=[1e9,1e9,1e9,1e9],y1=[-1e9,-1e9,-1e9,-1e9],ov=.12;
-    for(let i=0;i<N;i++){const a=u[i]-u0,k=Math.min(NB-1,Math.floor(a/sl)),vv=v[i],yy=P[i*3+1];
-      const up=(kk)=>{if(vv<v0[kk])v0[kk]=vv;if(vv>v1[kk])v1[kk]=vv;if(yy<y0[kk])y0[kk]=yy;if(yy>y1[kk])y1[kk]=yy};up(k);
-      if(k>0&&a-k*sl<ov)up(k-1);if(k<NB-1&&(k+1)*sl-a<ov)up(k+1)}
+  function fit(car,tEnd){const S=car.S,P=S.P,N=S.N,C=S.ctrl,fx=C.fx,fz=C.fz,rx=-fz,rz=fx,ox=car.x,oz=car.z,ow=S.ow;   // ow: collision skin (the slices follow the visible body, not the voxel hull)
+    const lay=car.lay||1,NX=NB*lay;
+    const u=car._u&&car._u.length>=N?car._u:(car._u=new Float32Array(N)),v=car._v&&car._v.length>=N?car._v:(car._v=new Float32Array(N)),yv=car._y&&car._y.length>=N?car._y:(car._y=new Float32Array(N));
+    let u0=1e9,u1=-1e9,ymn=1e9,ymx=-1e9;for(let i=0;i<N;i++){const dx=P[i*3]+(ow?ow[i*3]:0)-ox,dz=P[i*3+2]+(ow?ow[i*3+2]:0)-oz,a=dx*fx+dz*fz,yy=P[i*3+1]+(ow?ow[i*3+1]:0);u[i]=a;v[i]=dx*rx+dz*rz;yv[i]=yy;if(a<u0)u0=a;if(a>u1)u1=a;if(yy<ymn)ymn=yy;if(yy>ymx)ymx=yy}
+    const L=Math.max(1,u1-u0),sl=L/NB,ov=.12,oy=.08,ysp=ymn+.55*(ymx-ymn),v0=new Float64Array(NX).fill(1e9),v1=new Float64Array(NX).fill(-1e9),y0=new Float64Array(NX).fill(1e9),y1=new Float64Array(NX).fill(-1e9),a0=new Float64Array(NX).fill(1e9),a1=new Float64Array(NX).fill(-1e9);
+    // each box = the slice of the shell in one longitudinal bin (and, with two layers, below / above the belt line): its own extents in all three directions, so a sloping bonnet or a narrow cabin does not get the box of the bumper / the fenders
+    for(let i=0;i<N;i++){const aa=u[i],a=aa-u0,k=Math.min(NB-1,Math.floor(a/sl)),vv=v[i],yy=yv[i];
+      const up=(kk)=>{if(vv<v0[kk])v0[kk]=vv;if(vv>v1[kk])v1[kk]=vv;if(yy<y0[kk])y0[kk]=yy;if(yy>y1[kk])y1[kk]=yy;if(aa<a0[kk])a0[kk]=aa;if(aa>a1[kk])a1[kk]=aa};
+      const ly=(kk)=>{up(kk);if(lay>1){if(yy>ysp-oy&&yy<=ysp)up(kk+NB);else if(yy<ysp+oy&&yy>ysp)up(kk-NB)}};   // (nodes near the split belong to both layers)
+      const kb=k+(lay>1&&yy>ysp?NB:0);ly(kb);
+      if(k>0&&a-k*sl<ov)ly(kb-1);if(k<NB-1&&(k+1)*sl-a<ov)ly(kb+1)}
     let hzM=.5;const c=fx,s=-fz;
-    for(let k=0;k<NB;k++){const b=car.bx[k];let vlo=v0[k],vhi=v1[k],ylo=y0[k],yhi=y1[k];if(vlo>vhi){vlo=-.5;vhi=.5;ylo=car.y;yhi=car.y+1}
-      const uc=u0+(k+.5)*sl,vc=(vlo+vhi)/2;b.hx=sl/2+.04;b.hz=Math.max(.2,(vhi-vlo)/2+.02);b.hy=Math.max(.15,(yhi-ylo)/2+.02);b.cy=(ylo+yhi)/2;
+    for(let k=0;k<NX;k++){const b=car.bx[k];let vlo=v0[k],vhi=v1[k],ylo=y0[k],yhi=y1[k],alo=a0[k],ahi=a1[k];
+      if(vlo>vhi){vlo=vhi=0;ylo=yhi=car.y;alo=ahi=(u0+u1)/2;b.hx=b.hy=b.hz=.01}   // empty bin: a speck at the middle of the car
+      else{b.hx=Math.max(.06,(ahi-alo)/2+.02);b.hz=Math.max(.2,(vhi-vlo)/2+.02);b.hy=Math.max(.15,(yhi-ylo)/2+.02)}
+      const uc=(alo+ahi)/2,vc=(vlo+vhi)/2;b.cy=(ylo+yhi)/2;
       b.x0=b.cx=ox+fx*uc+rx*vc;b.z0=b.cz=oz+fz*uc+rz*vc;b.yaw=car.yaw;b.c=c;b.s=s;if(b.hz>hzM)hzM=b.hz}
     car.px=car.qx=ox+fx*(u0+u1)/2;car.pz=car.qz=oz+fz*(u0+u1)/2;const rr=L/2+hzM+1.4;car.rr=rr*rr;car.tp=tEnd;car.vbx=C.vcm[0];car.vbz=C.vcm[2]}
   // before / after one simStep of sim S
