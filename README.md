@@ -8,12 +8,14 @@ Hra běží celá v prohlížeči. Server je potřeba jen pro **sdílený žebř
 | `index.html` | celá hra (jeden soubor) |
 | `models/` | modely aut (8 souborů, dohromady ~11 MB) |
 | `config.js` | heslo admina (otisk) a adresa serveru |
+| `version.js` | číslo verze a seznam změn („Co je nového“) |
+| `mp.js` | server: přátelé, pozvánky, závodní session |
 | `server.js` | malý server bez závislostí (Node.js 16+): hra + žebříček + online hráči |
 | `tools/hash.js` | vytvoří nový otisk hesla pro `config.js` |
 | `lib/` | volitelně knihovny three.js lokálně (viz `lib/README.txt`) |
 
 ## Varianta A – obyčejný web hosting (bez serveru)
-Nahraj `index.html`, `config.js`, `models/` (a volitelně `lib/`) na hosting. Hra funguje celá, ale časy se ukládají
+Nahraj `index.html`, `config.js`, `version.js`, `models/` (a volitelně `lib/`) na hosting. Hra funguje celá, ale časy se ukládají
 jen v prohlížeči každého hráče a kamarády na trati neuvidíš.
 
 ## Varianta B – s Node serverem (žebříček + online hráči)
@@ -26,13 +28,29 @@ jen v prohlížeči každého hráče a kamarády na trati neuvidíš.
 5. Provoz přes HTTPS doporučuji – pak hra funguje i na telefonech bez varování.
 
 ## Přihlášení
-* **Host** – bez hesla, vybírá mapu, auto, přednastavení a režim.
+* **Hráč** – přihlásí se **přezdívkou** (2–16 znaků). Server přezdívku zarezervuje a prohlížeči dá tajný token;
+  pod cizí přezdívkou pak nikdo nezapíše ani nesmaže čas. Volitelný **PIN** (aspoň 4 znaky) umožní přihlásit se
+  i z jiného zařízení. Přezdívky se ukládají do stejné databáze (`users`), ven se nevydávají.
 * **Admin** – garáž, dílna, import vozů, vlastní nastavení. Výchozí údaje `admin1` / `admin 1234` – **změň je**:
   `node tools/hash.js mojejmeno mojeheslo` a výsledný otisk vlož do `config.js` (`adminHash`).
+* Mazat cizí časy přes API jde jen s proměnnou prostředí `ADMIN_KEY` (hlavička `x-hof-admin`).
 
-> Pozor: přihlášení běží v prohlížeči. Chrání hru před omylem a před kamarády, kteří jen klikají; kdo umí otevřít
-> vývojářské nástroje, ho obejde. Server zápisy kontroluje jen tvarem (jméno, auto, čas 3 s – 2 h) a limitem na IP, nikoli pravostí času. Pro hru s kamarády
-> to stačí; pro veřejnou soutěž by bylo potřeba ověřování času na serveru.
+> Admin přihlášení běží v prohlížeči (chrání před omylem, ne před zkušeným útočníkem). Zápisy časů hlídá server
+> (přezdívka + token, tvar záznamu, limit na IP), samotnou pravost času ale neověřuje.
+
+## Multiplayer (mp.js)
+* **Session** až pro 20 hráčů: hostitel volí trať (okruh, rally, hillclimb, trial), počet kol a jestli je veřejná.
+  Start dává hostitel – všichni dostanou stejný odpočet podle serverového času. Po posledním kole klient pošle celkový
+  čas (neplatné kolo = +30 s). Výsledky se uzavřou, až dojedou všichni, nebo 4 minuty po prvním v cíli.
+* **Přátelé** (žádost → potvrzení) se ukládají do `db.json` (`friends`), session a **pozvánky** jsou jen v paměti serveru.
+* Každý přihlášený hráč má živý kanál `/api/mp/stream?t=<lístek>`; lístek podepisuje server (`MP_SECRET`, jinak náhodný
+  při startu – po restartu se klienti sami znovu připojí).
+* Soupeři na trati jsou průhlední duchové bez kolizí (stejně jako dřív „online“ hráči), čas měří prohlížeč hráče.
+
+## Verze a „Co je nového“
+Verze hry a seznam změn jsou v `version.js`. Při každé úpravě, která jde na web: zvyš `HOF_VERSION`
+a nahoru do `HOF_CHANGES` přidej nový záznam (typy: `nove`, `opravy`, `auta`, `trate`, `web`). Hráči ho uvidí
+v menu pod odkazem „verze … · co je nového“.
 
 ## Poznámky
 * Hra používá three.js r128 (MIT). Výchozí je načítání z CDN. Chceš-li hru mít i offline (nebo nezávisle na CDN), dej knihovny do `lib/` (viz `lib/README.txt`) – hra je použije, když se CDN nepodaří načíst.
