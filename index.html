@@ -1,7 +1,6 @@
 <!doctype html>
 <html lang="cs">
 <head>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,500;0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="HOF-ONE Race Team Sim – 3D závodní a crash simulátor v prohlížeči: soft-body fyzika, okruh, rally, technický hill climb, trial a letiště. Bez instalace, hraj hned.">
@@ -138,6 +137,43 @@ body.touch .rchint{display:none}
 .lgadmw{margin-top:22px;text-align:left}.lgadmw summary{cursor:pointer;color:var(--hbdim);font-weight:700;font-size:13px;text-align:center;list-style:none}.lgadmw summary::-webkit-details-marker{display:none}.lgadmw summary:hover{color:#fff}
 .lgadm{display:flex;flex-direction:column;gap:9px;margin-top:12px;border:2px solid rgba(255,216,61,.45);border-radius:14px;padding:14px;background:rgba(255,216,61,.05)}
 #lg .lgr{display:flex;gap:8px;align-items:center;color:var(--hbdim);font-size:12.5px;justify-content:center}
+
+/* ===== barvy HOF-ONE (tmavé pozadí, tyrkysový akcent) – přebíjí barvy výše ===== */
+#mm,#lg,#hbNews{--hbred:var(--ac);--hbyel:var(--ac);--hbrow:rgba(255,255,255,.05);--hbrow2:rgba(255,255,255,.09);--hbdim:var(--dim);font-family:inherit}
+#mm .mmbox,#lg{background:radial-gradient(ellipse at 25% 15%,rgba(39,224,208,.14),transparent 55%),radial-gradient(ellipse at 80% 90%,rgba(39,224,208,.06),transparent 50%),#070a0f}
+#mm[data-view=track] .mmbox{background:linear-gradient(90deg,rgba(7,10,15,.96),rgba(9,12,18,.88));-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-right:1px solid var(--ln)}
+.hblogo{font-style:normal;transform:none;text-shadow:0 0 28px rgba(39,224,208,.25);letter-spacing:.06em;font-size:clamp(44px,12vw,64px);font-weight:900;margin-bottom:8px}
+.hblogo span{color:var(--ac);margin-left:0}
+.hbh1{color:var(--dim);font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;margin-bottom:16px}
+.hblead{color:#c9d3df}
+.hbwho b{color:var(--ac)}
+.hbb{border:1px solid var(--ln);border-radius:14px;box-shadow:none;min-height:56px}
+.hbb b{font-style:normal;font-weight:800;font-size:19px;letter-spacing:.02em}
+.hbb:active{transform:translateY(1px);box-shadow:none}
+.hbb.red{background:var(--ac);border-color:var(--ac);color:#04201c;box-shadow:0 6px 24px rgba(39,224,208,.22)}.hbb.red b{text-shadow:none}
+.hbb.yel{background:rgba(255,255,255,.06);color:var(--tx)}.hbb.yel:hover{background:rgba(255,255,255,.1);border-color:rgba(39,224,208,.5)}
+.hbb.sm b{font-size:17px}
+.hbb:focus-visible{outline:2px solid var(--ac)}
+.hbkick{color:var(--ac)}.hbh2{font-weight:800;font-size:30px}
+.rcrow{border:1px solid var(--ln)}.rcrow.on{border-color:var(--ac);background:rgba(39,224,208,.11);box-shadow:0 0 0 1px var(--ac) inset}
+.rcar{background:rgba(255,255,255,.08)}.rcar:hover{background:rgba(39,224,208,.25)}
+.rcinfo{border:1px solid var(--ln);background:rgba(255,255,255,.04)}
+.rcinfo .tg{border:0;background:var(--ac);color:#04201c}
+.rcrec b{color:var(--ac)}
+#mm .mmx{border:1px solid var(--ln);background:rgba(255,255,255,.06)}
+#mm .mmadm{border:1px dashed rgba(255,200,80,.5)!important;background:rgba(255,200,80,.05)}
+/* co je nového – tmavě */
+#hbNews{background:radial-gradient(ellipse at 25% 10%,rgba(39,224,208,.14),transparent 55%),#070a0f;color:var(--tx)}
+.nwt{background:none;border:0;box-shadow:none;transform:none;font-style:normal;color:#fff;padding:0;font-size:clamp(26px,6vw,36px);letter-spacing:.04em}
+.nwintro{color:var(--dim);font-weight:700}
+.nwv{background:rgba(255,255,255,.04);border:1px solid var(--ln);box-shadow:none;color:var(--tx)}
+.nwbadge{background:rgba(39,224,208,.12);border:1px solid var(--ac);box-shadow:none;transform:none;color:var(--tx)}.nwbadge b{font-style:normal;color:var(--ac);font-size:28px}.nwbadge small{color:var(--dim)}
+.nwit{border-top:1px dashed var(--ln)}
+.nwtag{border:0;color:#04201c}.nwtag.nove{background:var(--ac)}.nwtag.opravy{background:#c3ccd6}.nwtag.auta{background:#ffb08a}.nwtag.trate{background:#8fe3a8}.nwtag.web{background:#9cc8ff}
+/* přihlášení */
+#lg input[type=text],#lg input[type=password],#lgU,#lgP,#lgN,#lgPin{border:1px solid var(--ln);background:rgba(0,0,0,.35)}
+#lg input:focus{outline:2px solid var(--ac)}
+.lgadm{border:1px solid rgba(255,200,80,.45);background:rgba(255,200,80,.05)}
 /* ---- speed test (airfield map) ---- */
 #spt{display:none;left:12px;top:190px;width:236px;z-index:2;padding:9px 11px}#spt h2{margin:0 0 4px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between;gap:8px;align-items:baseline}#sptst{font-weight:700;letter-spacing:.03em;text-align:right}
 #spt .sb{font-variant-numeric:tabular-nums;line-height:1.05;margin:2px 0 3px}#sptv{font-size:34px;font-weight:800}#spt .sb small{color:var(--dim);font-size:11.5px;margin-left:4px}#spt .sb small b{color:var(--tx);font-size:12px}
@@ -346,8 +382,8 @@ setTimeout(function(){if(L.on&&!L.fin){L.msg("Načítání trvá neobvykle dlouh
 <div id="help"><kbd>W</kbd><kbd>S</kbd> plyn/brzda · <kbd>A</kbd><kbd>D</kbd> zatáčení · <kbd>Mezerník</kbd> ruční brzda (+ plyn ze stoje = burnout) · <kbd>X</kbd> manuál/auto · <kbd>E</kbd><kbd>Q</kbd> řazení · <kbd>F</kbd> 2H/4H/4L · <kbd>Z</kbd> uzávěrka · <kbd>[</kbd><kbd>]</kbd> moment přední/zadní (rally, Baja) · <kbd>B</kbd> trakční kontrola (vyp = drift) · <kbd>J</kbd> volná jízda / závod · <kbd>Esc</kbd> pauza + nastavení světa (trasa, režim, čas dne, grafika, zvuk) · <span class="ao"><kbd>N</kbd> další trasa · <kbd>G</kbd> vozy (výběr auta) · <kbd>U</kbd> garáž (úpravy + jejich dopad) · </span><kbd>Enter</kbd> oprava a nový start · <kbd>L</kbd> světla · <kbd>I</kbd> rentgen (mechanika pod karoserií) · <kbd>K</kbd> telemetrie · <kbd>V</kbd> kamera · <kbd>P</kbd> hráči a časy · <b>táhni myší</b> otáčí kamerou kolem auta, kolečko zoom, <kbd>C</kbd>/dvojklik reset · <b>offroad bažina</b> vpravo za startem okruhu, na rally trial jáma u startu (4L + uzávěrka + trial pneu)</div>
 <div id="mm"><div class="mmbox"><button id="mmx" class="mmx" title="Zavřít (Esc)">✕</button>
 <div class="mmsc"><div id="mmHome"><div class="hbwrap">
-<div class="hblogo">HOF<span>ONE</span></div>
-<div class="hbh1">Závodní simulátor v prohlížeči</div>
+<div class="hblogo">HOF<span>-ONE</span></div>
+<div class="hbh1">Race Team Sim</div>
 <p class="hblead">Okruh, rally, hillclimb, trial i letiště. Měkká fyzika, deformace a skutečné jízdní vlastnosti. Zdarma na počítači i na mobilu.</p>
 <div id="mmWho" class="hbwho"></div>
 <div class="hbbtns">
@@ -370,8 +406,8 @@ setTimeout(function(){if(L.on&&!L.fin){L.msg("Načítání trvá neobvykle dlouh
 </div></div></div>
 <div id="hbNews" role="dialog" aria-modal="true" aria-label="Co je nového"><div class="nwbox"><div class="nwhd"><div class="nwt">Co je nového</div><button id="nwX" class="hbb yel sm" type="button"><b>Zavřít</b></button></div><div id="nwIntro" class="nwintro"></div><div id="nwList"></div></div></div>
 <div id="lg" role="dialog" aria-modal="true" aria-label="Přihlášení"><div class="lgbox hbwrap">
-<div class="hblogo">HOF<span>ONE</span></div>
-<div class="hbh1">Závodní simulátor v prohlížeči</div>
+<div class="hblogo">HOF<span>-ONE</span></div>
+<div class="hbh1">Race Team Sim</div>
 <p class="hblead">Zadej přezdívku a jeď. Pod ní se ti budou zapisovat časy do žebříčku – a nikdo jiný pod ní jezdit nemůže.</p>
 <form class="lgpl" id="lgPl" autocomplete="on"><input id="lgN" name="nickname" type="text" placeholder="Tvoje přezdívka" maxlength="16" autocomplete="nickname" autocapitalize="none" spellcheck="false"><input id="lgPin" name="pin" type="password" placeholder="PIN (volitelný, aspoň 4 znaky)" maxlength="40" autocomplete="current-password"><div id="lgNE" class="lge" role="alert"></div><button id="lgGo" class="hbb red" type="submit"><b>Hrát</b></button>
 <small class="lgnote">PIN si nastav, pokud chceš hrát i z jiného zařízení. Bez PINu je přezdívka vázaná na tenhle prohlížeč.</small></form>

@@ -6,7 +6,7 @@ window.HOF_CHANGES = [
     v: '1.1.0', at: '2026-12-03T21:30:00+01:00', items: [
       ['web', 'Hra běží na vlastní adrese www.hof-one.com se zabezpečeným HTTPS.'],
       ['nove', 'Přihlášení přezdívkou: časy se ti zapisují do žebříčku pod tvým jménem a nikdo jiný pod ním jezdit nemůže. Volitelný PIN pro hraní z jiného zařízení.'],
-      ['nove', 'Nové hlavní menu a výběr auta šipkami ◀ ▶ (ovládání i klávesami ↑↓ ←→, Enter, Esc).'],
+      ['nove', 'Nové hlavní menu (v barvách HOF-ONE) a výběr trasy, auta a nastavení šipkami ◀ ▶ (ovládání i klávesami ↑↓ ←→, Enter, Esc).'],
       ['auta', 'Auta mají nové vlastní názvy: Bizon XJ, Zefiro V12, Raijin V10, Tempesta W16, Rosso V8, Strada R5, Rallye Special RX, Albion GT9. Dosavadní časy se převedly k novým názvům.'],
       ['nove', 'Verze hry a tahle stránka „Co je nového“.']
     ]
