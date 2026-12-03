@@ -1,7 +1,17 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.4.0';
+window.HOF_VERSION = '1.5.0';
 window.HOF_CHANGES = [
+  {
+    v: '1.5.0', at: '2026-12-04T00:40:00+01:00', items: [
+      ['nove', 'Session má vždy jednu konkrétní mapu: všichni hráči v ní jsou automaticky na stejné trati a jinou mapu zvolit nejde.'],
+      ['nove', 'Mapu musí předem odsouhlasit všichni hráči („Souhlasím s mapou“). Když hostitel mapu nebo režim změní, souhlasí se znovu. Bez souhlasu všech nejde jízdu spustit.'],
+      ['nove', 'Společná volná jízda (bez kol a měření, s kolizemi) – jen na Hillclimbu. Dá se k ní přidat i během jízdy, oprava auta je tu kdykoli.'],
+      ['nove', 'Chat na hlavní stránce: přihlášení hráči si můžou psát, ukazuje se posledních 100 zpráv.'],
+      ['nove', 'Panel Poškození je ve výchozím stavu skrytý – zobrazíš ho klávesou O (na mobilu tlačítkem Poškození v menu).'],
+      ['opravy', 'Oprava: v session se mohlo stát, že jeden hráč viděl na mapě oba a druhý jen sebe.']
+    ]
+  },
   {
     v: '1.4.0', at: '2026-12-04T00:30:00+01:00', items: [
       ['nove', 'Multiplayer závod: na trati jsou max 4 hráči a soupeři jsou normální auta (jejich model, kit a barva) s kolizemi – srážky poškozují auta jako ve skutečnosti.'],

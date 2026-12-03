@@ -45,6 +45,11 @@ jen v prohlížeči každého hráče a kamarády na trati neuvidíš.
 * **Soupeři jsou normální auta s kolizemi.** Každý klient posílá ~20× za s polohu auta přes WebSocket `/api/mp/ws?t=<lístek>`,
   server ji přeposílá jen členům stejné session. Model soupeře se postaví u každého hráče (v přípravě session), srážku počítá
   každý klient u sebe (kolizní kvádr soupeře + výměna hybnosti podle hmotností). Daleko od kamery se soupeř kreslí zjednodušeně.
+* **Jedna mapa na session:** všichni v session jsou vždy na mapě session (jinou zvolit nejde). Než hostitel spustí jízdu,
+  musí mapu odsouhlasit všichni (`sess-ready`), změna mapy/režimu souhlasy maže.
+* **Volná jízda** (`mode: 'free'`) jen na Hillclimbu: bez kol a měření, dá se přidat i za jízdy, hostitel ji ukončí.
+* **Chat** na hlavní stránce: `POST /api/mp/chat` (přihlášený hráč, max 200 znaků, limit 1 zpráva / 1,5 s a 10 / 30 s),
+  zprávy chodí živým kanálem `/api/mp/stream`, posledních 100 se ukládá do `db.json` (`chat`).
 * **Oprava v závodě:** 1× za závod (Enter / tlačítko Oprava) – auto 5 s stojí na místě, pak je plně opravené, bez animace.
 * **Přátelé** (žádost → potvrzení) se ukládají do `db.json` (`friends`), session a **pozvánky** jsou jen v paměti serveru.
 * Každý přihlášený hráč má živý kanál `/api/mp/stream?t=<lístek>`; lístek podepisuje server (`MP_SECRET`, jinak náhodný
