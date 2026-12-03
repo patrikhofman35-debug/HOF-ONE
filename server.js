@@ -246,7 +246,7 @@ async function api(req, res, url) {
   json(res, 404, { error: 'unknown' });
 }
 
-http.createServer((req, res) => {
+const server = http.createServer((req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
     res.setHeader('x-content-type-options', 'nosniff');
@@ -257,4 +257,10 @@ http.createServer((req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); res.end(); return; }
     serveStatic(req, res, url.pathname);
   } catch (e) { try { res.writeHead(400); res.end(); } catch (x) { } }
-}).listen(PORT, HOST, () => console.log('HOF-ONE běží na http://' + (HOST === '0.0.0.0' ? 'localhost' : HOST) + ':' + PORT + '  (Ctrl+C = konec)'));
+});
+server.on('upgrade', (req, sock) => {                // WebSocket pro polohy aut v multiplayer session
+  sock.on('error', () => { });
+  try { const url = new URL(req.url, 'http://x'); if (url.pathname === '/api/mp/ws') return MP.upgrade(req, sock, url); } catch (e) { }
+  try { sock.end('HTTP/1.1 404 Not Found\r\nconnection: close\r\n\r\n'); } catch (e) { }
+});
+server.listen(PORT, HOST, () => console.log('HOF-ONE běží na http://' + (HOST === '0.0.0.0' ? 'localhost' : HOST) + ':' + PORT + '  (Ctrl+C = konec)'));

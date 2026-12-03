@@ -39,13 +39,16 @@ jen v prohlížeči každého hráče a kamarády na trati neuvidíš.
 > (přezdívka + token, tvar záznamu, limit na IP), samotnou pravost času ale neověřuje.
 
 ## Multiplayer (mp.js)
-* **Session** až pro 20 hráčů: hostitel volí trať (okruh, rally, hillclimb, trial), počet kol a jestli je veřejná.
-  Start dává hostitel – všichni dostanou stejný odpočet podle serverového času. Po posledním kole klient pošle celkový
-  čas (neplatné kolo = +30 s). Výsledky se uzavřou, až dojedou všichni, nebo 4 minuty po prvním v cíli.
+* **Session** max pro 4 hráče: hostitel volí trať (okruh, rally, hillclimb, trial), počet kol a jestli je veřejná.
+  Start dává hostitel – všichni dostanou stejný odpočet podle serverového času a stojí na startovním roštu (2 vedle sebe).
+  Po posledním kole klient pošle celkový čas (neplatné kolo = +30 s). Výsledky se uzavřou, až dojedou všichni, nebo 4 minuty po prvním v cíli.
+* **Soupeři jsou normální auta s kolizemi.** Každý klient posílá ~20× za s polohu auta přes WebSocket `/api/mp/ws?t=<lístek>`,
+  server ji přeposílá jen členům stejné session. Model soupeře se postaví u každého hráče (v přípravě session), srážku počítá
+  každý klient u sebe (kolizní kvádr soupeře + výměna hybnosti podle hmotností). Daleko od kamery se soupeř kreslí zjednodušeně.
+* **Oprava v závodě:** 1× za závod (Enter / tlačítko Oprava) – auto 5 s stojí na místě, pak je plně opravené, bez animace.
 * **Přátelé** (žádost → potvrzení) se ukládají do `db.json` (`friends`), session a **pozvánky** jsou jen v paměti serveru.
 * Každý přihlášený hráč má živý kanál `/api/mp/stream?t=<lístek>`; lístek podepisuje server (`MP_SECRET`, jinak náhodný
-  při startu – po restartu se klienti sami znovu připojí).
-* Soupeři na trati jsou průhlední duchové bez kolizí (stejně jako dřív „online“ hráči), čas měří prohlížeč hráče.
+  při startu – po restartu se klienti sami znovu připojí). Za reverzní proxy musí procházet WebSocket (Railway to umí samo).
 
 ## Verze a „Co je nového“
 Verze hry a seznam změn jsou v `version.js`. Při každé úpravě, která jde na web: zvyš `HOF_VERSION`

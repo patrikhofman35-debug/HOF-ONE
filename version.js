@@ -1,7 +1,16 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.3.0';
+window.HOF_VERSION = '1.4.0';
 window.HOF_CHANGES = [
+  {
+    v: '1.4.0', at: '2026-12-04T00:30:00+01:00', items: [
+      ['nove', 'Multiplayer závod: na trati jsou max 4 hráči a soupeři jsou normální auta (jejich model, kit a barva) s kolizemi – srážky poškozují auta jako ve skutečnosti.'],
+      ['nove', 'Startovní rošt: v závodě stojíte vedle sebe ve dvojicích, na Hillclimbu za sebou.'],
+      ['nove', 'Oprava v závodě jen 1× za závod (Enter, tlačítko Oprava nebo H): místo servisní dodávky auto 5 sekund stojí na místě, pak je jako nové. Soupeři u tebe uvidí „🔧 oprava“.'],
+      ['opravy', 'Polohy soupeřů jdou přea rychlejší spojení (WebSocket, 20× za sekundu) s předpovědí pohybu, takže auta jezdí plynule.'],
+      ['opravy', 'Výkon: vzdálená auta soupeřů se kreslí zjednodušeně, při poklesu FPS hra nejdřív vypne bloom a zjednoduší stíny a až pak snižuje rozlišení, fyzika se při pomalém snímku nezahlcuje, bez zbytečného vyhlazování navíc.']
+    ]
+  },
   {
     v: '1.3.0', at: '2026-12-03T23:45:00+01:00', items: [
       ['nove', 'Servis: tlačítko / klávesa H přivolá dodávku s mechanikem, který auto opraví přímo na místě (v závodě +25 s k času). Servisní kamion i mechanik jsou 3D modely.'],

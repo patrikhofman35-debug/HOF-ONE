@@ -196,7 +196,11 @@ body.touch .rchint{display:none}
 .mpbtns .dim,.mpc .dim{color:var(--dim);font-size:12.5px}
 .mpn{display:inline-block;min-width:20px;padding:1px 6px;margin-left:6px;border-radius:999px;background:#ff5a4a;color:#fff;font-size:12px;font-weight:800;vertical-align:3px}
 #mphud{position:fixed;bottom:max(176px,calc(env(safe-area-inset-bottom) + 168px));left:max(12px,env(safe-area-inset-left));z-index:5;min-width:170px;max-width:240px;padding:8px 10px;border-radius:10px;background:rgba(7,10,15,.72);border:1px solid var(--ln);font-size:12.5px;font-variant-numeric:tabular-nums;display:none;pointer-events:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-#mphud.on{display:block}.mphh{font-size:11px;color:var(--ac);font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mphud.on{display:block}
+#mphud .mphn{margin-top:5px;padding-top:4px;border-top:1px solid var(--ln);color:#9fb3c4;font-size:11.5px}
+#repo{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);padding:10px 22px;border-radius:12px;background:rgba(7,10,15,.78);border:1px solid #27e0d0;color:#fff;font-size:min(7vw,34px);font-weight:800;letter-spacing:.04em;pointer-events:none;z-index:5;display:none;white-space:nowrap}
+#repo.on{display:block}
+.mpnote{margin:8px 0 0;font-size:12px}.mphh{font-size:11px;color:var(--ac);font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mphr{display:flex;gap:6px;padding:1px 0;white-space:nowrap}.mphr span{margin-left:auto;color:var(--dim)}.mphr.me{color:var(--ac);font-weight:700}
 body.touch #mphud{font-size:11px;min-width:130px}
 /* ---- speed test (airfield map) ---- */
@@ -402,7 +406,7 @@ setTimeout(function(){if(L.on&&!L.fin){L.msg("Načítání trvá neobvykle dlouh
 <section class="ao rl"><h3>Admin</h3><div class="wmr wrap"><button id="bGar">Vozy · garáž (G)</button><button id="bWs">Dílna – úpravy (U)</button></div></section></div>
 <div class="wmft"><button id="wmHome">Hlavní menu</button><button id="bPl">Hráči a časy (P)</button><button id="wmGo" class="pri">POKRAČOVAT ▶</button></div></div></div>
 <div class="pn" id="dmg"><h2><span>Poškození</span><span id="tot"></span></h2><canvas id="dmS" width="480" height="150"></canvas><canvas id="dmT" width="480" height="150"></canvas><div id="zl"></div><div class="sep"></div><div id="cl"></div><div style="margin-top:6px;color:var(--dim);font-size:11.5px">Teplota motoru</div><div id="tmpw"><div id="tmp"></div></div><div style="margin-top:6px;color:var(--dim);font-size:11.5px">Pneumatiky (tlak · žár)</div><div id="tyr"></div><div id="warn"></div></div>
-<div id="vig"></div><div id="offv"></div><div id="rcd"></div><canvas class="pn" id="tele" width="236" height="150"></canvas><div class="pn" id="spw"><span id="spd">0</span> <small>km/h</small><span id="gear">N</span><span id="gmode">AUTO</span><span id="xmode"></span><span id="tcmode"></span><span id="dirt"></span><span id="smash"></span><div id="rpmw"><div id="rpm"></div></div></div>
+<div id="vig"></div><div id="offv"></div><div id="rcd"></div><div id="repo" aria-live="polite"></div><canvas class="pn" id="tele" width="236" height="150"></canvas><div class="pn" id="spw"><span id="spd">0</span> <small>km/h</small><span id="gear">N</span><span id="gmode">AUTO</span><span id="xmode"></span><span id="tcmode"></span><span id="dirt"></span><span id="smash"></span><div id="rpmw"><div id="rpm"></div></div></div>
 <canvas id="mini" width="460" height="280"></canvas>
 <div class="pn" id="spt"><h2><span>Test rychlosti</span><span id="sptst">…</span></h2><div class="sb"><b id="sptv">0</b> km/h <small>max <b id="sptm">0</b> km/h</small></div><div id="sptt">0.0 s · 0 m</div><div class="lt"><span>0–100</span><b id="spt1">–</b><span>0–200</span><b id="spt2">–</b><span>0–300</span><b id="spt3">–</b><span>Vmax po</span><b id="sptmd">–</b><span>402 m</span><b id="spt4">–</b><span>1000 m</span><b id="spt5">–</b><span>Brzdění</span><b id="spt6">–</b></div><div id="sptw"></div><div class="sptb"><button id="sptr">Na start<span class="kb"> (Enter)</span></button><button id="spth">Rekordy</button></div><div id="sptrec"></div><button id="sptdel" style="display:none;margin-top:6px;font-size:11px">Smazat rekordy</button></div>
 <div id="help"><kbd>W</kbd><kbd>S</kbd> plyn/brzda · <kbd>A</kbd><kbd>D</kbd> zatáčení · <kbd>Mezerník</kbd> ruční brzda (+ plyn ze stoje = burnout) · <kbd>X</kbd> manuál/auto · <kbd>E</kbd><kbd>Q</kbd> řazení · <kbd>F</kbd> 2H/4H/4L · <kbd>Z</kbd> uzávěrka · <kbd>[</kbd><kbd>]</kbd> moment přední/zadní (rally, Baja) · <kbd>B</kbd> trakční kontrola (vyp = drift) · <kbd>J</kbd> volná jízda / závod · <kbd>Esc</kbd> pauza + nastavení světa (trasa, režim, čas dne, grafika, zvuk) · <span class="ao"><kbd>N</kbd> další trasa · <kbd>G</kbd> vozy (výběr auta) · <kbd>U</kbd> garáž (úpravy + jejich dopad) · </span><kbd>Enter</kbd> oprava a nový start · <kbd>H</kbd> přivolat servis (mechanik opraví auto na místě) · <kbd>L</kbd> světla · <kbd>I</kbd> rentgen (mechanika pod karoserií) · <kbd>K</kbd> telemetrie · <kbd>V</kbd> kamera · <kbd>P</kbd> hráči a časy · <b>táhni myší</b> otáčí kamerou kolem auta, kolečko zoom, <kbd>C</kbd>/dvojklik reset · <b>offroad bažina</b> vpravo za startem okruhu, na rally trial jáma u startu (4L + uzávěrka + trial pneu)</div>
@@ -414,7 +418,7 @@ setTimeout(function(){if(L.on&&!L.fin){L.msg("Načítání trvá neobvykle dlouh
 <div id="mmWho" class="hbwho"></div>
 <div class="hbbtns">
 <button id="mmPlay" class="hbb red"><b id="mmPlayT">Hrát</b><small id="mmPlaySub"></small></button>
-<button id="mmMp" class="hbb yel mpbtn"><b>Multiplayer <span id="mmMpN" class="mpn" style="display:none"></span></b><small id="mmMpSub">Session až pro 20 hráčů · přátelé · pozvánky</small></button>
+<button id="mmMp" class="hbb yel mpbtn"><b>Multiplayer <span id="mmMpN" class="mpn" style="display:none"></span></b><small id="mmMpSub">Závod až pro 4 hráče · kolize · přátelé · pozvánky</small></button>
 <button id="mmCarBtn" class="hbb yel"><b>Trasa a auto</b><small id="mmCarSum">…</small></button>
 <button id="mmPl2" class="hbb yel"><b>Hráči a časy</b></button>
 </div>
@@ -1444,6 +1448,7 @@ function collide(S,h){
       const tx=dxp-dn*nxw,ty=dyp-dn*nyl,tz=dzp-dn*nzw,tl=Math.hypot(tx,ty,tz);
       if(tl>1e-9){const k=Math.max(0,1-.5*pp/tl);P[i3]=Po[i3]+dn*nxw+tx*k;P[i3+1]=Po[i3+1]+dn*nyl+ty*k;P[i3+2]=Po[i3+2]+dn*nzw+tz*k}
       if(isW)S.wheels[i-N].contact=1}}
+  if(S.dyn&&S.dyn.length)dynCollide(S,h);   // auta soupeřů (multiplayer)
 }
 
 // live tuning: springs / dampers keep the static ride height, power/grip live in opt
@@ -4049,7 +4054,7 @@ const QLV=[{n:'Nízká',fx:0,bloom:0,sh:1024,soft:0,pr:1,prMax:1.25,an:2,ps:.5,n
   {n:'Vysoká',fx:1,bloom:1,sh:2048,soft:1,pr:1.5,prMax:2,an:8,ps:1,nodes:900}];
 var QI=(()=>{let v=null;try{v=localStorage.getItem('okruh.q')}catch(e){}return v==='0'||v==='1'||v==='2'?+v:(MOB?0:2)})();
 var PR=1,PRMAX=1;
-const rd=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});rd.setPixelRatio(Math.min(devicePixelRatio||1,QLV[QI].pr));
+const rd=new THREE.WebGLRenderer({antialias:!QLV[QI].fx,powerPreference:'high-performance'});   // s efekty vyhlazuje FXAA – MSAA plátna by jen žralo výkonrd.setPixelRatio(Math.min(devicePixelRatio||1,QLV[QI].pr));
 rd.shadowMap.enabled=true;rd.shadowMap.type=THREE.PCFSoftShadowMap;rd.outputEncoding=THREE.sRGBEncoding;rd.toneMapping=THREE.ACESFilmicToneMapping;
 rd.domElement.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;z-index:0;outline:none';document.body.appendChild(rd.domElement);
 const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.1,6000);
@@ -5742,7 +5747,11 @@ function tuneApply(r){const S=r.sim,b=S.base,t=r.tune,TF=TIRES[t.tire]||TIRES.ro
   if(x.on&&x.lvls!==lk){x.lvls=lk;x.lvl=0;xcApply(S)}
   if(S.opt.tsplit)splitSet(S,t.split==null?(S.opt.split==null?.5:S.opt.split):t.split);
   applyTune(S,t)}
-function placeStart(r){try{svcClear()}catch(e){}try{propsReset()}catch(e){}try{trdClear()}catch(e){}if(typeof SPT!=='undefined')SPT.abort();r.sim.dirtT=r.sim.dirtB=0;r.sim.snowT=r.sim.snowB=0;if(WORLD.clearDig)WORLD.clearDig();const k=TRK.hill?TRK.k0:(TRK.M-5)%TRK.M,ds=MAPID==='derby'&&typeof DBY!=='undefined'?DBY.newRound():null;spawn(r.sim,ds?ds.x:TRK.x[k],ds?ds.z:TRK.z[k],ds?ds.yaw:TRK.yaw[k]);for(let f=0;f<45;f++)simStep(r.sim,1/60,{});r.sim.V.fill(0);syncAfterTeleport(r)}
+// startovní rošt multiplayer závodu: 2 vedle sebe, řady po 8 m (do kopce za sebou)
+function gridSpot(k,g){if(g==null||!(g>=0))return{x:TRK.x[k],z:TRK.z[k],yaw:TRK.yaw[k]};const M=TRK.M,row=TRK.hill?g:g>>1,side=TRK.hill?0:(g&1?1:-1),back=row*(TRK.hill?9:8);
+  let i=k,d=0;for(let n=0;n<M&&d<back;n++){const j=TRK.hill?Math.max(0,i-1):(i-1+M)%M;if(j===i)break;d+=Math.hypot(TRK.x[i]-TRK.x[j],TRK.z[i]-TRK.z[j]);i=j}
+  const y=TRK.yaw[i],lat=side*Math.min(2.4,Math.max(0,(TRK.half||4)-1.4));return{x:TRK.x[i]+Math.sin(y)*lat,z:TRK.z[i]+Math.cos(y)*lat,yaw:y}}
+function placeStart(r){try{svcClear()}catch(e){}try{propsReset()}catch(e){}try{trdClear()}catch(e){}if(typeof SPT!=='undefined')SPT.abort();r.sim.dirtT=r.sim.dirtB=0;r.sim.snowT=r.sim.snowB=0;if(WORLD.clearDig)WORLD.clearDig();const k=TRK.hill?TRK.k0:(TRK.M-5)%TRK.M,ds=MAPID==='derby'&&typeof DBY!=='undefined'?DBY.newRound():null,gs=ds||gridSpot(k,window.MP&&RACE.mode==='race'?MP.grid():0);spawn(r.sim,gs.x,gs.z,gs.yaw);for(let f=0;f<45;f++)simStep(r.sim,1/60,{});r.sim.V.fill(0);syncAfterTeleport(r)}
 function setPaint(hex){if(!R)return;R.cfg.paint=hex;R.mats.forEach(m=>{if(m.userData.paint){if(R.vcm&&R.vcm!==true)m.color.copy(paintTint(hex,R.vcm));else if(R.vcm)m.color.setRGB(1,1,1);else m.color.setHex(hex);m.map=null;m.needsUpdate=true}})}
 // rigid re-pose (keeps damage): put the car back on the track at nearest sample
 function reposeOnTrack(r){const S=r.sim,P=S.P,W=S.wheels;S.tyreGrace=1.2;let cx=0,cy=0,cz=0;for(const w of W){cx+=P[w.i*3];cy+=P[w.i*3+1];cz+=P[w.i*3+2]}cx/=4;cy/=4;cz/=4;
@@ -5983,6 +5992,7 @@ function svcFix(r){const p=svcFixPose(r.sim);try{syncAfterTeleport(r)}catch(e){c
 
 // ---- the call ----
 function svcKey(){if(!R)return;
+  if(window.MP&&MP.racing()&&SVC.st==='idle'){repStart();return}   // multiplayer závod: místo servisní dodávky oprava 1× za závod (5 s stání, bez animace)
   if(SVC.st!=='idle'){if(SVC.st==='back'||SVC.st==='leave')return;svcCancel(true);return}
   if(typeof showroom!=='undefined'&&showroom)return;
   if(MAPID==='derby'){toast('V derby servis nejezdí – Enter = nové kolo');return}
@@ -6205,7 +6215,7 @@ addEventListener('keydown',e=>{if(typeof LG!=='undefined'&&LG.open)return;if(foc
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(e.repeat)return;
   if(e.code==='KeyV'){camMode=(camMode+1)%4;orbReset();toast(['Kamera: za autem','Kamera: kokpit','Kamera: shora','Kamera: prohlídka (táhni myší, kolečko = zoom)'][camMode])}else if(e.code==='KeyC'){orbReset();toast('Kamera vyrovnána')}else if(e.code==='KeyT')setTOD(tod+1);else if(e.code==='KeyL')lightsOn=!lightsOn;
-  else if(e.code==='KeyR'&&R)resetCar();else if((e.code==='Enter'||e.code==='KeyJ'||e.code==='KeyN')&&window.MP&&MP.racing())toast('Běží závod session – restart ani změna trati teď nejde (R = zpět na trať)');else if(e.code==='Enter'&&R){placeStart(R);resetRun();toast(RACE.mode==='race'?'Závod od začátku – odpočet na startu':'Auto opraveno a vráceno na start')}else if(e.code==='KeyJ')modeKey();
+  else if(e.code==='KeyR'&&R){if(!REP.on)resetCar()}else if(e.code==='Enter'&&window.MP&&MP.racing())repStart();else if((e.code==='KeyJ'||e.code==='KeyN')&&window.MP&&MP.racing())toast('Běží závod session – změna trati ani režimu teď nejde (Enter = oprava 1×, R = zpět na trať)');else if(e.code==='Enter'&&R){placeStart(R);resetRun();toast(RACE.mode==='race'?'Závod od začátku – odpočet na startu':'Auto opraveno a vráceno na start')}else if(e.code==='KeyJ')modeKey();
   else if(e.code==='KeyX'&&R)setManual(!GBMAN);else if(e.code==='KeyB'&&R)tcKey();else if(e.code==='KeyK'){teleOn=!teleOn;$('tele').style.display=teleOn?'':'none';toast(teleOn?'Telemetrie zapnuta':'Telemetrie vypnuta')}else if(e.code==='KeyF'&&R)xcKey(0);else if(e.code==='BracketLeft'&&R)splitKey(-1);else if(e.code==='BracketRight'&&R)splitKey(1);else if(e.code==='KeyZ'&&R)xcKey(1);else if((e.code==='KeyE'||e.code==='KeyQ')&&R)shiftKey(e.code==='KeyE'?1:-1);else if(e.code==='KeyH'&&R)svcKey();
   else if(e.code==='KeyI'&&R){setXray(!XRAY);toast(XRAY?'Rentgen: vidíš motor, rám a zavěšení (I = zpět)':'Rentgen vypnut')}else if(e.code==='KeyN'){if(isAdm())mapKey();else MENU.show('map')}else if(e.code==='KeyP'&&PL)PL.toggle();else if(e.code==='KeyU'){if(isAdm())toggleWs();else MENU.show('pre')}else if(e.code==='KeyG'){if(PL&&PL.isOpen())PL.close();else if(isAdm())toggleGarage();else MENU.show('car')}else if(e.code==='Escape'){if(PL&&PL.isOpen())PL.close();else if(window.MP&&MP.isOpen())MP.close();else if(wsOpen())toggleWs(false);else if($('garage').classList.contains('on'))toggleGarage(false);else MENU.esc()}else if(e.code==='KeyM')soundToggle()});
 function soundToggle(){if(!AU)return;AU.muted=!AU.muted;if(AU.muted){AU.eg.gain.value=0;AU.sg.gain.value=0;AU.wg.gain.value=0}toast(AU.muted?'Zvuk vypnut':'Zvuk zapnut')}
@@ -6302,6 +6312,21 @@ function resetCar(){if(!R)return;if(MAPID==='derby'&&typeof DBY!=='undefined'&&D
   if(RACE.mode==='race'&&LAP.run){let cx=0,cz=0;for(const w of S.wheels){cx+=S.P[w.i*3];cz+=S.P[w.i*3+2]}const ni=TRK.nearest(cx/4,cz/4);
     LAP.pen+=RACE.RESET;RACE.exc=false;RACE.offT=RACE.onT=0;toast('Auto vráceno na trať · +'+RACE.RESET+' s');
     if(ni>=0&&wrapD(ni-ref)>RACE.SHORT)voidLap('reset dopředu');RACE.lastI=ni>=0?ni:RACE.lastI}}
+// ---- oprava v multiplayer závodě: 1× za závod, auto 5 s stojí na místě, pak je jako nové (bez animace) ----
+const REP={on:false,t:0,used:false,fix:false};
+function repReset(){REP.on=false;REP.t=0;REP.used=false;REP.fix=false;const e=$('repo');if(e)e.className=''}
+function repStart(){if(!R||REP.on)return;if(REP.used){toast('Oprava už byla v tomto závodě použita – jde jen 1× za závod');return}
+  REP.on=true;REP.used=true;REP.fix=false;REP.t=5;REP.end=performance.now()+5000;toast('🔧 Oprava: auto 5 s stojí, pak bude jako nové')}
+function repairInPlace(r){const S=r.sim,P=S.P,P0=S.P0;let cx=0,cz=0,ox=0,oz=0;for(const w of S.wheels){cx+=P[w.i*3];cz+=P[w.i*3+2];ox+=P0[w.i*3];oz+=P0[w.i*3+2]}cx/=4;cz/=4;ox/=4;oz/=4;
+  const f=frameOf(S,{}),yaw=Math.atan2(-f.f[2],f.f[0]),c=Math.cos(yaw),s=Math.sin(yaw);
+  spawn(S,cx-(ox*c+oz*s),cz-(-ox*s+oz*c),yaw);syncAfterTeleport(r)}
+// volá se každý snímek: drží auto na místě (vstupy vypnuté, vodorovná rychlost nulová); 0,4 s před koncem se auto opraví
+function repTick(dt,inp){if(!REP.on)return;REP.t=(REP.end-performance.now())/1000;   // skutečný čas: 5 s platí i při nízkém FPS
+  inp.t=0;inp.steer=0;inp.hand=true;
+  if(!REP.fix&&REP.t<=.45&&R){REP.fix=true;repairInPlace(R)}
+  const e=$('repo');if(e){const v='🔧 OPRAVA '+Math.max(1,Math.ceil(REP.t));if(e.textContent!==v)e.textContent=v;e.className='on'}
+  if(REP.t<=0){REP.on=false;if(e)e.className='';toast('Auto opraveno – jeď!');beep(880,.18,.2)}}
+function repHold(){if(!REP.on||!R)return;const S=R.sim,P=S.P,Po=S.Po;for(let i=0;i<S.n;i++){Po[i*3]=P[i*3];Po[i*3+2]=P[i*3+2]}}
 function raceLights(dt){const rc=$('rcd');
   if(RACE.cd>0){RACE.cd-=dt;if(RACE.cd<=0){RACE.cd=0;RACE.go=1;setT(rc,'START!');rc.className='on go';beep(1040,.5,.22)}
     else{const c=Math.ceil(RACE.cd);setT(rc,String(c));rc.className='on';if(RACE.beep!==c){RACE.beep=c;beep(520,.14,.18)}}}
@@ -6528,11 +6553,21 @@ function hud(dt,night){const S=R.sim,C=S.ctrl,G=S.gb,v=Math.abs(C.vfwd)*3.6,eh=S
 function placeMini(){const m=MM.c,t=$('top');if(!t)return;const y=Math.round(t.getBoundingClientRect().bottom+6);if(m._y!==y){m._y=y;m.style.top=y+'px'}}
 // ---- main loop ----
 let rutT=0,stuckT=0,last=performance.now(),acc=0,frames=0,simMs=8,fps=60,fpsT=0,fpsN=0,goodN=0,slowAI=0;
-function adaptRes(){if(fps<46){goodN=0;if(PR>.55){PR=Math.max(.55,PR-.15);rd.setPixelRatio(PR);rs()}else if(FX.ok&&FX.bloom.enabled!==false){FX.bloom.enabled=false}else if(sun.castShadow&&fps<30){sun.castShadow=false;toast('Slabý výkon: stíny vypnuty (menu → Grafika je vrátí)')}}else if(fps>57){if(++goodN>=4&&PR<PRMAX){PR=Math.min(PRMAX,PR+.1);rd.setPixelRatio(PR);rs();goodN=0}}else goodN=0}
+// při poklesu FPS ubírá nejdřív to, co je drahé a málo vidět (bloom, měkké stíny, velká stínová mapa, příliš vysoké rozlišení), až nakonec stíny;
+// při stabilně vysokém FPS se rozlišení zase pomalu vrací (efekty zpět jen ručně v menu → Grafika)
+var ADP={low:0,sh:false};
+function adaptRes(){if(paused||document.hidden)return;
+  if(fps<50){goodN=0;if(++ADP.low<2&&fps>40)return;ADP.low=0;
+    if(FX.ok&&FX.bloom&&FX.bloom.enabled!==false){FX.bloom.enabled=false}
+    else if(PR>1){PR=Math.max(1,PR-.25);rd.setPixelRatio(PR);rs()}
+    else if(rd.shadowMap.type===THREE.PCFSoftShadowMap||sun.shadow.mapSize.x>1024){rd.shadowMap.type=THREE.PCFShadowMap;if(sun.shadow.mapSize.x>1024){sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}sc.traverse(o=>{if(o.material){const m=o.material;(Array.isArray(m)?m:[m]).forEach(x=>x.needsUpdate=true)}});ADP.sh=true}
+    else if(PR>.6){PR=Math.max(.6,PR-.15);rd.setPixelRatio(PR);rs()}
+    else if(sun.castShadow&&fps<32){sun.castShadow=false;toast('Slabý výkon: stíny vypnuty (menu → Grafika je vrátí)')}}
+  else{ADP.low=0;if(fps>57){if(++goodN>=4&&PR<PRMAX){PR=Math.min(PRMAX,PR+.1);rd.setPixelRatio(PR);rs();goodN=0}}else goodN=0}}
 function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);last=now;
   fpsT+=dt;fpsN++;if(fpsT>1){fps=fpsN/fpsT;fpsT=0;fpsN=0;const q=$('fps');if(q)q.textContent=Math.round(fps)+' fps · '+Math.round(PR*100)+'% · '+QLV[QI].n;adaptRes()}
-  if(R&&!paused){const S=R.sim,inp=readInput();if(RACE.cd>0||RACE.go>0)raceLights(dt);if(RACE.cd>0){inp.t=0;inp.hand=true}svcInput(inp);acc+=dt;let st=0;
-    while(acc>=1/60&&st<3){const t0=performance.now();const sf=typeof SOFT!=='undefined'&&SOFT.A.act;if(sf)SOFT.pre(S);simStep(S,1/60,inp);updateHealth(S,1/60,S.ctrl.thr);afterStep(R);if(sf){SOFT.post(S);SOFT.stepAI(1/60)}acc-=1/60;st++;simMs+=(performance.now()-t0-simMs)*.1}
+  if(R&&!paused){const S=R.sim,inp=readInput();if(RACE.cd>0||RACE.go>0)raceLights(dt);if(RACE.cd>0){inp.t=0;inp.hand=true}svcInput(inp);repTick(dt,inp);if(window.RMP)RMP.pre(now,dt);acc+=dt;let st=0;const stMax=simMs>7?2:3;   // drahá fyzika: max 2 kroky na snímek, jinak se pomalý snímek sám prodlužuje
+    while(acc>=1/60&&st<stMax){const t0=performance.now();const sf=typeof SOFT!=='undefined'&&SOFT.A.act;if(sf)SOFT.pre(S);simStep(S,1/60,inp);if(REP.on)repHold();updateHealth(S,1/60,S.ctrl.thr);afterStep(R);if(sf){SOFT.post(S);SOFT.stepAI(1/60)}acc-=1/60;st++;simMs+=(performance.now()-t0-simMs)*.1}
     if(acc>1/60)acc=0;if(WORLD.healDig)WORLD.healDig(dt);if(WORLD.anim)WORLD.anim(dt);rutT+=dt;if(rutT>.25){rutT=0;if(WORLD.rutUpdate)WORLD.rutUpdate()}
     if(++frames%30===0){const nA=typeof SOFT!=='undefined'&&SOFT.A.act?SOFT.A.cars.filter(c=>c.on).length:0,hi=nA>2?11.5:10+nA*2,lo=nA>2?8:6+nA*2.5,mN=nA?SOFT.A.minN:12,xN=nA?SOFT.A.maxN:99;   // the AI opponents' soft-body sims share the frame budget
       if(simMs>hi&&(S.nsub>14||(nA&&SOFT.nsub>mN))){if(S.nsub>14)S.nsub-=2;if(nA&&SOFT.nsub>mN)SOFT.nsub=SOFT.nsub-2}else if(simMs<lo&&(S.nsub<24||(nA&&SOFT.nsub<Math.min(S.nsub,xN)))){if(S.nsub<24)S.nsub+=2;if(nA&&SOFT.nsub<Math.min(S.nsub,xN))SOFT.nsub=SOFT.nsub+2}
@@ -6543,7 +6578,7 @@ function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/10
     exhaustFX(dt);try{svcUpdate(dt,S)}catch(e){if(!window._sve){window._sve=1;console.warn('svc',e);try{svcClear()}catch(_){}}}applyPose(R,acc*60);if(DBY.on)DBY.render(dt,acc*60);if(typeof RIV!=='undefined')RIV.render(dt,acc*60);if(WORLD.heapFX){try{WORLD.heapFX(S,dt)}catch(e){if(!window._hfe){window._hfe=1;console.warn('heapFX',e)}}}SMOKE.update(dt);FIRE.update(dt);fxTick(dt);DUST.update(dt);CLOD.update(dt);updateCamera(dt);updateLights(TODS[tod].night);hud(dt,TODS[tod].night)}
   else if(R){if(showroom){const S=R.sim;acc+=dt;let st=0;while(acc>=1/60&&st<2){simStep(S,1/60,{hand:true,t:0,steer:0});acc-=1/60;st++}if(acc>1/60)acc=0;applyPose(R,acc*60);SMOKE.update(dt);FIRE.update(dt);DUST.update(dt);CLOD.update(dt)}updateCamera(dt)}  // workshop open: the car idles on the handbrake so suspension / tyre changes show
 
-  if(PL)PL.frame(dt,now);if(FX.ok){FX.grade.uniforms.time.value=(now*.001)%10;FX.comp.render()}else rd.render(sc,cam)}
+  if(PL)PL.frame(dt,now);if(window.RMP&&R)RMP.frame(dt,now);if(FX.ok){FX.grade.uniforms.time.value=(now*.001)%10;FX.comp.render()}else rd.render(sc,cam)}
 
 // ---- orbit camera: drag = rotate around the car, wheel = zoom, double click / C = reset ----
 (function(){const cv=rd.domElement;let last=null,pts=new Map(),pd=0;
@@ -6676,7 +6711,7 @@ function kitOf(v){return v.builtin&&v.builtin.kits?v.builtin.kits[v.kit||0]:null
 async function srcOf(v){if(v.builtin&&v.builtin.model){const b=v.builtin;if(!b.msrc){const tw=BUILTIN.find(q=>q!==b&&q.model===b.model&&q.msrc);if(tw)b.msrc=tw.msrc}if(!b.msrc){busy('Stahuji 3D model…');const d=await loadModel(b.model,f=>ldp(20+f*40,f>=1?'Zpracovávám 3D model…':'Stahuji 3D model… '+Math.round(f*100)+' %',60,f>=1));b.msrc={mesh:d.mesh,mtlObj:d.mtl,tex:{}}}return b.msrc}
   if(v.builtin){const k=kitOf(v),g=k.gen();v.genL=g.L;return{obj:g.obj,mtl:g.mtl,tex:{}}}return v.src}
 function cfgOf(v){if(!v.builtin)return Object.assign({},v.cfg,{name:v.name,tune:v.tune});const k=kitOf(v),c=Object.assign({},v.builtin.cfg,k.cfg,{name:v.name+(k.id!=='std'?' – '+k.name:''),tune:v.tune});if(k.id!=='std'&&v.genL)c.L=Math.round(v.genL*100)/100;return c}
-function selectVehicle(i,keep){const v=GAR.list[i];if(window.HLD&&!HLD.on&&v.builtin&&v.builtin.model&&!v.builtin.msrc)HLD.show(v.name);busy('Generuji deformační zóny a jízdní vlastnosti…');
+function selectVehicle(i,keep){if(window.MP&&MP.racing()){toast('Během závodu session auto měnit nejde');return}const v=GAR.list[i];if(window.HLD&&!HLD.on&&v.builtin&&v.builtin.model&&!v.builtin.msrc)HLD.show(v.name);busy('Generuji deformační zóny a jízdní vlastnosti…');
   setTimeout(async()=>{try{const s=await srcOf(v);busy('Generuji deformační zóny a jízdní vlastnosti…');ldp(68,null,84,1);await ldw();await new Promise(r=>setTimeout(r,16));const r=buildVehicle(s,cfgOf(v));ldp(90,'Sestavuji vůz…',95,1);installVehicle(r);GAR.cur=i;try{$('paint').value='#'+('000000'+((r.cfg.paint||0)>>>0).toString(16)).slice(-6)}catch(e){}resetRun();if(isAdm())describe(r);ldp(97,'Spouštím simulaci…',99,1);if(keep){renderGarage();if(wsOpen())renderTune()}else toggleGarage(false);$('cname').textContent=r.name;if(window.MENU)MENU.vehReady(i,true)}catch(e){console.error(e);if(v.builtin&&v.builtin.model){toast('Model se nepodařilo načíst ('+e.message+')'+(R?'':' – vybírám zjednodušený Bizon'));if(!R){const fb=GAR.list.findIndex(q=>q.builtin&&!q.builtin.model);if(fb>=0){return selectVehicle(fb,keep)}}}else toast('Chyba: '+e.message);if(window.MENU)MENU.vehReady(i,false)}busy('')},30)}
 // ---- configuration of the build (written next to every lap time) ----
 const DIFFN={fixed:'sériový dif',open:'otevřený dif',lsd:'LSD'},TCNN=['TC plné','TC sport','TC vypnuto'];
@@ -6754,7 +6789,7 @@ $('fGo').onclick=()=>{const P=GAR.pend;if(!P)return;const latv=$('fLat').value,c
   setTimeout(()=>{try{const r=buildVehicle(P,cfg);const v={name:cfg.name,src:P,cfg};GAR.list.push(v);GAR.cur=GAR.list.length-1;installVehicle(r);resetRun();
       const i=r.info;$('fInfo').textContent='Hotovo: '+i.nodes+' uzlů, '+i.beams+' nosníků, '+i.zones+' zón, rozměry '+i.L.toFixed(2)+'×'+i.W.toFixed(2)+'×'+i.H.toFixed(2)+' m, kola '+(r.cf.generic?'z modelu '+(4-r.cf.generic)+' ze 4 (zbytek generovaný)':'z modelu ('+i.wmethod+')')+(i.bridged?', propojeno '+i.bridged+' oddělených částí':'')+(i.notes&&i.notes.length?', '+i.notes.join('; '):'')+(i.level===1?', fyzika kol zjednodušena (symetrie)':'')+(i.noWheels?', kola nahrazena generovanými (kontrola fyziky selhala: '+(i.why||[]).join(', ')+')':'')+', '+i.ms+' ms. Je auto otočené špatně? Zaškrtni „Obrátit“ a vytvoř znovu.';
       $('cname').textContent=r.name;renderGarage();toast('Vozidlo vytvořeno: '+r.name)}catch(e){console.error(e);$('fInfo').textContent='Chyba: '+e.message}busy('')},30)};
-$('wsFix').onclick=()=>{if(!R)return;placeStart(R);resetRun();toast('Auto opraveno a postaveno na start')};$('gclose').onclick=()=>toggleGarage(false);$('wsclose').onclick=()=>toggleWs(false);$('gToWs').onclick=()=>toggleWs(true);$('wsToGar').onclick=()=>toggleGarage(true);
+$('wsFix').onclick=()=>{if(!R)return;if(window.MP&&MP.racing()){repStart();return}placeStart(R);resetRun();toast('Auto opraveno a postaveno na start')};$('gclose').onclick=()=>toggleGarage(false);$('wsclose').onclick=()=>toggleWs(false);$('gToWs').onclick=()=>toggleWs(true);$('wsToGar').onclick=()=>toggleGarage(true);
 // ---- toolbar ----
 const press=c=>window.dispatchEvent(new KeyboardEvent('keydown',{code:c}));
 $('bQual').textContent='Grafika: '+QLV[QI].n;   // the world-menu buttons (mode, map, time of day, graphics, sound, x-ray) are wired in menu.js (WM)
@@ -6965,7 +7000,7 @@ function mkCar(hue,dims){const L=dims[0],W=dims[1],H=dims[2],col=new THREE.Color
 function onPeers(ch){P.peers=ch.peers.filter(p=>!p.sameTab&&p.kind==='viewer');syncRemote();if(P.open&&P.tab==='live')renderTab()}
 function syncRemote(){const seen=new Set();
   const mys=window.MP?MP.tag():'';
-  for(const p of P.peers){const pr=p.presence||{},x=num(pr.x,NaN),z=num(pr.z,NaN);if(!(Math.abs(x)<1e5&&Math.abs(z)<1e5))continue;if(String(pr.s||'')!==mys)continue;/* jen hráči ze stejné session (nebo ti mimo session) */seen.add(p.peer);const nm=cleanName(pr.n)||'Hráč',dims=dimsOf(pr.d),key=nm+'|'+dims.join(',');let r=P.rem.get(p.peer);
+  for(const p of P.peers){const pr=p.presence||{},x=num(pr.x,NaN),z=num(pr.z,NaN);if(!(Math.abs(x)<1e5&&Math.abs(z)<1e5))continue;if(String(pr.s||'')!==mys)continue;if(mys&&window.RMP&&RMP.hasNick(cleanName(pr.n)))continue;/* jen hráči ze stejné session (nebo ti mimo session) */seen.add(p.peer);const nm=cleanName(pr.n)||'Hráč',dims=dimsOf(pr.d),key=nm+'|'+dims.join(',');let r=P.rem.get(p.peer);
     if(!r||r.key!==key){if(r)r.car.dispose();r={key,car:mkCar(hueOf(nm),dims),x,z,yw:num(pr.yw,0),nm,first:true};P.rem.set(p.peer,r)}
     r.tx=x;r.tz=z;r.tyw=num(pr.yw,0);r.pr=pr;r.nm=nm}
   for(const[k,r]of P.rem)if(!seen.has(k)){r.car.dispose();P.rem.delete(k)}}
@@ -6988,7 +7023,8 @@ function hudNow(){const n=$('plhn'),g=$('plhg'),d=$('plhd');if(!n||!g||!d)return
   if(RACE.mode==='race'&&LAP.run&&LAP.t>2&&LAP.p!=null){const dl=LAP.t-gTimeAt(G,LAP.p);d.textContent='  '+(dl>=0?'+':'−')+Math.abs(dl).toFixed(2);d.style.color=dl>0?'#ff6a4a':'#6fe36f'}}
 function mini(g){const dot=(x,z,hue,hollow)=>{const px=x*MM.s+MM.ox,pz=z*MM.s+MM.oz;g.beginPath();g.arc(px,pz,hollow?3.5:4,0,7);if(hollow){g.strokeStyle='hsl('+Math.round(hue*360)+',85%,62%)';g.lineWidth=2;g.stroke()}else{g.fillStyle='hsl('+Math.round(hue*360)+',85%,62%)';g.fill();g.strokeStyle='#fff';g.lineWidth=1;g.stroke()}};
   if(LS.show)for(const r of P.rem.values())if(r.same!==false)dot(r.x,r.z,hueOf(r.nm),false);
-  if(P.ghost&&P.ghost.car.g.visible)dot(tmp.x,tmp.z,hueOf(P.ghost.name),true)}
+  if(P.ghost&&P.ghost.car.g.visible)dot(tmp.x,tmp.z,hueOf(P.ghost.name),true);
+  if(window.RMP)RMP.mini((x,z,nm)=>dot(x,z,hueOf(nm),false))}
 // ---------- UI ----------
 function isOpen(){return P.open}
 function toggle(force){const o=force!=null?force:!P.open;if(o===P.open)return;if(o&&$('garage').classList.contains('on'))return;P.open=o;$('plw').classList.toggle('on',o);paused=o;focusUI=o;if(o){ensureName();P.msg='';P.exp='';render()}}
@@ -7001,7 +7037,7 @@ function renderStat(){const e=$('plst');if(!e)return;const dot=(c)=>h('span',{cl
   else rows.push(h('div',null,dot(''),'Sdílená tabulka: ',h('b',null,'online'),' – časy se zapisují všem hráčům.'));
   const n=P.peers.length;
   if(P.roomState==='off')rows.push(h('div',null,dot('off'),'Živý přenos nedostupný – ostatní tě na trati neuvidí (ducha kola to neovlivní).'));
-  else rows.push(h('div',null,dot(n?'':'warn'),n?h('b',null,n+' další online'):'Nikdo další teď nemá hru otevřenou','. Živí hráči jsou jen průhlední duchové – ',h('b',null,'bez kolizí'),'.'));
+  else rows.push(h('div',null,dot(n?'':'warn'),n?h('b',null,n+' další online'):'Nikdo další teď nemá hru otevřenou','. Ve volné jízdě jsou ostatní průhlední duchové bez kolizí – závod s kolizemi (max 4 hráči) založíš v Menu → Multiplayer.'));
   if(P.msg)rows.push(h('div',{class:'plmsg'},P.msg));put(e,rows)}
 function renderPlayers(){const e=$('plpl');if(!e)return;
   if(authOn()){const a=AU();
@@ -7075,11 +7111,11 @@ PL={loggedIn,peers:()=>P.peers,rk:RK,mapChanged,stopRec:()=>{rec.on=false},isOpe
 })();
 
 // ---- mpclient.js ----
-// ===== MP: multiplayer – přátelé, pozvánky a závodní session až pro 20 hráčů =====
+// ===== MP: multiplayer – přátelé, pozvánky a závodní session (max 4 hráči na trati) =====
 // Stav posílá server živě (/api/mp/stream). Závod: hostitel dá Start → všem běží stejný odpočet (serverový čas),
-// každý jede svá kola, po posledním pošle celkový čas. Soupeři jsou průhlední duchové bez kolizí (přes /api/room).
+// každý jede svá kola, po posledním pošle celkový čas. Soupeři jsou normální auta s kolizemi (polohy přes WebSocket, viz RMP).
 var MP=(function(){
-  const M={st:null,off:0,es:null,open:false,race:null,seenInv:new Set(),seenReq:new Set(),hudT:0,carT:0,sentCar:'',retry:0,rT:null,busy:false};
+  const M={st:null,off:0,es:null,open:false,race:null,seenInv:new Set(),seenReq:new Set(),hudT:0,carT:0,sentCar:'',sentCv:'',retry:0,rT:null,busy:false};
   const MAPL={okruh:'Okruh',rally:'Rally',hill:'Hillclimb',trial:'Trial'},ONE={hill:1,trial:1};
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const A=()=>window.HOFAUTH?HOFAUTH.get():null;
@@ -7102,11 +7138,15 @@ var MP=(function(){
     const s=st.sess,me=s&&s.members.find(m=>m.slug===st.me.slug);
     if(s&&(s.state==='countdown'||s.state==='race')&&me&&me.racing&&!me.fin&&!me.dnf&&(!M.race||M.race.id!==s.id||M.race.n!==s.race))beginRace(s);
     if(M.race&&(!s||s.id!==M.race.id||s.race!==M.race.n||s.state==='done'||s.state==='lobby')){const r=M.race;endRace();if(s&&s.state==='done'&&s.id===r.id)setTimeout(()=>{toggle(true)},1800)}
+    if(s&&me&&s.state==='lobby')sendCar(false);
+    try{if(window.RMP)RMP.sync(st)}catch(e){console.warn('rmp',e)}
     badge();render()}
+  // auto, které ostatní uvidí (model, kit, barva, kolizní kvádr) – posílá se v přípravě a při změně auta
+  function sendCar(force){if(!R||!window.RMP)return;const cv=RMP.cvOf();if(!cv)return;const k=JSON.stringify(cv);if(!force&&k===M.sentCv&&R.name===M.sentCar)return;M.sentCv=k;M.sentCar=R.name;call('sess-ready',{car:R.name,cv},true)}
   // ---------- závod
-  function beginRace(s){M.race={id:s.id,n:s.race,map:s.map,laps:s.laps,startAt:s.startAt,done:0,total:0,inv:0,fin:false,armed:false,name:s.name};
+  function beginRace(s){const mm=s.members.find(m=>m.slug===M.st.me.slug);M.race={id:s.id,n:s.race,map:s.map,laps:s.laps,startAt:s.startAt,done:0,total:0,inv:0,fin:false,armed:false,name:s.name,grid:mm&&mm.grid>=0?mm.grid:0};if(typeof repReset==='function')repReset();
     toggle(false);if(typeof MENU!=='undefined'&&MENU.open)MENU.close();if(PL&&PL.isOpen())PL.close();
-    toast('🏁 '+s.name+' · '+MAPL[s.map]+' · '+(ONE[s.map]?'1 výjezd':s.laps+' kol')+' – připrav se!');
+    toast('🏁 '+s.name+' · '+MAPL[s.map]+' · '+(ONE[s.map]?'1 výjezd':s.laps+' kol')+' – připrav se! Oprava auta 1× za závod: Enter / tlačítko Oprava (5 s stání)');
     if(MAPID!==s.map)setMap(s.map,true);
     const t0=Date.now(),arm=()=>{const r=M.race;if(!r||r.id!==s.id||r.n!==s.race)return;
       if(MAPID!==s.map||!R){if(Date.now()-t0<25000){setTimeout(arm,200);return}toast('Trať se nepodařilo načíst – závod vzdán');giveUp();return}
@@ -7123,19 +7163,20 @@ var MP=(function(){
     if(r&&r.armed&&!r.go){const left=(r.startAt-now())/1000;if(left>0)RACE.cd=Math.max(.001,left);else r.go=true}   // odpočet vždy podle serverových hodin
     if(r&&r.armed&&!r.fin&&(MAPID!==r.map||RACE.mode!=='race')){giveUp();toast('Odjel jsi ze závodu session – počítá se jako nedokončený')}
     M.hudT+=dt;if(M.hudT>.25){M.hudT=0;hud()}
-    M.carT+=dt;if(M.carT>3){M.carT=0;const s=M.st&&M.st.sess;if(s&&s.state==='lobby'&&R&&R.name!==M.sentCar){M.sentCar=R.name;call('sess-ready',{car:R.name},true)}}}
+    M.carT+=dt;if(M.carT>2){M.carT=0;const s=M.st&&M.st.sess;if(s&&s.state==='lobby')sendCar(false)}}
   function pres(){const s=M.st&&M.st.sess;if(!s)return null;const r=M.race;return{s:s.id,rl:r&&r.armed?r.done:0,rp:r&&r.armed&&LAP.run?+(LAP.p||0).toFixed(3):0}}
   const tag=()=>M.st&&M.st.sess?M.st.sess.id:'';
   function hud(){const h=$('mphud');if(!h)return;const s=M.st&&M.st.sess,r=M.race;if(!s||!r||!(s.state==='race'||s.state==='countdown')){h.className='';return}
     const peers=PL&&PL.peers?PL.peers():[],byN=new Map();for(const p of peers){const pr=p.presence||{};if(pr.s===s.id)byN.set(String(pr.n||'').toLowerCase(),pr)}
     const meS=M.st.me.slug,rows=s.members.filter(m=>m.racing).map(m=>{let prog=-1;if(m.fin)prog=1e6-m.fin.score;else if(m.dnf)prog=-2;
-        else if(m.slug===meS)prog=r.done+(LAP.run?(LAP.p||0):0);else{const pr=byN.get(m.nick.toLowerCase());if(pr)prog=(+pr.rl||0)+(+pr.rp||0)}
+        else if(m.slug===meS)prog=r.done+(LAP.run?(LAP.p||0):0);else{const rp=window.RMP?RMP.prog(m.slug):null;if(rp!=null)prog=rp;else{const pr=byN.get(m.nick.toLowerCase());if(pr)prog=(+pr.rl||0)+(+pr.rp||0)}}
         return{m,prog,me:m.slug===meS}}).sort((a,b)=>b.prog-a.prog);
     const lapTxt=ONE[s.map]?(r.fin?'v cíli':'výjezd'):'Kolo '+Math.min(r.done+1,r.laps)+'/'+r.laps;
-    h.innerHTML='<div class="mphh">'+esc(s.name)+' · '+(r.fin?'v cíli':lapTxt)+'</div>'+rows.slice(0,20).map((x,i)=>'<div class="mphr'+(x.me?' me':'')+'"><b>'+(i+1)+'.</b> '+esc(x.m.nick)+'<span>'+(x.m.fin?ft(x.m.fin.score):x.m.dnf?'DNF':'')+'</span></div>').join('');
+    const rpT=typeof REP==='undefined'?'':REP.on?'🔧 oprava…':REP.used?'oprava použita':'🔧 oprava 1× (Enter)';
+    h.innerHTML='<div class="mphh">'+esc(s.name)+' · '+(r.fin?'v cíli':lapTxt)+'</div>'+rows.slice(0,4).map((x,i)=>'<div class="mphr'+(x.me?' me':'')+'"><b>'+(i+1)+'.</b> '+esc(x.m.nick)+'<span>'+(x.m.fin?ft(x.m.fin.score):x.m.dnf?'DNF':'')+'</span></div>').join('')+(r.fin?'':'<div class="mphn">'+rpT+'</div>');
     h.className='on'}
   function badge(){const st=M.st,n=st?st.invites.length+st.reqIn.length:0,b=$('mmMpN');if(b){b.textContent=n?String(n):'';b.style.display=n?'':'none'}
-    const sub=$('mmMpSub');if(sub)sub.textContent=st&&st.sess?'V session: '+st.sess.name+' ('+st.sess.members.filter(m=>!m.left).length+'/'+st.sess.max+')':'Session až pro 20 hráčů · přátelé · pozvánky'}
+    const sub=$('mmMpSub');if(sub)sub.textContent=st&&st.sess?'V session: '+st.sess.name+' ('+st.sess.members.filter(m=>!m.left).length+'/'+st.sess.max+')':'Závod až pro 4 hráče · kolize · přátelé · pozvánky'}
   // ---------- panel
   function toggle(o){o=o==null?!M.open:!!o;if(o===M.open)return;M.open=o;$('mpw').classList.toggle('on',o);paused=o;focusUI=o;if(o){if(!M.es&&A()&&!A().offline)connect();render()}}
   const opt=(v,t,sel)=>'<option value="'+esc(v)+'"'+(sel?' selected':'')+'>'+esc(t)+'</option>';
@@ -7165,9 +7206,10 @@ var MP=(function(){
         (host&&!live?'<td>'+(m.slug!==me?'<button data-a="kick" data-s="'+esc(m.slug)+'" title="Vyhodit">✕</button>':'')+'</td>':'')+'</tr>').join('')+'</tbody></table>';
     h+='<div class="mpbtns">';
     if(s.state==='lobby')h+='<button data-a="ready" class="'+(mm.ready?'on':'')+'">'+(mm.ready?'✔ Připraven':'Jsem připraven')+'</button>'+(host?'<button class="pri" data-a="start">Start závodu ('+act.length+')</button>':'<span class="dim">Start dává hostitel.</span>');
+    {const ld=window.RMP?RMP.loading():0;if(ld)h+='<small class="dim"> · načítám auta soupeřů ('+ld+')…</small>'}
     if(s.state==='done')h+=host?'<button class="pri" data-a="again">Další závod</button>':'<span class="dim">Hostitel může spustit další závod.</span>';
     if(live&&M.race)h+='<button data-a="close">Zpět do závodu</button>';
-    h+='<button class="dg" data-a="leave">Opustit session</button></div>';
+    h+='<button class="dg" data-a="leave">Opustit session</button></div><p class="dim mpnote">Na trati jsou max 4 hráči. Soupeři jsou normální auta s kolizemi. Oprava auta jen 1× za závod: auto 5 s stojí, pak je jako nové.</p>';
     const inv=st.friends.filter(f=>!s.members.some(m=>m.slug===f.slug&&!m.left));
     h+='<h3>Pozvat přátele</h3>'+(inv.length?inv.map(f=>'<div class="mpli"><div><span class="dot '+(f.on?'':'off')+'"></span>'+esc(f.nick)+'<small>'+(f.on?'online':'offline')+(f.sess?' · v session '+esc(f.sess.name):'')+'</small></div><button data-a="invite" data-s="'+esc(f.slug)+'">Pozvat</button></div>').join(''):'<p class="dim">Všichni přátelé už jsou tady – nebo si nějaké přidej vpravo.</p>');
     return h}
@@ -7183,12 +7225,12 @@ var MP=(function(){
     switch(a){
       case'login':toggle(false);if(typeof MENU!=='undefined')MENU.hide();LG.needNick();return;
       case'close':toggle(false);return;
-      case'create':await call('sess-create',{name:v('mpName'),map:v('mpMap'),laps:+v('mpLaps'),pub:$('mpPub').checked});M.sentCar='';return;
+      case'create':await call('sess-create',{name:v('mpName'),map:v('mpMap'),laps:+v('mpLaps'),pub:$('mpPub').checked});M.sentCar='';M.sentCv='';return;
       case'set':await call('sess-set',{name:v('mpName'),map:v('mpMap'),laps:+v('mpLaps'),pub:$('mpPub').checked});return;
-      case'join':{const r=await call('sess-join',{id:el.dataset.id});if(r.ok)M.sentCar='';return}
+      case'join':{const r=await call('sess-join',{id:el.dataset.id});if(r.ok){M.sentCar='';M.sentCv=''}return}
       case'decl':await call('invite-decline',{sid:el.dataset.id});return;
       case'leave':if(M.race&&!M.race.fin&&!confirm('Opustit session uprostřed závodu? Počítá se to jako nedokončený závod.'))return;giveUp();endRace();await call('sess-leave');return;
-      case'ready':{const me=s&&s.members.find(m=>m.slug===M.st.me.slug);await call('sess-ready',{ready:!(me&&me.ready),car:R?R.name:''});return}
+      case'ready':{const me=s&&s.members.find(m=>m.slug===M.st.me.slug),cv=window.RMP&&R?RMP.cvOf():undefined;if(cv){M.sentCv=JSON.stringify(cv);M.sentCar=R.name}await call('sess-ready',{ready:!(me&&me.ready),car:R?R.name:'',cv});return}
       case'start':await call('sess-start');return;
       case'again':await call('sess-lobby');return;
       case'kick':await call('sess-kick',{slug:el.dataset.s});return;
@@ -7203,8 +7245,181 @@ var MP=(function(){
   setInterval(()=>{if(M.open&&M.st&&M.st.sess&&M.st.sess.state==='countdown')render()},500);
   // přihlášení / odhlášení: přepojit kanál
   let who='';setInterval(()=>{const a=A(),w=a&&!a.offline?a.slug:'';if(w!==who){who=w;if(w)connect();else{disconnect();endRace();badge()}}},1500);
-  return{toggle,active:()=>!!M.race,open:()=>toggle(true),close:()=>toggle(false),isOpen:()=>M.open,lap,frame,pres,tag,racing,state:()=>M.st,reconnect:connect}})();
+  return{toggle,active:()=>!!M.race,open:()=>toggle(true),close:()=>toggle(false),isOpen:()=>M.open,lap,frame,pres,tag,racing,state:()=>M.st,reconnect:connect,now,race:()=>M.race,grid:()=>M.race&&M.race.armed!==undefined?M.race.grid:null}})();
 
+// ---- rmp.js ----
+// ===== RMP: soupeři ze session jako normální auta s kolizemi (max 4 na trati) =====
+// Každý hráč posílá ~20× za s polohu svého auta přes WebSocket (/api/mp/ws), server ji přepošle jen členům stejné session.
+// U sebe pak soupeře vykreslíme jako skutečný model jejich auta (bez vlastní fyziky – jen poloha, natočení, řízení, otáčení kol)
+// a jejich kolizní kvádr dostane fyzika našeho auta (S.dyn → dynCollide). Srážku tak „cítí“ každý u sebe; poloha soupeře se
+// dopočítá dopředu podle rychlosti (zpoždění sítě) a plynule se dorovná.
+function carBox(S){const P0=S.P0,n=S.n,N=S.N,rad=S.rad;const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+  for(let i=0;i<n;i++){const r=i<N?Math.min(rad[i],.12):rad[i];for(let k=0;k<3;k++){const v=P0[i*3+k];if(v-r<mn[k])mn[k]=v-r;if(v+r>mx[k])mx[k]=v+r}}
+  mn[1]=Math.max(mn[1],-.05);   // spodek: nad zemí (pod autem se nic neodráží)
+  return[(mn[0]+mx[0])/2,(mn[1]+mx[1])/2,(mn[2]+mx[2])/2,(mx[0]-mn[0])/2*.97,(mx[1]-mn[1])/2,(mx[2]-mn[2])/2*.97]}
+// rotační matice (řádková, world = R*local) -> kvaternion v konvenci qToR
+function rToQ(R,q){const t=R[0]+R[4]+R[8];let x,y,z,w;
+  if(t>0){const s=Math.sqrt(t+1)*2;w=.25*s;x=(R[7]-R[5])/s;y=(R[2]-R[6])/s;z=(R[3]-R[1])/s}
+  else if(R[0]>R[4]&&R[0]>R[8]){const s=Math.sqrt(1+R[0]-R[4]-R[8])*2;w=(R[7]-R[5])/s;x=.25*s;y=(R[1]+R[3])/s;z=(R[2]+R[6])/s}
+  else if(R[4]>R[8]){const s=Math.sqrt(1+R[4]-R[0]-R[8])*2;w=(R[2]-R[6])/s;x=(R[1]+R[3])/s;y=.25*s;z=(R[5]+R[7])/s}
+  else{const s=Math.sqrt(1+R[8]-R[0]-R[4])*2;w=(R[3]-R[1])/s;x=(R[2]+R[6])/s;y=(R[5]+R[7])/s;z=.25*s}
+  const l=Math.hypot(x,y,z,w)||1;q[0]=x/l;q[1]=y/l;q[2]=z/l;q[3]=w/l;return q}
+// srážky s auty soupeřů: kvádr se během kroku posouvá svou rychlostí. Náraz = jednorázová změna rychlosti CELÉHO auta
+// (tuhé těleso: relativní rychlost × podíl hmotnosti soupeře × (1 + odraz)), pak 0,25 s jen měkké rozdělování.
+// Stejný výpočet udělá u sebe i soupeř, takže si auta rychlost „vymění“ přibližně jako ve skutečnosti (hybnost se zachová)
+// a karoserie se nerozdrtí jako o zeď – při ťukanci se jen lehce pomačká, při tvrdém nárazu víc.
+function dynCollide(S,h){const D=S.dyn;if(!D||!D.length)return;const P=S.P,Po=S.Po,n=S.n,N=S.N,rad=S.rad;
+  for(let q=0;q<D.length;q++){const b=D[q];if(!b.on)continue;
+    b.cx+=b.vx*h;b.cy+=b.vy*h;b.cz+=b.vz*h;if(b.cool>0)b.cool-=h;
+    const R=b.R,hx=b.hx,hy=b.hy,hz=b.hz,br=b.br,ux=b.vx*h,uy=b.vy*h,uz=b.vz*h,sh=b.sh;let hit=0,sx=0,sy=0,sz=0,vr=0,na=0,px=0,py=0,pz=0,pm=0;
+    for(let i=0;i<n;i++){const i3=i*3,r=i<N?Math.min(rad[i],.1):rad[i]*.85,dx=P[i3]-b.cx,dy=P[i3+1]-b.cy,dz=P[i3+2]-b.cz,rr=br+r;
+      if(dx*dx+dy*dy+dz*dz>rr*rr)continue;
+      const lx=R[0]*dx+R[3]*dy+R[6]*dz,ly=R[1]*dx+R[4]*dy+R[7]*dz,lz=R[2]*dx+R[5]*dy+R[8]*dz;
+      const ax=hx+r-(lx<0?-lx:lx),ay=hy+r-(ly<0?-ly:ly),az=hz+r-(lz<0?-lz:lz);if(ax<=0||ay<=0||az<=0)continue;
+      let a=0,c=0,e=0,pp;if(ax<=az&&ax<=ay*1.6){a=lx>=0?1:-1;pp=ax}else if(az<=ay*1.6){e=lz>=0?1:-1;pp=az}else{c=ly>=0?1:-1;pp=ay}   // boky a čela mají přednost (auta po sobě „nelezou“)
+      const nx=R[0]*a+R[1]*c+R[2]*e,ny=R[3]*a+R[4]*c+R[5]*e,nz=R[6]*a+R[7]*c+R[8]*e;
+      const dn0=(P[i3]-Po[i3])*nx+(P[i3+1]-Po[i3+1])*ny+(P[i3+2]-Po[i3+2])*nz,vbn=ux*nx+uy*ny+uz*nz;
+      const pl=Math.min(.02,pp*.15);P[i3]+=nx*pl;P[i3+1]+=ny*pl;P[i3+2]+=nz*pl;            // měkké lokální vytlačení
+      sx+=nx;sy+=ny;sz+=nz;if(pp>pm)pm=pp;
+      if(dn0<vbn){vr+=vbn-dn0;na++}
+      if(i>=N){const w=S.wheels[i-N];if(w){const vb=(vbn-dn0)/h;if(vb>w.hitB)w.hitB=vb}}
+      hit++}
+    if(!hit)continue;b.hits+=hit;
+    let l=Math.hypot(sx,sy,sz);if(l<1e-6)continue;sx/=l;sy/=l;sz/=l;sy*=.4;
+    let gx=0,gy=0,gz=0,sp=0;
+    if(na&&b.cool<=0){const v=Math.min(30,vr/na/h);if(v>.3){sp=v*sh*1.15*h;b.cool=.25;b.imp=v;if(!S.hitT||S.hitT<.35)S.hitT=.35}}   // jednorázový náraz
+    // hluboký průnik (zpoždění sítě): celé auto se odsune bez přidání rychlosti
+    const sep=pm>.08?Math.min(.015,(pm-.08)*.3):0;
+    if(sp||sep){gx=sx*sp;gy=sy*sp;gz=sz*sp;const ox=sx*sep,oy=sy*sep,oz=sz*sep;
+      for(let i=0;i<n;i++){const i3=i*3;P[i3]+=gx+ox;P[i3+1]+=gy+oy;P[i3+2]+=gz+oz;Po[i3]+=ox;Po[i3+1]+=oy;Po[i3+2]+=oz}}}}
+
+var RMP=(function(){
+  const X={ws:null,wsOn:false,retry:0,rT:null,cars:new Map(),bq:false,sendT:0,grp:null,myC:null,yawP:null,yawT:0,wy:0,tk:0,lastSt:null,warned:false};
+  const MAPK={okruh:'o',rally:'r',hill:'h',trial:'t',airport:'a'};
+  const mapK=()=>MAPK[MAPID]||'o';
+  const A=()=>window.HOFAUTH?HOFAUTH.get():null;
+  const _R=new Float64Array(9),_q=[0,0,0,1];
+  function grp(){if(!X.grp){X.grp=new THREE.Group();X.grp.name='rmp';sc.add(X.grp)}return X.grp}
+  // ---------- popis mého auta pro ostatní
+  function cvOf(){if(!R)return null;const v=GAR.list[GAR.cur],S=R.sim;if(!R.box)R.box=carBox(S);
+    return{n:v&&v.builtin?v.name:R.name,k:v?(v.kit||0):0,p:R.cfg.paint!=null?R.cfg.paint>>>0:0x808080,m:Math.round(S.opt.mass||1400),d:[+R.L.toFixed(2),+R.W.toFixed(2),+R.H.toFixed(2)],b:R.box.map(x=>+x.toFixed(3))}}
+  const cvKey=cv=>cv?cv.n+'|'+cv.k+'|'+cv.p:'';
+  // ---------- WebSocket
+  async function connect(){if(X.ws||X.rT)return;const a=A();if(!a||a.offline||!window.HOFAUTH)return;
+    let r;try{r=await HOFAUTH.post('mp/ticket',{})}catch(e){r=null}if(!r||!r.ok){later();return}
+    let ws;try{const u=new URL(HOFAUTH.base+'mp/ws?t='+encodeURIComponent(r.ticket),location.href);u.protocol=u.protocol==='https:'?'wss:':'ws:';ws=new WebSocket(u.href)}catch(e){later();return}
+    X.ws=ws;ws.onopen=()=>{X.wsOn=true;X.retry=0};
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(!Array.isArray(m)||typeof m[0]!=='string')return;if(m[0])onPeer(m[0],m[1])};
+    ws.onclose=()=>{if(X.ws===ws){X.ws=null;X.wsOn=false;if(inSess())later()}};ws.onerror=()=>{}}
+  function later(){if(X.rT)return;X.retry=Math.min(X.retry+1,5);X.rT=setTimeout(()=>{X.rT=null;if(inSess())connect()},700*Math.pow(2,X.retry))}
+  function disconnect(){clearTimeout(X.rT);X.rT=null;if(X.ws){const w=X.ws;X.ws=null;X.wsOn=false;try{w.close()}catch(e){}}}
+  const inSess=()=>{const st=MP.state();return!!(st&&st.sess)};
+  // ---------- stav session -> seznam soupeřů
+  function sync(st){X.lastSt=st;const s=st&&st.sess,me=st&&st.me&&st.me.slug,want=new Map();
+    if(s)for(const m of s.members)if(m.slug!==me&&!m.left)want.set(m.slug,m);
+    for(const[k,rc]of X.cars)if(!want.has(k))drop(rc);
+    for(const[k,m]of want){let rc=X.cars.get(k);if(!rc){rc=mk(m);X.cars.set(k,rc)}rc.nick=m.nick;rc.racing=m.racing;
+      const ky=cvKey(m.cv);if(m.cv&&ky!==rc.key){rc.key=ky;rc.cv=m.cv;unbuild(rc);rc.want=true}
+      if(m.cv&&m.cv.b)rc.box=m.cv.b;if(m.cv)rc.mass=m.cv.m||1400}
+    if(s){if(!X.ws)connect()}else disconnect();
+    pump()}
+  function mk(m){return{slug:m.slug,nick:m.nick,cv:null,key:'',box:null,mass:1400,ren:null,fb:null,want:false,bld:false,s:null,at:0,
+    T:[0,0,0],q:[0,0,0,1],eT:[0,0,0],v:[0,0,0],shown:false,ghost:true,spin:[0,0,0,0],lab:null,labK:'',dyn:{on:false,R:new Float64Array(9),hits:0,cool:0,imp:0}}}
+  function drop(rc){unbuild(rc);if(rc.lab){grp().remove(rc.lab.sp);rc.lab.sp.material.map.dispose();rc.lab.sp.material.dispose()}X.cars.delete(rc.slug)}
+  function unbuild(rc){const g=grp();
+    if(rc.ren){const r=rc.ren;g.remove(r.mesh);r.mesh.geometry.dispose();r.wm.forEach(w=>{g.remove(w);w.geometry.dispose();if(w.userData.cal){g.remove(w.userData.cal);w.userData.cal.geometry.dispose()}});r.mats.forEach(m=>m.dispose());rc.ren=null}
+    if(rc.fb){g.remove(rc.fb);rc.fb.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});rc.fb=null}}
+  // ---------- stavba modelu soupeře (jedno auto po druhém, mimo závod)
+  function pump(){if(X.bq)return;let rc=null;for(const c of X.cars.values())if(c.want&&!c.bld){rc=c;break}if(!rc)return;
+    X.bq=true;rc.want=false;rc.bld=true;setTimeout(()=>build(rc).catch(e=>{console.warn('soupeř',rc.nick,e);fallback(rc)}).finally(()=>{rc.bld=false;X.bq=false;setTimeout(pump,120)}),60)}
+  async function build(rc){const cv=rc.cv;if(!cv)return;const v=GAR.list.find(q=>q.builtin&&q.name===cv.n);if(!v)throw new Error('auto „'+cv.n+'“ tady není');
+    const vv=Object.assign({},v,{kit:v.builtin.kits&&cv.k<v.builtin.kits.length?cv.k:0});let src;
+    if(v.builtin.model){const b=v.builtin;if(!b.msrc){const tw=BUILTIN.find(q=>q!==b&&q.model===b.model&&q.msrc);if(tw)b.msrc=tw.msrc}
+      if(!b.msrc){const d=await loadModel(b.model,()=>{});b.msrc={mesh:d.mesh,mtlObj:d.mtl,tex:{}}}src=b.msrc}
+    else src=await srcOf(vv);
+    if(!X.cars.has(rc.slug)||cvKey(rc.cv)!==cvKey(cv))return;
+    const cfg=Object.assign(cfgOf(vv),{paint:cv.p,mech:false,maxNodes:220,benched:1});
+    const r=buildVehicle(src,cfg),S=r.sim;S.world=FLATW;spawn(S,0,0,0);S.V.fill(0);syncAfterTeleport(r);
+    r.rest=snapPose(r);r.c0=r.sk.c0.slice?r.sk.c0.slice():[r.sk.c0[0],r.sk.c0[1],r.sk.c0[2]];
+    if(!rc.box)rc.box=carBox(S);
+    const g=grp(),cul=o=>{try{o.geometry.computeBoundingSphere();o.frustumCulled=true}catch(e){}};cul(r.mesh);g.add(r.mesh);r.wm.forEach(w=>{w.castShadow=false;cul(w);g.add(w);if(w.userData.cal){cul(w.userData.cal);g.add(w.userData.cal)}});
+    r.mesh.visible=false;r.wm.forEach(w=>{w.visible=false;if(w.userData.cal)w.userData.cal.visible=false});
+    rc.ren=r;fallback(rc);try{rd.compile(sc,cam)}catch(e){}}   // + lehký model pro velkou vzdálenost (LOD)                 // shadery hned (ne až při prvním objevení soupeře)
+  function fallback(rc){if(rc.fb||!rc.cv)return;const d=rc.cv.d||[4.4,1.9,1.4],L=d[0],W=d[1],H=d[2],g=new THREE.Group(),
+      m=new THREE.MeshStandardMaterial({color:rc.cv.p||0x888888,roughness:.5,metalness:.3}),mw=new THREE.MeshStandardMaterial({color:0x151515,roughness:.9});
+    const b=rc.box||[0,H*.5,0,L/2,H/2,W/2];const body=new THREE.Mesh(new THREE.BoxGeometry(b[3]*2,b[4]*1.1,b[5]*2),m);body.position.set(b[0],b[1]-b[4]*.35,b[2]);g.add(body);
+    const cab=new THREE.Mesh(new THREE.BoxGeometry(b[3]*1.0,b[4]*.8,b[5]*1.7),m);cab.position.set(b[0]-b[3]*.1,b[1]+b[4]*.55,b[2]);g.add(cab);
+    const rw=Math.max(.3,H*.22),wg=new THREE.CylinderGeometry(rw,rw,W*.16,16);wg.rotateX(Math.PI/2);
+    for(const sx of[-1,1])for(const sz of[-1,1]){const w=new THREE.Mesh(wg,mw);w.position.set(b[0]+sx*b[3]*.66,rw,b[2]+sz*b[5]*.9);g.add(w)}
+    g.traverse(o=>{if(o.isMesh)o.castShadow=false});g.matrixAutoUpdate=false;g.visible=false;grp().add(g);rc.fb=g}
+  // ---------- příjem polohy
+  function onPeer(u,d){const rc=X.cars.get(u);if(!rc||!Array.isArray(d)||d.length<16)return;const n=i=>{const v=+d[i];return isFinite(v)?v:0};
+    const s={ts:n(0),m:String(d[1]||''),T:[n(2),n(3),n(4)],q:[n(5),n(6),n(7),n(8)],v:[n(9),n(10),n(11)],wy:n(12),st:n(13),vf:n(14),rl:n(15),rp:n(16),fl:n(17)|0,rc:performance.now()};
+    const ql=Math.hypot(s.q[0],s.q[1],s.q[2],s.q[3]);if(!(ql>.5))return;s.q=s.q.map(x=>x/ql);
+    if(Math.abs(s.T[0])>2e4||Math.abs(s.T[2])>2e4)return;
+    const had=rc.s;rc.s=s;
+    // plynulé dorovnání: rozdíl mezi tím, co ukazujeme, a novou předpovědí se rozpustí během ~0,15 s
+    if(had&&rc.shown){const p=pred(s,MP.now());const ex=rc.T[0]-p.T[0],ey=rc.T[1]-p.T[1],ez=rc.T[2]-p.T[2];if(ex*ex+ey*ey+ez*ez<25){rc.eT[0]=ex;rc.eT[1]=ey;rc.eT[2]=ez}else{rc.eT[0]=rc.eT[1]=rc.eT[2]=0;rc.ghost=true;rc.snapQ=true}}
+    else{rc.eT[0]=rc.eT[1]=rc.eT[2]=0;rc.snapQ=true}}
+  const _pq=[0,0,0,1];
+  function pred(s,now){const dt=Math.max(0,Math.min(.3,(now-s.ts)/1000)),a=s.wy*dt*.5,sa=Math.sin(a),ca=Math.cos(a),q=s.q;
+    // otočení kolem svislé osy o wy*dt (předem vynásobeno)
+    _pq[0]=ca*q[0]+sa*q[2];_pq[1]=ca*q[1]+sa*q[3];_pq[2]=ca*q[2]-sa*q[0];_pq[3]=ca*q[3]-sa*q[1];
+    return{T:[s.T[0]+s.v[0]*dt,s.T[1]+s.v[1]*dt,s.T[2]+s.v[2]*dt],q:_pq}}
+  // ---------- před fyzikou: poloha soupeřů teď + kolizní kvádry pro naše auto
+  function pre(now,dt){if(!R)return;const S=R.sim,list=S.dyn||(S.dyn=[]);list.length=0;if(!X.cars.size)return;
+    const tn=MP.now(),mk=mapK(),k=1-Math.exp(-dt/.15),kq=1-Math.exp(-dt/.07);
+    let cx=0,cy=0,cz=0;for(const w of S.wheels){cx+=S.P[w.i*3];cy+=S.P[w.i*3+1];cz+=S.P[w.i*3+2]}cx/=4;cy/=4;cz/=4;
+    if(X.myC){const jx=cx-X.myC[0],jz=cz-X.myC[2];if(jx*jx+jz*jz>16)for(const rc of X.cars.values())rc.ghost=true}X.myC=[cx,cy,cz];   // já jsem se přenesl (start, oprava…): do rozjetí bez srážek
+    const myR=Math.hypot(R.L,R.W,R.H)*.5;
+    for(const rc of X.cars.values()){const s=rc.s,fresh=s&&performance.now()-s.rc<2500&&s.m===mk;rc.shown=!!fresh;if(!fresh){rc.dyn.on=false;continue}
+      const p=pred(s,tn);rc.eT[0]*=1-k;rc.eT[1]*=1-k;rc.eT[2]*=1-k;
+      rc.T[0]=p.T[0]+rc.eT[0];rc.T[1]=p.T[1]+rc.eT[1];rc.T[2]=p.T[2]+rc.eT[2];
+      if(rc.snapQ){rc.q[0]=p.q[0];rc.q[1]=p.q[1];rc.q[2]=p.q[2];rc.q[3]=p.q[3];rc.snapQ=false}
+      else{let d=rc.q[0]*p.q[0]+rc.q[1]*p.q[1]+rc.q[2]*p.q[2]+rc.q[3]*p.q[3],sg=d<0?-1:1;for(let i=0;i<4;i++)rc.q[i]+=(sg*p.q[i]-rc.q[i])*kq;const l=Math.hypot(rc.q[0],rc.q[1],rc.q[2],rc.q[3])||1;for(let i=0;i<4;i++)rc.q[i]/=l}
+      rc.v=s.v;const b=rc.box;if(!b){rc.dyn.on=false;continue}
+      const D=rc.dyn,Rm=D.R;qToR(rc.q,Rm);D.cx=Rm[0]*b[0]+Rm[1]*b[1]+Rm[2]*b[2]+rc.T[0];D.cy=Rm[3]*b[0]+Rm[4]*b[1]+Rm[5]*b[2]+rc.T[1];D.cz=Rm[6]*b[0]+Rm[7]*b[1]+Rm[8]*b[2]+rc.T[2];
+      D.hx=b[3];D.hy=b[4];D.hz=b[5];D.br=Math.hypot(b[3],b[4],b[5]);D.vx=s.v[0];D.vy=s.v[1];D.vz=s.v[2];
+      D.cx-=D.vx*dt;D.cy-=D.vy*dt;D.cz-=D.vz*dt;   // fyzika tohoto snímku začíná o dt dřív – kvádr se pak během kroků posouvá sám
+      const ml=S.opt.mass||1400;D.sh=rc.mass/(rc.mass+ml);
+      // zapnout kolize jen když se auta zrovna nepřekrývají (jinak by se po startu / opravě rozletěla)
+      const ddx=cx-D.cx,ddz=cz-D.cz,near=ddx*ddx+ddz*ddz<Math.pow(D.br+myR*.8,2);
+      if(rc.ghost){if(!near)rc.ghost=false}
+      D.on=!rc.ghost;if(D.on&&ddx*ddx+ddz*ddz<Math.pow(D.br+myR+4,2))list.push(D)}}
+  // ---------- po fyzice: vykreslení + odeslání mé polohy
+  function frame(dt,now){if(X.cars.size){for(const rc of X.cars.values())pose(rc,dt)}
+    send(now)}
+  // LOD: detailní model (~120 tis. trojúhelníků) jen do 55 m od kamery, dál lehký kvádrový model bez stínu
+  function pose(rc,dt){const vis=rc.shown&&!!(rc.ren||rc.fb);
+    let far=false;if(vis&&rc.ren&&rc.fb){const dx=rc.T[0]-cam.position.x,dy=rc.T[1]-cam.position.y,dz=rc.T[2]-cam.position.z,d2=dx*dx+dy*dy+dz*dz;far=rc.far?d2>50*50:d2>55*55;rc.far=far}
+    const vd=vis&&!far,vf=vis&&(far||!rc.ren);
+    if(rc.ren){const r=rc.ren;if(r.mesh.visible!==vd){r.mesh.visible=vd;r.wm.forEach(w=>{w.visible=vd;if(w.userData.cal)w.userData.cal.visible=vd})}}
+    if(rc.fb)rc.fb.visible=vf;
+    label(rc,vis);if(!vis)return;
+    const q=rc.q,T=rc.T,Rm=_R;qToR(q,Rm);
+    if(rc.ren){const r=rc.ren,b=r.p1b||(r.p1b=Object.assign({},r.rest,{q:[0,0,0,1],c:[0,0,0],w:new Float32Array(12),spin:[0,0,0,0],d:[0,0,0,0],toe:[0,0,0,0],cam:[0,0,0,0],go:[0,0,0,0],gR:[null,null,null,null]})),c0=r.c0,h=r.rest.h;
+      b.q[0]=q[0];b.q[1]=q[1];b.q[2]=q[2];b.q[3]=q[3];
+      for(let i=0;i<3;i++)b.c[i]=T[i]+Rm[i*3]*c0[0]+Rm[i*3+1]*c0[1]+Rm[i*3+2]*c0[2];
+      for(let k=0;k<4;k++){const x=h[k*3]-c0[0],y=h[k*3+1]-c0[1],z=h[k*3+2]-c0[2];for(let i=0;i<3;i++)b.w[k*3+i]=Rm[i*3]*x+Rm[i*3+1]*y+Rm[i*3+2]*z+b.c[i];
+        const W=r.sim.wheels[k];rc.spin[k]+=(rc.s.vf||0)/Math.max(.2,W.R||.33)*dt;b.spin[k]=rc.spin[k]}
+      b.steer=rc.s.st||0;r.p0=r.p1=b;if(vd)applyPose(r,1)}
+    if(rc.fb&&vf){rc.fb.matrix.set(Rm[0],Rm[1],Rm[2],T[0],Rm[3],Rm[4],Rm[5],T[1],Rm[6],Rm[7],Rm[8],T[2],0,0,0,1);rc.fb.matrixWorldNeedsUpdate=true}}
+  function label(rc,vis){if(!rc.lab){const cv=document.createElement('canvas');cv.width=256;cv.height=64;const tex=new THREE.CanvasTexture(cv),sm=new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,fog:false}),sp=new THREE.Sprite(sm);sp.scale.set(3.6,.9,1);grp().add(sp);rc.lab={cv,tex,sp}}
+    const L=rc.lab;L.sp.visible=vis;if(!vis)return;const b=rc.box||[0,.7,0,2,.7,1],Rm=_R;qToR(rc.q,Rm);L.sp.position.set(rc.T[0]+Rm[0]*b[0]+Rm[1]*b[1]+Rm[2]*b[2],rc.T[1]+b[1]+b[4]+1,rc.T[2]+Rm[6]*b[0]+Rm[7]*b[1]+Rm[8]*b[2]);
+    const fl=rc.s?rc.s.fl:0,txt=rc.nick+(fl&1?'  🔧 oprava':'');if(txt===rc.labK)return;rc.labK=txt;
+    try{const c=L.cv.getContext('2d');c.clearRect(0,0,256,64);c.fillStyle='rgba(8,12,18,.7)';c.fillRect(0,8,256,48);c.fillStyle='#27e0d0';c.fillRect(0,8,6,48);c.fillStyle='#fff';c.font='700 28px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,131,33);L.tex.needsUpdate=true}catch(e){}}
+  function send(now){if(!X.wsOn||!R||now-X.sendT<50)return;const st=MP.state();if(!st||!st.sess)return;X.sendT=now;
+    const S=R.sim,C=S.ctrl,Rm=R.vR,c=R.vc,c0=R.sk.c0;rToQ(Rm,_q);
+    const T=[c[0]-(Rm[0]*c0[0]+Rm[1]*c0[1]+Rm[2]*c0[2]),c[1]-(Rm[3]*c0[0]+Rm[4]*c0[1]+Rm[5]*c0[2]),c[2]-(Rm[6]*c0[0]+Rm[7]*c0[1]+Rm[8]*c0[2])];
+    const yaw=Math.atan2(-Rm[6],Rm[0]),tn=performance.now();if(X.yawP!=null){let d=yaw-X.yawP;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;const w=d/Math.max(.016,(tn-X.yawT)/1000);X.wy+=(w-X.wy)*.5}X.yawP=yaw;X.yawT=tn;
+    const v=C.vcm||[0,0,0],pr=MP.pres()||{},f3=x=>Math.round(x*1000)/1000,f2=x=>Math.round(x*100)/100,f4=x=>Math.round(x*1e4)/1e4;
+    const msg=[Math.round(MP.now()),mapK(),f3(T[0]),f3(T[1]),f3(T[2]),f4(_q[0]),f4(_q[1]),f4(_q[2]),f4(_q[3]),f2(v[0]),f2(v[1]),f2(v[2]),f2(X.wy),f3(C.steer||0),f2(C.vfwd||0),pr.rl||0,pr.rp||0,(typeof REP!=='undefined'&&REP.on?1:0)];
+    try{X.ws.send(JSON.stringify(msg))}catch(e){}}
+  function prog(slug){const rc=X.cars.get(slug);if(!rc||!rc.s||performance.now()-rc.s.rc>4000)return null;return(+rc.s.rl||0)+(+rc.s.rp||0)}
+  function hasNick(nm){nm=String(nm||'').toLowerCase();for(const rc of X.cars.values())if(rc.shown&&String(rc.nick).toLowerCase()===nm)return true;return false}
+  function mini(dot){for(const rc of X.cars.values())if(rc.shown)dot(rc.T[0],rc.T[2],rc.nick)}
+  function loading(){let n=0;for(const rc of X.cars.values())if(rc.want||rc.bld)n++;return n}
+  return{sync,pre,frame,cvOf,prog,hasNick,mini,loading,cars:X.cars,ws:()=>X.wsOn}})();
 
 // ---- login.js ----
 // ===== login.js: přihlašovací obrazovka – Host (bez hesla) / Admin (jméno + heslo) =====
