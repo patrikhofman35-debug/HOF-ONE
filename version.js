@@ -1,7 +1,16 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.1.0';
+window.HOF_VERSION = '1.2.0';
 window.HOF_CHANGES = [
+  {
+    v: '1.2.0', at: '2026-12-03T23:30:00+01:00', items: [
+      ['nove', 'Multiplayer: závodní session až pro 20 hráčů. Hostitel vybere trať a počet kol, všichni startují ve stejný okamžik a na konci je tabulka výsledků.'],
+      ['nove', 'Přátelé: přidej kamaráda podle přezdívky, uvidíš, jestli je online a ve které session jezdí.'],
+      ['nove', 'Pozvánky do závodu: pozvi přátele do své session, pozvánka jim naskočí i po přihlášení.'],
+      ['nove', 'Veřejné session najdeš v seznamu, do soukromé se dostanou jen pozvaní a přátelé hostitele.'],
+      ['nove', 'Během závodu vidíš průběžné pořadí; soupeři jezdí jako průhlední duchové bez kolizí. Neplatné kolo (zkratka) = +30 s.']
+    ]
+  },
   {
     v: '1.1.0', at: '2026-12-03T21:30:00+01:00', items: [
       ['web', 'Hra běží na vlastní adrese www.hof-one.com se zabezpečeným HTTPS.'],

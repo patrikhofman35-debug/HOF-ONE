@@ -3,6 +3,7 @@
 //   * servíruje hru (index.html, config.js, models/, lib/)
 //   * sdílený žebříček časů, duchové a historie kol  (/api/db/…)
 //   * živé zobrazení ostatních hráčů na trati          (/api/room/…)
+//   * přihlášení přezdívkou (/api/auth/…), přátelé, pozvánky a závodní session (/api/mp/…, viz mp.js)
 // Spuštění:  node server.js            (port 8080)      nebo   PORT=3000 node server.js
 // Data se ukládají do data/db.json (zálohuj ho jako obyčejný soubor).
 'use strict';
@@ -14,10 +15,10 @@ const DATA = process.env.HOF_DATA || path.join(ROOT, 'data', 'db.json');
 
 // ------------------------------------------------------------ úložiště
 const LIM = { laps: { docs: 5000, bytes: 20e3 }, ghosts: { docs: 800, bytes: 900e3 }, hist: { docs: 5000, bytes: 120e3 } };
-let db = { laps: Object.create(null), ghosts: Object.create(null), hist: Object.create(null), users: Object.create(null) };
+let db = { laps: Object.create(null), ghosts: Object.create(null), hist: Object.create(null), users: Object.create(null), friends: Object.create(null) };
 try {
   const j = JSON.parse(fs.readFileSync(DATA, 'utf8'));
-  for (const c of [...Object.keys(LIM), 'users']) if (j && j[c] && typeof j[c] === 'object') for (const k of Object.keys(j[c])) db[c][k] = j[c][k];
+  for (const c of [...Object.keys(LIM), 'users', 'friends']) if (j && j[c] && typeof j[c] === 'object') for (const k of Object.keys(j[c])) db[c][k] = j[c][k];
   console.log('Načteno z', DATA, '–', Object.keys(db.laps).length, 'časů');
 } catch (e) { if (e.code !== 'ENOENT') console.warn('Data se nepodařilo načíst:', e.message); }
 let saveT = null;
@@ -49,7 +50,7 @@ function sendFile(req, res, file) {
     h['content-encoding'] = 'gzip'; h['content-length'] = buf.length; h['vary'] = 'accept-encoding'; res.writeHead(200, h); res.end(buf);
   });
 }
-const BLOCK = /(^|\/)(\.|server\.js|Dockerfile|fly\.toml|FLY\.md|RAILWAY\.md|gitignore\.txt|data\/|tools\/|node_modules\/|README|package)/i;
+const BLOCK = /(^|\/)(\.|server\.js|mp\.js|Dockerfile|fly\.toml|FLY\.md|RAILWAY\.md|gitignore\.txt|data\/|tools\/|node_modules\/|README|package)/i;
 function serveStatic(req, res, urlPath) {
   let p = decodeURIComponent(urlPath.split('?')[0]);
   if (p === '/' || p === '') p = '/index.html';
@@ -185,12 +186,16 @@ function openStream(req, res, onClose) {
   return true;
 }
 
+// ------------------------------------------------------------ multiplayer (přátelé, pozvánky, session)
+const MP = require('./mp.js')({ db, saveSoon, json, body, limited, userOf, slug });
+
 // ------------------------------------------------------------ API
 async function api(req, res, url) {
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);      // ['api', …]
   const ip = ipOf(req);
-  if (parts[1] === 'ping') return json(res, 200, { ok: 1, v: 2, auth: 1 });
+  if (parts[1] === 'ping') return json(res, 200, { ok: 1, v: 3, auth: 1, mp: 1 });
   if (parts[1] === 'auth' && req.method === 'POST') return auth(req, res, parts[2], ip);
+  if (parts[1] === 'mp') return MP.handle(req, res, parts, url, ip, openStream, sse);
   if (parts[1] === 'db' && LIM[parts[2]]) {
     const c = parts[2];
     if (parts[3] === 'stream' && req.method === 'GET') {

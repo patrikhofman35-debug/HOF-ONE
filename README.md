@@ -9,6 +9,7 @@ Hra běží celá v prohlížeči. Server je potřeba jen pro **sdílený žebř
 | `models/` | modely aut (8 souborů, dohromady ~11 MB) |
 | `config.js` | heslo admina (otisk) a adresa serveru |
 | `version.js` | číslo verze a seznam změn („Co je nového“) |
+| `mp.js` | server: přátelé, pozvánky, závodní session |
 | `server.js` | malý server bez závislostí (Node.js 16+): hra + žebříček + online hráči |
 | `tools/hash.js` | vytvoří nový otisk hesla pro `config.js` |
 | `lib/` | volitelně knihovny three.js lokálně (viz `lib/README.txt`) |
@@ -36,6 +37,15 @@ jen v prohlížeči každého hráče a kamarády na trati neuvidíš.
 
 > Admin přihlášení běží v prohlížeči (chrání před omylem, ne před zkušeným útočníkem). Zápisy časů hlídá server
 > (přezdívka + token, tvar záznamu, limit na IP), samotnou pravost času ale neověřuje.
+
+## Multiplayer (mp.js)
+* **Session** až pro 20 hráčů: hostitel volí trať (okruh, rally, hillclimb, trial), počet kol a jestli je veřejná.
+  Start dává hostitel – všichni dostanou stejný odpočet podle serverového času. Po posledním kole klient pošle celkový
+  čas (neplatné kolo = +30 s). Výsledky se uzavřou, až dojedou všichni, nebo 4 minuty po prvním v cíli.
+* **Přátelé** (žádost → potvrzení) se ukládají do `db.json` (`friends`), session a **pozvánky** jsou jen v paměti serveru.
+* Každý přihlášený hráč má živý kanál `/api/mp/stream?t=<lístek>`; lístek podepisuje server (`MP_SECRET`, jinak náhodný
+  při startu – po restartu se klienti sami znovu připojí).
+* Soupeři na trati jsou průhlední duchové bez kolizí (stejně jako dřív „online“ hráči), čas měří prohlížeč hráče.
 
 ## Verze a „Co je nového“
 Verze hry a seznam změn jsou v `version.js`. Při každé úpravě, která jde na web: zvyš `HOF_VERSION`
