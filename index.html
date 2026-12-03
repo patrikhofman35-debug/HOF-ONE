@@ -5868,14 +5868,14 @@ function svcDispose(){for(const o of[SVCX.g,SVCX.man&&SVCX.man.g,SVCX.kit,SVCX.s
 function svcBuild(){if(SVCX.mdl){try{svcBuildMdl();return}catch(e){console.warn('svcBuildMdl',e);if(SVCX.g)svcDispose()}}svcBuildPrim()}
 function svcBuildMdl(){const T=SVCX.mdl.truck,Mn=SVCX.mdl.man,M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.15},o||{})),g=new THREE.Group(),wh=[];
   const tm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.12,side:THREE.DoubleSide});
-  for(const p of T.parts){const m=new THREE.Mesh(svcGeo(p,T.mats,p.name==='body'),tm);m.castShadow=true;if(p.piv){m.position.set(p.piv[0],p.piv[1],p.piv[2]);wh.push(m)}g.add(m)}
+  for(const p of T.parts){const m=new THREE.Mesh(svcGeo(p,T.mats,p.name==='body'&&T.meta.flat!==0),tm);m.castShadow=true;if(p.piv){m.position.set(p.piv[0],p.piv[1],p.piv[2]);wh.push(m)}g.add(m)}
   const B=(w,h,d,m,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=true;g.add(b);return b},dark=M(0x1a1f26,{roughness:.8}),mt=T.meta;
   // two amber beacons on the cab roof, flashing alternately
   const bm=[new THREE.MeshBasicMaterial({color:0xffa000}),new THREE.MeshBasicMaterial({color:0xffa000})];
-  B(.4,.12,1.7,dark,1.16,3.3,0);const bl=[B(.3,.2,.5,bm[0],1.16,3.46,-.5),B(.3,.2,.5,bm[1],1.16,3.46,.5)];
+  const bc=mt.bcn||[1.16,3.26];B(.4,.12,1.7,dark,bc[0],bc[1]+.04,0);const bl=[B(.3,.2,.5,bm[0],bc[0],bc[1]+.2,-.5),B(.3,.2,.5,bm[1],bc[0],bc[1]+.2,.5)];
   // "SERVIS" lettering on both sides of the cargo bed
   const lab=new THREE.CanvasTexture(cvs(512,160,(c,w,h)=>{c.fillStyle='#ececec';c.fillRect(0,0,w,h);c.fillStyle='#f08a14';c.fillRect(0,h-26,w,26);c.fillStyle='#1b2430';c.font='bold 74px system-ui,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('🔧 SERVIS',w/2,h/2-8);c.font='bold 26px system-ui,Arial,sans-serif';c.fillText('HOF-ONE · MECHANIK 24/7',w/2,h-52)}));lab.encoding=THREE.sRGBEncoding;
-  const lm=new THREE.MeshBasicMaterial({map:lab});for(const z of[-1.29,1.29]){const p=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.81),lm);p.position.set(-1.2,2.15,z);if(z<0)p.rotation.y=Math.PI;g.add(p)}
+  const lb=mt.lab||[-1.2,2.15,1.29],lm=new THREE.MeshBasicMaterial({map:lab});for(const sd of[-1,1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(mt.lab?1.2:2.6,mt.lab?.375:.81),lm);p.position.set(lb[0],lb[1],sd*lb[2]);if(sd<0)p.rotation.y=Math.PI;g.add(p)}
   g.visible=false;sc.add(g);
   // mechanic: torso + head, two arms (pivot = shoulder) and two legs (pivot = hip)
   const mg=new THREE.Group(),mm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.75,metalness:.02,side:THREE.DoubleSide}),lim={};
@@ -5890,7 +5890,7 @@ function svcBuildMdl(){const T=SVCX.mdl.truck,Mn=SVCX.mdl.man,M=(c,o)=>new THREE
   const NSP=48,sg=new THREE.BufferGeometry(),sp=new Float32Array(NSP*3),sv=new Float32Array(NSP*3),sl=new Float32Array(NSP);for(let i=0;i<NSP;i++)sp[i*3+1]=-999;
   sg.setAttribute('position',new THREE.BufferAttribute(sp,3));const spm=new THREE.PointsMaterial({color:0xffb030,size:.12,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}),pts=new THREE.Points(sg,spm);pts.frustumCulled=false;sc.add(pts);
   SVCX.g=g;SVCX.wh=wh;SVCX.bm=bm;SVCX.bl=bl;SVCX.man={g:mg,legL:lim.legL,legR:lim.legR,armL:lim.armL,armR:lim.armR,tool,ph:0};SVCX.kit=kit;SVCX.sp={g:pts,p:sp,v:sv,l:sl,n:NSP,i:0,geo:sg};
-  SVCX.prim=0;SVCV.hw=(mt.W||2.67)/2;SVCV.door=.2*(mt.S||5.8);SVCV.R=mt.R||.61;SVCV.spark=.6}
+  SVCX.prim=0;SVCV.hw=(mt.W||2.67)/2;SVCV.door=mt.door!=null?mt.door:.2*(mt.S||5.8);SVCV.R=mt.R||.61;SVCV.spark=.6}
 function svcBuildPrim(){try{
   const g=new THREE.Group(),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.15},o||{})),B=(w,h,d,m,x,y,z,par)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=true;(par||g).add(b);return b};
   const white=M(0xe9ecee),orange=M(0xf08a14),dark=M(0x1a1f26,{roughness:.8}),glass=M(0x16222e,{roughness:.15,metalness:.6}),grey=M(0x6c747c);
