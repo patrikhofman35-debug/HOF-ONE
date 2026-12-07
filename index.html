@@ -7581,14 +7581,17 @@ var MENU=(function(){
   const PRE=[
     {id:'road',n:'Silnice',tag:'Stabilní · odpouští chyby',tc:0,
      d:'Silniční pneumatiky, plná trakční kontrola, klidný podvozek. Nejjistější na asfaltu i v zatáčkách.',
-     f:(b,S)=>({tire:'road',diff:b.diff,power:1,spring:1,damp:1.1,grip:1,df:1,lk:b.lk})},
+     f:(b,S)=>({tire:b.tire==='trial'?'trial':'road',diff:b.diff,power:1,spring:1,damp:1.1,grip:1,df:1,lk:b.lk})},
     {id:'race',n:'Závod',tag:'Maximum na suchém asfaltu',tc:1,
      d:'Slick pneumatiky, samosvorný diferenciál, tuhý podvozek a přítlak, TC sport. Nejrychlejší na asfaltu; na šotolině a v bahně klouže.',
      f:(b,S)=>({tire:'slick',diff:'lsd',power:1,spring:1.3,damp:1.25,grip:1,df:S.base&&S.base.dforce?1.6:1,lk:b.lk})},
     {id:'off',n:'Terén',tag:'Šotolina · bahno · skoky',tc:1,
      d:'Terénní / šotolinové pneumatiky, uzávěrky, měkčí a vyšší odpružení, TC sport. Pro rally mapu a bažinu.',
-     f:(b,S)=>({tire:S.xc&&S.xc.on?'mud':'gravel',diff:S.xc&&S.xc.on?b.diff:'lsd',power:1,spring:.85,damp:.95,grip:1,df:.5,lk:Math.max(b.lk,S.xc&&S.xc.on?(S.xc.lvls||1):1)})}];
-  const baseTune=v=>{const c=cfgOf(v);return Object.assign({power:1,spring:1,damp:1,grip:1,df:1,tire:c.tire||'road',diff:baseDiff(c),lk:c.lockLevels||1},c.tsplit?{split:c.split==null?.5:c.split}:{})};
+     f:(b,S)=>({tire:b.tire==='trial'?'trial':S.xc&&S.xc.on?'mud':'gravel',diff:S.xc&&S.xc.on?b.diff:'lsd',power:1,spring:.85,damp:.95,grip:1,df:.5,lk:Math.max(b.lk,S.xc&&S.xc.on?(S.xc.lvls||1):1)})}];
+  // rally auta (rozsah světlé výšky + dělení momentu): 3 volby světlé výšky a výchozí trial pneu
+  const isRally=c=>!!(c&&c.rh&&c.tsplit),RHN=['Nízká','Střední','Vysoká'];M.rhI=MS.rhI==null?1:MS.rhI;
+  const rhVal=(c,i)=>i===0?c.rh[0]:i===2?c.rh[1]:(c.rhDef||0);
+  const baseTune=v=>{const c=cfgOf(v),ry=isRally(c);return Object.assign({power:1,spring:1,damp:1,grip:1,df:1,tire:ry?'trial':(c.tire||'road'),diff:baseDiff(c),lk:c.lockLevels||1},ry?{rh:rhVal(c,M.rhI)}:{},c.tsplit?{split:c.split==null?.5:c.split}:{})};
   const presetTune=(v,S,pi)=>Object.assign({},baseTune(v),PRE[pi].f(baseTune(v),S));
   M.PRE=PRE;M.presetTune=presetTune;
   function applyPreset(pi,quiet){if(!R)return;const v=GAR.list[GAR.cur];if(!v)return;
@@ -7609,14 +7612,20 @@ var MENU=(function(){
   function rows(){return[
     {k:'map',lb:'Trasa',vl:(MAPS.find(m=>m.id===curMap())||MAPS[0]).n},
     {k:'car',lb:'Auto',vl:(GAR.list[curCar()]||{}).name||'…',sub:M.loading||RC.pcar!=null?'načítám…':''},
-    {k:'pre',lb:'Nastavení',vl:preOf(M.preset).n,sub:preOf(M.preset).tag}]}
+    {k:'pre',lb:'Nastavení',vl:preOf(M.preset).n,sub:preOf(M.preset).tag}].concat(rallyCur()?[rhRow()]:[])}
+  function rallyCur(){const v=GAR.list[curCar()];return v?isRally(cfgOf(v)):false}
+  function rhRow(){const c=cfgOf(GAR.list[curCar()]),h=rhVal(c,M.rhI);return{k:'rh',lb:'Světlá výška',vl:RHN[M.rhI],sub:(h>0?'+':'')+String(h).replace('.',',')+' cm'}}
+  function setRh(i){M.rhI=(i+3)%3;MS.rhI=M.rhI;msave();M.dirty=true;
+    {const v0=GAR.list[GAR.cur],c0=v0?cfgOf(v0):null;if(R&&c0&&isRally(c0)&&RC.pcar==null){R.tune.rh=rhVal(c0,M.rhI);tuneApply(R);const v=GAR.list[GAR.cur];if(v)v.tune=Object.assign({},R.tune);
+      if(typeof RACE!=='undefined'&&RACE.mode==='race'&&typeof lapCfgChanged==='function')lapCfgChanged()}}}
   function change(k,d){
     if(k==='map'){RC.pmap=step(MAPS.map(m=>m.id),curMap(),d);if(RC.pmap===MAPID)RC.pmap=null;M.dirty=true}
     else if(k==='car'){const n=step(carIdx(),curCar(),d);RC.pcar=n===GAR.cur?null:n;clearTimeout(RC.t);if(RC.pcar!=null)RC.t=setTimeout(loadPending,450)}
     else if(k==='pre'){pickPreset(step(preIdx(),M.preset,d));return}
+    else if(k==='rh')setRh(M.rhI+d);
     renderRace()}
   function loadPending(){clearTimeout(RC.t);RC.t=null;if(RC.pcar==null||M.loading)return;const i=RC.pcar;RC.pcar=null;pickCar(i);renderRace()}
-  function renderRace(){const R0=$('rcRows');if(!R0)return;R0.innerHTML='';
+  function renderRace(){const R0=$('rcRows');if(!R0)return;R0.innerHTML='';if(RC.row>=rows().length)RC.row=rows().length-1;
     rows().forEach((r,n)=>{const d=el('div','rcrow'+(RC.row===n?' on':''));d.setAttribute('role','option');
       const lb=el('div','lb',esc(r.lb)),pv=el('button','rcar','◀'),nx=el('button','rcar','▶'),vl=el('div','vl',esc(r.vl)+(r.sub?'<small>'+esc(r.sub)+'</small>':''));
       pv.type=nx.type='button';pv.setAttribute('aria-label',r.lb+' – předchozí');nx.setAttribute('aria-label',r.lb+' – další');
@@ -7626,6 +7635,7 @@ var MENU=(function(){
     $('rcSub').textContent=(MAPN[curMap()]||m.n)+(RC.pmap?' · změní se po startu':'');
     if(k==='map')I.innerHTML='<svg viewBox="0 0 120 70" aria-hidden="true">'+m.svg+'</svg><span class="tg">Trasa</span><b>'+esc(m.n)+'</b><br>'+esc(m.d);
     else if(k==='car')I.innerHTML='<span class="tg">Auto</span><b>'+esc(v?v.name:'…')+'</b><br>'+(v?esc(specOf(v))+(v.note&&v.builtin?'<br>'+esc(v.note):''):'');
+    else if(k==='rh'){const c=cfgOf(v);I.innerHTML='<span class="tg">Světlá výška</span><b>'+RHN[M.rhI]+'</b> ('+[0,1,2].map(i=>RHN[i]+' '+(rhVal(c,i)>0?'+':'')+String(rhVal(c,i)).replace('.',',')+' cm').join(' · ')+')<br>Nízká = stabilnější a rychlejší na rovině, ale podvozek drhne o kameny a pružiny se dřív vyčerpají. Vysoká = lepší průjezdnost, skoky a hluboké koleje, ale auto se víc naklání. Rally auta jezdí ve výchozím stavu na trial pneu.'}
     else{I.innerHTML='<span class="tg">Nastavení</span><b>'+esc(p.n)+'</b> – '+esc(p.tag)+'<br>'+esc(p.d);
       const a=R&&RC.pcar==null&&!M.loading?est(M.preset):null;if(a)I.appendChild(el('div','st','<span>0–100 km/h <b>'+fm(a.t100,1)+' s</b></span><span>Max. rychlost <b>'+Math.round(a.vmax)+' km/h</b></span><span>Asfalt <b>'+fm(a.latG,2)+' g</b></span><span>Šotolina <b>'+fm(a.gravel,2)+' g</b></span>'))}
     let rec='';try{if(PL&&PL.entries&&R&&!RC.pmap&&RC.pcar==null){const me=PL.state.name,key=PL.rk(),best=PL.entries().filter(e=>e.car===key).sort((x,y)=>x.best-y.best);
@@ -7683,7 +7693,7 @@ var MENU=(function(){
   // klávesy v panelu Závod: ↑↓ řádek, ←→ změna, Enter start
   addEventListener('keydown',ev=>{if(!M.open||M.view==='home'||(typeof LG!=='undefined'&&LG.open)||$('hbNews').classList.contains('on'))return;const t=ev.target;if(t&&/INPUT|TEXTAREA|SELECT/.test(t.tagName))return;
     const k=ev.key;let used=true;
-    if(k==='ArrowUp'||k==='w'||k==='W'){RC.row=(RC.row+2)%3;renderRace()}else if(k==='ArrowDown'||k==='s'||k==='S'){RC.row=(RC.row+1)%3;renderRace()}
+    if(k==='ArrowUp'||k==='w'||k==='W'){const nr=rows().length;RC.row=(RC.row+nr-1)%nr;renderRace()}else if(k==='ArrowDown'||k==='s'||k==='S'){RC.row=(RC.row+1)%rows().length;renderRace()}
     else if(k==='ArrowLeft'||k==='a'||k==='A')change(rows()[RC.row].k,-1);else if(k==='ArrowRight'||k==='d'||k==='D')change(rows()[RC.row].k,1);
     else if(k==='Enter')doStart();else used=false;
     if(used){ev.preventDefault();ev.stopPropagation()}},true);

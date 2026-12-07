@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.5.3';
+window.HOF_VERSION = '1.5.4';
 window.HOF_CHANGES = [
+  {
+    v: '1.5.4', at: '2026-12-07T21:15:00+01:00', items: [
+      ['auta', 'Rally auta (Strada R5, Rallye Special RX, Vlk R5, Toro V8 Rally): v menu Trasa a auto je nový řádek Světlá výška se třemi možnostmi – Nízká, Střední, Vysoká. Volba se pamatuje.'],
+      ['auta', 'Rally auta jezdí ve výchozím stavu na trial pneu (hluboký vzorek) – v nastavení Silnice i Terén. Slicky dává jen nastavení Závod.']
+    ]
+  },
   {
     v: '1.5.3', at: '2026-12-07T19:20:00+01:00', items: [
       ['nove', 'Multiplayer: odstoupení ze závodu tě vrátí rovnou do hlavního menu. Odstoupit jde v panelu Multiplayer („Odstoupit ze závodu → hlavní menu“) nebo v hlavním menu (Esc → „Odstoupit ze závodu“). Počítá se jako nedokončený závod, ostatní jedou dál a tvoje auto jim z trati zmizí.']
