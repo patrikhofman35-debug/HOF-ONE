@@ -6087,6 +6087,15 @@ function svcBuildMdl(){const T=SVCX.mdl.truck,Mn=SVCX.mdl.man,M=(c,o)=>new THREE
   const mg=new THREE.Group(),mm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.75,metalness:.02,side:THREE.DoubleSide}),lim={};
   for(const p of Mn.parts){const m=new THREE.Mesh(svcGeo(p,Mn.mats,false),mm);m.castShadow=true;if(p.piv){const q=new THREE.Group();q.position.set(p.piv[0],p.piv[1],p.piv[2]);q.add(m);mg.add(q);lim[p.name]=q}else mg.add(m)}
   const tool=new THREE.Mesh(new THREE.BoxGeometry(.05,.36,.07),M(0xb8bec4,{metalness:.7}));tool.position.set(.06,-.44,.23);tool.castShadow=true;lim.armR.add(tool);
+  // face (the model faces +x, head centre z ~ -0.035): eyes with pupils (they blink), eyebrows and a smile
+  const eyes=[],zc=-.035,wM=M(0xf8f8f4,{roughness:.3}),pM=M(0x1a120c,{roughness:.25}),bM=M(0x3a2414,{roughness:.8}),mM=M(0x7a1e1e,{roughness:.6});
+  for(const sd of[-1,1]){const e=new THREE.Group();e.position.set(.158,1.49,zc+sd*.07);
+    const w=new THREE.Mesh(new THREE.SphereGeometry(.03,14,10),wM);w.scale.set(.62,1.05,1);e.add(w);
+    const pu=new THREE.Mesh(new THREE.SphereGeometry(.0145,10,8),pM);pu.position.set(.016,-.003,-sd*.004);e.add(pu);
+    const hl=new THREE.Mesh(new THREE.SphereGeometry(.0045,6,4),M(0xffffff,{emissive:0xffffff,emissiveIntensity:.4}));hl.position.set(.028,.006,.004);e.add(hl);
+    mg.add(e);eyes.push(e);
+    const br=new THREE.Mesh(new THREE.BoxGeometry(.014,.013,.056),bM);br.position.set(.167,1.531,zc+sd*.07);br.rotation.x=sd*.18;mg.add(br)}
+  {const mo=new THREE.Group(),tr=new THREE.Mesh(new THREE.TorusGeometry(.042,.0075,6,16,2.1),mM);tr.rotation.z=-Math.PI/2-1.05;mo.add(tr);mo.rotation.y=Math.PI/2;mo.position.set(.152,1.33,zc);mg.add(mo)}
   mg.visible=false;sc.add(mg);
   // toolbox + cone next to the car while he works
   const grey=M(0x6c747c),kit=new THREE.Group(),bx=(par,w,h,d,m,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=true;par.add(b);return b};
@@ -6095,7 +6104,7 @@ function svcBuildMdl(){const T=SVCX.mdl.truck,Mn=SVCX.mdl.man,M=(c,o)=>new THREE
   kit.visible=false;sc.add(kit);
   const NSP=48,sg=new THREE.BufferGeometry(),sp=new Float32Array(NSP*3),sv=new Float32Array(NSP*3),sl=new Float32Array(NSP);for(let i=0;i<NSP;i++)sp[i*3+1]=-999;
   sg.setAttribute('position',new THREE.BufferAttribute(sp,3));const spm=new THREE.PointsMaterial({color:0xffb030,size:.12,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}),pts=new THREE.Points(sg,spm);pts.frustumCulled=false;sc.add(pts);
-  SVCX.g=g;SVCX.wh=wh;SVCX.bm=bm;SVCX.bl=bl;SVCX.man={g:mg,legL:lim.legL,legR:lim.legR,armL:lim.armL,armR:lim.armR,tool,ph:0};SVCX.kit=kit;SVCX.sp={g:pts,p:sp,v:sv,l:sl,n:NSP,i:0,geo:sg};
+  SVCX.g=g;SVCX.wh=wh;SVCX.bm=bm;SVCX.bl=bl;SVCX.man={g:mg,legL:lim.legL,legR:lim.legR,armL:lim.armL,armR:lim.armR,tool,ph:0,eyes,bt:2};SVCX.kit=kit;SVCX.sp={g:pts,p:sp,v:sv,l:sl,n:NSP,i:0,geo:sg};
   SVCX.prim=0;SVCV.hw=(mt.W||2.67)/2;SVCV.door=mt.door!=null?mt.door:.2*(mt.S||5.8);SVCV.R=mt.R||.61;SVCV.spark=.6}
 function svcBuildPrim(){try{
   const g=new THREE.Group(),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.15},o||{})),B=(w,h,d,m,x,y,z,par)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=true;(par||g).add(b);return b};
@@ -6199,10 +6208,19 @@ function svcStartWork(p){const sp=SVC.spot,D=SVC.dim,nx=sp.sx*sp.s,nz=sp.sz*sp.s
   SVC.stn=[door,mid,front,back];SVC.mp=[door[0],door[1]];SVC.mh=[-nx,-nz];SVC.st='work';SVC.t=0;SVC.hit=0;
   SVCX.man.g.visible=true;SVCX.kit.visible=true;SVCX.kit.position.set(mid[0]+nx*.7+fx*.3,WORLD.ground(mid[0]+nx*.7,mid[1]+nz*.7),mid[1]+nz*.7+fz*.3);SVCX.kit.rotation.y=Math.atan2(-fz,fx);
   if(SVC.pen&&RACE.mode==='race'&&LAP.run&&!LAP.fin){LAP.pen+=SVC.pen;toast('🔧 Servis zasahuje · +'+SVC.pen+' s k času')}}
-function svcMan(dt,x,z,hx,hz,walk,work){const m=SVCX.man;m.ph+=dt*(walk?9:0);const sw=walk?Math.sin(m.ph)*.62:0;
-  m.legL.rotation.z=sw;m.legR.rotation.z=-sw;m.armL.rotation.z=-sw*.8;
-  if(work){const t=SVC.t*7.5;m.armR.rotation.z=1.3+Math.sin(t)*.5;m.armL.rotation.z=.5+Math.sin(t*.5)*.2}else m.armR.rotation.z=sw*.8;
-  m.g.position.set(x,WORLD.ground(x,z),z);m.g.rotation.y=Math.atan2(-hz,hx)}
+// mechanic animation: smooth blends between walking and working (no snapping), steps tied to the walking speed, body bob, lean, a slight crouch over the work,
+// breathing, the body turns smoothly to the new heading and the eyes blink now and then
+function svcMan(dt,x,z,hx,hz,walk,work){const m=SVCX.man,k=Math.min(1,dt*6),kl=Math.min(1,dt*12);
+  m.wk=(m.wk||0)+((walk?1:0)-(m.wk||0))*k;m.wo=(m.wo||0)+((work?1:0)-(m.wo||0))*k;m.tt=(m.tt||0)+dt;
+  m.ph+=dt*7.2*Math.min(1,m.wk*1.4);const sw=Math.sin(m.ph)*.48*m.wk,t=SVC.t*5.5;
+  const tg={legL:sw,legR:-sw,
+    armL:-sw*.7*(1-m.wo)+(.42+Math.sin(t*.5)*.12)*m.wo+Math.sin(m.tt*2.2)*.02,
+    armR:sw*.7*(1-m.wo)+(1.1+Math.sin(t)*.32+Math.sin(t*2.3)*.06)*m.wo+Math.sin(m.tt*2.2+1)*.02};
+  for(const n in tg){const L=m[n];if(L)L.rotation.z+=(tg[n]-L.rotation.z)*kl}
+  const ty=Math.atan2(-hz,hx);if(m.yaw==null||!m.g.visible)m.yaw=ty;let d=ty-m.yaw;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;m.yaw+=d*Math.min(1,dt*7);
+  const bob=Math.abs(Math.sin(m.ph))*.028*m.wk,br=Math.sin(m.tt*2.2)*.005,cr=m.wo*(.035+Math.sin(t)*.01);
+  m.g.position.set(x,WORLD.ground(x,z)+bob+br-cr,z);m.g.rotation.set(0,m.yaw,-(.06*m.wk+.14*m.wo+Math.sin(t)*.025*m.wo));
+  if(m.eyes){m.bt-=dt;let sy=1;if(m.bt<0){sy=Math.max(.08,Math.abs(m.bt+.07)/.07);if(m.bt<-.14)m.bt=1.8+Math.random()*3.2}for(const e of m.eyes)e.scale.y=sy}}
 function svcWork(dt,p,S){const n=SVC.stn,T=SVC.dur,prog=Math.min(1,SVC.t/T),m=SVCX.man;SVC.p=prog;
   // 3 working slots: mid, front, back (each a third of the time); between them he walks
   const slot=Math.min(2,Math.floor(prog*3)),tgt=n[1+slot];let walk=false;

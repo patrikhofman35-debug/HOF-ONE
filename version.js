@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.5.4';
+window.HOF_VERSION = '1.5.5';
 window.HOF_CHANGES = [
+  {
+    v: '1.5.5', at: '2026-12-07T21:30:00+01:00', items: [
+      ['nove', 'Mechanik ze servisu má obličej: oči s panenkami (mrká), obočí a úsměv.'],
+      ['nove', 'Mechanik se hýbe plynuleji: krok odpovídá rychlosti chůze, při chůzi se lehce pohupuje a naklání, plynule se otáčí, při práci se sehne k autu a pracuje rukama bez cukání, mezi chůzí a prací přechází hladce.']
+    ]
+  },
   {
     v: '1.5.4', at: '2026-12-07T21:15:00+01:00', items: [
       ['auta', 'Rally auta (Strada R5, Rallye Special RX, Vlk R5, Toro V8 Rally): v menu Trasa a auto je nový řádek Světlá výška se třemi možnostmi – Nízká, Střední, Vysoká. Volba se pamatuje.'],
