@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.5.1';
+window.HOF_VERSION = '1.5.2';
 window.HOF_CHANGES = [
+  {
+    v: '1.5.2', at: '2026-12-07T16:40:00+01:00', items: [
+      ['nove', 'Hořící motor po 18 sekundách vybouchne: ohnivá koule, jiskry, černý kouř, záblesk a rána. Auto nadskočí, motorový prostor je zničený a motor už nenaskočí. Na obrazovce běží odpočet do výbuchu – stihneš-li auto opravit (Enter), výbuchu zabráníš.'],
+      ['nove', 'Vybuchnout můžou i hořící AI soupeři (třeba v Derby aréně).']
+    ]
+  },
   {
     v: '1.5.1', at: '2026-12-07T16:10:00+01:00', items: [
       ['nove', 'Střely z výfuku teď vydávají záblesk světla: oranžový odlesk na karoserii, silnici a okolí. Ve dne decentní, v noci a za soumraku výrazný.']

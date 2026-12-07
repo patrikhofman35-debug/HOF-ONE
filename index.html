@@ -1482,6 +1482,8 @@ function zoneDamage(S){
     const v=(.6*s/z.nodes.length+.4*m)/z.ref;z.dmg=v>1?1:v}
   for(const [k,ids] of Object.entries(S.veh.comps)){let s=0;for(const i of ids)s+=nd[i];const ref=ZREF(k);Hh.comp[k]=Math.max(0,1-s/Math.max(1,ids.length)/ref*1.0)}
   if(Hh.wear>0&&Hh.comp['Motor']!=null)Hh.comp['Motor']=Math.min(Hh.comp['Motor'],1-Hh.wear)}
+// a burning engine explodes FIRE_BOOM_T seconds after the fire starts (unless the car is repaired first)
+const FIRE_BOOM_T=18;
 // call once per frame; thr = throttle 0..1, brk = intact flag changes. returns void; writes S.health.power, S.PW
 function updateHealth(S,dt,thr){
   const Hh=S.hl,C=S.comp||Hh.comp;Hh.t+=dt;Hh.lastT+=dt;
@@ -1503,6 +1505,8 @@ function updateHealth(S,dt,thr){
   // fire: ruptured tank after impact, or hot ruined engine
   if(Hh.fire<=0&&((tank<.45&&S.maxImpact>20000&&Math.random()<dt*.6)||(Hh.temp>1.25&&eng<.45&&Math.random()<dt*.3)))Hh.fire=.01;
   if(Hh.fire>0)Hh.fire=Math.min(1,Hh.fire+dt*.04);
+  // fire timer -> explosion: the engine is destroyed (stalls for good), the fire keeps burning; boomEv is picked up once by the visual/sound side (carBoom)
+  if(Hh.fire>0){Hh.fireT=(Hh.fireT||0)+dt;if(!Hh.boom&&Hh.fireT>=FIRE_BOOM_T){Hh.boom=1;Hh.boomEv=1;Hh.fire=1;Hh.wear=1}}else{Hh.fireT=0;Hh.boom=0;Hh.boomEv=0}
   if(Hh.fire>0.25)Hh.wear=Math.min(1,Hh.wear+dt*.02*Hh.fire);
   const hot=Math.max(0,Math.min(1,(Hh.temp-.85)/.4));
   let pw=(eng<.12?0:.2+.8*Math.min(1,eng/.8))*(1-.7*hot)*(Hh.fire>.6?.5:1);
@@ -5241,7 +5245,7 @@ var SOFT=(function(){
       if(sl>.35&&(C.speed>4||(w.slipV||0)>2)&&onAsph&&Math.random()<Math.min(1,sl*dt*60*.5))SMOKE.emit(P[w.i*3],P[w.i*3+1]-w.R+.15,P[w.i*3+2],(Math.random()-.5)*.8,.4+Math.random()*.5,(Math.random()-.5)*.8,.9+Math.random()*.6,.5,2.1,.82,.82,.84,.3,-.1)});
     r.slip=slip;
     // engine bay smoke + fire
-    const eng=hl.comp['Motor']==null?1:hl.comp['Motor'];c.fxAcc=(c.fxAcc||0)+dt;
+    const eng=hl.comp['Motor']==null?1:hl.comp['Motor'];c.fxAcc=(c.fxAcc||0)+dt;if(hl.boomEv&&typeof carBoom==='function'){hl.boomEv=0;carBoom(r,0)}
     if((hl.temp>.8||eng<.6||hl.fire>0)&&c.fxAcc>.04&&typeof engPos==='function'){c.fxAcc=0;const ep=engPos(r,r.lat.G);carToWorld(r,ep[0],ep[1],(Math.random()-.5)*.5,_v);const dark=eng<.35||hl.fire>0;
       SMOKE.emit(_v.x,_v.y,_v.z,(Math.random()-.5)*.6,1.4+Math.random(),(Math.random()-.5)*.6,1.6+Math.random()*1.2,.4,2.2+hl.fire*1.5,dark?.12:.8,dark?.12:.8,dark?.12:.82,Math.min(.55,.2+(hl.temp-.6)*.5+hl.fire*.4),-.5);
       if(hl.fire>.05)for(let j=0;j<3;j++)FIRE.emit(_v.x+(Math.random()-.5)*.6,_v.y,_v.z+(Math.random()-.5)*.6,(Math.random()-.5)*.8,1.6+Math.random()*2,(Math.random()-.5)*.8,.45+Math.random()*.4,.5+hl.fire*.6,.15,1,.4+Math.random()*.3,.08,.85,-.5)}}
@@ -6410,7 +6414,7 @@ function drawDmg(){if(!R)return;const S=R.sim,nd=S.nd,N=S.veh.N,nodes=S.veh.node
   {const tn=['LP','PP','LZ','PZ'];$('tyr').innerHTML=S.wheels.map((w,k)=>{const pc=Math.round(w.tp*100),col=w.tp<.4?'#ff4a3a':w.tp<.9?'#ffb02e':w.bt>.6?'#ff8a3a':'#6fd16b';return'<i><b style="width:'+Math.max(4,pc)+'%;background:'+col+';opacity:.75"></b><span>'+tn[k]+' '+pc+' %'+(w.bt>.35&&w.tp>.9?' 🔥':'')+'</span></i>'}).join('')}
   const tp=S.hl.temp;$('tmp').style.width=Math.min(100,tp/1.2*100)+'%';$('tmp').style.background=tp>.9?'#ff4a3a':tp>.65?'#ffb02e':'#4fc3f7';
   const Cc=S.ctrl,bogged=WORLD.mud&&WORLD.mud(S.P[S.wheels[0].i*3],S.P[S.wheels[0].i*3+2])>.8&&Cc.speed<.6&&Cc.thr>.3;stuckT=bogged?stuckT+.2:0;
-  $('warn').textContent=stuckT>2.5?(S.xc.on&&S.xc.mode!=='4L'?'ZAHRABÁNO – zařaď redukci 4L (F) a couvej, nebo R = zpět na trať':'ZAHRABÁNO – R = zpět na trať'):S.hl.drown?'💧 MOTOR ZAPLAVEN – chvíli počkej, než nastartuje':S.hl.fire>.05?'🔥 HOŘÍ MOTOR':S.hl.stall?(S.hl.wear>.85?'MOTOR ZADŘEL – přehřátý a vytočený. Enter = oprava':'MOTOR VYPNUT'):S.hl.hotRev>.25&&S.hl.wear>.02?'⚠ MOTOR SE NIČÍ – přehřátý, přestaň vytáčet!':S.wheels.some(w=>w.tp<.5)?'PLOCHÁ PNEU – jeď opatrně · Enter = oprava a start':S.wheels.some(w=>w.bt>.6&&w.tp>.9)?'PNEUMATIKY SE PŘEHŘÍVAJÍ – povol plyn':tp>.9?'PŘEHŘÁTÍ':S.hl.comp['Chladič']!=null&&S.hl.comp['Chladič']<.4?'Chladič protéká':''}
+  $('warn').textContent=stuckT>2.5?(S.xc.on&&S.xc.mode!=='4L'?'ZAHRABÁNO – zařaď redukci 4L (F) a couvej, nebo R = zpět na trať':'ZAHRABÁNO – R = zpět na trať'):S.hl.drown?'💧 MOTOR ZAPLAVEN – chvíli počkej, než nastartuje':S.hl.boom?'💥 MOTOR VYBOUCHL – Enter = oprava':S.hl.fire>.05?'🔥 HOŘÍ MOTOR – výbuch za '+Math.max(0,Math.ceil(FIRE_BOOM_T-(S.hl.fireT||0)))+' s! Zastav a oprav (Enter)':S.hl.stall?(S.hl.wear>.85?'MOTOR ZADŘEL – přehřátý a vytočený. Enter = oprava':'MOTOR VYPNUT'):S.hl.hotRev>.25&&S.hl.wear>.02?'⚠ MOTOR SE NIČÍ – přehřátý, přestaň vytáčet!':S.wheels.some(w=>w.tp<.5)?'PLOCHÁ PNEU – jeď opatrně · Enter = oprava a start':S.wheels.some(w=>w.bt>.6&&w.tp>.9)?'PNEUMATIKY SE PŘEHŘÍVAJÍ – povol plyn':tp>.9?'PŘEHŘÁTÍ':S.hl.comp['Chladič']!=null&&S.hl.comp['Chladič']<.4?'Chladič protéká':''}
 // ---- effects ----
 const prevNd=new Float32Array(4096);let fxAcc=0,lastImpT=0,bowAcc=0,wbAcc=0;
 // where engine-bay smoke/fire comes out: front engines keep the bonnet spot, mid/rear engines (no propshaft zone) follow the Motor component
@@ -6499,11 +6503,23 @@ function effects(dt,imp){const S=R.sim,C=S.ctrl,P=S.P,N=S.veh.N;
           DUST.emit(_v.x+lx*(rr()-.5)*R.W*.7,(WORLD.WY!=null?WORLD.WY:-(WORLD.WL||.04))+.06,_v.z+lz*(rr()-.5)*R.W*.7,hx*fw+lx*lat,up,hz*fw+lz*lat,.5+rr()*.5,.28,1.3+rr()*.7,.88,.94,.97,.28+rr()*.1,2.5,1.4);
           if(q%2===0){const dr=.025+rr()*.04;CLOD.emit(_v.x+(rr()-.5)*.5,(WORLD.WY!=null?WORLD.WY:-(WORLD.WL||.04))+.05,_v.z+(rr()-.5)*.5,hx*fw*.9+lx*lat*.7,up*1.5,hz*fw*.9+lz*lat*.7,1.3,dr,dr,.8,.9,.95,.9,9.8,.02,1)}}}}}
   // engine bay smoke + fire
-  const G=R.lat.G,hl=S.hl,eng=hl.comp['Motor']==null?1:hl.comp['Motor'];fxAcc+=dt;
+  const G=R.lat.G,hl=S.hl,eng=hl.comp['Motor']==null?1:hl.comp['Motor'];fxAcc+=dt;if(hl.boomEv){hl.boomEv=0;carBoom(R,1)}
   if((hl.temp>.8||eng<.6||hl.fire>0)&&fxAcc>.025){fxAcc=0;const ep=engPos(R,G);carToWorld(R,ep[0],ep[1],(Math.random()-.5)*.5,_v);const dark=eng<.35||hl.fire>0;
     SMOKE.emit(_v.x,_v.y,_v.z,(Math.random()-.5)*.6,1.4+Math.random(),(Math.random()-.5)*.6,1.6+Math.random()*1.2,.4,2.2+hl.fire*1.5,dark?.12:.8,dark?.12:.8,dark?.12:.82,Math.min(.55,.2+(hl.temp-.6)*.5+hl.fire*.4),-.5);
     if(hl.fire>.05)for(let j=0;j<3;j++)FIRE.emit(_v.x+(Math.random()-.5)*.6,_v.y,_v.z+(Math.random()-.5)*.6,(Math.random()-.5)*.8,1.6+Math.random()*2,(Math.random()-.5)*.8,.45+Math.random()*.4,.5+hl.fire*.6,.15,1,.4+Math.random()*.3,.08,.85,-.5)}
 }
+// ---- engine explosion (burning engine after FIRE_BOOM_T s): fireball, sparks, black smoke, flash of light, bang, the car hops and the engine bay is wrecked ----
+function carBoom(r,own){const S=r.sim,G=r.lat.G,ep=engPos(r,G);carToWorld(r,ep[0],ep[1],0,_v);const x=_v.x,y=_v.y,z=_v.z;
+  for(let j=0;j<70;j++){const a=Math.random()*Math.PI*2,sp=3+Math.random()*9;FIRE.emit(x+(Math.random()-.5)*.8,y+Math.random()*.4,z+(Math.random()-.5)*.8,Math.cos(a)*sp,2+Math.random()*7,Math.sin(a)*sp,.4+Math.random()*.6,.6+Math.random()*.6,.25,1,.45+Math.random()*.35,.08,.95,-.8)}
+  for(let j=0;j<40;j++){const s=6+Math.random()*12;FIRE.emit(x,y+.3,z,(Math.random()-.5)*s,Math.random()*s,(Math.random()-.5)*s,.5+Math.random()*.6,.08,.03,1,.75,.35,1,9)}
+  for(let j=0;j<22;j++)SMOKE.emit(x+(Math.random()-.5)*1.2,y+Math.random(),z+(Math.random()-.5)*1.2,(Math.random()-.5)*3,2+Math.random()*3,(Math.random()-.5)*3,2.5+Math.random()*2,.8,3.5,.08,.08,.09,.6,-.4);
+  EXL.position.set(x,y+.6,z);EXF.e=Math.max(EXF.e,7);
+  // the blast: the whole car hops (velocity only, positions untouched), nodes around the engine get wrecked
+  const n=S.n||S.N;for(let i=0;i<n;i++){S.V[i*3+1]+=2.2+Math.random()*.6}
+  const P0=S.P0,nd=S.nd;for(let i=0;i<S.N;i++){const dx=P0[i*3]-ep[0],dy=P0[i*3+1]-ep[1],d=Math.hypot(dx,dy,P0[i*3+2]*.6);if(d<1.3)nd[i]=Math.max(nd[i],.85-d*.4)}
+  let k=1;if(!own&&typeof cam!=='undefined'&&cam.position)k=Math.max(.15,1-cam.position.distanceTo(_v)/120);
+  sfxCrash(k);setTimeout(()=>sfxCrash(k*.7),90);
+  if(own&&typeof toast==='function')toast('💥 Motor vybouchl!')}
 // ---- exhaust flames / pops (rev limiter, gear shifts, lift-off) ----
 const PX={thr:0,gear:1,lim:0,crk:0,cool:0,pop:0};
 function exhaustBurst(S,k){const W=S.wheels,P=S.P,P0=S.P0,F=S.fr,C=S.ctrl,cf=S.cf,cfg=R.cfg||{};if(!F||!F.f)return;let ax=0,ay=0,az=0,ox=0,oy=0,oz=0;
