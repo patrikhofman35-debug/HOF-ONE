@@ -67,7 +67,7 @@ body.lgon #top,body.lgon #tb,body.lgon #dmg,body.lgon #tele,body.lgon #spw,body.
 @media(max-width:420px){#mmCars{grid-template-columns:1fr}.mmmap{grid-template-columns:78px 1fr}.mmmap svg{width:78px;height:48px}}
 
 /* ===== nový vzhled menu (styl HrejBrno): tmavé pozadí, výrazné kurzívní písmo, červené / žluté tlačítko ===== */
-#mm,#lg,#hbNews{--hbbg:#0f141c;--hbred:#e3342b;--hbyel:#ffd83d;--hbink:#121212;--hbtx:#eef2f7;--hbdim:#9aa6b6;--hbrow:#1e2633;--hbrow2:#283242;font-family:Rubik,system-ui,-apple-system,"Segoe UI",sans-serif}
+#mm,#lg,#hbNews,#chArch{--hbbg:#0f141c;--hbred:#e3342b;--hbyel:#ffd83d;--hbink:#121212;--hbtx:#eef2f7;--hbdim:#9aa6b6;--hbrow:#1e2633;--hbrow2:#283242;font-family:Rubik,system-ui,-apple-system,"Segoe UI",sans-serif}
 #mm .mmbox{left:0;right:0;width:auto;background:radial-gradient(ellipse at 50% 30%,#1c2533 0%,#0f141c 62%,#0a0e14 100%);border-right:0;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0}
 #mm .mmsc{padding:0 16px;display:flex;flex-direction:column}
 #mm .mmx{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:max(14px,env(safe-area-inset-top,0px));z-index:3;font-size:15px;padding:6px 11px;border-radius:10px;background:var(--hbrow);border:2px solid #000;color:#fff}
@@ -79,7 +79,7 @@ body.lgon #top,body.lgon #tb,body.lgon #dmg,body.lgon #tele,body.lgon #spw,body.
 .hbwho{font-size:13px;color:var(--hbdim);margin:-6px 0 14px;font-weight:700}.hbwho b{color:var(--hbyel)}
 .hbbtns{display:flex;flex-direction:column;gap:14px}
 .mmchat{margin-top:20px;text-align:left;background:rgba(255,255,255,.04);border:1px solid var(--ln);border-radius:14px;padding:12px 14px}.mmchat h3{margin:0 0 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:var(--dim,#9fb3c4);display:flex;align-items:center;gap:6px}
-.chlog{height:170px;overflow-y:auto;font-size:13.5px;line-height:1.45;color:var(--tx,#e6ebf2);padding-right:4px;overscroll-behavior:contain}.chm{padding:2px 0;word-wrap:break-word}.chm b{color:var(--ac,#27e0d0)}.chm.me b{color:#ffd83d}.cht{color:#7d8a9a;font-size:11px;margin-right:6px;font-variant-numeric:tabular-nums}
+.chlog{height:170px;overflow-y:auto;font-size:13.5px;line-height:1.45;color:var(--tx,#e6ebf2);padding-right:4px;overscroll-behavior:contain}.chm{padding:2px 0;word-wrap:break-word}.chv{color:#5f6c7b;font-size:10px;margin-left:6px;font-variant-numeric:tabular-nums}.charb{margin-left:auto;background:none;border:1px solid var(--ln);border-radius:8px;color:var(--dim,#9fb3c4);font:inherit;font-size:11px;padding:2px 8px;cursor:pointer;letter-spacing:.05em}.charb:hover{color:#fff}.cham{display:grid;grid-template-columns:92px 1fr;gap:10px;padding:5px 0;border-top:1px dashed var(--ln);font-size:14px;line-height:1.45}.cham:first-of-type{border-top:0}.cham small{color:var(--dim,#9fb3c4);font-variant-numeric:tabular-nums}.cham b{color:var(--ac,#27e0d0);margin-right:6px}.chamore{margin:0 auto 16px;display:block}.chm b{color:var(--ac,#27e0d0)}.chm.me b{color:#ffd83d}.cht{color:#7d8a9a;font-size:11px;margin-right:6px;font-variant-numeric:tabular-nums}
 .chform{display:flex;gap:8px;margin-top:10px}.chform input{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--ln);background:rgba(0,0,0,.35);color:#fff;font:inherit;font-size:14px}.chform input:focus{outline:none;border-color:var(--ac,#27e0d0)}.chform input:disabled{opacity:.55}.chform .hbb{width:auto;min-height:42px;padding:4px 16px}.chform .hbb b{font-size:15px;font-style:normal}.chnote{color:#ffb3ae;font-size:12px;min-height:0;margin-top:4px}
 .hbb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:58px;padding:9px 16px;border:3px solid #000;border-radius:14px;box-shadow:0 5px 0 #000;font-family:inherit;cursor:pointer;transition:transform .08s,box-shadow .08s,filter .12s}
 .hbb b{font-weight:900;font-style:italic;font-size:24px;letter-spacing:-.01em;line-height:1.1}.hbb small{font-size:12px;font-weight:700;opacity:.8;line-height:1.3}
@@ -118,7 +118,7 @@ body.lgon #top,body.lgon #tb,body.lgon #dmg,body.lgon #tele,body.lgon #spw,body.
 body.touch .rchint{display:none}
 @media(max-width:560px){.rcrow{grid-template-columns:70px 38px 1fr 38px}.rcar{width:38px;height:38px}.hbh2{font-size:28px}}
 /* co je nového */
-#hbNews{position:fixed;inset:0;z-index:60;display:none;overflow:auto;background:#ffd83d;color:#111;padding:max(16px,env(safe-area-inset-top,0px)) 14px 30px}#hbNews.on{display:block}
+#hbNews,#chArch{position:fixed;inset:0;z-index:60;display:none;overflow:auto;background:#ffd83d;color:#111;padding:max(16px,env(safe-area-inset-top,0px)) 14px 30px}#hbNews.on,#chArch.on{display:block}
 .nwbox{width:min(760px,100%);margin:0 auto}
 .nwhd{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 10px}.nwhd .hbb{width:auto}
 .nwt{display:inline-block;background:var(--hbred);color:#fff;border:3px solid #000;box-shadow:5px 5px 0 #000;font-weight:900;font-style:italic;font-size:clamp(28px,7vw,44px);padding:6px 18px;transform:rotate(-2deg);text-transform:uppercase}
@@ -143,7 +143,7 @@ body.touch .rchint{display:none}
 #lg .lgr{display:flex;gap:8px;align-items:center;color:var(--hbdim);font-size:12.5px;justify-content:center}
 
 /* ===== barvy HOF-ONE (tmavé pozadí, tyrkysový akcent) – přebíjí barvy výše ===== */
-#mm,#lg,#hbNews{--hbred:var(--ac);--hbyel:var(--ac);--hbrow:rgba(255,255,255,.05);--hbrow2:rgba(255,255,255,.09);--hbdim:var(--dim);font-family:inherit}
+#mm,#lg,#hbNews,#chArch{--hbred:var(--ac);--hbyel:var(--ac);--hbrow:rgba(255,255,255,.05);--hbrow2:rgba(255,255,255,.09);--hbdim:var(--dim);font-family:inherit}
 #mm .mmbox,#lg{background:radial-gradient(ellipse at 25% 15%,rgba(39,224,208,.14),transparent 55%),radial-gradient(ellipse at 80% 90%,rgba(39,224,208,.06),transparent 50%),#070a0f}
 #mm[data-view=track] .mmbox{background:linear-gradient(90deg,rgba(7,10,15,.96),rgba(9,12,18,.88));-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-right:1px solid var(--ln)}
 .hblogo{font-style:normal;transform:none;text-shadow:0 0 28px rgba(39,224,208,.25);letter-spacing:.06em;font-size:clamp(44px,12vw,64px);font-weight:900;margin-bottom:8px}
@@ -167,7 +167,7 @@ body.touch .rchint{display:none}
 #mm .mmx{border:1px solid var(--ln);background:rgba(255,255,255,.06)}
 #mm .mmadm{border:1px dashed rgba(255,200,80,.5)!important;background:rgba(255,200,80,.05)}
 /* co je nového – tmavě */
-#hbNews{background:radial-gradient(ellipse at 25% 10%,rgba(39,224,208,.14),transparent 55%),#070a0f;color:var(--tx)}
+#hbNews,#chArch{background:radial-gradient(ellipse at 25% 10%,rgba(39,224,208,.14),transparent 55%),#070a0f;color:var(--tx)}
 .nwt{background:none;border:0;box-shadow:none;transform:none;font-style:normal;color:#fff;padding:0;font-size:clamp(26px,6vw,36px);letter-spacing:.04em}
 .nwintro{color:var(--dim);font-weight:700}
 .nwv{background:rgba(255,255,255,.04);border:1px solid var(--ln);box-shadow:none;color:var(--tx)}
@@ -427,7 +427,7 @@ setTimeout(function(){if(L.on&&!L.fin){L.msg("Načítání trvá neobvykle dlouh
 <button id="mmPl2" class="hbb yel"><b>Hráči a časy</b></button>
 <button id="mmQuit" class="hbb red" style="display:none"><b>Odstoupit ze závodu</b><small>multiplayer · počítá se jako nedokončený</small></button>
 </div>
-<section id="mmChat" class="mmchat"><h3>Chat <span id="chBadge" class="mpn" style="display:none"></span></h3><div id="chLog" class="chlog" aria-live="polite"></div><form id="chForm" class="chform" autocomplete="off"><input id="chIn" maxlength="200" placeholder="Pro psaní se přihlas přezdívkou" disabled><button id="chSend" class="hbb yel sm" type="submit" disabled><b>Poslat</b></button></form><div id="chNote" class="chnote"></div></section>
+<section id="mmChat" class="mmchat"><h3>Chat <span id="chBadge" class="mpn" style="display:none"></span><button id="chArchB" class="charb" type="button" title="Všechny zprávy od začátku, podle verzí hry">Archiv</button></h3><div id="chLog" class="chlog" aria-live="polite"></div><form id="chForm" class="chform" autocomplete="off"><input id="chIn" maxlength="200" placeholder="Pro psaní se přihlas přezdívkou" disabled><button id="chSend" class="hbb yel sm" type="submit" disabled><b>Poslat</b></button></form><div id="chNote" class="chnote"></div></section>
 <section id="mmGuest" class="mmgst" style="display:none"></section>
 <section id="mmAdm" class="mmadm rl" style="display:none"><h3>Nástroje admina <span id="mmRole" class="mmrole"></span></h3><div id="mmAdmT"></div><div id="mmAdmB"></div></section>
 <div class="hbfoot"><a href="#" id="mmVer" class="hbver">verze</a><button id="mmOut" class="hblink" type="button">Odhlásit</button></div>
@@ -441,6 +441,7 @@ setTimeout(function(){if(L.on&&!L.fin){L.msg("Načítání trvá neobvykle dlouh
 <div class="rchint">↑↓ volba · ←→ změna · Enter start · Esc zpět</div>
 </div></div>
 </div></div></div>
+<div id="chArch" role="dialog" aria-modal="true" aria-label="Archiv chatu"><div class="nwbox"><div class="nwhd"><div class="nwt">Archiv chatu</div><button id="caX" class="hbb yel sm" type="button"><b>Zavřít</b></button></div><div id="caIntro" class="nwintro"></div><div id="caList"></div></div></div>
 <div id="hbNews" role="dialog" aria-modal="true" aria-label="Co je nového"><div class="nwbox"><div class="nwhd"><div class="nwt">Co je nového</div><button id="nwX" class="hbb yel sm" type="button"><b>Zavřít</b></button></div><div id="nwIntro" class="nwintro"></div><div id="nwList"></div></div></div>
 <div id="lg" role="dialog" aria-modal="true" aria-label="Přihlášení"><div class="lgbox hbwrap">
 <div class="hblogo">HOF<span>-ONE</span></div>
@@ -7217,7 +7218,7 @@ var MP=(function(){
   function chatRender(){const L=$('chLog'),F=$('chForm'),N=$('chNote');if(!L)return;const a=A(),me=a&&!a.offline?a.slug:'',on=!!(me&&M.es);
     const tm=t=>{const d=new Date(t);return d.getHours()+':'+('0'+d.getMinutes()).slice(-2)};
     const atEnd=L.scrollHeight-L.scrollTop-L.clientHeight<30;
-    L.innerHTML=CH.list.length?CH.list.map(m=>'<div class="chm'+(m.u===me?' me':'')+'"><span class="cht">'+tm(m.at)+'</span><b>'+esc(m.n)+'</b> '+esc(m.txt)+'</div>').join(''):'<div class="chm dim">Zatím ticho – napiš první zprávu.</div>';
+    L.innerHTML=CH.list.length?CH.list.map(m=>'<div class="chm'+(m.u===me?' me':'')+'"><span class="cht">'+tm(m.at)+'</span><b>'+esc(m.n)+'</b> '+esc(m.txt)+(m.v?'<span class="chv">v'+esc(m.v)+'</span>':'')+'</div>').join(''):'<div class="chm dim">Zatím ticho – napiš první zprávu.</div>';
     if(atEnd||L._first!==true){L.scrollTop=L.scrollHeight;L._first=true}
     const inp=$('chIn'),bt=$('chSend');if(inp){inp.disabled=!on;inp.placeholder=on?'Napiš zprávu (Enter = odeslat)':!window.HOFAUTH?'Chat potřebuje server hry':!me?'Pro psaní se přihlas přezdívkou':'Připojuji…'}if(bt)bt.disabled=!on;
     if(N)N.textContent='';const b=$('chBadge');if(b){b.textContent=CH.unread?String(CH.unread):'';b.style.display=CH.unread?'':'none'}}
@@ -7226,6 +7227,22 @@ var MP=(function(){
   {const F=$('chForm');if(F){F.addEventListener('submit',e=>{e.preventDefault();chatSend()});}}
   setInterval(()=>{if(typeof MENU!=='undefined'&&MENU.open&&CH.unread){CH.unread=0;chatRender()}},700);
   setInterval(chatRender,5000);
+  // ---------- archiv chatu: všechny zprávy od začátku, seskupené podle verze hry (nejnovější nahoře), po 500 zprávách „Načíst starší“
+  const CA={msgs:[],start:0,total:0,busy:false};
+  async function caLoad(more){if(CA.busy)return;CA.busy=true;let r;try{r=await call('chat-archive',more?{before:CA.start,n:500}:{n:500},true)}catch(e){r=null}CA.busy=false;
+    if(!r||!r.ok){$('caIntro').textContent=(r&&r.msg)||'Archiv se nepodařilo načíst – jsi přihlášený přezdívkou?';$('caList').innerHTML='';return}
+    CA.msgs=more?r.msgs.concat(CA.msgs):r.msgs;CA.start=r.start;CA.total=r.total;caRender()}
+  function caRender(){const dt=t=>{try{const d=new Date(t);return d.toLocaleDateString('cs-CZ',{day:'numeric',month:'numeric',year:'2-digit'})+' '+d.getHours()+':'+('0'+d.getMinutes()).slice(-2)}catch(e){return''}};
+    $('caIntro').textContent=CA.total?'Celkem '+CA.total+' zpráv'+(CA.start>0?' · zobrazeno posledních '+CA.msgs.length:'')+'. Zprávy se ukládají natrvalo, každá s verzí hry, ve které byla napsaná.':'Archiv je zatím prázdný.';
+    const groups=[];for(let i=CA.msgs.length-1;i>=0;i--){const m=CA.msgs[i],v=m.v||'';let g=groups[groups.length-1];if(!g||g.v!==v)groups.push(g={v,l:[]});g.l.push(m)}
+    $('caList').innerHTML=(CA.start>0?'<button id="caMore" class="hbb yel sm chamore" type="button"><b>Načíst starší zprávy</b></button>':'')+
+      groups.map(g=>'<div class="nwv"><div class="nwbadge"><b>'+(g.v?esc(g.v):'starší')+'</b><small>'+(g.v?'verze hry':'před verzí 1.5.7')+' · '+g.l.length+' zpráv</small></div>'+
+        g.l.slice().reverse().map(m=>'<div class="cham"><small>'+esc(dt(m.at))+'</small><span><b>'+esc(m.n)+'</b>'+esc(m.txt)+'</span></div>').join('')+'</div>').join('');
+    const mb=$('caMore');if(mb)mb.onclick=()=>caLoad(true)}
+  function caOpen(){$('chArch').classList.add('on');$('chArch').scrollTop=0;$('caIntro').textContent='Načítám…';$('caList').innerHTML='';caLoad(false)}
+  function caClose(){$('chArch').classList.remove('on')}
+  {const b=$('chArchB');if(b)b.onclick=caOpen;const x=$('caX');if(x)x.onclick=caClose;const w=$('chArch');if(w)w.addEventListener('click',ev=>{if(ev.target.id==='chArch')caClose()});
+    addEventListener('keydown',ev=>{if(w&&w.classList.contains('on')&&ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();caClose()}},true)}
   // ---------- závod
   function beginRace(s){const mm=s.members.find(m=>m.slug===M.st.me.slug);M.race={id:s.id,n:s.race,map:s.map,laps:s.laps,startAt:s.startAt,done:0,total:0,inv:0,fin:false,armed:false,name:s.name,grid:mm&&mm.grid>=0?mm.grid:0};if(typeof repReset==='function')repReset();
     toggle(false);if(typeof MENU!=='undefined'&&MENU.open)MENU.close();if(PL&&PL.isOpen())PL.close();

@@ -1,7 +1,15 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.5.6';
+window.HOF_VERSION = '1.5.7';
 window.HOF_CHANGES = [
+  {
+    v: '1.5.7', at: '2026-12-07T23:00:00+01:00', items: [
+      ['web', 'Chat se archivuje natrvalo: každá zpráva se uloží navždy a dřív se po aktualizaci serveru ztrácel – to už se neděje.'],
+      ['web', 'U každé nové zprávy v chatu je vidět verze hry, ve které byla napsaná.'],
+      ['web', 'Archiv chatu (tlačítko Archiv u chatu): všechny zprávy od začátku, seskupené podle verzí hry jako v „Co je nového“.'],
+      ['opravy', 'Oprava: do chatu šlo poslat prázdnou zprávu.']
+    ]
+  },
   {
     v: '1.5.6', at: '2026-12-07T22:40:00+01:00', items: [
       ['opravy', 'Oprava: po opravě (servis, oprava v závodě, nový start) mohlo auto vyletět do vzduchu a rozpadnout se. Auto se teď staví podle terénu pod všemi čtyřmi koly a nikdy ne pod zem.']

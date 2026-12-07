@@ -10,8 +10,19 @@ const crypto = require('crypto');
 module.exports = function mp(ctx) {
   const { db, saveSoon, json, body, limited, userOf, slug } = ctx;
   if (!db.friends) db.friends = Object.create(null);
-  if (!Array.isArray(db.chat)) db.chat = [];                      // chat na hlavní stránce: posledních 100 zpráv (ukládá se)
+  if (!Array.isArray(db.chat)) db.chat = [];                      // chat na hlavní stránce: posledních 100 zpráv (ukládá se do db.json, živý kanál)
   const CHAT_MAX = 100, CHAT_LEN = 200, chatLast = new Map();
+  // trvalý archiv chatu: každá zpráva navždy, po řádcích do <data>/chat-archive.jsonl (vedle db.json, tj. na disku /data);
+  // každá zpráva nese verzi hry (v), která na serveru běžela, když byla napsaná
+  const fs = require('fs'), path = require('path');
+  const VER = (() => { try { const m = /HOF_VERSION\s*=\s*'([^']+)'/.exec(fs.readFileSync(path.join(__dirname, 'version.js'), 'utf8')); return m ? m[1] : ''; } catch (e) { return ''; } })();
+  const ARCH = path.join(ctx.dataDir || path.join(__dirname, 'data'), 'chat-archive.jsonl');
+  const chatAll = [];
+  try { for (const l of fs.readFileSync(ARCH, 'utf8').split('\n')) { if (!l.trim()) continue; try { const m = JSON.parse(l); if (m && m.id) chatAll.push(m); } catch (e) { } } }
+  catch (e) { if (e.code === 'ENOENT') { try { fs.mkdirSync(path.dirname(ARCH), { recursive: true }); if (db.chat.length) fs.writeFileSync(ARCH, db.chat.map(m => JSON.stringify(m)).join('\n') + '\n'); for (const m of db.chat) chatAll.push(m); } catch (x) { console.warn('chat archiv:', x.message); } } else console.warn('chat archiv:', e.message); }
+  { const ids = new Set(chatAll.map(m => m.id)), miss = db.chat.filter(m => m && m.id && !ids.has(m.id)); if (miss.length) { for (const m of miss) chatAll.push(m); try { fs.appendFileSync(ARCH, miss.map(m => JSON.stringify(m)).join('\n') + '\n'); } catch (e) { } } }
+  let archQ = Promise.resolve();
+  function archAdd(m) { chatAll.push(m); const line = JSON.stringify(m) + '\n'; archQ = archQ.then(() => fs.promises.appendFile(ARCH, line)).catch(e => console.warn('chat archiv:', e.message)); }
 
   const MAX_MEMBERS = 4, MAX_SESS = 200, MAX_FRIENDS = 200, MAX_REQ = 100;
   const MAPS = ['okruh', 'rally', 'hill', 'trial'];                  // letiště nemá závod
@@ -250,16 +261,21 @@ module.exports = function mp(ctx) {
         touch(x); return ok({ msg: 'Pozvánka odeslána hráči ' + nickOf(x) + (online(x) ? '.' : ' (teď není online, uvidí ji po přihlášení).') });
       }
       case 'chat': {                  // jednoduchý chat pro všechny přihlášené: max 200 znaků, 1 zpráva / 1,5 s, 10 zpráv / 30 s
-        const txt = String(d.txt == null ? '' : d.txt).replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, '').replace(/\s+/g, ' ').trim().slice(0, CHAT_LEN);   // < > nechat – klient vše escapuje if (!txt) return err('Prázdná zpráva.');
+        const txt = String(d.txt == null ? '' : d.txt).replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, '').replace(/\s+/g, ' ').trim().slice(0, CHAT_LEN);   // < > nechat – klient vše escapuje
+        if (!txt) return err('Prázdná zpráva.');
         const t = Date.now(), h = (chatLast.get(me) || []).filter(x => t - x < 30000);
         if (h.length && t - h[h.length - 1] < 1500) return err('Pomaleji – další zprávu za chvilku.', 429);
         if (h.length >= 10) return err('Moc zpráv – chvilku počkej.', 429);
         h.push(t); chatLast.set(me, h);
-        const msg = { id: crypto.randomBytes(5).toString('hex'), u: me, n: nickOf(me), txt, at: t };
-        db.chat.push(msg); if (db.chat.length > CHAT_MAX) db.chat.splice(0, db.chat.length - CHAT_MAX); saveSoon();
+        const msg = { id: crypto.randomBytes(5).toString('hex'), u: me, n: nickOf(me), txt, at: t, v: VER };
+        archAdd(msg); db.chat.push(msg); if (db.chat.length > CHAT_MAX) db.chat.splice(0, db.chat.length - CHAT_MAX); saveSoon();
         const out = 'data: ' + JSON.stringify({ chat: [msg] }) + '\n\n';
         for (const set of subs.values()) for (const r of set) { try { r.write(out); } catch (e) { } }
         return ok();
+      }
+      case 'chat-archive': {            // archiv chatu po stránkách: {before: index (výchozí = konec), n} -> {msgs, start, total}
+        const total = chatAll.length, end = Math.max(0, Math.min(total, d.before == null ? total : Math.floor(+d.before) || 0)), n = Math.max(1, Math.min(500, Math.floor(+d.n) || 300)), start = Math.max(0, end - n);
+        return ok({ msgs: chatAll.slice(start, end), start, total });
       }
       case 'invite-decline': { dropInvite(me, String(d.sid || '')); touch(me); return ok(); }
     }

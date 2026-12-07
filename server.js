@@ -19,6 +19,7 @@ let db = { laps: Object.create(null), ghosts: Object.create(null), hist: Object.
 try {
   const j = JSON.parse(fs.readFileSync(DATA, 'utf8'));
   for (const c of [...Object.keys(LIM), 'users', 'friends']) if (j && j[c] && typeof j[c] === 'object') for (const k of Object.keys(j[c])) db[c][k] = j[c][k];
+  if (j && Array.isArray(j.chat)) db.chat = j.chat;                // chat (posledních 100 zpráv) – dřív se po restartu ztrácel
   console.log('Načteno z', DATA, '–', Object.keys(db.laps).length, 'časů');
 } catch (e) { if (e.code !== 'ENOENT') console.warn('Data se nepodařilo načíst:', e.message); }
 let saveT = null;
@@ -187,7 +188,7 @@ function openStream(req, res, onClose) {
 }
 
 // ------------------------------------------------------------ multiplayer (přátelé, pozvánky, session)
-const MP = require('./mp.js')({ db, saveSoon, json, body, limited, userOf, slug });
+const MP = require('./mp.js')({ db, saveSoon, json, body, limited, userOf, slug, dataDir: path.dirname(DATA) });
 
 // ------------------------------------------------------------ API
 async function api(req, res, url) {
