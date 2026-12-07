@@ -425,6 +425,7 @@ setTimeout(function(){if(L.on&&!L.fin){L.msg("Načítání trvá neobvykle dlouh
 <button id="mmMp" class="hbb yel mpbtn"><b>Multiplayer <span id="mmMpN" class="mpn" style="display:none"></span></b><small id="mmMpSub">Závod až pro 4 hráče · kolize · přátelé · pozvánky</small></button>
 <button id="mmCarBtn" class="hbb yel"><b>Trasa a auto</b><small id="mmCarSum">…</small></button>
 <button id="mmPl2" class="hbb yel"><b>Hráči a časy</b></button>
+<button id="mmQuit" class="hbb red" style="display:none"><b>Odstoupit ze závodu</b><small>multiplayer · počítá se jako nedokončený</small></button>
 </div>
 <section id="mmChat" class="mmchat"><h3>Chat <span id="chBadge" class="mpn" style="display:none"></span></h3><div id="chLog" class="chlog" aria-live="polite"></div><form id="chForm" class="chform" autocomplete="off"><input id="chIn" maxlength="200" placeholder="Pro psaní se přihlas přezdívkou" disabled><button id="chSend" class="hbb yel sm" type="submit" disabled><b>Poslat</b></button></form><div id="chNote" class="chnote"></div></section>
 <section id="mmGuest" class="mmgst" style="display:none"></section>
@@ -7211,11 +7212,19 @@ var MP=(function(){
     toast('🏁 Cíl! Celkem '+ft(r.total)+(r.inv?' (+'+r.inv*30+' s za neplatná kola)':'')+' – čekám na ostatní')}
   function giveUp(){const r=M.race;if(!r||r.fin)return;if(r.free){r.fin=true;return}r.fin=true;call('sess-finish',{dnf:1,race:r.n},true)}
   function endRace(){M.race=null;const h=$('mphud');if(h)h.className=''}
+  // odstoupení ze závodu session: nedokončený závod (DNF), odchod ze session, zpět na volnou jízdu a do hlavního menu
+  async function quitRace(ask){const r=M.race;
+    if(ask&&r&&!r.fin&&!r.free&&!confirm('Odstoupit ze závodu? Počítá se to jako nedokončený závod a vrátíš se do hlavního menu.'))return false;
+    giveUp();endRace();try{await call('sess-leave')}catch(e){}
+    toggle(false);RACE.cd=0;RACE.go=0;{const rc=$('rcd');if(rc)rc.className=''}if(typeof REP!=='undefined'&&REP.on){REP.on=false;const e=$('repo');if(e)e.className=''}
+    try{if(RACE.mode==='race')setMode('free',true)}catch(e){}
+    {const q=$('mmQuit');if(q)q.style.display='none'}
+    if(typeof MENU!=='undefined')MENU.show('home');toast(r&&!r.free?'Odstoupil jsi ze závodu – jsi v hlavním menu':'Opustil jsi session');return true}
   function racing(){const r=M.race;return!!(r&&r.armed&&!r.fin)}
   function frame(dt){const r=M.race;
     if(r&&r.armed&&!r.go){const left=(r.startAt-now())/1000;if(left>0)RACE.cd=Math.max(.001,left);else r.go=true}   // odpočet vždy podle serverových hodin
     if(r&&r.armed&&!r.fin&&!r.free&&(MAPID!==r.map||RACE.mode!=='race')){giveUp();toast('Odjel jsi ze závodu session – počítá se jako nedokončený')}
-    M.hudT+=dt;if(M.hudT>.25){M.hudT=0;hud()}
+    M.hudT+=dt;if(M.hudT>.25){M.hudT=0;hud();const q=$('mmQuit');if(q){const v=!!(r&&r.armed&&!r.fin&&!r.free);if(q.style.display!==(v?'':'none'))q.style.display=v?'':'none'}}
     M.carT+=dt;if(M.carT>2){M.carT=0;const s=M.st&&M.st.sess;if(s&&s.state==='lobby')sendCar(false)}}
   function pres(){const s=M.st&&M.st.sess;if(!s)return null;const r=M.race;return{s:s.id,rl:r&&r.armed?r.done:0,rp:r&&r.armed&&LAP.run?+(LAP.p||0).toFixed(3):0}}
   const tag=()=>M.st&&M.st.sess?M.st.sess.id:'';
@@ -7267,7 +7276,7 @@ var MP=(function(){
     if(s.state==='done')h+=host?'<button class="pri" data-a="again">Další závod</button>':'<span class="dim">Hostitel může spustit další závod.</span>';
     if(live&&M.race)h+='<button data-a="close">'+(isFree(s)?'Zpět na trať':'Zpět do závodu')+'</button>';
     if(live&&isFree(s)&&host)h+='<button data-a="again">Ukončit volnou jízdu</button>';
-    h+='<button class="dg" data-a="leave">Opustit session</button></div><p class="dim mpnote">Všichni v session jsou na mapě '+esc(MAPL[s.map])+' (max 4 hráči). Ostatní jsou normální auta s kolizemi. Oprava: auto 5 s stojí, pak je jako nové – v závodě jen 1×, ve volné jízdě kdykoli.</p>';
+    h+='<button class="dg" data-a="leave">'+(live&&M.race&&!M.race.fin&&!isFree(s)?'Odstoupit ze závodu → hlavní menu':'Opustit session')+'</button></div><p class="dim mpnote">Všichni v session jsou na mapě '+esc(MAPL[s.map])+' (max 4 hráči). Ostatní jsou normální auta s kolizemi. Oprava: auto 5 s stojí, pak je jako nové – v závodě jen 1×, ve volné jízdě kdykoli.</p>';
     const inv=st.friends.filter(f=>!s.members.some(m=>m.slug===f.slug&&!m.left));
     h+='<h3>Pozvat přátele</h3>'+(inv.length?inv.map(f=>'<div class="mpli"><div><span class="dot '+(f.on?'':'off')+'"></span>'+esc(f.nick)+'<small>'+(f.on?'online':'offline')+(f.sess?' · v session '+esc(f.sess.name):'')+'</small></div><button data-a="invite" data-s="'+esc(f.slug)+'">Pozvat</button></div>').join(''):'<p class="dim">Všichni přátelé už jsou tady – nebo si nějaké přidej vpravo.</p>');
     return h}
@@ -7287,7 +7296,7 @@ var MP=(function(){
       case'set':await call('sess-set',{name:v('mpName'),mode:v('mpMode'),map:v('mpMap'),laps:+v('mpLaps'),pub:$('mpPub').checked});return;
       case'join':{const r=await call('sess-join',{id:el.dataset.id});if(r.ok){M.sentCar='';M.sentCv=''}return}
       case'decl':await call('invite-decline',{sid:el.dataset.id});return;
-      case'leave':if(M.race&&!M.race.fin&&!confirm('Opustit session uprostřed závodu? Počítá se to jako nedokončený závod.'))return;giveUp();endRace();await call('sess-leave');return;
+      case'leave':if(M.race){await quitRace(true);return}giveUp();endRace();await call('sess-leave');return;
       case'ready':{const me=s&&s.members.find(m=>m.slug===M.st.me.slug),cv=window.RMP&&R?RMP.cvOf():undefined;if(cv){M.sentCv=JSON.stringify(cv);M.sentCar=R.name}await call('sess-ready',{ready:!(me&&me.ready),car:R?R.name:'',cv});return}
       case'start':await call('sess-start');return;
       case'again':if(isFree(s)&&(s.state==='race'||s.state==='countdown')&&!confirm('Ukončit volnou jízdu pro všechny?'))return;await call('sess-lobby');return;
@@ -7304,7 +7313,7 @@ var MP=(function(){
   setInterval(()=>{if(M.open&&M.st&&M.st.sess&&M.st.sess.state==='countdown')render()},500);
   // přihlášení / odhlášení: přepojit kanál
   let who='';setInterval(()=>{const a=A(),w=a&&!a.offline?a.slug:'';if(w!==who){who=w;if(w)connect();else{disconnect();endRace();badge()}}},1500);
-  return{mapName:k=>MAPL[k]||k,free:()=>!!(M.race&&M.race.free),toggle,active:()=>!!M.race,open:()=>toggle(true),close:()=>toggle(false),isOpen:()=>M.open,lap,frame,pres,tag,racing,state:()=>M.st,reconnect:connect,now,race:()=>M.race,grid:()=>M.race&&M.race.armed!==undefined?M.race.grid:null}})();
+  return{mapName:k=>MAPL[k]||k,free:()=>!!(M.race&&M.race.free),toggle,active:()=>!!M.race,open:()=>toggle(true),close:()=>toggle(false),isOpen:()=>M.open,lap,frame,pres,tag,racing,quit:quitRace,state:()=>M.st,reconnect:connect,now,race:()=>M.race,grid:()=>M.race&&M.race.armed!==undefined?M.race.grid:null}})();
 
 // ---- rmp.js ----
 // ===== RMP: soupeři ze session jako normální auta s kolizemi (max 4 na trati) =====
@@ -7692,6 +7701,7 @@ var MENU=(function(){
   $('mmPlay').onclick=()=>{if(M.played)M.close();else{RC.row=0;setView('track');renderRace()}};$('mmCarBtn').onclick=()=>{RC.row=1;setView('track');renderRace()};
   $('mmBk1').onclick=()=>{setView('home');renderHome()};
   $('mmMp').onclick=()=>{if(window.MP){M.hide();MP.open()}};
+  $('mmQuit').onclick=()=>{if(window.MP&&MP.active())MP.quit(true)};
   $('mmPl2').onclick=()=>{M.close();if(PL)PL.toggle()};
   $('bMenu').onclick=()=>WM.toggle();
   $('mmOut').onclick=()=>{if(ADM.real||(window.HOFAUTH&&HOFAUTH.get()))toast('Odhlášen');M.hide();LG.logout()};

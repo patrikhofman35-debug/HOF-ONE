@@ -1,7 +1,12 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.5.2';
+window.HOF_VERSION = '1.5.3';
 window.HOF_CHANGES = [
+  {
+    v: '1.5.3', at: '2026-12-07T19:20:00+01:00', items: [
+      ['nove', 'Multiplayer: odstoupení ze závodu tě vrátí rovnou do hlavního menu. Odstoupit jde v panelu Multiplayer („Odstoupit ze závodu → hlavní menu“) nebo v hlavním menu (Esc → „Odstoupit ze závodu“). Počítá se jako nedokončený závod, ostatní jedou dál a tvoje auto jim z trati zmizí.']
+    ]
+  },
   {
     v: '1.5.2', at: '2026-12-07T16:40:00+01:00', items: [
       ['nove', 'Hořící motor po 18 sekundách vybouchne: ohnivá koule, jiskry, černý kouř, záblesk a rána. Auto nadskočí, motorový prostor je zničený a motor už nenaskočí. Na obrazovce běží odpočet do výbuchu – stihneš-li auto opravit (Enter), výbuchu zabráníš.'],
