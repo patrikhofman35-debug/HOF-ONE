@@ -1108,11 +1108,23 @@ function createSim(veh,cf,opt){
   S.ctrl.gear=1;gbInit(S,opt);
   S.world=null;return S}
 function spawn(S,x,z,yaw){const c=Math.cos(yaw),s=Math.sin(yaw);softGroundClear(S);
-  let g0=0,gx=0,gz=0;{const Wd=S.world;if(Wd&&Wd.ground){g0=Wd.ground(x,z)||0;gx=Wd.gx||0;gz=Wd.gz||0;if(Math.abs(gx)+Math.abs(gz)<.02){gx=gz=0;if(Math.abs(g0)<.3)g0=0}}}   // on a slope (hill map) the car is placed on the tangent plane, on a flat map as before
+  // the car is placed on a plane fitted through the ground under its 4 wheels (local slope, bumps, kerbs, a road above 0).
+  // (before: the gradient at one point, and ground up to 30 cm high was ignored -> after a repair a wheel or the hull could start buried, the solver shot the car into the air and tore it apart)
+  let g0=0,gx=0,gz=0;const Wd=S.world;
+  if(Wd&&Wd.ground&&S.wheels&&S.wheels.length>=3){let n=0,sx=0,sz=0,sh=0,sxx=0,szz=0,sxz=0,sxh=0,szh=0,hm=0;
+    for(const w of S.wheels){const px=S.P0[w.i*3],pz=S.P0[w.i*3+2],ox=px*c+pz*s,oz=-px*s+pz*c;let h=Wd.ground(x+ox,z+oz);if(!isFinite(h))h=0;
+      n++;sx+=ox;sz+=oz;sh+=h;sxx+=ox*ox;szz+=oz*oz;sxz+=ox*oz;sxh+=ox*h;szh+=oz*h;hm=Math.max(hm,Math.abs(h))}
+    if(hm>.005){const A=[[n,sx,sz],[sx,sxx,sxz],[sz,sxz,szz]],B=[sh,sxh,szh],det=m=>m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]),D=det(A);
+      if(Math.abs(D)>1e-6){const col=k=>A.map((r,i)=>r.map((v,j)=>j===k?B[i]:v));g0=det(col(0))/D;gx=det(col(1))/D;gz=det(col(2))/D}else g0=sh/n;
+      gx=Math.max(-.7,Math.min(.7,gx));gz=Math.max(-.7,Math.min(.7,gz))}}
   for(let i=0;i<S.n;i++){const px=S.P0[i*3],py=S.P0[i*3+1],pz=S.P0[i*3+2],wx=x+px*c+pz*s,wz=z-px*s+pz*c;
     S.P[i*3]=wx;S.P[i*3+1]=py+.04+(i<S.N?(S.rh||0):0)+g0+gx*(wx-x)+gz*(wz-z);S.P[i*3+2]=wz;S.Po[i*3]=S.P[i*3];S.Po[i*3+1]=S.P[i*3+1];S.Po[i*3+2]=S.P[i*3+2]}
   S.V.fill(0);S.rest.set(S.rest0);S.alive.fill(1);S.sAlive.fill(1);S.nd.fill(0);S.hitT=0;S.temp=0;S.stall=0;S.fire=0;S.drown=0;S.fl=0;S.floodImm=0;S.wd=0;S.spawn=[x,z,yaw];S.ctrl.steer=0;gbReset(S);S.wheels.forEach(w=>{w.spin=0;w.tp=1;w.leak=0;w.bt=0;w.hit=w.hitB=w.hitC=0;S.rad[w.i]=w.R;w.sus=0;w.toe=0;w.cam=0;w.suT=0;w.hubOk=1;w.gone=0;w.gR=null;w.av=null;w.dsg=Math.random()<.5?1:-1;if(w.kmul!==1||w.cmul!==1){w.kmul=w.cmul=1;if(S.tune)applyTune(S,S.tune)}});S.tyreEv.length=0;S.tyreGrace=1.2;S.hullSink=0;
-  if(S.hl){const H=S.hl;H.temp=0;H.fire=0;H.wear=0;H.stall=0;H.hotRev=0}}
+  if(S.hl){const H=S.hl;H.temp=0;H.fire=0;H.wear=0;H.stall=0;H.hotRev=0}
+  // safety: no node may start below the ground (a rock, a rut, a kerb under the body) – lift the whole car so the lowest one just clears it
+  if(Wd&&Wd.ground){let lift=0;const off=S.off;for(let i=0;i<S.n;i++){const gy=Wd.ground(S.P[i*3],S.P[i*3+2]);if(!isFinite(gy))continue;
+      const oy=off&&i<S.N?Math.min(0,off[i*3+1]):0,pen=gy-(S.P[i*3+1]+oy-(S.rad[i]||.05));if(pen>lift)lift=pen}
+    if(lift>0){lift=Math.min(lift+.02,3);for(let i=0;i<S.n;i++){S.P[i*3+1]+=lift;S.Po[i*3+1]+=lift}}}}
 // ---- engine + gearbox (real torque curve, gear ratios from vehicle power, manual / automatic) ----
 function gbInit(S,opt){const pw=(opt.power||150)*1000,eff=opt.eff||.62,cdA=opt.cdA||.75;
   const vTop=opt.vmax||Math.min(98,Math.max(36,Math.cbrt(2*pw*eff/(1.2*cdA)))),n=opt.gears||(vTop>66?6:vTop>48?5:4),redline=opt.redline||6500,idle=opt.idle||850,k=[];

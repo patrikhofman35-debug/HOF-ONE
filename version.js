@@ -1,7 +1,12 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.5.5';
+window.HOF_VERSION = '1.5.6';
 window.HOF_CHANGES = [
+  {
+    v: '1.5.6', at: '2026-12-07T22:40:00+01:00', items: [
+      ['opravy', 'Oprava: po opravě (servis, oprava v závodě, nový start) mohlo auto vyletět do vzduchu a rozpadnout se. Auto se teď staví podle terénu pod všemi čtyřmi koly a nikdy ne pod zem.']
+    ]
+  },
   {
     v: '1.5.5', at: '2026-12-07T21:30:00+01:00', items: [
       ['nove', 'Mechanik ze servisu má obličej: oči s panenkami (mrká), obočí a úsměv.'],
