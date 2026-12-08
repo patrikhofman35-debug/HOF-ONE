@@ -1,7 +1,15 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.6.6';
+window.HOF_VERSION = '1.6.7';
 window.HOF_CHANGES = [
+  {
+    v: '1.6.7', at: '2026-12-08T21:30:00+01:00', items: [
+      ['nove', 'Hladší hrany: při středních a vysokých detailech se scéna vyhlazuje 4× MSAA (navíc k FXAA). Hrany karoserie, oken a sloupů už nejsou zubaté.'],
+      ['nove', 'Světla podle modelu: dva reflektory svítí z míst, kde má auto opravdu světlomety. Svítí jen LED a čočky, tmavé pouzdro zůstává tmavé. Zadní světla mají slabou záři obrysových světel a při brzdění se rozsvítí naplno i s červeným odleskem na silnici.'],
+      ['auta', 'Ronin GT-X: kola převedená znovu ve 4× vyšším detailu (42 000 trojúhelníků na kolo), takže vypadají jako na původním modelu – paprsky disků, matice, středová krytka i brzdy. Přidaná zadní světla (dřív chyběla), denní LED vpředu a chromová lišta masky už nesvítí jako světlo.'],
+      ['opravy', 'Kola pojmenovaná po dílech (wheel_fl…) mají střed a velikost z celého dílu, ne z jednoho kousku pneumatiky.']
+    ]
+  },
   {
     v: '1.6.6', at: '2026-12-08T18:00:00+01:00', items: [
       ['opravy', 'Ronin GT-X konečně jede: přední kola si hra pletla s vnitřním podběhem karoserie, takže přední náprava „visela“ o 10 cm výš a čumák auta ležel na silnici. Teď stojí všechna 4 kola rovně, karoserie je nad zemí a auto zrychlí na 100 km/h zhruba za 3 s.'],

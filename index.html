@@ -780,7 +780,16 @@ function findWheels(m,comps,P,ctx){
     q.named=isWheelName(q.c.name)||(best!=null&&/tire|tyre|pneu/i.test(best)&&q.c.tris.length>=8);
     if(q.round||q.named)cand.push(q)}
   // když má model díly výslovně pojmenované jako kola (wheel_fl…), kulaté kusy karoserie (podběhy, sání) kolo nepřeberou
-  const candN=cand.filter(q=>q.named);if(candN.length>=4&&new Set(candN.map(q=>wheelCorner(q.cx,q.cz,ctx.xc,0))).size>=4)cand.splice(0,cand.length,...candN);
+  let candN=cand.filter(q=>q.named);if(candN.length>=4&&new Set(candN.map(q=>wheelCorner(q.cx,q.cz,ctx.xc,0))).size>=4){cand.splice(0,cand.length,...candN);candN=cand}
+  // kola pojmenovaná po jednom dílu na roh (wheel_fl, wheel_fr…): střed a poloměr z obálky celého dílu, ne z největšího kousku
+  // (u jemných modelů je pneumatika rozdělená na víc kusů a největší kus nemusí mít střed v náboji)
+  if(cand===candN||cand.every(q=>q.named)){const by={};for(const q of cand)(by[q.c.name]=by[q.c.name]||[]).push(q);const nm=Object.keys(by);
+    if(nm.length===4){const Wn=[null,null,null,null];let ok=true;
+      for(const n of nm){const g=by[n],lo=[1e30,1e30,1e30],hi=[-1e30,-1e30,-1e30];let main=g[0];for(const q of g){for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],q.lo[k]);hi[k]=Math.max(hi[k],q.hi[k])}if(q.c.tris.length>main.c.tris.length)main=q}
+        const D=Math.max(hi[0]-lo[0],hi[1]-lo[1]),cx=(lo[0]+hi[0])/2,cy=(lo[1]+hi[1])/2,cz=(lo[2]+hi[2])/2,k=wheelCorner(cx,cz,ctx.xc,0);if(Wn[k]){ok=false;break}
+        const tris=[];for(const q of g)for(const t of q.c.tris)tris.push(t);
+        Wn[k]={k,cx,cy,cz,ox:cx,oy:cy,oz:cz,R:D/2,width:Math.max(.05,hi[2]-lo[2]),comps:g.map(q=>q.c),main:main.c}}
+      if(ok&&Wn.every(Boolean)&&plausible(Wn))return{wheels:Wn,method:'názvy dílů',notes}}}
   let W=cand.length?build(cand,false):null,method=cand.some(q=>q.named)?(cand.some(q=>q.round&&!q.named)?'názvy a tvary dílů':'názvy dílů'):'tvary dílů';
   if(W&&plausible(W))return{wheels:W,method,notes};
   // 3) material "tyre": wheels fused with the body but with their own material
@@ -4089,7 +4098,8 @@ const QLV=[{n:'Nízká',fx:0,bloom:0,sh:1024,soft:0,pr:1,prMax:1.25,an:2,ps:.5,n
   {n:'Vysoká',fx:1,bloom:1,sh:2048,soft:1,pr:1.5,prMax:2,an:8,ps:1,nodes:900}];
 var QI=(()=>{let v=null;try{v=localStorage.getItem('okruh.q')}catch(e){}return v==='0'||v==='1'||v==='2'?+v:(MOB?0:2)})();
 var PR=1,PRMAX=1;
-const rd=new THREE.WebGLRenderer({antialias:!QLV[QI].fx,powerPreference:'high-performance'});   // s efekty vyhlazuje FXAA – MSAA plátna by jen žralo výkonrd.setPixelRatio(Math.min(devicePixelRatio||1,QLV[QI].pr));
+const rd=new THREE.WebGLRenderer({antialias:!QLV[QI].fx,powerPreference:'high-performance'});   // s efekty vyhlazuje MSAA ve vlastním render targetu + FXAA
+rd.setPixelRatio(Math.min(devicePixelRatio||1,QLV[QI].pr));
 rd.shadowMap.enabled=true;rd.shadowMap.type=THREE.PCFSoftShadowMap;rd.outputEncoding=THREE.sRGBEncoding;rd.toneMapping=THREE.ACESFilmicToneMapping;
 rd.domElement.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;z-index:0;outline:none';document.body.appendChild(rd.domElement);
 const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.1,6000);
@@ -4103,7 +4113,8 @@ sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.c
 sc.add(hemi,sun,sun.target);sc.fog=new THREE.FogExp2(0xe0ad85,.0016);
 if(HAS.sky)try{SKY=new THREE.Sky();SKY.scale.setScalar(4500);sc.add(SKY);SKY2=new THREE.Sky();SKY2.scale.setScalar(4500);skyScene=new THREE.Scene();skyScene.add(SKY2);pmrem=new THREE.PMREMGenerator(rd)}catch(e){console.warn('sky',e);SKY=null}
 function initFX(){if(!HAS.fx||FX.built)return;try{
-  let rt;try{if(rd.capabilities.isWebGL2&&rd.extensions.has('EXT_color_buffer_float'))rt=new THREE.WebGLRenderTarget(innerWidth,innerHeight,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter})}catch(e){rt=undefined}
+  // hladké hrany: na WebGL2 vykreslujeme scénu do vícevzorkového (MSAA 4×) cíle – ostré hrany karoserie, oken a stožárů bez schodů; FXAA dočistí zbytek
+  let rt;try{if(rd.capabilities.isWebGL2&&rd.extensions.has('EXT_color_buffer_float')){const o={type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter};if(THREE.WebGLMultisampleRenderTarget){rt=new THREE.WebGLMultisampleRenderTarget(innerWidth,innerHeight,o);rt.samples=Math.min(4,rd.capabilities.maxSamples||4)}else rt=new THREE.WebGLRenderTarget(innerWidth,innerHeight,o)}}catch(e){rt=undefined}
   FX.comp=new THREE.EffectComposer(rd,rt);FX.comp.addPass(new THREE.RenderPass(sc,cam));
   FX.bloom=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.6,.5,.9);FX.comp.addPass(FX.bloom);
   const GR='uniform sampler2D tDiffuse;uniform float time;uniform float ex;varying vec2 vUv;vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+time)*43758.5453);}void main(){vec2 d=vUv-.5;float r=dot(d,d);vec2 o=d*r*.012;vec3 c=vec3(texture2D(tDiffuse,vUv+o).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-o).b);c*=ex;c=aces(c);float l=dot(c,vec3(.299,.587,.114));c=mix(c*vec3(.94,1.,1.06),c*vec3(1.06,1.,.93),smoothstep(.15,.75,l));c=mix(vec3(l),c,1.1);c=pow(c,vec3(.4545));c*=1.-smoothstep(.1,.6,r)*.5;c+=(hh(vUv*vec2(1920.,1080.))-.5)*.03;gl_FragColor=vec4(c,1.);}';
@@ -5679,7 +5690,9 @@ function makeMat(name,cls,def,tex,paint,vc){
   const map=def&&def.map&&tex&&tex[def.map.toLowerCase()]?texFrom(tex[def.map.toLowerCase()]):null;
   if(cls==='glass'){m=new THREE.MeshPhysicalMaterial({color:0x04070a,roughness:.02,metalness:.25,transparent:true,opacity:.84,envMapIntensity:2.1,clearcoat:1,clearcoatRoughness:.02,side:THREE.DoubleSide,depthWrite:false})}   // tónovaná skla: do kabiny je vidět jen málo, hlavně odrazy
   else if(cls==='tire'){m=new THREE.MeshStandardMaterial({color:vc?0xffffff:0x0e0e0f,roughness:.86,metalness:0,envMapIntensity:.5});if(map)m.map=map}
-  else if(cls==='light'){const tail=/tail|rear|brake|zad/i.test(name);m=new THREE.MeshStandardMaterial({color:vc?0xffffff:tail?0x771015:0xd8dde6,roughness:.06,metalness:.3,envMapIntensity:1.6,emissive:tail?0xff1010:0xfff2d0,emissiveIntensity:vc?(tail?.16:.05):.15});m.userData.tail=tail}
+  else if(cls==='light'){const tail=/tail|rear|brake|zad/i.test(name);m=new THREE.MeshStandardMaterial({color:vc?0xffffff:tail?0x771015:0xd8dde6,roughness:.06,metalness:.3,envMapIntensity:1.6,emissive:tail?0xff1010:0xfff2d0,emissiveIntensity:vc?(tail?.16:.05):.15});m.userData.tail=tail;
+    // svítí jen to, co je na modelu opravdu světlo: jas záře podle barvy vrcholů (LED a čočky svítí, tmavé pouzdro ne)
+    if(vc)m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n#ifdef USE_COLOR\n{float lmx=max(vColor.r,max(vColor.g,vColor.b));totalEmissiveRadiance*=smoothstep(.02,.4,lmx)*1.9;}\n#endif')}}
   else if(cls==='metal'){m=new THREE.MeshStandardMaterial({color:vc?new THREE.Color(1,1,1):col.clone().lerp(new THREE.Color(.8,.8,.82),.5),roughness:vc?.26:.24,metalness:vc?.82:.95,envMapIntensity:1.3});if(map)m.map=map}
   else if(cls==='paint'){const c=vc?(paint!=null&&vc!==true?paintTint(paint,vc):new THREE.Color(1,1,1)):paint!=null?new THREE.Color(paint):col;m=new THREE.MeshPhysicalMaterial({color:c,roughness:.24,metalness:.5,clearcoat:1,clearcoatRoughness:.03,envMapIntensity:1.35});if(map&&paint==null)m.map=map;m.userData.paint=1}
   else{const nl=String(name||'').toLowerCase(),cc=vc?new THREE.Color(1,1,1):col;
@@ -5767,6 +5780,9 @@ function makeRender(a,src,cfg){
   const rimR=cf.wheels.map(w=>{let rm=1e9;if(!w.generic&&w.comps.length){const cx=w.ox!=null?w.ox:w.cx,cy=w.oy!=null?w.oy:w.cy;for(const c of w.comps)for(const t of c.tris){const f=m.F[t];if(cls[f.mat]!=='tire')continue;for(let q=0;q<3;q++){const v=f.c[q][0]*3,r=Math.hypot(cf.P[v]-cx,cf.P[v+1]-cy);if(r<rm)rm=r}}}
     return rm<1e8?Math.max(w.R*.45,Math.min(w.R*.8,rm)):w.R*.62});
   const ren={sim,lat,cf,mesh,sk,col,bake,vcS,vcm,body,wm,rimR,tyreKind:null,mats:matList,cls,mtl,L:cf.L,H:cf.H,W:cf.W,name:cfg.name||'Vozidlo',cfg,visS,frame:0,vR:new Float64Array(9),vc:new Float64Array(3),ndSeen:new Float32Array(lat.N),cvs:new Int32Array(body.nS),cst:0,fireK:1,p0:null,p1:null};
+  // polohy světel přímo z modelu: těžiště trojúhelníků s materiálem světla, zvlášť levé/pravé, přední/zadní (pro reflektory a zadní záři)
+  {const acc={h:[[0,0,0,0],[0,0,0,0]],t:[[0,0,0,0],[0,0,0,0]]};for(const t of cf.bodyTris){const f=m.F[t];if(cls[f.mat]!=='light')continue;const k=/tail|rear|brake|zad/i.test(f.mat)?'t':'h';let x=0,y=0,z=0;for(let q=0;q<3;q++){const v=f.c[q][0]*3;x+=cf.P[v];y+=cf.P[v+1];z+=cf.P[v+2]}const sd=z<0?0:1,A=acc[k][sd];A[0]+=x/3;A[1]+=y/3;A[2]+=z/3;A[3]++}
+   const fin=L=>L.every(A=>A[3]>=4)?L.map(A=>[A[0]/A[3],A[1]/A[3],A[2]/A[3]]):null;ren.lampH=fin(acc.h);ren.lampT=fin(acc.t);if(ren.lampH&&ren.lampH.some(p=>p[0]<cf.L*.55))ren.lampH=null;if(ren.lampT&&ren.lampT.some(p=>p[0]>cf.L*.45))ren.lampT=null}
   ren.info={nodes:lat.N,beams:lat.nB,zones:sim.hl.zones.length,generic:cf.generic,glass:lat.glass,cell:lat.c,L:cf.L,H:cf.H,W:cf.W,tris:m.F.length,comps:a.pre.comps.length,notes:a.pre.info.notes.concat(cf.wnotes||[]),noWheels:a.noWheels,wmethod:cf.method,bridged:lat.bridged};
   ren.mech=null;if(cfg.mech!==false){try{ren.mech=mechBuild(ren,cfg,mechOwned(m,cf));ren.info.mech=ren.mech.tot}catch(e){console.warn('mechanika',e);ren.mech=null}}
   return ren}
@@ -5956,14 +5972,19 @@ const skM=new THREE.InstancedMesh(skG,new THREE.MeshBasicMaterial({color:0x05050
 skM.frustumCulled=false;skM.count=0;sc.add(skM);let skH=0,skC=0;
 function addSkid(x,z,yaw,w){_sq.setFromAxisAngle(_sa,yaw);_sp.set(x,WORLD.ground(x,z)+.03,z);_ss.set(.6,1,w);_mk.compose(_sp,_sq,_ss);skM.setMatrixAt(skH,_mk);skH=(skH+1)%SKN;skC=Math.min(SKN,skC+1);skM.count=skC;skM.instanceMatrix.needsUpdate=true}
 // ---- headlights ----
-const HL=[new THREE.SpotLight(0xfff0d8,0,110,.55,.6,1.2)],_v=new THREE.Vector3(),_w=new THREE.Vector3();sc.add(HL[0],HL[0].target);
+const HL=[new THREE.SpotLight(0xfff0d8,0,95,.5,.55,1.2),new THREE.SpotLight(0xfff0d8,0,95,.5,.55,1.2)],_v=new THREE.Vector3(),_w=new THREE.Vector3();HL.forEach(l=>sc.add(l,l.target));
+// zadní záře: červené světlo u zadních svítilen (při brzdění silné), svítí na zem a auto za námi
+const TLL=new THREE.PointLight(0xff1a10,0,7,2);sc.add(TLL);
 // exhaust flash: one warm point light at the tail pipes, fired by every pop / flame; subtle by day, strong at night (lights the body, the ground and nearby objects), dies out in a few hundredths of a second
 const EXL=new THREE.PointLight(0xff8a30,0,11,2),EXF={e:0};sc.add(EXL);
 var lightsOn=false;
 function updateLights(night){if(!R)return;const S=R.sim,Z=S.hl.zones;let hd=0,hn=0;for(const z of Z)if(/Světlomet/.test(z.name)){hd+=z.dmg;hn++}hd=hn?1-hd/hn:1;
-  const on=(lightsOn||night>.2)&&hd>.2;
-  HL.forEach((l,k)=>{carToWorld(R,R.L-.5,R.H*.42,0,_v);l.position.copy(_v);carToWorld(R,R.L+28,R.H*.2,0,_w);l.target.position.copy(_w);l.intensity=on?2.2*hd:0});
-  const br=S.ctrl.brake;R.mats.forEach(m=>{if(m.userData.cls==='light')m.emissiveIntensity=(m.userData.tail&&br)?2.4:on?1.6*hd:.12})}
+  const on=(lightsOn||night>.2)&&hd>.2,br=S.ctrl.brake,lh=R.lampH,lt=R.lampT;
+  // dva reflektory z míst, kde má model světlomety (jinak odhad z rozměrů auta)
+  HL.forEach((l,k)=>{const sd=k?1:-1,p=lh?lh[k]:[R.L-.45,R.H*.42,sd*R.W*.32];carToWorld(R,p[0]+.08,p[1],p[2],_v);l.position.copy(_v);carToWorld(R,p[0]+30,p[1]-.9,p[2]*1.6,_w);l.target.position.copy(_w);l.intensity=on?1.5*hd:0});
+  if(lt){carToWorld(R,(lt[0][0]+lt[1][0])/2-.15,(lt[0][1]+lt[1][1])/2,0,_v);TLL.position.copy(_v)}else carToWorld(R,.05,R.H*.45,0,TLL.position);
+  TLL.intensity=br?(night>.2?2.2:.8):on?.45:0;
+  R.mats.forEach(m=>{if(m.userData.cls!=='light')return;m.emissiveIntensity=m.userData.tail?(br?3.2:on?1.1:.12):(on?2.4*hd:.18)})}
 // ---- cameras ----
 var camMode=0,camH=[1,0],camP=new THREE.Vector3(),camT=new THREE.Vector3(),shake=0;
 var _o=new THREE.Vector3();
