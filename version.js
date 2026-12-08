@@ -1,7 +1,15 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.6.5';
+window.HOF_VERSION = '1.6.6';
 window.HOF_CHANGES = [
+  {
+    v: '1.6.6', at: '2026-12-08T18:00:00+01:00', items: [
+      ['opravy', 'Ronin GT-X konečně jede: přední kola si hra pletla s vnitřním podběhem karoserie, takže přední náprava „visela“ o 10 cm výš a čumák auta ležel na silnici. Teď stojí všechna 4 kola rovně, karoserie je nad zemí a auto zrychlí na 100 km/h zhruba za 3 s.'],
+      ['auta', 'Tónovaná skla u všech aut – do kabiny je vidět jen málo, sklo hlavně odráží okolí. Interiér je ztmavený.'],
+      ['auta', 'Lepší grafika aut: lesklejší lak s ostřejší lakovou vrstvou, v odrazech je vidět horizont (obloha nahoře, tmavší zem dole), sklíčka světel jako sklo, kovovější disky, jemný lesk pneumatik.'],
+      ['opravy', 'Honička / AI soupeři: vrácení soupeře na trať po havárii zase funguje.']
+    ]
+  },
   {
     v: '1.6.5', at: '2026-12-08T16:00:00+01:00', items: [
       ['opravy', 'Ronin GT-X: auto „hrabalo na místě“ – zbytky pneumatik zůstaly v karoserii až u země, takže se karoserie dřela o silnici. Kola jsou teď vyříznutá celá a karoserie má světlou výšku 12 cm.']
