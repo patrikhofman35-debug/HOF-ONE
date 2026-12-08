@@ -3816,9 +3816,12 @@ const MODEL_PRESETS={
   exh:[[.15,.52,.22],[.15,.52,-.22]]},
  // Hypercar V12 (Tripo scan, big GT wing, SIDE-EXIT exhausts in front of the rear wheels that spit long golden flames): 6.3 l naturally aspirated V12 ~574 kW (780 PS), mid-engine RWD, ~1.25 t, ~335 km/h
  // exh tips = [x from the rear end, height, z, direction x/y/z (car frame, flames shoot along it)]: the pipes point sideways and a little backwards
+ // Ronin GT-X (japonské AWD kupé, model z .fbx uživatele, převedený offline: kola vyříznutá válci, barvy z textury do vrcholů, 115k trojúhelníků karoserie): V6 3,8 l biturbo 419 kW, AWD
+ gtr:{name:'Ronin GT-X',paint:0xb3121c,tyreW:.8,L:4.71,mass:1760,roll:2.6,power:419,drive:'AWD',engine:'front',cdA:.62,fs:.54,eff:.88,mu:1.32,redline:7100,idle:900,vmax:87,sag:.06,zeta:.55,bump:.12,dforce:.4,diff:'lsd',bias:2,pops:true,snd:'i6race',wade:.3,zones:{xwr:.221,xwf:.795,belt:.68},
+  exh:[[.02,.27,.55],[.02,.27,.7],[.02,.27,-.55],[.02,.27,-.7]]},
  hyper:{ds:1,name:'Hypercar V12',paint:0x8c0d16,tyreW:.8,L:4.7,mass:1250,roll:1.9,power:574,drive:'RWD',engine:'rear',cdA:.66,fs:.44,eff:.9,mu:1.45,redline:8800,idle:1000,vmax:93,sag:.045,zeta:.58,bump:.09,dforce:1,pops:true,snd:'zondar',wade:.3,zones:{xwr:.184,xwf:.783,belt:.72},
   flk:1.7,crack:24,exh:[[1.48,.37,1.0,-.35,-.04,1],[1.48,.37,-1.0,-.35,-.04,-1]]}};
-const MODEL_URL={jeep:'models/jeep.txt',pagani:'models/pagani.txt',lexus:'models/lexus.txt',r5:'models/r5.txt',rallyx:'models/rallyx.txt',bajax:'models/bajax.txt',chiron:'models/chiron.txt',f430:'models/f430.txt',urus:'models/urus.txt',urusrally:'models/urusrally.txt',csc:'models/csc.txt',fabia:'models/fabia.txt',p1:'models/p1.txt',hyper:'models/hyper.txt'}; // base64 text (artifacts only serve text/image/media types)
+const MODEL_URL={gtr:'models/gtr.txt',jeep:'models/jeep.txt',pagani:'models/pagani.txt',lexus:'models/lexus.txt',r5:'models/r5.txt',rallyx:'models/rallyx.txt',bajax:'models/bajax.txt',chiron:'models/chiron.txt',f430:'models/f430.txt',urus:'models/urus.txt',urusrally:'models/urusrally.txt',csc:'models/csc.txt',fabia:'models/fabia.txt',p1:'models/p1.txt',hyper:'models/hyper.txt'}; // base64 text (artifacts only serve text/image/media types)
 
 // ---- brakes.js ----
 // ===== brakes.js: finds the brake calipers inside the (welded) wheel meshes so they can stand still while the wheel spins =====
@@ -6829,6 +6832,7 @@ const BUILTIN=[
    {id:'exp',name:'Expediční special',note:'nosič na střeše, šnorchl, naviják-rám, rezerva, dvoustupňové uzávěrky, redukce 4,1:1, terénní gumy',cfg:JEEP_EXP_CFG}],cfg:Object.assign({},PRESETS.jeepM,{paint:0x2d5a3d,cam:[.483,.755]})},
  {name:'Zefiro V12',cat:'ss',note:'3D model, 560 kW, zadní pohon, přítlak, střední motor',model:MODEL_URL.pagani,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},PRESETS.pagani,{paint:0x1f4fbf,cam:[.5,.8],wade:.28})},
  {name:'Raijin V10',cat:'ss',note:'3D model (originál), V10 4,8 l 440 kW, zadní pohon, plameny z výfuku, legendární zvuk',model:MODEL_URL.lexus,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.lexus,{cam:[.5,.7],wade:.3})},
+ {name:'Ronin GT-X',cat:'ss',note:'3D model, V6 3,8 l biturbo 419 kW, pohon všech kol, japonský supersport',model:MODEL_URL.gtr,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.gtr,{cam:[.5,.72]})},
  {name:'Raijin V10 Widebody',cat:'ss',note:'3D model widebody coupé v japonském stylu s GT křídlem, V10 4,8 l 440 kW, zadní pohon, plameny z výfuku, legendární zvuk',model:MODEL_URL.csc,kits:[{id:'std',name:'Widebody',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.lexus,{ds:1,cam:[.5,.72],wade:.3,zones:MODEL_PRESETS.csc.zones,exh:[[.1,.33,.59],[.1,.33,-.59]],mass:1520,dforce:.85,cdA:.64})},
  {name:'Tempesta W16',cat:'ss',note:'3D model (originál), W16 8,0 l se 4 turby, 1 103 kW, trvalé AWD, ~420 km/h, mohutný letecký zvuk',model:MODEL_URL.chiron,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.chiron,{cam:[.52,.76]})},
  {name:'Toro V8',cat:'suv',note:'3D model (originál), V8 4,0 l biturbo 478 kW, trvalé AWD, 2,2 t, ~305 km/h, hluboký zvuk V8',model:MODEL_URL.urus,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.urus,{cam:[.56,.74]})},
