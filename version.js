@@ -1,7 +1,12 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.6.1';
+window.HOF_VERSION = '1.6.2';
 window.HOF_CHANGES = [
+  {
+    v: '1.6.2', at: '2026-12-08T12:00:00+01:00', items: [
+      ['opravy', 'Derby aréna: odstraněné stojící vraky (nepojízdná auta) – v aréně jsou jen jedoucí soupeři a pneumatiky.']
+    ]
+  },
   {
     v: '1.6.1', at: '2026-12-08T10:00:00+01:00', items: [
       ['nove', 'Garáž → import .OBJ: nové okno „🔍 Kontrola modelu“. Vedle sebe originál (jak jsi ho nahrál) a verze ve hře, otáčení myší, ukázka deformační sítě a zón.'],

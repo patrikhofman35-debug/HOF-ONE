@@ -4806,7 +4806,8 @@ function buildDerby(){
   const L={R0,WT,NW,LR,tyres:[],junk:[],obst:[]};
   {const r=R0+WT/2,sg=PI2*r/NW;for(let i=0;i<NW;i++){const th=(i+.5)/NW*PI2;addBox(r*Math.cos(th),.85,r*Math.sin(th),sg/2*1.06,.85,WT/2,Math.atan2(-Math.cos(th),-Math.sin(th)))}}   // local x = tangent, local z = radial
   for(let k=0;k<4;k++){const th=Math.PI/4+k*Math.PI/2,x=17*Math.cos(th),z=17*Math.sin(th);L.tyres.push({x,z,yaw:th});addBox(x,.85,z,1.3,.85,1.3,th);L.obst.push({x,z,yaw:th,hx:1.3,hz:1.3,im:0,ii:0,vx:0,vz:0,w:0})}
-  for(const[x,z,yaw]of[[-9,7,.5],[11,-8,2.3],[-3,-15,-.9]]){L.junk.push({x,z,yaw});addBox(x,.75,z,2.0,.75,.9,yaw);L.obst.push({x,z,yaw,hx:2.0,hz:.9,im:0,ii:0,vx:0,vz:0,w:0})}
+  for(const[x,z,yaw]of[]){L.junk.push({x,z,yaw});   // stojící vraky (nepojízdná auta) z arény odstraněny – dřív [[-9,7,.5],[11,-8,2.3],[-3,-15,-.9]]
+    addBox(x,.75,z,2.0,.75,.9,yaw);L.obst.push({x,z,yaw,hx:2.0,hz:.9,im:0,ii:0,vx:0,vz:0,w:0})}
   const CS=10,hash=new Map();
   boxes.forEach((b,idx)=>{const r=Math.max(b.hx,b.hz)+1.5,x0=Math.floor((b.cx-r)/CS),x1=Math.floor((b.cx+r)/CS),z0=Math.floor((b.cz-r)/CS),z1=Math.floor((b.cz+r)/CS);
     for(let a=x0;a<=x1;a++)for(let c=z0;c<=z1;c++){const k=key(a+2048,c+2048);let l=hash.get(k);if(!l)hash.set(k,l=[]);l.push(idx)}});
