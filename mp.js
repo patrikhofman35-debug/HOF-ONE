@@ -85,7 +85,7 @@ module.exports = function mp(ctx) {
   function setLaps(s, n) { n = Math.round(+n || 3); s.laps = ONE_RUN[s.map] || s.mode === 'free' ? 1 : Math.max(1, Math.min(20, n)); }
   const isFree = s => s.mode === 'free';
   function addMember(s, u) {
-    s.members.set(u, { slug: u, ready: false, car: '', cv: null, grid: -1, fin: null, dnf: false, wreck: null, win: '', racing: false, at: Date.now() });
+    s.members.set(u, { slug: u, ready: true, auto: false, car: '', cv: null, grid: -1, fin: null, dnf: false, wreck: null, win: '', racing: false, at: Date.now() });
     memberOf.set(u, s.id); dropInvite(u, s.id);
   }
   function removeMember(s, u, why) {
@@ -124,7 +124,7 @@ module.exports = function mp(ctx) {
   function sessView(s) {
     const order = [...s.members.values()].sort((a, b) => (!!b.win - !!a.win) || ((a.fin && b.fin) ? a.fin.score - b.fin.score : a.fin ? -1 : b.fin ? 1 : (!!a.wreck - !!b.wreck) || (a.dnf - b.dnf) || (a.at - b.at)));
     return { id: s.id, name: s.name, host: s.host, hostNick: nickOf(s.host), mode: s.mode, map: s.map, laps: s.laps, pub: s.pub, state: s.state, startAt: s.startAt, race: s.race,
-      max: MAX_MEMBERS, members: order.map(m => ({ slug: m.slug, nick: nickOf(m.slug), ready: m.ready, car: m.car, cv: m.cv, grid: m.grid, fin: m.fin, dnf: m.dnf, left: !!m.left, racing: m.racing, on: online(m.slug), win: m.win || '', wreck: m.wreck ? { at: m.wreck.at, by: m.wreck.by ? nickOf(m.wreck.by) : '' } : null })) };
+      max: MAX_MEMBERS, members: order.map(m => ({ slug: m.slug, nick: nickOf(m.slug), ready: m.ready, auto: !!m.auto, car: m.car, cv: m.cv, grid: m.grid, fin: m.fin, dnf: m.dnf, left: !!m.left, racing: m.racing, on: online(m.slug), win: m.win || '', wreck: m.wreck ? { at: m.wreck.at, by: m.wreck.by ? nickOf(m.wreck.by) : '' } : null })) };
   }
   const lobbyItem = s => ({ id: s.id, name: s.name, hostNick: nickOf(s.host), mode: s.mode, map: s.map, laps: s.laps, n: [...s.members.values()].filter(m => !m.left).length, max: MAX_MEMBERS, state: s.state });
   function stateFor(u) {
@@ -165,7 +165,7 @@ module.exports = function mp(ctx) {
     if (limited(ip + '/mp', 80)) return json(res, 429, { error: 'rate', msg: 'Moc požadavků, zpomal.' });
     let d = {}; try { d = (await body(req, 4000)) || {}; } catch (e) { return json(res, 400, { error: 'doc' }); }
     if (typeof d !== 'object' || Array.isArray(d)) d = {};
-    const err = (msg, code) => json(res, code || 400, { error: 'mp', msg });
+    const err = (msg, code, x) => json(res, code || 400, Object.assign({ error: 'mp', msg }, x || {}));
     const ok = (o) => json(res, 200, Object.assign({ ok: 1 }, o || {}));
     const mySess = () => { const s = sessions.get(memberOf.get(me)); return s && s.members.has(me) ? s : null; };
 
@@ -220,18 +220,20 @@ module.exports = function mp(ctx) {
       case 'sess-set': {
         const s = mySess(); if (!s) return err('Nejsi v žádné session.'); if (s.host !== me) return err('Nastavení mění jen hostitel.', 403);
         if (s.state === 'countdown' || s.state === 'race') return err('Během závodu nastavení měnit nejde.', 409);
+        const oldMap = s.map, oldMode = s.mode;
         if (d.name != null) s.name = cleanTxt(d.name, 32) || s.name;
         if (d.mode != null) s.mode = modeOf(d.mode);
         if (d.map != null && MAPS.includes(d.map)) s.map = d.map;
         if (isFree(s)) s.map = FREE_MAP;
         if (d.laps != null || d.map != null || d.mode != null) setLaps(s, d.laps != null ? d.laps : s.laps);
         if (d.pub != null) s.pub = !!d.pub;
-        for (const m of s.members.values()) m.ready = m.slug === me;     // změna mapy / režimu = všichni ostatní musí znovu odsouhlasit
+        const chg = (d.map != null && d.map !== oldMap) || (d.mode != null && modeOf(d.mode) !== oldMode);
+        if (chg) for (const m of s.members.values()) m.ready = m.slug === me || !!m.auto;     // změna mapy / režimu = ostatní znovu odsouhlasí (kdo má „souhlasit automaticky“, ten ne)
         touchSession(s); return ok();
       }
       case 'sess-ready': {
         const s = mySess(); if (!s) return err('Nejsi v žádné session.'); const m = s.members.get(me);
-        if (d.ready != null) m.ready = !!d.ready; if (d.car != null) m.car = cleanTxt(d.car, 40); if (d.cv !== undefined) m.cv = cleanCv(d.cv);
+        if (d.ready != null) m.ready = !!d.ready; if (d.auto != null) { m.auto = !!d.auto; if (m.auto) m.ready = true; } if (d.car != null) m.car = cleanTxt(d.car, 40); if (d.cv !== undefined) m.cv = cleanCv(d.cv);
         touchSession(s); return ok();
       }
       case 'sess-kick': {
@@ -243,8 +245,9 @@ module.exports = function mp(ctx) {
         const s = mySess(); if (!s || s.host !== me) return err('Závod spouští hostitel.', 403);
         if (s.state === 'countdown' || s.state === 'race') return err('Závod už běží.', 409);
         const notOk = [...s.members.values()].filter(m => !m.left && online(m.slug) && !m.ready && m.slug !== me).map(m => nickOf(m.slug));
-        if (notOk.length) return err('Mapu ještě neodsouhlasil' + (notOk.length > 1 ? 'i' : '') + ': ' + notOk.join(', ') + '.', 409);
-        let g = 0; for (const m of [...s.members.values()].sort((a, b) => a.at - b.at)) { if (m.left) { s.members.delete(m.slug); continue; } m.fin = null; m.dnf = false; m.wreck = null; m.win = ''; m.racing = online(m.slug); m.ready = false; m.grid = m.racing ? g++ : -1; }
+        if (notOk.length && !d.force) return err('Mapu ještě neodsouhlasil' + (notOk.length > 1 ? 'i' : '') + ': ' + notOk.join(', ') + '.', 409, { wait: notOk });
+        // kdo neodsouhlasil (start „i tak“), je jen divák; souhlas s mapou platí i pro další závody na stejné mapě
+        let g = 0; for (const m of [...s.members.values()].sort((a, b) => a.at - b.at)) { if (m.left) { s.members.delete(m.slug); continue; } m.fin = null; m.dnf = false; m.wreck = null; m.win = ''; m.racing = online(m.slug) && (m.ready || m.slug === me); m.grid = m.racing ? g++ : -1; }
         if (![...s.members.values()].some(m => m.racing)) return err('Nikdo není online.');
         s.state = 'countdown'; s.startAt = Date.now() + COUNTDOWN_MS; s.firstFin = 0; s.race++; touchSession(s); return ok({ startAt: s.startAt });
       }

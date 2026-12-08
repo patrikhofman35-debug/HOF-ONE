@@ -1,7 +1,19 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.5.9';
+window.HOF_VERSION = '1.6.0';
 window.HOF_CHANGES = [
+  {
+    v: '1.6.0', at: '2026-12-08T10:30:00+01:00', items: [
+      ['nove', 'Nové menu závodu ve třech krocích: 1 Trať › 2 Vozidlo › 3 Úpravy (tlačítka Další / Zpět, Enter = další krok). Auto se vybírá v náhledu vedle seznamu – na černém pozadí levituje a otáčí se – a na trať se dostane až po výběru.'],
+      ['nove', 'Honička v nepálském průsmyku (Trať: Nepálský průsmyk → Režim: Honička): prchající Toro V8 Rally startuje ~55 m před tebou. Znič ho (motor, výbuch, utržená kola), než dojede do cíle.'],
+      ['nove', 'Zvuk soupeřů: AI auta i hráči v multiplayeru mají vlastní zvuk motoru podle svého auta – hlasitost podle vzdálenosti, stereo podle strany (3 nejbližší).'],
+      ['nove', 'Panel Poškození (O): schéma auta rozdělené na díly – nárazníky, kapota, blatníky, dveře, střecha, kufr, spodek, kola a motor – každý díl barevně podle poškození, shora i z boku. Hořící motor je vyznačený.'],
+      ['nove', 'Multiplayer – rychlejší schvalování mapy: vstup do session = souhlas s mapou, souhlas platí i pro další závody na stejné mapě, volba „souhlasit s každou mapou automaticky“ a hostitel může spustit i bez souhlasu ostatních (kdo nesouhlasil, je divák).'],
+      ['auta', 'Hypercar V12: nový výchozí lak (tmavě červená metalíza), lesklý karbon, titanové koncovky výfuku, saténové lišty. Totéž zlepšení materiálů platí pro všechna auta, jejichž model materiály takhle pojmenovává.'],
+      ['auta', 'Servisní vůz: každý materiál má vlastní povrch – lak s lakovou vrstvou, lesklá bílá kabina, průhledná skla, kovové disky, svítící světla.'],
+      ['opravy', 'Motor se při vytáčení na místě (neutrál, rozjezd) přetáčí o polovinu pomaleji.']
+    ]
+  },
   {
     v: '1.5.9', at: '2026-12-08T09:00:00+01:00', items: [
       ['nove', 'Nový multiplayerový režim Scrapmatch (Multiplayer → režim „Scrapmatch“): závod na okruhu, rally, Hillclimbu nebo v Nepálu, ve kterém můžeš soupeře i vyřadit. Kdo vyřadí všechny soupeře, vyhrál hned. Jinak vyhrává ten, kdo dojede první.'],
