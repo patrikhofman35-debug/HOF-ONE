@@ -1,7 +1,15 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.6.0';
+window.HOF_VERSION = '1.6.1';
 window.HOF_CHANGES = [
+  {
+    v: '1.6.1', at: '2026-12-08T10:00:00+01:00', items: [
+      ['nove', 'Garáž → import .OBJ: nové okno „🔍 Kontrola modelu“. Vedle sebe originál (jak jsi ho nahrál) a verze ve hře, otáčení myší, ukázka deformační sítě a zón.'],
+      ['nove', 'Kontrola modelu hlídá chyby: rozměry, kola z modelu nebo generovaná, velikost kol, rozvor (obrácený předek), stabilitu fyziky, materiály (lak, sklo), chybějící .mtl, odstraněné díly a počet trojúhelníků.'],
+      ['nove', 'Komprese pro hru: model se zmenší do formátu hry (soubor .txt pro složku models/) s nastavitelnou kvalitou. Ukáže velikost, počet trojúhelníků a odchylku tvaru v mm; komprimovanou verzi jde stáhnout nebo rovnou použít ve hře.'],
+      ['nove', 'Zkouška nárazu zepředu, z boku a zezadu: ukáže, jak se model promačká a které zóny se poškodí. Hustotu sítě a tuhost karoserie jde změnit a model přegenerovat.']
+    ]
+  },
   {
     v: '1.6.0', at: '2026-12-08T10:30:00+01:00', items: [
       ['nove', 'Nové menu závodu ve třech krocích: 1 Trať › 2 Vozidlo › 3 Úpravy (tlačítka Další / Zpět, Enter = další krok). Auto se vybírá v náhledu vedle seznamu – na černém pozadí levituje a otáčí se – a na trať se dostane až po výběru.'],

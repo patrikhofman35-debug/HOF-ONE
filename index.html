@@ -490,7 +490,7 @@ console.warn=function(){ow.apply(console,arguments);try{var t=Array.prototype.sl
 <div id="wCylBox" class="hidden"><div class="wnote">Pro model, kde jsou kola slitá s karoserií: trojúhelníky uvnitř válců se vyříznou a stanou se koly (rozměry v metrech od zadního konce a od středu).</div>
 <div class="cyl"><div><label>přední náprava X</label><input type="number" id="cXf" step="0.01"></div><div><label>zadní náprava X</label><input type="number" id="cXr" step="0.01"></div><div><label>poloměr</label><input type="number" id="cR" step="0.01"></div>
 <div><label>šířka pneu</label><input type="number" id="cW" step="0.01"></div><div><label>střed kola vpředu (±Z)</label><input type="number" id="cHf" step="0.01"></div><div><label>střed kola vzadu (±Z)</label><input type="number" id="cHr" step="0.01"></div></div></div>
-<button id="fGo" class="pri">Vytvořit vozidlo</button></div>
+<div class="wbtns"><button id="fMi">🔍 Kontrola modelu – náhled, chyby, komprese, náraz</button><button id="fGo" class="pri">Vytvořit vozidlo</button></div></div>
 <pre id="fInfo"></pre></div></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script>if(!(window.THREE))document.write('<script src="lib/three.min.js"><\/script>')</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script><script>if(!(window.THREE&&THREE.Sky))document.write('<script src="lib/Sky.js"><\/script>')</script>
@@ -6929,20 +6929,21 @@ async function takeFiles(files){if(typeof isAdm==='function'&&!isAdm())return;fi
   const info=$('fInfo');if(!objs.length){info.textContent='Nenalezen žádný .obj soubor.';return}
   info.textContent='Čtu '+objs[0].name+' ('+(objs[0].size/1048576).toFixed(1)+' MB)…';busy('Čtu soubory…');
   try{const obj=await objs[0].text(),mt=mtl?await mtl.text():null,tex={};for(const f of imgs)tex[bn(f.name)]=URL.createObjectURL(f);
-    GAR.pend={obj,mtl:mt,tex,fname:objs[0].name,parts:{}};wpReset();
+    GAR.pend={obj,raw:obj,mtl:mt,tex,fname:objs[0].name,parts:{}};wpReset();
     const pre=prepare(GAR.pend),m=pre.m,comps=pre.comps,an=analyzeOrientation(m,comps),L=Math.round(guessLen(an.Lraw)*100)/100,known=/db9|aston|jeep|cherokee|xj|pagani|zonda|baja|trophy/i.test(objs[0].name),p=presetFor(objs[0].name,known?null:L);
     if(!known){p.L=L;p.mass=Math.round(18*L*L*L/10)*10;p.power=Math.round(p.mass*.09);p.mu=1+Math.min(.2,Math.max(0,(p.power/p.mass-.09)*1.2))}
     $('fName').value=p.name;$('fL').value=p.L;$('fMass').value=p.mass;$('fPow').value=p.power;$('fDrive').value=p.drive;$('fEng').value=p.engine;$('fFlipF').checked=false;$('fFlipU').checked=false;$('fLat').value='auto';GAR.pend.cdA=p.cdA;GAR.pend.fs=p.fs;GAR.pend.eff=p.eff;GAR.pend.mu=p.mu;
     $('gform').classList.remove('hidden');wpRefresh();
-    info.textContent=(m.V.length/3|0)+' vrcholů, '+m.F.length+' trojúhelníků, '+comps.length+' samostatných částí'+(pre.info.notes.length?' ('+pre.info.notes.join('; ')+')':'')+', '+Object.keys(tex).length+' textur'+(mt?', MTL ok':', bez MTL')+'. Zkontroluj kola a parametry a dej „Vytvořit vozidlo“.'}
+    info.textContent=(m.V.length/3|0)+' vrcholů, '+m.F.length+' trojúhelníků, '+comps.length+' samostatných částí'+(pre.info.notes.length?' ('+pre.info.notes.join('; ')+')':'')+', '+Object.keys(tex).length+' textur'+(mt?', MTL ok':', bez MTL')+'. Zkontroluj kola a parametry („🔍 Kontrola modelu“ ukáže originál vedle verze pro hru) a dej „Vytvořit vozidlo“.'}
   catch(e){info.textContent='Chyba při čtení: '+e.message}busy('')}
 $('gfile').onchange=e=>takeFiles(e.target.files);
+{const b=$('fMi');if(b)b.onclick=()=>{if(window.MI)MI.open()}}
 const dz=$('drop');['dragenter','dragover'].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();dz.classList.add('over')}));['dragleave','drop'].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();dz.classList.remove('over')}));
 dz.addEventListener('drop',e=>takeFiles(e.dataTransfer.files));
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer&&e.dataTransfer.files.length&&(typeof isAdm!=='function'||isAdm())){toggleGarage(true);takeFiles(e.dataTransfer.files)}});
 $('fGo').onclick=()=>{const P=GAR.pend;if(!P)return;const latv=$('fLat').value,cfg={name:$('fName').value||'Import',L:+$('fL').value||4.5,mass:+$('fMass').value||1500,power:+$('fPow').value||150,drive:$('fDrive').value,engine:$('fEng').value,crush:+$('fCrush').value,flipF:$('fFlipF').checked,flipU:$('fFlipU').checked,lat:latv==='auto'?undefined:+latv,cdA:P.cdA||.75,eff:P.eff,mu:P.mu,fs:$('fEng').value==='front'?.55:.45,parts:Object.assign({},P.parts),cyl:WP.cylOn?readCyl():undefined};
   busy('Generuji deformační síť, zóny a jízdní vlastnosti…');$('fInfo').textContent='';
-  setTimeout(()=>{try{const r=buildVehicle(P,cfg);const v={name:cfg.name,src:P,cfg};GAR.list.push(v);GAR.cur=GAR.list.length-1;installVehicle(r);resetRun();
+  setTimeout(()=>{try{const Src=P.compSrc||P,r=buildVehicle(Src,cfg);const v={name:cfg.name,src:Src,cfg};GAR.list.push(v);GAR.cur=GAR.list.length-1;installVehicle(r);resetRun();
       const i=r.info;$('fInfo').textContent='Hotovo: '+i.nodes+' uzlů, '+i.beams+' nosníků, '+i.zones+' zón, rozměry '+i.L.toFixed(2)+'×'+i.W.toFixed(2)+'×'+i.H.toFixed(2)+' m, kola '+(r.cf.generic?'z modelu '+(4-r.cf.generic)+' ze 4 (zbytek generovaný)':'z modelu ('+i.wmethod+')')+(i.bridged?', propojeno '+i.bridged+' oddělených částí':'')+(i.notes&&i.notes.length?', '+i.notes.join('; '):'')+(i.level===1?', fyzika kol zjednodušena (symetrie)':'')+(i.noWheels?', kola nahrazena generovanými (kontrola fyziky selhala: '+(i.why||[]).join(', ')+')':'')+', '+i.ms+' ms. Je auto otočené špatně? Zaškrtni „Obrátit“ a vytvoř znovu.';
       $('cname').textContent=r.name;renderGarage();toast('Vozidlo vytvořeno: '+r.name)}catch(e){console.error(e);$('fInfo').textContent='Chyba: '+e.message}busy('')},30)};
 $('wsFix').onclick=()=>{if(!R)return;if(window.MP&&MP.racing()){repStart();return}placeStart(R);resetRun();toast('Auto opraveno a postaveno na start')};$('gclose').onclick=()=>toggleGarage(false);$('wsclose').onclick=()=>toggleWs(false);$('gToWs').onclick=()=>toggleWs(true);$('wsToGar').onclick=()=>toggleGarage(true);
@@ -8001,4 +8002,127 @@ var WM=(function(){
   $('bXr').onclick=()=>{if(!R)return;setXray(!XRAY);toast(XRAY?'Rentgen: vidíš motor, rám a zavěšení':'Rentgen vypnut');sync()};
   return W})();
 
+</script><script>
+// ===== Kontrola modelu (garáž → import .OBJ): náhled originál × hra, kontrola chyb, komprese do formátu hry, zkouška nárazu, přegenerování =====
+var MI=(function(){
+  const X={on:false,rd:null,sc:null,cam:null,yaw:.75,pit:.32,dist:10,orig:null,game:null,gR:null,pts:null,comp:null,useComp:false,raf:0,nodes:600,drag:null,showNet:false,lastQ:.004};
+  const $$=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const fmB=b=>b>1048576?(b/1048576).toFixed(2).replace('.',',')+' MB':(b/1024).toFixed(0)+' kB',fmN=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+  function ui(){if($$('mi'))return;const css=document.createElement('style');css.textContent=
+    '#mi{position:fixed;inset:0;z-index:70;display:none;background:#06090d;color:#e6ebf2;font:13px/1.45 system-ui,sans-serif}#mi.on{display:grid;grid-template-columns:340px 1fr;grid-template-rows:auto 1fr}'
+   +'#mi header{grid-column:1/3;display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #1e2633}#mi header b{font-size:16px;letter-spacing:.04em}#mi header .sp{flex:1}#mi button{background:#1b2431;border:1px solid #2c384a;color:#e6ebf2;border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}#mi button.pri{background:#27e0d0;color:#06201d;border-color:#27e0d0;font-weight:800}#mi button:disabled{opacity:.45;cursor:default}'
+   +'#miSide{overflow:auto;padding:12px 14px;border-right:1px solid #1e2633}#miSide h4{margin:14px 0 6px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#8fa0b4}#miSide h4:first-child{margin-top:0}'
+   +'.mick{display:grid;grid-template-columns:18px 1fr;gap:6px;padding:3px 0;border-top:1px dashed #1e2633}.mick:first-child{border-top:0}.mick i{font-style:normal}.mick small{display:block;color:#8fa0b4}'
+   +'.mirow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.mirow label{color:#8fa0b4}.mirow select,.mirow input[type=range]{flex:1}.mist{font-variant-numeric:tabular-nums;color:#cfd6e0}.mist b{color:#fff}.miz{display:grid;grid-template-columns:1fr 90px 40px;gap:6px;align-items:center;font-size:12px}.miz i{height:7px;border-radius:4px;background:#1e2633;overflow:hidden;display:block}.miz i b{display:block;height:100%}'
+   +'#miView{position:relative;min-height:0}#miCv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}#miView .lb{position:absolute;top:10px;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.6);font-weight:800;font-size:12px;pointer-events:none}#miView .lb.l{left:12px}#miView .lb.r{left:calc(50% + 12px)}#miView .hint{position:absolute;bottom:8px;left:0;right:0;text-align:center;color:#59636f;font-size:11.5px;pointer-events:none}#miView .div{position:absolute;top:0;bottom:0;left:50%;width:1px;background:#1e2633}'
+   +'.mibusy{color:#ffd83d}';document.head.appendChild(css);
+    const d=document.createElement('div');d.id='mi';d.innerHTML='<header><b>🔍 Kontrola modelu</b><span id="miName" class="mist"></span><span class="sp"></span><button id="miRegen">↻ Přegenerovat</button><button id="miMake" class="pri">Vytvořit vozidlo</button><button id="miX">Zavřít ✕</button></header>'
+     +'<div id="miSide"><h4>Kontrola</h4><div id="miChk"></div>'
+     +'<h4>Generování</h4><div class="mirow"><label>Hustota deformační sítě</label><select id="miNodes"><option value="300">hrubá (300)</option><option value="600" selected>normální (600)</option><option value="900">jemná (900)</option></select></div>'
+     +'<div class="mirow"><label>Tuhost karoserie</label><select id="miCrush"><option value=".35">měkká</option><option value=".5">normální</option><option value=".8">tuhá</option></select></div>'
+     +'<div class="mirow"><label><input type="checkbox" id="miNet"> ukázat síť a zóny</label></div><div class="mist" style="font-size:11.5px">Orientaci, kola a díly nastavíš ve formuláři garáže – pak „Přegenerovat“.</div>'
+     +'<h4>Komprese pro hru</h4><div class="mirow"><label>Kvalita</label><input type="range" id="miQ" min="0" max="20" step="1" value="4"><span id="miQv" class="mist"></span></div>'
+     +'<div class="mirow"><button id="miComp">Komprimovat</button><button id="miDl" disabled>Stáhnout .txt</button><button id="miUse" disabled>Použít ve hře</button></div><div id="miCs" class="mist"></div>'
+     +'<h4>Zkouška nárazu</h4><div class="mirow"><button data-c="f">💥 zepředu</button><button data-c="s">💥 z boku</button><button data-c="r">💥 zezadu</button><button data-c="0">opravit</button></div><div id="miDm"></div></div>'
+     +'<div id="miView"><canvas id="miCv"></canvas><div class="div"></div><span class="lb l">Originál (jak jsi ho nahrál)</span><span class="lb r" id="miRl">Ve hře</span><div class="hint">táhni = otáčet · kolečko = přiblížit</div></div>';
+    document.body.appendChild(d);
+    $$('miX').onclick=close;$$('miRegen').onclick=()=>regen();$$('miMake').onclick=()=>{const b=$$('fGo');close();if(b)b.click()};
+    $$('miNodes').onchange=e=>{X.nodes=+e.target.value};$$('miNet').onchange=e=>{X.showNet=e.target.checked;if(X.pts)X.pts.visible=X.showNet};
+    $$('miQ').oninput=qLabel;$$('miComp').onclick=()=>compress();$$('miDl').onclick=download;$$('miUse').onclick=useComp;
+    d.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>crash(b.dataset.c));
+    const cv=$$('miCv');cv.addEventListener('pointerdown',e=>{X.drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'});
+    cv.addEventListener('pointermove',e=>{if(!X.drag)return;X.yaw-=(e.clientX-X.drag[0])*.008;X.pit=Math.max(-.2,Math.min(1.35,X.pit+(e.clientY-X.drag[1])*.006));X.drag=[e.clientX,e.clientY]});
+    cv.addEventListener('pointerup',()=>{X.drag=null;cv.style.cursor='grab'});cv.addEventListener('wheel',e=>{e.preventDefault();X.dist=Math.max(4,Math.min(25,X.dist*(e.deltaY>0?1.1:.9)))},{passive:false});
+    addEventListener('keydown',e=>{if(X.on&&e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}},true);qLabel()}
+  function qLabel(){const q=+$$('miQ').value,c=q===0?0:q*.0015;X.lastQ=c;$$('miQv').textContent=c?'shlukování '+(c*1000).toFixed(1).replace('.',',')+' mm':'bez zjednodušení'}
+  function init(){if(X.rd)return true;const cv=$$('miCv');try{X.rd=new THREE.WebGLRenderer({canvas:cv,antialias:true})}catch(e){return false}
+    X.rd.setPixelRatio(Math.min(2,devicePixelRatio||1));X.rd.outputEncoding=THREE.sRGBEncoding;X.rd.toneMapping=THREE.ACESFilmicToneMapping;X.rd.setScissorTest(true);
+    const mk=()=>{const s=new THREE.Scene();s.background=new THREE.Color(0x0b0f15);s.add(new THREE.HemisphereLight(0xdfe8ff,0x1a1c20,.8));const k=new THREE.DirectionalLight(0xffffff,1.5);k.position.set(5,8,6);s.add(k);const b=new THREE.DirectionalLight(0x9fc4ff,.7);b.position.set(-6,3,-5);s.add(b);
+      const g=new THREE.GridHelper(12,24,0x26303d,0x161c25);s.add(g);return s};
+    X.sc=[mk(),mk()];try{const pm=new THREE.PMREMGenerator(X.rd),es=new THREE.Scene();es.background=new THREE.Color(0x111318);const L=(c,x,y,z,w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)};L(0xffffff,0,6,0,8,8);L(0x8899bb,7,2,0,3,6);const env=pm.fromScene(es,.04).texture;X.sc.forEach(s=>s.environment=env);pm.dispose()}catch(e){}
+    X.cam=new THREE.PerspectiveCamera(32,1,.05,200);return true}
+  function clear(i){const s=X.sc[i],keep=s.children.slice(0,4);for(const o of s.children.slice(4)){s.remove(o);o.traverse(q=>{if(q.geometry)q.geometry.dispose();if(q.material)(Array.isArray(q.material)?q.material:[q.material]).forEach(m=>m.dispose())})}}
+  // originál: syrová data .OBJ s barvami z .MTL, bez jakéhokoli zpracování (jen vycentrované a zvětšené na délku vozu)
+  function buildOrig(){const P=GAR.pend;clear(0);if(!P||!P.raw)return;let m;try{m=parseOBJ(P.raw)}catch(e){return}const mtl=P.mtl?parseMTL(P.mtl):{},V=m.V,F=m.F,nt=F.length;
+    const pos=new Float32Array(nt*9),col=new Float32Array(nt*9);for(let t=0;t<nt;t++){const f=F[t],kd=(mtl[f.mat]&&mtl[f.mat].kd)||[.62,.62,.64];for(let j=0;j<3;j++){const v=f.c[j][0]*3,o=t*9+j*3;pos[o]=V[v];pos[o+1]=V[v+1];pos[o+2]=V[v+2];col[o]=kd[0];col[o+1]=kd[1];col[o+2]=kd[2]}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();
+    const me=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.15,side:THREE.DoubleSide}));const grp=new THREE.Group();grp.add(me);
+    g.computeBoundingBox();const bb=g.boundingBox,c=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3()),L=+$$('fL').value||4.5,k=L/Math.max(sz.x,sz.y,sz.z||1);
+    me.position.set(-c.x,-c.y,-c.z);grp.scale.setScalar(k);grp.position.y=sz.y*k/2;X.sc[0].add(grp);X.orig={tris:nt,verts:V.length/3,mats:Object.keys(mtl).length}}
+  function cfgNow(){const latv=$$('fLat').value,P=GAR.pend;return{name:$$('fName').value||'Import',L:+$$('fL').value||4.5,mass:+$$('fMass').value||1500,power:+$$('fPow').value||150,drive:$$('fDrive').value,engine:$$('fEng').value,crush:+$$('miCrush').value,flipF:$$('fFlipF').checked,flipU:$$('fFlipU').checked,lat:latv==='auto'?undefined:+latv,cdA:P.cdA||.75,eff:P.eff,mu:P.mu,fs:$$('fEng').value==='front'?.55:.45,parts:Object.assign({},P.parts),cyl:(typeof WP!=='undefined'&&WP.cylOn&&typeof readCyl==='function')?readCyl():undefined,maxNodes:X.nodes,mech:false}}
+  const ZC=[0xff595e,0xffca3a,0x8ac926,0x1982c4,0x6a4c93,0xff924c,0x52a675,0x4267ac,0xc5ca30,0xf15bb5,0x00bbf9,0x9b5de5];
+  // hra: stejné zpracování jako „Vytvořit vozidlo“ (čištění, orientace, kola, deformační síť, zóny) – na zkušební podlaze
+  function regen(){const P=X.useComp&&X.comp?X.comp.src:GAR.pend;if(!P)return;$$('miChk').innerHTML='<div class="mibusy">Generuji…</div>';
+    setTimeout(()=>{clear(1);let r=null,err=null,t0=performance.now();try{r=buildVehicle(P,cfgNow());r.sim.world=FLATW;spawn(r.sim,0,0,0);r.sim.V.fill(0);for(let i=0;i<20;i++)simStep(r.sim,1/60,{t:0,steer:0,hand:true});syncAfterTeleport(r)}catch(e){err=e}
+      X.gR=r;if(r){const g=new THREE.Group();g.add(r.mesh);r.wm.forEach(w=>{g.add(w);if(w.userData.cal)g.add(w.userData.cal)});X.sc[1].add(g);
+        const S=r.sim,N=S.N,pp=new Float32Array(N*3),pc=new Float32Array(N*3),zn=S.veh.zoneNames||[],zof=new Int16Array(N).fill(-1);(S.hl&&S.hl.zones||[]).forEach((z,zi)=>z.nodes.forEach(n=>{if(n<N)zof[n]=zi}));
+        for(let i=0;i<N;i++){pp[i*3]=S.P[i*3];pp[i*3+1]=S.P[i*3+1];pp[i*3+2]=S.P[i*3+2];const c=new THREE.Color(zof[i]<0?0x888888:ZC[zof[i]%ZC.length]);pc[i*3]=c.r;pc[i*3+1]=c.g;pc[i*3+2]=c.b}
+        const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pp,3));pg.setAttribute('color',new THREE.BufferAttribute(pc,3));X.pts=new THREE.Points(pg,new THREE.PointsMaterial({size:.07,vertexColors:true,depthTest:false,transparent:true,opacity:.9}));X.pts.renderOrder=9;X.pts.visible=X.showNet;g.add(X.pts);
+        g.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(r.mesh),cc=bb.getCenter(new THREE.Vector3());g.position.set(-cc.x,0,-cc.z)}   // auto doprostřed náhledu
+      checks(r,err,performance.now()-t0);$$('miDm').innerHTML='';$$('miRl').textContent='Ve hře'+(X.useComp&&X.comp?' (komprimovaný)':'')},30)}
+  function checks(r,err,ms){const P=GAR.pend,pre=P&&P.pre,out=[],ok=(m,s)=>out.push(['✔',m,s]),wn=(m,s)=>out.push(['⚠️',m,s]),bad=(m,s)=>out.push(['✖',m,s]);
+    if(err){bad('Model se nepodařilo zpracovat',err.message)}
+    else{const i=r.info,S=r.sim;
+      (i.L<2.5||i.L>7||i.W<1.3||i.W>2.9||i.H<.8||i.H>3?wn:ok)('Rozměry '+i.L.toFixed(2)+' × '+i.W.toFixed(2)+' × '+i.H.toFixed(2)+' m','délka × šířka × výška'+(i.W>i.L?' – šířka je větší než délka: zkontroluj osu šířky':''));
+      const gen=r.cf.generic||0;(gen?(gen>=4?bad:wn):ok)(gen?(4-gen)+' ze 4 kol z modelu, '+gen+' generovaná':'4 kola z modelu',gen?'označ kola ručně v seznamu dílů nebo použij „Kola válcem“':'metoda: '+(i.wmethod||'auto'));
+      const Rs=S.wheels.map(w=>w.R),rmx=Math.max(...Rs),rmn=Math.min(...Rs);(rmx/rmn>1.15?wn:ok)('Poloměry kol '+Rs.map(x=>x.toFixed(2)).join(' / ')+' m',rmx/rmn>1.15?'kola mají dost rozdílnou velikost':'');
+      const fx=S.wheels.slice(0,2).reduce((a,w)=>a+S.P0[w.i*3],0)/2,rx=S.wheels.slice(2).reduce((a,w)=>a+S.P0[w.i*3],0)/2;(fx<=rx?bad:ok)('Rozvor '+Math.abs(fx-rx).toFixed(2)+' m',fx<=rx?'přední kola jsou za zadními – obrať předek/zadek':'');
+      let sn=null;try{sn=sanity(S,i.L)}catch(e){}(sn?bad:ok)('Fyzika v klidu',sn||'síť stojí stabilně ('+fmN(i.nodes)+' uzlů, '+fmN(i.beams)+' nosníků, '+i.zones+' zón)');
+      if(i.bridged)wn('Propojeno '+i.bridged+' oddělených částí','díly, které se karoserie nedotýkaly, hra „přivařila“');
+      const cls={};for(const m of r.mats||[]){const c=m.userData.cls;cls[c]=(cls[c]||0)+1}
+      (cls.paint?ok:wn)('Materiály: '+Object.keys(cls).map(k=>k+' '+cls[k]).join(', '),cls.paint?'':'lak nebyl rozpoznán podle názvu – vzal se největší materiál');if(!cls.glass)wn('Sklo nenalezeno','materiál skel se jmenuje jinak než glass / window / sklo');}
+    if(P&&!P.mtl&&!X.useComp)wn('Chybí .mtl','barvy budou šedé – přidej .mtl k .obj');
+    if(pre&&pre.info&&pre.info.notes&&pre.info.notes.length)wn('Čištění modelu',pre.info.notes.join('; '));
+    if(X.orig){const t=X.orig.tris;(t>500000?wn:ok)(fmN(t)+' trojúhelníků v originálu',t>500000?'hodně – doporučuji kompresi (výkon, velikost)':'')}
+    $$('miChk').innerHTML=out.map(c=>'<div class="mick"><i>'+c[0]+'</i><div>'+esc(c[1])+(c[2]?'<small>'+esc(c[2])+'</small>':'')+'</div></div>').join('')+'<div class="mist" style="margin-top:6px;font-size:11.5px">vygenerováno za '+Math.round(ms)+' ms</div>'}
+  // ---- komprese do formátu hry (OKM1): zjednodušení shlukováním vrcholů po dílech, 16bitové souřadnice, 1 bajt materiálu na trojúhelník
+  function compress(){const P=GAR.pend;if(!P)return;let pre;try{pre=prepare(P)}catch(e){$$('miCs').textContent='Chyba: '+e.message;return}const m=pre.m,V=m.V,F=m.F;$$('miCs').innerHTML='<span class="mibusy">Komprimuji…</span>';
+    setTimeout(()=>{const t0=performance.now();let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<V.length;i+=3)for(let a=0;a<3;a++){mn[a]=Math.min(mn[a],V[i+a]);mx[a]=Math.max(mx[a],V[i+a])}
+      const ext=Math.max(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2])||1,sc=ext/65535,mats=[],mi={};const matOf=n=>{if(mi[n]==null){mi[n]=mats.length;const d=(P.mtlObj||(P.mtl?parseMTL(P.mtl):{}))[n];mats.push({name:n,kd:d&&d.kd?d.kd.map(x=>+(+x).toFixed(4)):[.7,.7,.7]})}return mi[n]};
+      const byObj=new Map();F.forEach((f,t)=>{let a=byObj.get(f.obj);if(!a)byObj.set(f.obj,a=[]);a.push(t)});
+      const parts=[];let err=0,errMx=0;const c=X.lastQ*ext/(+$$('fL').value||4.5);   // velikost shluku: X.lastQ metrů skutečného auta, přepočtená do jednotek modelu
+      for(const[name,tl]of byObj){let map=new Map(),vs=[],cnt=[],tri=[],mt=[];const key=v=>{if(!c)return v;const q=a=>Math.floor((V[v*3+a]-mn[a])/c);return q(0)+','+q(1)+','+q(2)};
+        const flush=()=>{if(!tri.length)return;const nv=vs.length/3;for(let i=0;i<nv;i++){const k=cnt[i]||1;vs[i*3]/=k;vs[i*3+1]/=k;vs[i*3+2]/=k}parts.push({name,vs,tri,mt});map=new Map();vs=[];cnt=[];tri=[];mt=[]};
+        for(const t of tl){if(vs.length/3>65000)flush();const f=F[t],ix=[];for(let j=0;j<3;j++){const v=f.c[j][0],k=key(v);let id=map.get(k);if(id==null){id=vs.length/3;map.set(k,id);vs.push(0,0,0);cnt[id]=0}
+            vs[id*3]+=V[v*3];vs[id*3+1]+=V[v*3+1];vs[id*3+2]+=V[v*3+2];cnt[id]++;ix.push(id)}
+          if(ix[0]===ix[1]||ix[1]===ix[2]||ix[0]===ix[2])continue;tri.push(ix[0],ix[1],ix[2]);mt.push(matOf(f.mat||''))}
+        flush()}
+      // chyba: posun každého původního vrcholu na jeho shluk (+ zaokrouhlení na 16 bitů)
+      // binárka
+      const hp={name:$$('fName').value||'model',o:mn.map(x=>+x.toFixed(6)),s:sc,mats,parts:[]};let off=0;const chunks=[];const al=n=>{const p=(4-off%4)%4;if(p){chunks.push(new Uint8Array(p));off+=p}};
+      for(const p of parts){const nv=p.vs.length/3,nt=p.tri.length/3;al();const q=new Uint16Array(nv*3);for(let i=0;i<nv;i++)for(let a=0;a<3;a++){const x=p.vs[i*3+a],qq=Math.max(0,Math.min(65535,Math.round((x-mn[a])/sc)));q[i*3+a]=qq;const d=Math.abs(mn[a]+qq*sc-x);if(d>errMx)errMx=d}
+        const e={name:p.name,nv,nt,V:off};chunks.push(new Uint8Array(q.buffer));off+=q.byteLength;e.B=off;chunks.push(new Uint8Array(nv).fill(204));off+=nv;al();e.F=off;const fi=Uint16Array.from(p.tri);chunks.push(new Uint8Array(fi.buffer));off+=fi.byteLength;e.M=off;chunks.push(Uint8Array.from(p.mt));off+=p.mt.length;hp.parts.push(e)}
+      let js=JSON.stringify(hp);while((8+new TextEncoder().encode(js).length)%4)js+=' ';const jb=new TextEncoder().encode(js),buf=new Uint8Array(8+jb.length+off);buf.set([79,75,77,49]);new DataView(buf.buffer).setUint32(4,jb.length,true);buf.set(jb,8);let o=8+jb.length;for(const ch of chunks){buf.set(ch,o);o+=ch.length}
+      let s='';for(let i=0;i<buf.length;i+=32768)s+=String.fromCharCode.apply(null,buf.subarray(i,i+32768));const b64=btoa(s);
+      // posun vrcholů zjednodušením (průměr / maximum): původní vrchol × střed jeho shluku
+      if(c){let sum=0,n=0,mx2=0;for(const[name,tl]of byObj){const acc=new Map();for(const t of tl)for(let j=0;j<3;j++){const v=F[t].c[j][0],k=Math.floor((V[v*3]-mn[0])/c)+','+Math.floor((V[v*3+1]-mn[1])/c)+','+Math.floor((V[v*3+2]-mn[2])/c);let a=acc.get(k);if(!a)acc.set(k,a=[0,0,0,0,[]]);a[0]+=V[v*3];a[1]+=V[v*3+1];a[2]+=V[v*3+2];a[3]++;a[4].push(v)}
+          for(const a of acc.values()){const cx=a[0]/a[3],cy=a[1]/a[3],cz=a[2]/a[3];for(const v of a[4]){const d=Math.hypot(V[v*3]-cx,V[v*3+1]-cy,V[v*3+2]-cz);sum+=d;n++;if(d>mx2)mx2=d}}}err=n?sum/n:0;errMx=Math.max(errMx,mx2)}
+      let dec;try{dec=decodeModel(buf.buffer.slice(0))}catch(e){return compressDone(null,'kontrola dekódováním selhala: '+e.message)}
+      const tris=parts.reduce((a,p)=>a+p.tri.length/3,0),Lr=ext,mmK=(+$$('fL').value||4.5)/Lr*1000;
+      compressDone({b64,bytes:b64.length,tris,err:err*mmK,errMx:errMx*mmK,ms:performance.now()-t0,src:{mesh:dec.mesh,mtlObj:dec.mtl,tex:P.tex||{},parts:P.parts,cdA:P.cdA,fs:P.fs,eff:P.eff,mu:P.mu}})},30)}
+  function compressDone(r,why){if(!r){$$('miCs').textContent='Komprese selhala: '+why;return}X.comp=r;const o=X.orig||{tris:0},raw=(GAR.pend.raw||'').length;
+    $$('miCs').innerHTML='<b>'+fmB(r.bytes)+'</b> (originál '+fmB(raw)+') · '+fmN(r.tris)+' trojúhelníků'+(o.tris?' ('+Math.round(r.tris/o.tris*100)+' %)':'')+'<br>odchylka tvaru: průměr <b>'+r.err.toFixed(1).replace('.',',')+' mm</b>, max '+r.errMx.toFixed(1).replace('.',',')+' mm'+(r.errMx>25?' ⚠️ viditelné – zvyš kvalitu':'');
+    $$('miDl').disabled=false;$$('miUse').disabled=false}
+  function download(){if(!X.comp)return;const a=document.createElement('a'),n=($$('fName').value||'model').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'')||'model';a.href=URL.createObjectURL(new Blob([X.comp.b64],{type:'text/plain'}));a.download=n+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+  function useComp(){if(!X.comp)return;X.useComp=true;const c=X.comp.src;GAR.pend.compSrc=c;regen();if(typeof toast==='function')toast('Ve hře se použije komprimovaný model ('+fmB(X.comp.bytes)+')')}
+  // ---- zkouška nárazu: uzly na jedné straně dostanou rychlost proti zbytku auta (~45 km/h), fyzika je promáčkne, pak se ukážou zóny a jejich poškození
+  function crash(k){const r=X.gR;if(!r)return;const S=r.sim;if(k==='0'){spawn(S,0,0,0);S.V.fill(0);if(S.nd)S.nd.fill(0);syncAfterTeleport(r);$$('miDm').innerHTML='';return}
+    let mnx=1e9,mxx=-1e9,mnz=1e9,mxz=-1e9;const N=S.N,P=S.P,Po=S.Po;for(let i=0;i<N;i++){mnx=Math.min(mnx,P[i*3]);mxx=Math.max(mxx,P[i*3]);mnz=Math.min(mnz,P[i*3+2]);mxz=Math.max(mxz,P[i*3+2])}
+    const h=1/60/(S.nsub||16),v=12.5;for(let i=0;i<N;i++){let d=null;if(k==='f'&&P[i*3]>mxx-.45)d=[-1,0,0];else if(k==='r'&&P[i*3]<mnx+.45)d=[1,0,0];else if(k==='s'&&P[i*3+2]>mxz-.35&&Math.abs(P[i*3]-(mnx+mxx)/2)<(mxx-mnx)*.3)d=[0,0,-1];if(!d)continue;Po[i*3]-=d[0]*v*h;Po[i*3+2]-=d[2]*v*h}
+    for(let i=0;i<45;i++){simStep(S,1/60,{t:0,steer:0,hand:true});try{updateHealth(S,1/60,0)}catch(e){}}
+    skinUpdate(r.sk,true);const at=r.mesh.geometry.attributes;at.position.needsUpdate=true;at.normal.needsUpdate=true;try{updateColors(r,true)}catch(e){}r.p0=r.p1=snapPose(r);applyPose(r,1);
+    const zs=(S.hl&&S.hl.zones||[]).filter(z=>z.dmg>.01).sort((a,b)=>b.dmg-a.dmg).slice(0,8);
+    $$('miDm').innerHTML=zs.length?zs.map(z=>'<div class="miz"><span>'+esc(z.name)+'</span><i><b style="width:'+Math.min(100,z.dmg*100)+'%;background:'+(z.dmg>.66?'#ff4a3a':z.dmg>.33?'#ffb02e':'#6fd16b')+'"></b></i><span>'+Math.round(z.dmg*100)+' %</span></div>').join(''):'<div class="mist">Bez poškození zón – karoserie je možná moc tuhá.</div>'}
+  function loop(){X.raf=0;if(!X.on)return;const cv=$$('miCv'),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h){X.raf=requestAnimationFrame(loop);return}
+    const pr=X.rd.getPixelRatio();if(cv.width!==Math.floor(w*pr)||cv.height!==Math.floor(h*pr))X.rd.setSize(w,h,false);
+    const cam=X.cam,cx=Math.cos(X.pit);cam.aspect=(w/2)/h;cam.updateProjectionMatrix();cam.position.set(Math.cos(X.yaw)*cx*X.dist,.6+Math.sin(X.pit)*X.dist,Math.sin(X.yaw)*cx*X.dist);cam.lookAt(0,.6,0);
+    for(let i=0;i<2;i++){X.rd.setViewport(i*w/2,0,w/2,h);X.rd.setScissor(i*w/2,0,w/2,h);if(i===1&&X.sc[1])X.sc[1].updateMatrixWorld(true);X.rd.render(X.sc[i],cam)}
+    X.raf=requestAnimationFrame(loop)}
+  function open(){const P=GAR.pend;if(!P){if(typeof toast==='function')toast('Nejdřív nahraj .obj model');return}ui();if(!init()){if(typeof toast==='function')toast('Náhled se nepodařilo spustit (WebGL)');return}
+    X.on=true;X.useComp=!!P.compSrc;$$('mi').classList.add('on');$$('miName').textContent=(P.fname||'')+' · '+($$('fName').value||'');$$('miCrush').value=$$('fCrush').value;
+    buildOrig();regen();if(!X.raf)X.raf=requestAnimationFrame(loop)}
+  function close(){X.on=false;const e=$$('mi');if(e)e.classList.remove('on');if(X.raf)cancelAnimationFrame(X.raf);X.raf=0}
+  return{open,close,get on(){return X.on},_t:{compress,setQ:v=>{X.lastQ=v},get comp(){return X.comp}}}})();
+
 </script>
+
