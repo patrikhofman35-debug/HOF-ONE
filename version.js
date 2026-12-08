@@ -1,7 +1,12 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.6.7';
+window.HOF_VERSION = '1.6.8';
 window.HOF_CHANGES = [
+  {
+    v: '1.6.8', at: '2026-12-08T21:45:00+01:00', items: [
+      ['auta', 'Ronin GT-X: zadní světla přímo z modelu. Oblast světel je převedená samostatně ve vysokém detailu, takže sedí tvar jako na originálu: dlouhý červený pruh na kraji, vnitřní čočka s chromovými kroužky v tmavém pouzdře a třetí brzdové světlo nahoře. Svítí jen červené čočky.']
+    ]
+  },
   {
     v: '1.6.7', at: '2026-12-08T21:30:00+01:00', items: [
       ['nove', 'Hladší hrany: při středních a vysokých detailech se scéna vyhlazuje 4× MSAA (navíc k FXAA). Hrany karoserie, oken a sloupů už nejsou zubaté.'],
