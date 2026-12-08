@@ -1,7 +1,14 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.5.8';
+window.HOF_VERSION = '1.5.9';
 window.HOF_CHANGES = [
+  {
+    v: '1.5.9', at: '2026-12-08T09:00:00+01:00', items: [
+      ['nove', 'Nový multiplayerový režim Scrapmatch (Multiplayer → režim „Scrapmatch“): závod na okruhu, rally, Hillclimbu nebo v Nepálu, ve kterém můžeš soupeře i vyřadit. Kdo vyřadí všechny soupeře, vyhrál hned. Jinak vyhrává ten, kdo dojede první.'],
+      ['nove', 'Scrapmatch: auto je vyřazené, když má zničený motor (i výbuch) nebo utržená dvě kola. Hra ukáže, kdo koho vyřadil. Opravovat se ve Scrapmatchi nedá.'],
+      ['auta', 'Derby aréna: AI soupeři jezdí jen s rally auty (Strada R5, Rallye Special RX, Toro V8 Rally, Vlk R5) na trial pneu.']
+    ]
+  },
   {
     v: '1.5.8', at: '2026-12-08T08:00:00+01:00', items: [
       ['nove', 'Multiplayer: poškození soupeřů je vidět – pomačkané auto soupeře vidíš pomačkané i ty (tvar karoserie a ztmavlé plechy se přenášejí 2× za sekundu). Po opravě se auto u všech srovná.'],

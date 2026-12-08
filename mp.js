@@ -65,14 +65,27 @@ module.exports = function mp(ctx) {
 
   function newSession(host, o) {
     let id; do { id = crypto.randomBytes(4).toString('hex'); } while (sessions.has(id));
-    const s = { id, name: cleanTxt(o.name, 32) || ('Závod hráče ' + nickOf(host)), host, mode: o.mode === 'free' ? 'free' : 'race', map: MAPS.includes(o.map) ? o.map : 'okruh', laps: 3, pub: o.pub !== false,
+    const s = { id, name: cleanTxt(o.name, 32) || ('Závod hráče ' + nickOf(host)), host, mode: modeOf(o.mode), map: MAPS.includes(o.map) ? o.map : 'okruh', laps: 3, pub: o.pub !== false,
       state: 'lobby', startAt: 0, endAt: 0, firstFin: 0, race: 0, members: new Map(), at: Date.now() };
     if (s.mode === 'free') s.map = FREE_MAP; setLaps(s, o.laps); sessions.set(id, s); return s;
+  }
+  // režimy: race = závod, free = volná jízda (jen Hillclimb), scrap = Scrapmatch (závod, ve kterém vyhraje i ten, kdo vyřadí všechny soupeře)
+  const modeOf = x => x === 'free' ? 'free' : x === 'scrap' ? 'scrap' : 'race';
+  const isScrap = s => s.mode === 'scrap';
+  // Scrapmatch: zůstal-li v závodě jediný nevyřazený jezdec, vyhrává hned (vyřazení = zničený motor / utržená kola, hlásí to jezdec sám, nebo odchod)
+  function checkScrap(s) {
+    if (!isScrap(s) || s.state !== 'race') return;
+    const racers = [...s.members.values()].filter(m => m.racing); if (racers.length < 2) return;
+    const alive = racers.filter(m => !m.fin && !m.dnf && !m.wreck && !m.left);
+    if (alive.length > 1) return;
+    if (alive.length === 1) alive[0].win = 'ko';
+    for (const m of racers) if (!m.fin && !m.wreck && m !== alive[0]) m.dnf = true;
+    s.state = 'done'; s.endAt = Date.now();
   }
   function setLaps(s, n) { n = Math.round(+n || 3); s.laps = ONE_RUN[s.map] || s.mode === 'free' ? 1 : Math.max(1, Math.min(20, n)); }
   const isFree = s => s.mode === 'free';
   function addMember(s, u) {
-    s.members.set(u, { slug: u, ready: false, car: '', cv: null, grid: -1, fin: null, dnf: false, racing: false, at: Date.now() });
+    s.members.set(u, { slug: u, ready: false, car: '', cv: null, grid: -1, fin: null, dnf: false, wreck: null, win: '', racing: false, at: Date.now() });
     memberOf.set(u, s.id); dropInvite(u, s.id);
   }
   function removeMember(s, u, why) {
@@ -89,7 +102,8 @@ module.exports = function mp(ctx) {
   function checkEnd(s) {
     if (s.state !== 'race' && s.state !== 'countdown') return;
     const racers = [...s.members.values()].filter(m => m.racing);
-    if (racers.length && racers.every(m => m.fin || m.dnf)) { s.state = 'done'; s.endAt = Date.now(); }
+    if (racers.length && racers.every(m => m.fin || m.dnf || m.wreck)) { s.state = 'done'; s.endAt = Date.now(); return; }
+    checkScrap(s);
   }
   function tick() {                  // časové přechody: odpočet -> závod, čekání na pomalé, odpojení hráči
     const t = Date.now();
@@ -108,9 +122,9 @@ module.exports = function mp(ctx) {
 
   // ---------------------------------------------------------- co vidí jeden hráč
   function sessView(s) {
-    const order = [...s.members.values()].sort((a, b) => (a.fin && b.fin) ? a.fin.score - b.fin.score : a.fin ? -1 : b.fin ? 1 : (a.dnf - b.dnf) || (a.at - b.at));
+    const order = [...s.members.values()].sort((a, b) => (!!b.win - !!a.win) || ((a.fin && b.fin) ? a.fin.score - b.fin.score : a.fin ? -1 : b.fin ? 1 : (!!a.wreck - !!b.wreck) || (a.dnf - b.dnf) || (a.at - b.at)));
     return { id: s.id, name: s.name, host: s.host, hostNick: nickOf(s.host), mode: s.mode, map: s.map, laps: s.laps, pub: s.pub, state: s.state, startAt: s.startAt, race: s.race,
-      max: MAX_MEMBERS, members: order.map(m => ({ slug: m.slug, nick: nickOf(m.slug), ready: m.ready, car: m.car, cv: m.cv, grid: m.grid, fin: m.fin, dnf: m.dnf, left: !!m.left, racing: m.racing, on: online(m.slug) })) };
+      max: MAX_MEMBERS, members: order.map(m => ({ slug: m.slug, nick: nickOf(m.slug), ready: m.ready, car: m.car, cv: m.cv, grid: m.grid, fin: m.fin, dnf: m.dnf, left: !!m.left, racing: m.racing, on: online(m.slug), win: m.win || '', wreck: m.wreck ? { at: m.wreck.at, by: m.wreck.by ? nickOf(m.wreck.by) : '' } : null })) };
   }
   const lobbyItem = s => ({ id: s.id, name: s.name, hostNick: nickOf(s.host), mode: s.mode, map: s.map, laps: s.laps, n: [...s.members.values()].filter(m => !m.left).length, max: MAX_MEMBERS, state: s.state });
   function stateFor(u) {
@@ -207,7 +221,7 @@ module.exports = function mp(ctx) {
         const s = mySess(); if (!s) return err('Nejsi v žádné session.'); if (s.host !== me) return err('Nastavení mění jen hostitel.', 403);
         if (s.state === 'countdown' || s.state === 'race') return err('Během závodu nastavení měnit nejde.', 409);
         if (d.name != null) s.name = cleanTxt(d.name, 32) || s.name;
-        if (d.mode != null) s.mode = d.mode === 'free' ? 'free' : 'race';
+        if (d.mode != null) s.mode = modeOf(d.mode);
         if (d.map != null && MAPS.includes(d.map)) s.map = d.map;
         if (isFree(s)) s.map = FREE_MAP;
         if (d.laps != null || d.map != null || d.mode != null) setLaps(s, d.laps != null ? d.laps : s.laps);
@@ -230,7 +244,7 @@ module.exports = function mp(ctx) {
         if (s.state === 'countdown' || s.state === 'race') return err('Závod už běží.', 409);
         const notOk = [...s.members.values()].filter(m => !m.left && online(m.slug) && !m.ready && m.slug !== me).map(m => nickOf(m.slug));
         if (notOk.length) return err('Mapu ještě neodsouhlasil' + (notOk.length > 1 ? 'i' : '') + ': ' + notOk.join(', ') + '.', 409);
-        let g = 0; for (const m of [...s.members.values()].sort((a, b) => a.at - b.at)) { if (m.left) { s.members.delete(m.slug); continue; } m.fin = null; m.dnf = false; m.racing = online(m.slug); m.ready = false; m.grid = m.racing ? g++ : -1; }
+        let g = 0; for (const m of [...s.members.values()].sort((a, b) => a.at - b.at)) { if (m.left) { s.members.delete(m.slug); continue; } m.fin = null; m.dnf = false; m.wreck = null; m.win = ''; m.racing = online(m.slug); m.ready = false; m.grid = m.racing ? g++ : -1; }
         if (![...s.members.values()].some(m => m.racing)) return err('Nikdo není online.');
         s.state = 'countdown'; s.startAt = Date.now() + COUNTDOWN_MS; s.firstFin = 0; s.race++; touchSession(s); return ok({ startAt: s.startAt });
       }
@@ -238,7 +252,7 @@ module.exports = function mp(ctx) {
         const s = mySess(); if (!s) return err('Nejsi v žádné session.'); const m = s.members.get(me);
         if (isFree(s)) return ok();
         if (!m.racing || (s.state !== 'race' && s.state !== 'countdown') || (d.race != null && +d.race !== s.race)) return err('Tenhle závod už skončil.', 409);
-        if (m.fin || m.dnf) return ok();
+        if (m.fin || m.dnf || m.wreck) return ok();
         if (d.dnf) { m.dnf = true; }
         else {
           const total = +d.total, inv = Math.max(0, Math.min(99, Math.round(+d.inv || 0))), pen = inv * 30;
@@ -246,8 +260,18 @@ module.exports = function mp(ctx) {
           if (!(total > 1 && total < 7200) || total > wall + 600) return err('Neplatný čas.');
           m.fin = { t: Math.round(total * 1000) / 1000, inv, score: Math.round((total + pen) * 1000) / 1000, at: Date.now() };
           if (!s.firstFin) s.firstFin = Date.now();
+          if (isScrap(s)) {                 // Scrapmatch: první v cíli vyhrává, závod končí
+            m.win = 'fin'; for (const x of s.members.values()) if (x.racing && !x.fin && !x.wreck) x.dnf = true;
+            s.state = 'done'; s.endAt = Date.now();
+          }
         }
         checkEnd(s); touchSession(s); return ok();
+      }
+      case 'sess-wreck': {                  // Scrapmatch: moje auto je zničené (hlásí klient sám), by = kdo mě naposledy trefil
+        const s = mySess(); if (!s) return err('Nejsi v žádné session.'); const m = s.members.get(me);
+        if (!isScrap(s) || s.state !== 'race' || !m.racing || m.fin || m.dnf || m.wreck || (d.race != null && +d.race !== s.race)) return ok();
+        const by = String(d.by || ''); m.wreck = { at: Date.now(), by: by !== me && s.members.has(by) ? by : '' };
+        checkScrap(s); touchSession(s); return ok();
       }
       case 'sess-lobby': {        // hostitel vrátí session z výsledků zpátky do přípravy
         const s = mySess(); if (!s || s.host !== me) return err('Jen hostitel.', 403); if (s.state !== 'done' && !(isFree(s) && (s.state === 'race' || s.state === 'countdown'))) return ok();
