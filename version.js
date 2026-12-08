@@ -1,7 +1,15 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.5.7';
+window.HOF_VERSION = '1.5.8';
 window.HOF_CHANGES = [
+  {
+    v: '1.5.8', at: '2026-12-08T08:00:00+01:00', items: [
+      ['nove', 'Multiplayer: poškození soupeřů je vidět – pomačkané auto soupeře vidíš pomačkané i ty (tvar karoserie a ztmavlé plechy se přenášejí 2× za sekundu). Po opravě se auto u všech srovná.'],
+      ['nove', 'Multiplayer: náraz rozbije auto na obou obrazovkách. Když do soupeře narazíš a jeho hra náraz kvůli zpoždění sítě nezachytila, dostane ho dodatečně – odhodí ho a promáčkne se mu karoserie.'],
+      ['nove', 'Multiplayer: hořící motor soupeře je vidět (oheň a kouř) a jeho výbuch taky.'],
+      ['opravy', 'Multiplayer: když od soupeře chvíli nepřijdou data (výpadek sítě), nenarazíš do jeho „zamrzlého“ auta a nezasekneš se o něj.']
+    ]
+  },
   {
     v: '1.5.7', at: '2026-12-07T23:00:00+01:00', items: [
       ['web', 'Chat se archivuje natrvalo: každá zpráva se uloží navždy a dřív se po aktualizaci serveru ztrácel – to už se neděje.'],

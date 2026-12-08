@@ -283,7 +283,7 @@ module.exports = function mp(ctx) {
   }
   // ---------------------------------------------------------- WebSocket: polohy aut v session (bez knihoven, jen textové rámce)
   const wsOf = new Map();            // slug -> Set(ws)
-  const WS_MAX = 2048;               // max délka jedné zprávy
+  const WS_MAX = 12288;              // max délka jedné zprávy (poloha ~200 B, tvar poškozeného auta až ~11 kB)
   function wsSend(ws, str) {
     if (ws.dead) return; const p = Buffer.from(str), n = p.length;
     const h = n < 126 ? Buffer.from([0x81, n]) : n < 65536 ? Buffer.from([0x81, 126, n >> 8, n & 255]) : null; if (!h) return;

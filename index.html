@@ -7395,21 +7395,26 @@ function dynCollide(S,h){const D=S.dyn;if(!D||!D.length)return;const P=S.P,Po=S.
       const nx=R[0]*a+R[1]*c+R[2]*e,ny=R[3]*a+R[4]*c+R[5]*e,nz=R[6]*a+R[7]*c+R[8]*e;
       const dn0=(P[i3]-Po[i3])*nx+(P[i3+1]-Po[i3+1])*ny+(P[i3+2]-Po[i3+2])*nz,vbn=ux*nx+uy*ny+uz*nz;
       const pl=Math.min(.02,pp*.15);P[i3]+=nx*pl;P[i3+1]+=ny*pl;P[i3+2]+=nz*pl;            // měkké lokální vytlačení
-      sx+=nx;sy+=ny;sz+=nz;if(pp>pm)pm=pp;
+      sx+=nx;sy+=ny;sz+=nz;if(pp>pm)pm=pp;px+=P[i3];py+=P[i3+1];pz+=P[i3+2];
       if(dn0<vbn){vr+=vbn-dn0;na++}
       if(i>=N){const w=S.wheels[i-N];if(w){const vb=(vbn-dn0)/h;if(vb>w.hitB)w.hitB=vb}}
       hit++}
     if(!hit)continue;b.hits+=hit;
     let l=Math.hypot(sx,sy,sz);if(l<1e-6)continue;sx/=l;sy/=l;sz/=l;sy*=.4;
     let gx=0,gy=0,gz=0,sp=0;
-    if(na&&b.cool<=0){const v=Math.min(30,vr/na/h);if(v>.3){sp=v*sh*1.15*h;b.cool=.25;b.imp=v;if(!S.hitT||S.hitT<.35)S.hitT=.35}}   // jednorázový náraz
+    if(na&&b.cool<=0){const v=Math.min(30,vr/na/h);if(v>.3){sp=v*sh*1.15*h;b.cool=.25;b.imp=v;if(!S.hitT||S.hitT<.35)S.hitT=.35;
+      b.lastHit=performance.now();if(b.slug&&v>1.2)(S.dynEv||(S.dynEv=[])).push({slug:b.slug,v,x:px/hit,y:py/hit,z:pz/hit,nx:-sx,ny:-sy/.4,nz:-sz})}}   // jednorázový náraz (+ událost pro soupeře: ať ho náraz rozbije i u něj)
     // hluboký průnik (zpoždění sítě): celé auto se odsune bez přidání rychlosti
     const sep=pm>.08?Math.min(.015,(pm-.08)*.3):0;
     if(sp||sep){gx=sx*sp;gy=sy*sp;gz=sz*sp;const ox=sx*sep,oy=sy*sep,oz=sz*sep;
       for(let i=0;i<n;i++){const i3=i*3;P[i3]+=gx+ox;P[i3+1]+=gy+oy;P[i3+2]+=gz+oz;Po[i3]+=ox;Po[i3+1]+=oy;Po[i3+2]+=oz}}}}
 
 var RMP=(function(){
-  const X={ws:null,wsOn:false,retry:0,rT:null,cars:new Map(),bq:false,sendT:0,grp:null,myC:null,yawP:null,yawT:0,wy:0,tk:0,lastSt:null,warned:false};
+  const X={ws:null,wsOn:false,retry:0,rT:null,cars:new Map(),bq:false,sendT:0,grp:null,myC:null,yawP:null,yawT:0,wy:0,tk:0,lastSt:null,warned:false,hitQ:[],dmT:0,dmK:'',dmAt:0};
+  // synchronizace poškození mezi hráči:
+  //  * „dm“: tvar mého poškozeného auta (posun uzlů mřížky v souřadnicích auta, cm) – ostatní ho přenesou na svůj model soupeře, takže pomačkané auto vidí všichni
+  //  * „hit“: náraz, který jsem zaznamenal do soupeře – pokud ho u sebe soupeř (kvůli zpoždění sítě) nezaznamenal, dostane ho dodatečně do své fyziky a rozbije se i u něj
+  //  * kolize se soupeřem jen s čerstvou polohou (max 0,35 s stará) – při výpadku paketů se nenarazí do „zamrzlého“ auta
   const MAPK={okruh:'o',rally:'r',hill:'h',trial:'t',airport:'a',derby:'d'};
   const mapK=()=>MAPK[MAPID]||'o';
   const A=()=>window.HOFAUTH?HOFAUTH.get():null;
@@ -7459,7 +7464,7 @@ var RMP=(function(){
     if(!rc.box)rc.box=carBox(S);
     const g=grp(),cul=o=>{try{o.geometry.computeBoundingSphere();o.frustumCulled=true}catch(e){}};cul(r.mesh);g.add(r.mesh);r.wm.forEach(w=>{w.castShadow=false;cul(w);g.add(w);if(w.userData.cal){cul(w.userData.cal);g.add(w.userData.cal)}});
     r.mesh.visible=false;r.wm.forEach(w=>{w.visible=false;if(w.userData.cal)w.userData.cal.visible=false});
-    rc.ren=r;fallback(rc);try{rd.compile(sc,cam)}catch(e){}}   // + lehký model pro velkou vzdálenost (LOD)                 // shadery hned (ne až při prvním objevení soupeře)
+    rc.ren=r;rc.dmgDirty=!!rc.dmg;fallback(rc);try{rd.compile(sc,cam)}catch(e){}}   // + lehký model pro velkou vzdálenost (LOD)                 // shadery hned (ne až při prvním objevení soupeře)
   function fallback(rc){if(rc.fb||!rc.cv)return;const d=rc.cv.d||[4.4,1.9,1.4],L=d[0],W=d[1],H=d[2],g=new THREE.Group(),
       m=new THREE.MeshStandardMaterial({color:rc.cv.p||0x888888,roughness:.5,metalness:.3}),mw=new THREE.MeshStandardMaterial({color:0x151515,roughness:.9});
     const b=rc.box||[0,H*.5,0,L/2,H/2,W/2];const body=new THREE.Mesh(new THREE.BoxGeometry(b[3]*2,b[4]*1.1,b[5]*2),m);body.position.set(b[0],b[1]-b[4]*.35,b[2]);g.add(body);
@@ -7468,7 +7473,11 @@ var RMP=(function(){
     for(const sx of[-1,1])for(const sz of[-1,1]){const w=new THREE.Mesh(wg,mw);w.position.set(b[0]+sx*b[3]*.66,rw,b[2]+sz*b[5]*.9);g.add(w)}
     g.traverse(o=>{if(o.isMesh)o.castShadow=false});g.matrixAutoUpdate=false;g.visible=false;grp().add(g);rc.fb=g}
   // ---------- příjem polohy
-  function onPeer(u,d){const rc=X.cars.get(u);if(!rc||!Array.isArray(d)||d.length<16)return;const n=i=>{const v=+d[i];return isFinite(v)?v:0};
+  function onPeer(u,d){const rc=X.cars.get(u);if(!rc||!Array.isArray(d))return;
+    if(d[0]==='dm'){rc.dmg=d.slice(2).map(x=>+x||0);rc.dmgDirty=true;return}
+    if(d[0]==='hit'){const st=MP.state(),me=st&&st.me&&st.me.slug;if(d[1]!==me||X.hitQ.length>8)return;const f=i=>{const v=+d[i];return isFinite(v)?v:0};
+      X.hitQ.push({from:u,lx:f(2),ly:f(3),lz:f(4),dx:f(5),dy:f(6),dz:f(7),v:Math.min(25,Math.abs(f(8))),m:Math.max(300,Math.min(8000,f(9)||1400)),at:performance.now()});return}
+    if(d.length<16)return;const n=i=>{const v=+d[i];return isFinite(v)?v:0};
     const s={ts:n(0),m:String(d[1]||''),T:[n(2),n(3),n(4)],q:[n(5),n(6),n(7),n(8)],v:[n(9),n(10),n(11)],wy:n(12),st:n(13),vf:n(14),rl:n(15),rp:n(16),fl:n(17)|0,rc:performance.now()};
     const ql=Math.hypot(s.q[0],s.q[1],s.q[2],s.q[3]);if(!(ql>.5))return;s.q=s.q.map(x=>x/ql);
     if(Math.abs(s.T[0])>2e4||Math.abs(s.T[2])>2e4)return;
@@ -7500,9 +7509,21 @@ var RMP=(function(){
       // zapnout kolize jen když se auta zrovna nepřekrývají (jinak by se po startu / opravě rozletěla)
       const ddx=cx-D.cx,ddz=cz-D.cz,near=ddx*ddx+ddz*ddz<Math.pow(D.br+myR*.8,2);
       if(rc.ghost){if(!near)rc.ghost=false}
-      D.on=!rc.ghost;if(D.on&&ddx*ddx+ddz*ddz<Math.pow(D.br+myR+4,2))list.push(D)}}
+      D.slug=rc.slug;D.on=!rc.ghost&&performance.now()-s.rc<350;if(D.on&&ddx*ddx+ddz*ddz<Math.pow(D.br+myR+4,2))list.push(D)}
+    hitsIn(S)}
+  // náraz od soupeře, který moje fyzika sama nezaznamenala: dodatečně – celé auto dostane rychlost, místo nárazu se promáčkne (uzly kolem bodu nárazu dostanou rychlost navíc, zbytek udělá fyzika)
+  function hitsIn(S){if(!X.hitQ.length)return;const t=performance.now(),q=X.hitQ.splice(0);
+    for(const e of q){if(t-e.at>1500)continue;const rc=X.cars.get(e.from);if(rc&&rc.dyn&&rc.dyn.lastHit&&t-rc.dyn.lastHit<450)continue;   // u mě už náraz proběhl
+      const ml=S.opt.mass||1400,sh=e.m/(e.m+ml),dv=e.v*sh*1.1,h=1/60/(S.nsub||16);if(dv<.4)continue;
+      const w=carToWorld(R,e.lx,e.ly,e.lz,new THREE.Vector3()),Rm=R.vR,dl=Math.hypot(e.dx,e.dy,e.dz)||1,
+        nx=(Rm[0]*e.dx+Rm[1]*e.dy+Rm[2]*e.dz)/dl,ny=(Rm[3]*e.dx+Rm[4]*e.dy+Rm[5]*e.dz)/dl*.4,nz=(Rm[6]*e.dx+Rm[7]*e.dy+Rm[8]*e.dz)/dl;
+      const P=S.P,Po=S.Po,N=S.N,rr=.75,dent=Math.min(9,e.v*.55);
+      for(let i=0;i<S.n;i++){const i3=i*3;let k=dv;if(i<N){const dx=P[i3]-w.x,dy=P[i3+1]-w.y,dz=P[i3+2]-w.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d<rr)k+=dent*(1-d/rr)}
+        Po[i3]-=nx*k*h;Po[i3+1]-=ny*k*h;Po[i3+2]-=nz*k*h}
+      if(!S.hitT||S.hitT<.35)S.hitT=.35;if(rc&&rc.dyn){rc.dyn.lastHit=t;rc.dyn.cool=.25}}}
   // ---------- po fyzice: vykreslení + odeslání mé polohy
-  function frame(dt,now){if(X.cars.size){for(const rc of X.cars.values())pose(rc,dt)}
+  function frame(dt,now){if(X.cars.size){for(const rc of X.cars.values()){if(rc.ren&&rc.dmgDirty){rc.dmgDirty=false;dmgApply(rc)}pose(rc,dt);remoteFx(rc,dt)}}
+    hitsOut();dmgOut(now)
     if(now-(X.wd||0)>3000){X.wd=now;if(!X.ws&&!X.rT&&inSess())connect()}   // hlídač: spojení musí běžet, dokud jsem v session (jinak by mě ostatní neviděli)
     send(now)}
   // LOD: detailní model (~120 tis. trojúhelníků) jen do 55 m od kamery, dál lehký kvádrový model bez stínu
@@ -7529,8 +7550,33 @@ var RMP=(function(){
     const T=[c[0]-(Rm[0]*c0[0]+Rm[1]*c0[1]+Rm[2]*c0[2]),c[1]-(Rm[3]*c0[0]+Rm[4]*c0[1]+Rm[5]*c0[2]),c[2]-(Rm[6]*c0[0]+Rm[7]*c0[1]+Rm[8]*c0[2])];
     const yaw=Math.atan2(-Rm[6],Rm[0]),tn=performance.now();if(X.yawP!=null){let d=yaw-X.yawP;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;const w=d/Math.max(.016,(tn-X.yawT)/1000);X.wy+=(w-X.wy)*.5}X.yawP=yaw;X.yawT=tn;
     const v=C.vcm||[0,0,0],pr=MP.pres()||{},f3=x=>Math.round(x*1000)/1000,f2=x=>Math.round(x*100)/100,f4=x=>Math.round(x*1e4)/1e4;
-    const msg=[Math.round(MP.now()),mapK(),f3(T[0]),f3(T[1]),f3(T[2]),f4(_q[0]),f4(_q[1]),f4(_q[2]),f4(_q[3]),f2(v[0]),f2(v[1]),f2(v[2]),f2(X.wy),f3(C.steer||0),f2(C.vfwd||0),pr.rl||0,pr.rp||0,(typeof REP!=='undefined'&&REP.on?1:0)];
+    const msg=[Math.round(MP.now()),mapK(),f3(T[0]),f3(T[1]),f3(T[2]),f4(_q[0]),f4(_q[1]),f4(_q[2]),f4(_q[3]),f2(v[0]),f2(v[1]),f2(v[2]),f2(X.wy),f3(C.steer||0),f2(C.vfwd||0),pr.rl||0,pr.rp||0,(typeof REP!=='undefined'&&REP.on?1:0)|(S.hl&&S.hl.fire>.05?2:0)|(S.hl&&S.hl.boom?4:0)];
     try{X.ws.send(JSON.stringify(msg))}catch(e){}}
+  // ---------- poškození: odeslání (2× za s při změně, jinak každé 4 s pro nově příchozí)
+  function hitsOut(){if(!R)return;const ev=R.sim.dynEv;if(!ev||!ev.length)return;const l=ev.splice(0);if(!X.wsOn)return;const ml=Math.round(R.sim.opt.mass||1400),f3=x=>Math.round(x*1000)/1000;
+    for(const e of l){const rc=X.cars.get(e.slug);if(!rc||!rc.s)continue;const Rm=_R;qToR(rc.q,Rm);const px=e.x-rc.T[0],py=e.y-rc.T[1],pz=e.z-rc.T[2];
+      const lx=Rm[0]*px+Rm[3]*py+Rm[6]*pz,ly=Rm[1]*px+Rm[4]*py+Rm[7]*pz,lz=Rm[2]*px+Rm[5]*py+Rm[8]*pz,dx=Rm[0]*e.nx+Rm[3]*e.ny+Rm[6]*e.nz,dy=Rm[1]*e.nx+Rm[4]*e.ny+Rm[7]*e.nz,dz=Rm[2]*e.nx+Rm[5]*e.ny+Rm[8]*e.nz;
+      try{X.ws.send(JSON.stringify(['hit',e.slug,f3(lx),f3(ly),f3(lz),f3(dx),f3(dy),f3(dz),Math.round(e.v*100)/100,ml]))}catch(x){}}}
+  function dmgOut(now){if(!X.wsOn||!R||now-X.dmT<500)return;const st=MP.state();if(!st||!st.sess)return;X.dmT=now;
+    const S=R.sim,N=S.N,loc=R.sk.loc,P0=S.P0,nd=S.nd,c=[];
+    for(let i=0;i<N;i++){if(nd[i]<.02)continue;const dx=loc[i*3]-P0[i*3],dy=loc[i*3+1]-P0[i*3+1],dz=loc[i*3+2]-P0[i*3+2],d=dx*dx+dy*dy+dz*dz;if(d>.00025)c.push([d,i,dx,dy,dz])}
+    c.sort((a,b)=>b[0]-a[0]);if(c.length>300)c.length=300;const o=[],cm=x=>Math.round(x*100);
+    for(const q of c){const i=q[1];o.push(cm(P0[i*3]),cm(P0[i*3+1]),cm(P0[i*3+2]),cm(q[2]),cm(q[3]),cm(q[4]),Math.round(Math.min(1,nd[i])*99))}
+    const k=o.join(',');if(k===X.dmK&&(!k||now-X.dmAt<4000))return;X.dmK=k;X.dmAt=now;
+    try{X.ws.send('["dm",'+(o.length/7)+(k?','+k:'')+']')}catch(e){}}
+  // ---------- poškození: přenesení na model soupeře (jiná mřížka než u něj – posun každého uzlu se dopočítá z okolních vzorků, gaussovsky)
+  function dmgApply(rc){const r=rc.ren,S=r.sim,N=S.N,P=S.P,P0=S.P0,d=rc.dmg||[],m=Math.floor(d.length/7);
+    if(!r.Pb)r.Pb=Float64Array.from(P);const Pb=r.Pb,s2=.18*.18;
+    for(let j=0;j<N;j++){const x=P0[j*3]*100,y=P0[j*3+1]*100,z=P0[j*3+2]*100;let sw=0,ax=0,ay=0,az=0,an=0;
+      for(let k=0;k<m;k++){const o=k*7,dx=(d[o]-x)/100,dy=(d[o+1]-y)/100,dz=(d[o+2]-z)/100,q=dx*dx+dy*dy+dz*dz;if(q>.2)continue;const w=Math.exp(-q/s2);sw+=w;ax+=w*d[o+3];ay+=w*d[o+4];az+=w*d[o+5];an+=w*d[o+6]}
+      const den=sw+.3;P[j*3]=Pb[j*3]+(sw?ax/den/100:0);P[j*3+1]=Pb[j*3+1]+(sw?ay/den/100:0);P[j*3+2]=Pb[j*3+2]+(sw?az/den/100:0);S.nd[j]=sw?Math.min(1,an/den/99):0}
+    skinUpdate(r.sk,true);const at=r.mesh.geometry.attributes;at.position.needsUpdate=true;at.normal.needsUpdate=true;try{updateColors(r,true)}catch(e){}}
+  // ---------- oheň a výbuch motoru u soupeře (příznaky ve zprávě polohy: 2 = hoří, 4 = vybuchl)
+  function remoteFx(rc,dt){const r=rc.ren;if(!r||!rc.shown||!rc.s)return;const fl=rc.s.fl|0;
+    if(fl&4&&!rc.boomed){rc.boomed=true;try{carBoom(r,0)}catch(e){}}else if(!(fl&4))rc.boomed=false;
+    if(!(fl&2))return;rc.fxA=(rc.fxA||0)+dt;if(rc.fxA<.06)return;rc.fxA=0;
+    try{const ep=engPos(r,r.lat.G);carToWorld(r,ep[0],ep[1],0,_v);for(let j=0;j<2;j++)FIRE.emit(_v.x+(Math.random()-.5)*.5,_v.y+.2,_v.z+(Math.random()-.5)*.5,(Math.random()-.5)*.6,1.5+Math.random()*1.5,(Math.random()-.5)*.6,.35+Math.random()*.3,.45,.18,1,.5,.1,.9,-.6);
+      SMOKE.emit(_v.x,_v.y+.5,_v.z,(Math.random()-.5)*.4,1.4,(Math.random()-.5)*.4,1.2,.5,1.6,.1,.1,.11,.4,-.3)}catch(e){}}
   function prog(slug){const rc=X.cars.get(slug);if(!rc||!rc.s||performance.now()-rc.s.rc>4000)return null;return(+rc.s.rl||0)+(+rc.s.rp||0)}
   function hasNick(nm){nm=String(nm||'').toLowerCase();for(const rc of X.cars.values())if(rc.shown&&String(rc.nick).toLowerCase()===nm)return true;return false}
   function mini(dot){for(const rc of X.cars.values())if(rc.shown)dot(rc.T[0],rc.T[2],rc.nick)}
