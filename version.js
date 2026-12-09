@@ -1,7 +1,12 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.7.1';
+window.HOF_VERSION = '1.7.2';
 window.HOF_CHANGES = [
+  {
+    v: '1.7.2', at: '2026-12-09T20:00:00+01:00', items: [
+      ['nove', 'Editor: při malování materiálu (štětec, kbelík, kapátko) bliká vybraný materiál ve své barvě. Ve vzhledu je přes něj barevná vrstva, v mapě materiálů svítí a ostatní jsou ztlumené. Štětec má barvu vybraného materiálu. Zvýraznění jde vypnout v záložce Materiály.']
+    ]
+  },
   {
     v: '1.7.1', at: '2026-12-09T18:20:00+01:00', items: [
       ['nove', 'Editor: admin klíč (tlačítko 🔑 vpravo nahoře). Admin může upravit a smazat jakékoli komunitní auto a nemá limit 5 aut.']

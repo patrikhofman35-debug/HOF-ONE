@@ -18,7 +18,7 @@ const ED=window.ED={open:true};
 const M={P:null,C:null,T:null,tm:null,tp:null,del:null,mats:MN.slice(),name:'Nové auto',cfg:null,src:null,commId:null,base:null,raw:null,dirty:false,wheels:[null,null,null,null]};
 const U={stack:[],redo:[]};
 let three=null;   // scéna editoru
-const st={tool:'orbit',mat:'glass',color:'#d01020',radius:.08,tol:.12,strength:1,mirror:true,view:'real',wheelSel:0,busy:false};
+const st={hl:true,tool:'orbit',mat:'glass',color:'#d01020',radius:.08,tol:.12,strength:1,mirror:true,view:'real',wheelSel:0,busy:false};
 
 // ---------------------------------------------------------------- UI
 const css=`
@@ -96,6 +96,7 @@ const html=`
   <div class="row"><label>Velikost štětce</label><input type="range" class="edRad" min="1" max="60" step="1"><output class="edRadO"></output></div>
   <div class="row"><label>Tolerance kbelíku</label><input type="range" id="edTol" min="2" max="50" step="1"><output id="edTolO"></output></div>
   <div class="row"><label><input type="checkbox" id="edSym" checked> malovat souměrně (obě strany)</label></div>
+  <div class="row"><label><input type="checkbox" id="edHl" checked> zvýraznit vybraný materiál (blikání)</label></div>
   <div class="row"><button id="edAuto">Automaticky odhadnout materiály</button></div></div>
  <div class="edP" data-t="colors"><h4>Barva laku</h4><div class="row"><label>Lak</label><input type="color" id="edPaint"><span class="note">mění barvu všeho s materiálem Lak</span></div>
   <h4>Malování barvou</h4><div class="row"><label>Barva</label><input type="color" id="edCol" value="#d01020"><button data-tool="cpick">💧 Kapátko</button></div>
@@ -113,7 +114,7 @@ function ui(){
   const d=document.createElement('div');d.id='ed';d.innerHTML=html;document.body.appendChild(d);
   const bk=document.createElement('button');bk.id='edBack';bk.textContent='◀ Zpět do editoru';bk.onclick=backToEditor;document.body.appendChild(bk);
   const tb=$('edTabs');for(const[k,n]of TABS){const b=document.createElement('button');b.textContent=n;b.dataset.tab=k;b.onclick=()=>tab(k);tb.appendChild(b)}
-  const mg=$('edMats');for(const k of MN){const b=document.createElement('button');b.className='mb';b.dataset.mat=k;b.innerHTML='<i style="background:#'+MAPC[k].toString(16).padStart(6,'0')+'"></i>'+MNAME[k];b.onclick=()=>{st.mat=k;if(!/^m(brush|fill)$/.test(st.tool))setTool('mbrush');syncUI()};mg.appendChild(b)}
+  const mg=$('edMats');for(const k of MN){const b=document.createElement('button');b.className='mb';b.dataset.mat=k;b.innerHTML='<i style="background:#'+MAPC[k].toString(16).padStart(6,'0')+'"></i>'+MNAME[k];b.onclick=()=>{st.mat=k;if(!/^m(brush|fill)$/.test(st.tool))setTool('mbrush');hlUpdate();syncUI()};mg.appendChild(b)}
   const ws=$('edWsel');for(let k=0;k<4;k++){const b=document.createElement('button');b.dataset.w=k;b.textContent=PSHORT[k+1];b.onclick=()=>{st.wheelSel=k;setTool('wheel');syncUI()};ws.appendChild(b)}
   d.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
   d.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>shapeOp(b.dataset.x));
@@ -122,10 +123,10 @@ function ui(){
   d.querySelectorAll('.edRad').forEach(r=>r.oninput=()=>{st.radius=+r.value/100;syncUI()});
   $('edTol').oninput=e=>{st.tol=+e.target.value/100;syncUI()};
   $('edStr').oninput=e=>{st.strength=+e.target.value/100;syncUI()};
-  $('edCol').oninput=e=>{st.color=e.target.value};
+  $('edCol').oninput=e=>{st.color=e.target.value;brushColor()};
   $('edPaint').oninput=e=>{if(!M.cfg)return;M.cfg.paint=parseInt(e.target.value.slice(1),16);M.dirty=true;refreshMats()};
   $('edMirror').onchange=e=>{st.mirror=e.target.checked};
-  $('edSym').onchange=e=>{st.sym=e.target.checked};st.sym=true;
+  $('edSym').onchange=e=>{st.sym=e.target.checked};st.sym=true;$('edHl').onchange=e=>{st.hl=e.target.checked;hlUpdate()};
   $('edName').oninput=e=>{M.name=e.target.value;M.dirty=true};
   $('edUndo').onclick=undo;$('edRedo').onclick=redo;
   $('edDrive').onclick=testDrive;$('edSave').onclick=save;$('edExit').onclick=()=>{if(M.dirty&&!confirm('Odejít z editoru? Neuložené změny se ztratí.'))return;location.href='/'};
@@ -141,7 +142,7 @@ function tab(k){st.tab=k;document.querySelectorAll('#edTabs button').forEach(b=>
   if(k==='mats'&&!/^m/.test(st.tool))setTool('mbrush');if(k==='colors'&&!/^c/.test(st.tool))setTool('cbrush');if(k==='open'||k==='drive')setTool('orbit');if(k==='wheels')setTool('wheel');if(k==='shape'&&!/^del/.test(st.tool))setTool('orbit');
   if(k==='mats'&&st.view==='real'){st.view='mat';rebuildMesh()}if(k==='colors'&&st.view!=='real'){st.view='real';rebuildMesh()}if(k==='wheels'&&st.view!=='part'){st.view='part';rebuildMesh()}
   if(three)drawWheels();syncUI()}
-function setTool(t){st.tool=t;syncUI();hud()}
+function setTool(t){st.tool=t;hlUpdate();syncUI();hud()}
 function syncUI(){const d=$('ed');if(!d)return;
   d.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===st.tool));
   d.querySelectorAll('[data-mat]').forEach(b=>b.classList.toggle('on',b.dataset.mat===st.mat));
@@ -182,6 +183,8 @@ function initView(){const cv=$('edCv');const rd=new THREE.WebGLRenderer({canvas:
   const loop=()=>{requestAnimationFrame(loop);if(!ED.open)return;const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
     if(cv.width!==Math.floor(w*rd.getPixelRatio())||cv.height!==Math.floor(h*rd.getPixelRatio())){rd.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
     const o=three.orb;cam.position.set(o.tx+o.dist*Math.cos(o.pit)*Math.cos(o.yaw),o.ty+o.dist*Math.sin(o.pit),o.tz+o.dist*Math.cos(o.pit)*Math.sin(o.yaw));cam.lookAt(o.tx,o.ty,o.tz);
+    if(three.hlMesh)three.hlMesh.material.opacity=.18+.42*(.5+.5*Math.sin(performance.now()/180));
+    if(hlKey){const k=.3+.7*(.5+.5*Math.sin(performance.now()/180));for(const n in three.mats){const m=three.mats[n];if(m.userData&&m.userData.hl)m.emissiveIntensity=k*m.userData.hl}}
     rd.render(sc,cam)};loop()}
 function camTo(v){const o=three.orb,B=bbox();const L=B?Math.max(B.max[0]-B.min[0],2):4.5;o.tx=B?(B.min[0]+B.max[0])/2:0;o.ty=B?(B.max[1])*.45:.6;o.tz=0;o.dist=L*1.45;
   if(v==='side'){o.yaw=-Math.PI/2;o.pit=.04}else if(v==='front'){o.yaw=0;o.pit=.08;o.dist=L*.9}else if(v==='rear'){o.yaw=Math.PI;o.pit=.08;o.dist=L*.9}else if(v==='top'){o.yaw=-Math.PI/2;o.pit=1.5}else{o.yaw=-.85;o.pit=.3}}
@@ -210,10 +213,16 @@ function bbox(){if(!M.P)return null;const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9],T
 const srgb2lin=x=>Math.pow(x,2.2);
 function paintBase(){let r=0,g=0,b=0,n=0;const T=M.T,C=M.C,pi=M.mats.indexOf('paint');for(let t=0;t<M.del.length;t++){if(M.del[t]||M.tm[t]!==pi)continue;for(let j=0;j<3;j++){const v=T[t*3+j]*3;r+=C[v];g+=C[v+1];b+=C[v+2];n++}}
   return n?[r/n,g/n,b/n]:[.6,.1,.12]}
-function matFor(name){const key=st.view+'|'+name+'|'+(M.cfg&&M.cfg.paint);if(three.mats[key])return three.mats[key];let m;const cls=typeof matClass==='function'?matClass(name):'paint';
-  if(st.view==='mat'){m=new THREE.MeshLambertMaterial({color:new THREE.Color(MAPC[name]!=null?MAPC[name]:0x888888).convertSRGBToLinear(),side:THREE.DoubleSide})}
+// zvýraznění: při malování materiálu bliká vybraný materiál, v mapě materiálů jsou ostatní ztlumené
+const hlOn=()=>st.hl&&/^m(brush|fill|pick)$/.test(st.tool)&&!!M.T;
+let hlKey='';
+function hlUpdate(){const k=hlOn()?st.mat+'|'+st.view:'';if(k!==hlKey){hlKey=k;if(three&&M.T)refreshMats()}brushColor()}
+function brushColor(){if(!three)return;const b=three.brush.material;b.color.setHex(st.tool==='delbrush'?0xff3030:st.tool==='cbrush'?parseInt(st.color.slice(1),16):(MAPC[st.mat]!=null?MAPC[st.mat]:0xffd24a));b.opacity=st.tool==='delbrush'?.3:.35}
+function matFor(name){const hl=hlOn(),sel=hl&&name===st.mat,dim=hl&&!sel&&st.view==='mat';const key=st.view+'|'+name+'|'+(M.cfg&&M.cfg.paint)+'|'+(sel?'S':dim?'D':'');if(three.mats[key])return three.mats[key];let m;const cls=typeof matClass==='function'?matClass(name):'paint';
+  if(st.view==='mat'){const c=new THREE.Color(MAPC[name]!=null?MAPC[name]:0x888888);if(dim)c.lerp(new THREE.Color(0x343a42),.84);m=new THREE.MeshLambertMaterial({color:c.convertSRGBToLinear(),side:THREE.DoubleSide})}
   else{try{const pb=paintBase().map(srgb2lin);m=makeMat(name,cls,{kd:KD[name]||[.6,.6,.6]},null,M.cfg?M.cfg.paint:null,pb);m.vertexColors=true}catch(e){m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5})}
     if(m.transparent&&cls==='glass'){m=m.clone();m.opacity=Math.min(m.opacity,.55)}m.side=THREE.DoubleSide}
+  if(sel&&st.view==='mat'){m=m.clone();m.emissive=new THREE.Color(MAPC[name]!=null?MAPC[name]:0xffd24a).convertSRGBToLinear();m.emissiveIntensity=.5;if(m.transparent)m.opacity=Math.max(m.opacity,.85);m.userData.hl=st.view==='mat'?.6:1.4}
   return three.mats[key]=m}
 function refreshMats(){for(const k in three.mats)three.mats[k].dispose&&three.mats[k].dispose();three.mats={};rebuildMesh()}
 function rebuildMesh(keepGeom){if(!three)return;const g0=three.mesh;
@@ -234,6 +243,11 @@ function rebuildMesh(keepGeom){if(!three)return;const g0=three.mesh;
   if(!keepGeom||!g0)geo.computeVertexNormals();geo.computeBoundingSphere();geo.computeBoundingBox();
   three.triOf=triOf;
   if(g0&&g0.geometry===geo){g0.material=mats}else{if(g0){three.grp.remove(g0);g0.geometry.dispose()}three.mesh=new THREE.Mesh(geo,mats);three.grp.add(three.mesh)}
+  // zvýraznění vybraného materiálu ve vzhledu: blikající barevná vrstva přes plochy toho materiálu
+  if(three.hlMesh){three.grp.remove(three.hlMesh);three.hlMesh.geometry.dispose();three.hlMesh=null}
+  if(hlOn()&&st.view==='real'){const mi=M.mats.indexOf(st.mat),a=by.get(mi);if(a&&a.length){const hi=new Uint32Array(a.length*3);a.forEach((t,i)=>{hi[i*3]=T[t*3];hi[i*3+1]=T[t*3+1];hi[i*3+2]=T[t*3+2]});
+    const hg=new THREE.BufferGeometry();hg.setAttribute('position',geo.attributes.position);hg.setIndex(new THREE.BufferAttribute(hi,1));hg.computeBoundingSphere();
+    three.hlMesh=new THREE.Mesh(hg,new THREE.MeshBasicMaterial({color:new THREE.Color(MAPC[st.mat]!=null?MAPC[st.mat]:0xffd24a).convertSRGBToLinear(),transparent:true,opacity:.45,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,toneMapped:false}));three.hlMesh.raycast=()=>{};three.grp.add(three.hlMesh)}}
   drawWheels();hud()}
 
 // ---------------------------------------------------------------- historie
