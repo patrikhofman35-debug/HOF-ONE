@@ -1,7 +1,14 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.6.10';
+window.HOF_VERSION = '1.7.0';
 window.HOF_CHANGES = [
+  {
+    v: '1.7.0', at: '2026-12-09T14:00:00+01:00', items: [
+      ['nove', 'Editor modelů na www.hof-one.com/editor (odkaz „🛠 editor aut“ dole v menu). Otevřeš v něm auto ze hry, komunitní auto nebo vlastní 3D model (.fbx, .glb, .gltf, .obj, .zip – třeba z Tripo).'],
+      ['nove', 'V editoru jde: otočit model a nastavit délku, smazat kusy (podstavec, stín…), vyznačit a vyříznout 4 kola, převést model do hry (zjednodušení po dílech, kola zůstanou detailní), malovat materiály štětcem a kbelíkem (lak, sklo, světla, chrom…), malovat barvy, nastavit barvu laku a jízdní vlastnosti.'],
+      ['nove', 'Tlačítko „Vyzkoušet jízdu“ auto hned postaví na trať. „Uložit do hry“ ho přidá všem do nové kategorie Komunitní auta. Uložit může přihlášený hráč, nejvýš 5 aut; úprava vestavěného auta se uloží jako kopie.']
+    ]
+  },
   {
     v: '1.6.10', at: '2026-12-09T12:50:00+01:00', items: [
       ['auta', 'Ostrý motor: zpomalené vytáčení z 1.6.0 je pryč. Na místě se motor vytočí okamžitě a při rozjezdu na jedničku se spojka pustí z vysokých otáček (asi 70 % omezovače).'],

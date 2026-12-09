@@ -433,7 +433,7 @@ setTimeout(function(){if(L.on&&!L.fin){L.msg("Načítání trvá neobvykle dlouh
 <section id="mmChat" class="mmchat"><h3>Chat <span id="chBadge" class="mpn" style="display:none"></span><button id="chArchB" class="charb" type="button" title="Všechny zprávy od začátku, podle verzí hry">Archiv</button></h3><div id="chLog" class="chlog" aria-live="polite"></div><form id="chForm" class="chform" autocomplete="off"><input id="chIn" maxlength="200" placeholder="Pro psaní se přihlas přezdívkou" disabled><button id="chSend" class="hbb yel sm" type="submit" disabled><b>Poslat</b></button></form><div id="chNote" class="chnote"></div></section>
 <section id="mmGuest" class="mmgst" style="display:none"></section>
 <section id="mmAdm" class="mmadm rl" style="display:none"><h3>Nástroje admina <span id="mmRole" class="mmrole"></span></h3><div id="mmAdmT"></div><div id="mmAdmB"></div></section>
-<div class="hbfoot"><a href="#" id="mmVer" class="hbver">verze</a><button id="mmOut" class="hblink" type="button">Odhlásit</button></div>
+<div class="hbfoot"><a href="#" id="mmVer" class="hbver">verze</a><a href="/editor" class="hbver" title="Uprav auto nebo nahraj vlastní model">🛠 editor aut</a><button id="mmOut" class="hblink" type="button">Odhlásit</button></div>
 </div></div>
 <div id="mmRace"><div class="hbwrap race">
 <div id="rcSub" class="hbkick">…</div><h2 class="hbh2">Závod</h2>
@@ -6752,7 +6752,8 @@ function adaptRes(){if(paused||document.hidden)return;
     else if(PR>.6){PR=Math.max(.6,PR-.15);rd.setPixelRatio(PR);rs()}
     else if(sun.castShadow&&fps<32){sun.castShadow=false;toast('Slabý výkon: stíny vypnuty (menu → Grafika je vrátí)')}}
   else{ADP.low=0;if(fps>57){if(++goodN>=4&&PR<PRMAX){PR=Math.min(PRMAX,PR+.1);rd.setPixelRatio(PR);rs();goodN=0}}else goodN=0}}
-function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);last=now;
+function loop(now){requestAnimationFrame(loop);if(window.ED&&ED.open){last=now;return}   // editor modelů má vlastní náhled – hra mezitím nekreslí
+  let dt=Math.min(.05,(now-last)/1000);last=now;
   fpsT+=dt;fpsN++;if(fpsT>1){fps=fpsN/fpsT;fpsT=0;fpsN=0;const q=$('fps');if(q)q.textContent=Math.round(fps)+' fps · '+Math.round(PR*100)+'% · '+QLV[QI].n;adaptRes()}
   if(R&&!paused){const S=R.sim,inp=readInput();if(RACE.cd>0||RACE.go>0)raceLights(dt);if(RACE.cd>0){inp.t=0;inp.hand=true}svcInput(inp);repTick(dt,inp);if(window.RMP)RMP.pre(now,dt);acc+=dt;let st=0;const stMax=simMs>7?2:3;   // drahá fyzika: max 2 kroky na snímek, jinak se pomalý snímek sám prodlužuje
     while(acc>=1/60&&st<stMax){const t0=performance.now();const sf=typeof SOFT!=='undefined'&&SOFT.A.act;if(sf)SOFT.pre(S);simStep(S,1/60,inp);if(REP.on)repHold();updateHealth(S,1/60,S.ctrl.thr);afterStep(R);if(sf){SOFT.post(S);SOFT.stepAI(1/60)}acc-=1/60;st++;simMs+=(performance.now()-t0-simMs)*.1}
@@ -6876,8 +6877,16 @@ const BUILTIN=[
  {name:'Baja Trophy Truck 7600 k (3D model)',cat:'rally',note:'3D model (livrej), 7 600 koní, 4x4 s LSD, dlouhý zdvih odpružení, ruční výrobek z kovových trubek',model:MODEL_URL.bajax,kits:[{id:'std',name:'Trophy Truck',note:'AWD, LSD, dlouhý zdvih',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.bajax,{cam:[.46,.68]})},
  {name:'Baja Trophy Truck 7600 k',cat:'legacy',note:'7 600 koní, 4x4, dlouhý zdvih odpružení',kits:KITS.baja,cfg:Object.assign({},PRESETS.baja,{paint:0xe0a21a,wade:.6})}];
 BUILTIN.forEach(b=>GAR.list.push({name:b.name,note:b.note,builtin:b}));
+// komunitní auta z editoru modelů (/editor): seznam ze serveru, model se stáhne až při výběru (jako u vestavěných aut)
+function addCommCar(c){const url='/api/cars/'+encodeURIComponent(c.id)+'/model?v='+(c.v||1),cfg=Object.assign({},c.cfg||{});delete cfg.name;delete cfg.tune;
+  const b={name:c.name,cat:'comm',note:'Komunitní auto · '+(c.ownerNick||c.owner||'?'),model:url,kits:[{id:'std',name:'Standard',note:'',cfg:{}}],cfg,comm:c.id};
+  const i=GAR.list.findIndex(v=>v.builtin&&v.builtin.comm===c.id);if(i>=0){const v=GAR.list[i];if(v.builtin.model!==url){b.name=v.name;v.builtin=b;v.note=b.note}return}
+  let nm=c.name;if(GAR.list.some(v=>v.name===nm))nm=c.name+' ('+(c.ownerNick||c.owner)+')';b.name=nm;GAR.list.push({name:nm,note:b.note,builtin:b})}
+async function loadCommunityCars(){try{const r=await fetch('/api/cars',{cache:'no-store'});if(!r.ok)return;const j=await r.json(),ids=new Set();for(const c of j.cars||[]){ids.add(c.id);addCommCar(c)}
+  for(let i=GAR.list.length-1;i>=0;i--){const v=GAR.list[i];if(v.builtin&&v.builtin.comm&&!ids.has(v.builtin.comm)&&i!==GAR.cur){GAR.list.splice(i,1);if(GAR.cur>i)GAR.cur--}}}catch(e){}}
+setTimeout(loadCommunityCars,400);
 // the selection is sorted into categories (menu + garage): Super sport, Rally, SUV, own imports (admin), Legacy vehicles (the early procedural models)
-const CARCATS=[['ss','Super sport'],['rally','Rally'],['suv','SUV'],['own','Vlastní vozy (import)'],['legacy','Legacy vehicles']];
+const CARCATS=[['ss','Super sport'],['rally','Rally'],['suv','SUV'],['comm','Komunitní auta'],['own','Vlastní vozy (import)'],['legacy','Legacy vehicles']];
 function catOf(v){return v.builtin?(v.builtin.cat||'ss'):'own'}
 function carGroups(show){const out=[];for(const[id,n]of CARCATS){const items=[];GAR.list.forEach((v,i)=>{if(catOf(v)===id&&(!show||show(v)))items.push([v,i])});if(items.length)out.push({id,n,items})}return out}
 function busy(s){if(window.HLD&&HLD.on){if(s)HLD.msg(s);else HLD.done();return}const e=$('busy');e.textContent=s||'';e.classList.toggle('on',!!s)}
@@ -8158,4 +8167,4 @@ var MI=(function(){
   return{open,close,get on(){return X.on},_t:{compress,setQ:v=>{X.lastQ=v},get comp(){return X.comp}}}})();
 
 </script>
-
+<script>if(/^\/editor\/?$/.test(location.pathname))document.write('<script src="/editor.js?v='+(window.HOF_VERSION||'')+'"><\/script>')</script>

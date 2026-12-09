@@ -19,7 +19,8 @@ let db = { laps: Object.create(null), ghosts: Object.create(null), hist: Object.
 try {
   const j = JSON.parse(fs.readFileSync(DATA, 'utf8'));
   for (const c of [...Object.keys(LIM), 'users', 'friends']) if (j && j[c] && typeof j[c] === 'object') for (const k of Object.keys(j[c])) db[c][k] = j[c][k];
-  if (j && Array.isArray(j.chat)) db.chat = j.chat;                // chat (posledních 100 zpráv) – dřív se po restartu ztrácel
+  if (j && Array.isArray(j.chat)) db.chat = j.chat;
+  if (j && j.cars && typeof j.cars === 'object') { db.cars = Object.create(null); for (const k of Object.keys(j.cars)) db.cars[k] = j.cars[k]; }   // komunitní auta z editoru (metadata; modely leží v <data>/cars/)                // chat (posledních 100 zpráv) – dřív se po restartu ztrácel
   console.log('Načteno z', DATA, '–', Object.keys(db.laps).length, 'časů');
 } catch (e) { if (e.code !== 'ENOENT') console.warn('Data se nepodařilo načíst:', e.message); }
 let saveT = null;
@@ -54,7 +55,7 @@ function sendFile(req, res, file) {
 const BLOCK = /(^|\/)(\.|server\.js|mp\.js|Dockerfile|fly\.toml|FLY\.md|RAILWAY\.md|gitignore\.txt|data\/|tools\/|node_modules\/|README|package)/i;
 function serveStatic(req, res, urlPath) {
   let p = decodeURIComponent(urlPath.split('?')[0]);
-  if (p === '/' || p === '') p = '/index.html';
+  if (p === '/' || p === '' || p === '/editor' || p === '/editor/') p = '/index.html';   // /editor = hra v režimu editoru modelů
   const rel = path.normalize(p).replace(/^([/\\])+/, '');
   const file = path.join(ROOT, rel);
   if (!file.startsWith(ROOT + path.sep) || BLOCK.test(rel.replace(/\\/g, '/'))) { res.writeHead(404); res.end('404'); return; }
@@ -190,6 +191,58 @@ function openStream(req, res, onClose) {
 // ------------------------------------------------------------ multiplayer (přátelé, pozvánky, session)
 const MP = require('./mp.js')({ db, saveSoon, json, body, limited, userOf, slug, dataDir: path.dirname(DATA) });
 
+// ------------------------------------------------------------ komunitní auta z editoru modelů (/editor)
+// metadata v db.cars, samotný model (OKM1 v base64) jako soubor <data>/cars/<id>.txt; ukládá přihlášený hráč (max 5 aut), maže autor nebo admin
+const CARS_DIR = path.join(path.dirname(DATA), 'cars'), CAR_MAX = 7.5e6, CARS_PER_USER = 5, CARS_MAX = 400;
+if (!db.cars) db.cars = Object.create(null);
+const carId = s => /^[a-z0-9][a-z0-9-]{2,40}$/.test(String(s));
+const carPub = (id, c) => ({ id, name: c.name, owner: c.owner, ownerNick: c.ownerNick, cfg: c.cfg, at: c.at, size: c.size, base: c.base || null, v: c.v || 1 });
+async function cars(req, res, parts, ip) {
+  const id = parts[2];
+  if (req.method === 'GET' && !id) return json(res, 200, { cars: Object.keys(db.cars).map(k => carPub(k, db.cars[k])).sort((a, b) => a.at - b.at) });
+  if (id && !carId(id)) return json(res, 400, { error: 'id' });
+  if (req.method === 'GET' && parts[3] === 'model') {
+    const c = db.cars[id]; if (!c) return json(res, 404, { error: 'none' });
+    const f = path.join(CARS_DIR, id + '.txt');
+    return fs.stat(f, (err, st) => { if (err) return json(res, 404, { error: 'file' });
+      const gz = /gzip/.test(req.headers['accept-encoding'] || ''), h = { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-cache', etag: '"' + (c.v || 1) + '-' + st.size + '"' };
+      if (req.headers['if-none-match'] === h.etag) { res.writeHead(304, h); return res.end(); }
+      if (!gz) { h['content-length'] = st.size; res.writeHead(200, h); return fs.createReadStream(f).pipe(res); }
+      h['content-encoding'] = 'gzip'; h.vary = 'accept-encoding'; res.writeHead(200, h); fs.createReadStream(f).pipe(zlib.createGzip({ level: 4 })).pipe(res); });
+  }
+  if (req.method === 'GET') { const c = db.cars[id]; return c ? json(res, 200, carPub(id, c)) : json(res, 404, { error: 'none' }); }
+  const me = userOf(req), adm = isAdmin(req);
+  if (!me && !adm) return json(res, 401, { error: 'auth', msg: 'Pro uložení auta se přihlas přezdívkou.' });
+  if (limited(ip + '/c', 10)) return json(res, 429, { error: 'rate', msg: 'Moc požadavků, chvilku počkej.' });
+  if (req.method === 'DELETE') {
+    const c = db.cars[id]; if (!c) return json(res, 200, { ok: 1 });
+    if (!adm && c.owner !== me) return json(res, 403, { error: 'owner', msg: 'Smazat může jen autor auta.' });
+    delete db.cars[id]; try { fs.unlinkSync(path.join(CARS_DIR, id + '.txt')); } catch (e) { } saveSoon(); return json(res, 200, { ok: 1 });
+  }
+  if (req.method !== 'PUT' && req.method !== 'POST') return json(res, 405, { error: 'method' });
+  let d; try { d = await body(req, CAR_MAX + 60000); } catch (e) { return json(res, 413, { error: 'big', msg: 'Model je moc velký (max 7,5 MB) – zmenši počet trojúhelníků.' }); }
+  if (!d || typeof d !== 'object' || typeof d.model !== 'string' || !d.cfg || typeof d.cfg !== 'object') return json(res, 400, { error: 'doc' });
+  const model = d.model.replace(/\s+/g, '');
+  if (model.length > CAR_MAX || !/^[A-Za-z0-9+/=]+$/.test(model)) return json(res, 400, { error: 'model', msg: 'Neplatný model.' });
+  try { if (Buffer.from(model.slice(0, 8), 'base64').toString('latin1', 0, 4) !== 'OKM1') throw 0; } catch (e) { return json(res, 400, { error: 'model', msg: 'Model není ve formátu hry (OKM1).' }); }
+  const name = cleanNick(String(d.name || '').slice(0, 40)).slice(0, 16) || 'Auto';
+  const cfgS = JSON.stringify(d.cfg); if (cfgS.length > 8000) return json(res, 400, { error: 'cfg' });
+  let cid = id, old = cid ? db.cars[cid] : null;
+  if (old && !adm && old.owner !== me) { old = null; cid = null; }               // cizí auto: uloží se jako kopie
+  if (!old) {
+    const mine = Object.keys(db.cars).filter(k => db.cars[k].owner === me).length;
+    if (!adm && mine >= CARS_PER_USER) return json(res, 403, { error: 'limit', msg: 'Můžeš mít nejvýš ' + CARS_PER_USER + ' aut. Nejdřív nějaké smaž.' });
+    if (Object.keys(db.cars).length >= CARS_MAX) return json(res, 507, { error: 'full', msg: 'Úložiště aut je plné.' });
+    const base = slug(name).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'auto';
+    cid = base.length >= 3 ? base : base + '-car'; let n = 2; while (db.cars[cid]) cid = base + '-' + n++;
+  }
+  try { fs.mkdirSync(CARS_DIR, { recursive: true }); const f = path.join(CARS_DIR, cid + '.txt'); fs.writeFileSync(f + '.tmp', model); fs.renameSync(f + '.tmp', f); }
+  catch (e) { return json(res, 500, { error: 'disk', msg: 'Model se nepodařilo uložit.' }); }
+  const owner = old ? old.owner : (me || 'admin');
+  db.cars[cid] = { name, owner, ownerNick: old ? old.ownerNick : (me && db.users[me] ? db.users[me].nick : 'admin'), cfg: JSON.parse(cfgS), at: old ? old.at : Date.now(), size: model.length, base: d.base ? String(d.base).slice(0, 40) : (old && old.base) || null, v: (old ? old.v || 1 : 0) + 1 };
+  saveSoon(); return json(res, 200, Object.assign({ ok: 1 }, carPub(cid, db.cars[cid])));
+}
+
 // ------------------------------------------------------------ API
 async function api(req, res, url) {
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);      // ['api', …]
@@ -197,6 +250,7 @@ async function api(req, res, url) {
   if (parts[1] === 'ping') return json(res, 200, { ok: 1, v: 3, auth: 1, mp: 1 });
   if (parts[1] === 'auth' && req.method === 'POST') return auth(req, res, parts[2], ip);
   if (parts[1] === 'mp') return MP.handle(req, res, parts, url, ip, openStream, sse);
+  if (parts[1] === 'cars') return cars(req, res, parts, ip);
   if (parts[1] === 'db' && LIM[parts[2]]) {
     const c = parts[2];
     if (parts[3] === 'stream' && req.method === 'GET') {
