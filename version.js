@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.6.9';
+window.HOF_VERSION = '1.6.10';
 window.HOF_CHANGES = [
+  {
+    v: '1.6.10', at: '2026-12-09T12:50:00+01:00', items: [
+      ['auta', 'Ostrý motor: zpomalené vytáčení z 1.6.0 je pryč. Na místě se motor vytočí okamžitě a při rozjezdu na jedničku se spojka pustí z vysokých otáček (asi 70 % omezovače).'],
+      ['auta', 'Jednička na plný plyn víc kopne, takže auta při rozjezdu hrabou koly. Řazení je rychlejší.']
+    ]
+  },
   {
     v: '1.6.9', at: '2026-12-09T12:30:00+01:00', items: [
       ['opravy', 'Ruční brzda drží jen zadní kola – i viditelně: zablokovaná zadní kola se přestanou točit a kloužou, přední se valí dál. Dřív se zadní kola při ručce dál točila, jako by nebrzdila. Platí pro všechna auta včetně AI soupeřů.']
