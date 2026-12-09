@@ -1333,7 +1333,8 @@ if(r>0)WD.dig(P[i*3],P[i*3+2],r*h*lf/(S.opt.mudK||1));if(WD.track_&&md>.15&&Math
   // aero drag + wheel spin (per frame)
   const dv=Math.min(.05,S.dragCoef*C.speed*C.speed/S.opt.mass*dt/Math.max(C.speed,1e-3));
   if(C.speed>.1){const k=1-dv;for(let i=0;i<S.n*3;i++)V[i]*=k}
-  W.forEach(w=>{w.spin+=(w.vf+(w.slipV||0)*(C.reverse?-1:1))*dt/w.R});
+  // ruční brzda drží jen zadní kola: zablokovaná zadní kola se netočí (klouzají), přední se valí dál; při burnoutu se naopak drží přední a zadní hrabou
+  W.forEach(w=>{const lk=S.burn?(w.front?1:0):(w.front?0:(C.hbv||0));w.spin+=(w.vf+(w.slipV||0)*(C.reverse?-1:1))*dt/w.R*(1-lk)});
   // dirt: wheels in mud load up the tyres (fast) and the body (spray, slower); a clean hard surface at speed sheds it again
   {let wet=0,sw=0,sl=0;for(const w of W)if(w.contact){const m=Math.min(1,(w.md||0)*1.4);if(w.sn){if(m>sw)sw=m}else if(m>wet)wet=m;if(w.sc===7&&!(w.md>0)&&sw<.3)sw=.3;if((w.slipV||0)>sl)sl=w.slipV}
    const av2=Math.min(Math.abs(C.vfwd),14),dT=S.dirtT||0,dB=S.dirtB||0;

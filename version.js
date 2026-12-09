@@ -1,7 +1,12 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.6.8';
+window.HOF_VERSION = '1.6.9';
 window.HOF_CHANGES = [
+  {
+    v: '1.6.9', at: '2026-12-09T12:30:00+01:00', items: [
+      ['opravy', 'Ruční brzda drží jen zadní kola – i viditelně: zablokovaná zadní kola se přestanou točit a kloužou, přední se valí dál. Dřív se zadní kola při ručce dál točila, jako by nebrzdila. Platí pro všechna auta včetně AI soupeřů.']
+    ]
+  },
   {
     v: '1.6.8', at: '2026-12-08T21:45:00+01:00', items: [
       ['auta', 'Ronin GT-X: zadní světla přímo z modelu. Oblast světel je převedená samostatně ve vysokém detailu, takže sedí tvar jako na originálu: dlouhý červený pruh na kraji, vnitřní čočka s chromovými kroužky v tmavém pouzdře a třetí brzdové světlo nahoře. Svítí jen červené čočky.']
