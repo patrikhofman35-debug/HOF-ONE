@@ -452,8 +452,8 @@ function hue(c){const[r,g,b]=c,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;if(
 const DEF_CFG={L:4.5,mass:1450,power:220,drive:'RWD',engine:'front',cdA:.7,fs:.55,eff:.8,mu:1.12,redline:7000,idle:850,sag:.08,zeta:.5,bump:.14,diff:'lsd',roll:3,paint:0xb3121c};
 function listBuilt(){const L=$('edBuilt');L.innerHTML='';(window.BUILTIN||[]).forEach(b=>{if(!b.model||b.comm)return;const x=document.createElement('button');x.textContent=b.name;x.onclick=()=>openUrl(b.model,b.name,Object.assign({},b.cfg,b.kits&&b.kits[0]?b.kits[0].cfg:{}),{base:b.name});L.appendChild(x)})}
 async function listComm(){const L=$('edComm');try{const r=await fetch('/api/cars',{cache:'no-store'});const j=await r.json();L.innerHTML='';if(!j.cars.length){L.innerHTML='<div class="note">Zatím žádná – buď první!</div>';return}
-  const me=window.HOFAUTH&&HOFAUTH.get();for(const c of j.cars){const row=document.createElement('div');row.style.display='flex';row.style.gap='4px';const x=document.createElement('button');x.style.flex='1';x.textContent=c.name+' · '+c.ownerNick;x.onclick=()=>openUrl('/api/cars/'+c.id+'/model?v='+c.v,c.name,c.cfg,{commId:me&&me.slug===c.owner?c.id:null,base:c.base});row.appendChild(x);
-    if(me&&me.slug===c.owner){const d=document.createElement('button');d.textContent='🗑';d.title='Smazat';d.onclick=async()=>{if(!confirm('Smazat auto „'+c.name+'“ ze hry?'))return;const r=await fetch('/api/cars/'+c.id,{method:'DELETE',headers:authH()});if(r.ok){msg('Smazáno');listComm();if(typeof loadCommunityCars==='function')loadCommunityCars(true)}else msg('Smazat se nepovedlo')};row.appendChild(d)}L.appendChild(row)}}
+  const me=window.HOFAUTH&&HOFAUTH.get();for(const c of j.cars){const row=document.createElement('div');row.style.display='flex';row.style.gap='4px';const x=document.createElement('button');x.style.flex='1';x.textContent=c.name+' · '+c.ownerNick;x.onclick=()=>openUrl('/api/cars/'+c.id+'/model?v='+c.v,c.name,c.cfg,{commId:ED.admin||(me&&me.slug===c.owner)?c.id:null,base:c.base});row.appendChild(x);
+    if(ED.admin||(me&&me.slug===c.owner)){const d=document.createElement('button');d.textContent='🗑';d.title='Smazat';d.onclick=async()=>{if(!confirm('Smazat auto „'+c.name+'“ ze hry?'))return;const r=await fetch('/api/cars/'+c.id,{method:'DELETE',headers:authH()});if(r.ok){msg('Smazáno');listComm();if(typeof loadCommunityCars==='function')loadCommunityCars(true)}else msg('Smazat se nepovedlo')};row.appendChild(d)}L.appendChild(row)}}
   catch(e){L.innerHTML='<div class="note">Seznam se nepodařilo načíst.</div>'}}
 async function openUrl(url,name,cfg,o){if(M.dirty&&M.T&&!confirm('Otevřít jiné auto? Neuložené změny se ztratí.'))return;busy('Stahuji model '+name+'…');
   try{const d=await loadModel(url);const m=d.mesh,h=d.hdr;const nv=m.V.length/3;M.P=new Float32Array(m.V);M.C=new Float32Array(nv*3);
@@ -512,11 +512,19 @@ async function testDrive(){if(!M.T||M.raw)return;busy('Stavím auto…');await t
     selectVehicle(testIdx,false);setTimeout(()=>{try{if(window.MENU&&MENU.open)MENU.hide()}catch(e){};if(typeof toast==='function')toast('Zkušební jízda – zpět do editoru tlačítkem vlevo nahoře')},900)}
   catch(e){console.error(e);busy('');msg('Auto se nepodařilo postavit: '+(e.message||e),7000)}}
 function backToEditor(){ED.open=true;$('ed').classList.remove('off');$('edBack').classList.remove('on');try{paused=true;focusUI=true}catch(e){}}
-function authH(){try{const a=JSON.parse(localStorage.getItem('hof.auth.v1')||'null');return a&&a.token?{'x-hof-auth':a.slug+':'+a.token}:{}}catch(e){return{}}}
-function who(){const a=window.HOFAUTH&&HOFAUTH.get(),e=$('edWho');if(!e)return;if(a&&!a.offline){e.textContent='👤 '+a.nick;return}
+function authH(){const h={};try{const a=JSON.parse(localStorage.getItem('hof.auth.v1')||'null');if(a&&a.token)h['x-hof-auth']=a.slug+':'+a.token}catch(e){}const k=adminKey();if(k)h['x-hof-admin']=k;return h}
+// admin klíč (ADMIN_KEY na serveru): admin smí přepsat a smazat jakékoli komunitní auto a nemá limit 5 aut
+function adminKey(){try{return localStorage.getItem('hof.adminkey')||''}catch(e){return''}}
+async function adminLogin(){const k=prompt(ED.admin?'Admin klíč (prázdné = odhlásit admina):':'Zadej admin klíč:',ED.admin?adminKey():'');if(k==null)return;
+  try{if(!k.trim()){localStorage.removeItem('hof.adminkey');ED.admin=false;who();listComm();return msg('Admin odhlášen')}localStorage.setItem('hof.adminkey',k.trim())}catch(e){}
+  await checkAdmin(true)}
+async function checkAdmin(say){if(!adminKey()){ED.admin=false;return}try{const r=await fetch('/api/admin',{headers:authH(),cache:'no-store'});const j=await r.json();ED.admin=!!j.admin;
+  if(!ED.admin){try{localStorage.removeItem('hof.adminkey')}catch(e){}if(say)msg('Špatný admin klíč')}else if(say)msg('Přihlášen jako admin 👑 – můžeš upravit a smazat jakékoli komunitní auto')}catch(e){}who();listComm()}
+function who(){const a=window.HOFAUTH&&HOFAUTH.get(),e=$('edWho');if(!e)return;const kb=()=>{const b=document.createElement('button');b.textContent=ED.admin?'👑 admin':'🔑';b.title='Admin klíč';b.style.marginLeft='6px';b.onclick=adminLogin;e.appendChild(b)};if(a&&!a.offline){e.textContent='👤 '+a.nick;kb();return}
   e.innerHTML='<span id="edLogin" style="display:inline-flex"><input id="edLN" placeholder="přezdívka" maxlength="16" style="width:110px"><input id="edLP" placeholder="PIN (pokud máš)" type="password" style="width:110px"><button id="edLG">Přihlásit</button></span>';
+  kb();
   $('edLG').onclick=async()=>{const n=$('edLN').value.trim();if(n.length<2)return msg('Zadej přezdívku');const r=await HOFAUTH.login(n,$('edLP').value);if(!r.ok||r.offline)return msg(r.msg||'Přihlášení se nepovedlo');msg('Přihlášen: '+r.nick);who();listComm()}}
-async function save(){if(!M.T||M.raw)return;const a=window.HOFAUTH&&HOFAUTH.get();if(!a||a.offline){msg('Pro uložení se přihlas přezdívkou (vpravo nahoře).',6000);try{$('edLN').focus()}catch(e){}return}
+async function save(){if(!M.T||M.raw)return;const a=window.HOFAUTH&&HOFAUTH.get();if((!a||a.offline)&&!ED.admin){msg('Pro uložení se přihlas přezdívkou (vpravo nahoře).',6000);try{$('edLN').focus()}catch(e){}return}
   if(!M.name||M.name.length<2)return msg('Zadej název auta (vlevo nahoře)');
   busy('Ukládám…');await tick();
   try{const buf=encode();if(buf.length*4/3>7.4e6)throw new Error('model je moc velký ('+(buf.length/1e6).toFixed(1)+' MB) – při převodu zvol menší počet trojúhelníků');
@@ -578,7 +586,7 @@ function WORKER(){
 }
 
 // ---------------------------------------------------------------- start
-function start(){ui();initView();listBuilt();listComm();try{paused=true;focusUI=true}catch(e){}
+function start(){ui();initView();listBuilt();listComm();checkAdmin(false);try{paused=true;focusUI=true}catch(e){}
   // přihlašovací obrazovka hry v editoru nepřekáží (editor je nad ní); jméno pro uložení řeší editor sám
   setInterval(()=>{if(ED.open){try{paused=true;focusUI=true}catch(e){}}},1000)}
 ED._M=M;ED._st=st;ED.encode=encode;ED.openUrl=openUrl;ED.importFiles=importFiles;ED.worker=worker;ED.cutWheels=cutWheels;ED.convert=convert;ED.testDrive=testDrive;ED.placeWheel=placeWheel;ED.shapeOp=shapeOp;

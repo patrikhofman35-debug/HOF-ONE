@@ -251,6 +251,7 @@ async function api(req, res, url) {
   if (parts[1] === 'auth' && req.method === 'POST') return auth(req, res, parts[2], ip);
   if (parts[1] === 'mp') return MP.handle(req, res, parts, url, ip, openStream, sse);
   if (parts[1] === 'cars') return cars(req, res, parts, ip);
+  if (parts[1] === 'admin' && req.method === 'GET') { if (limited(ip + '/a', 10)) return json(res, 429, { error: 'rate' }); return json(res, 200, { admin: isAdmin(req), set: !!ADMIN_KEY }); }   // ověření admin klíče (hlavička x-hof-admin)
   if (parts[1] === 'db' && LIM[parts[2]]) {
     const c = parts[2];
     if (parts[3] === 'stream' && req.method === 'GET') {

@@ -1,7 +1,12 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.7.0';
+window.HOF_VERSION = '1.7.1';
 window.HOF_CHANGES = [
+  {
+    v: '1.7.1', at: '2026-12-09T18:20:00+01:00', items: [
+      ['nove', 'Editor: admin klíč (tlačítko 🔑 vpravo nahoře). Admin může upravit a smazat jakékoli komunitní auto a nemá limit 5 aut.']
+    ]
+  },
   {
     v: '1.7.0', at: '2026-12-09T14:00:00+01:00', items: [
       ['nove', 'Editor modelů na www.hof-one.com/editor (odkaz „🛠 editor aut“ dole v menu). Otevřeš v něm auto ze hry, komunitní auto nebo vlastní 3D model (.fbx, .glb, .gltf, .obj, .zip – třeba z Tripo).'],
