@@ -193,7 +193,7 @@ const MP = require('./mp.js')({ db, saveSoon, json, body, limited, userOf, slug,
 
 // ------------------------------------------------------------ komunitní auta z editoru modelů (/editor)
 // metadata v db.cars, samotný model (OKM1 v base64) jako soubor <data>/cars/<id>.txt; ukládá přihlášený hráč (max 5 aut), maže autor nebo admin
-const CARS_DIR = path.join(path.dirname(DATA), 'cars'), CAR_MAX = 7.5e6, CARS_PER_USER = 5, CARS_MAX = 400;
+const CARS_DIR = path.join(path.dirname(DATA), 'cars'), CAR_MAX = 16e6, CARS_PER_USER = 5, CARS_MAX = 400;
 if (!db.cars) db.cars = Object.create(null);
 const carId = s => /^[a-z0-9][a-z0-9-]{2,40}$/.test(String(s));
 const carPub = (id, c) => ({ id, name: c.name, owner: c.owner, ownerNick: c.ownerNick, cfg: c.cfg, at: c.at, size: c.size, base: c.base || null, v: c.v || 1 });
@@ -220,7 +220,7 @@ async function cars(req, res, parts, ip) {
     delete db.cars[id]; try { fs.unlinkSync(path.join(CARS_DIR, id + '.txt')); } catch (e) { } saveSoon(); return json(res, 200, { ok: 1 });
   }
   if (req.method !== 'PUT' && req.method !== 'POST') return json(res, 405, { error: 'method' });
-  let d; try { d = await body(req, CAR_MAX + 60000); } catch (e) { return json(res, 413, { error: 'big', msg: 'Model je moc velký (max 7,5 MB) – zmenši počet trojúhelníků.' }); }
+  let d; try { d = await body(req, CAR_MAX + 60000); } catch (e) { return json(res, 413, { error: 'big', msg: 'Model je moc velký (max 16 MB) – zmenši počet trojúhelníků.' }); }
   if (!d || typeof d !== 'object' || typeof d.model !== 'string' || !d.cfg || typeof d.cfg !== 'object') return json(res, 400, { error: 'doc' });
   const model = d.model.replace(/\s+/g, '');
   if (model.length > CAR_MAX || !/^[A-Za-z0-9+/=]+$/.test(model)) return json(res, 400, { error: 'model', msg: 'Neplatný model.' });

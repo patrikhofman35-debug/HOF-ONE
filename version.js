@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.8.0';
+window.HOF_VERSION = '1.8.1';
 window.HOF_CHANGES = [
+  {
+    v: '1.8.1', at: '2026-12-10T17:30:00+01:00', items: [
+      ['opravy', 'Editor: uložení modelu. Tlačítka Uložit a Vyzkoušet jízdu už nejsou zašedlá. Nepřevedený import se před uložením převede sám a kola se vyříznou. Když něco chybí (kola, přihlášení, název), editor řekne přesně co a přepne na správnou záložku. Chyba zůstane na obrazovce, dokud ji neodklikneš.'],
+      ['opravy', 'Limit velikosti uloženého modelu zvýšen na 16 MB.']
+    ]
+  },
   {
     v: '1.8.0', at: '2026-12-10T12:30:00+01:00', items: [
       ['nove', 'Vše se nastavuje v menu před startem. Krok 1 Trať: trasa, režim (volná jízda / závod / honička) a čas dne. Krok 2 Vozidlo: auto a barva. Krok 3 Úpravy: nastavení, světlá výška, převodovka, pohon 2H/4H/4L, uzávěrky, trakce a rozdělení momentu.'],
