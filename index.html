@@ -392,31 +392,31 @@ L.tm=setInterval(tick,40);draw();
 addEventListener("error",function(e){var t=e.target;if(t&&t.tagName==="SCRIPT"&&t.src&&L.on)L.msg("Nepodařilo se načíst "+t.src.split("/").pop()+" – zkontroluj připojení")},true);
 setTimeout(function(){if(L.on&&!L.fin){L.msg("Načítání trvá neobvykle dlouho – zkontroluj připojení (kliknutím zavřeš)");el.onclick=function(){el.classList.add("out");L.on=false;L.fin=1;clearInterval(L.tm)}}},40000)})();</script>
 <div class="pn" id="top"><h1>Okruh · 2 km</h1><span id="cname">…</span><div id="modep" class="free">VOLNÁ JÍZDA</div><div class="lt"><span id="l1">Ujeto</span><b id="lapt">0.00 km</b><span id="l2">Max. rychlost</span><b id="bestt">0 km/h</b><span id="l3">Doba jízdy</span><b id="lastt">0:00</b></div><div id="penl"></div><div id="plh"><b id="plhn"></b><span id="plhg"></span><b id="plhd"></b></div><div style="margin-top:6px;color:var(--dim)">Čas dne: <b id="todl" style="color:var(--tx)"></b> <span id="fps" style="float:right"></span></div></div>
-<div class="pn" id="tb"><h2><span>Vozidlo</span><label class="vpaint" title="Barva laku">Barva <input type="color" id="paint" value="#3d6a4c"></label></h2>
+<div class="pn" id="tb"><h2><span>Vozidlo</span><label class="vpaint ao" title="Barva laku">Barva <input type="color" id="paint" value="#3d6a4c"></label></h2>
 <div class="vrow"><span class="vl">Převodovka</span><button id="bGb" title="Manuál / automat (X)">AUTO</button><button id="bSd" title="Podřadit (Q)">▼</button><button id="bSu" title="Řadit výš (E)">▲</button></div>
-<div class="vrow"><span class="vl">Pohon / redukce</span><button id="bXc" title="2H / 4H / 4L – redukce (F)">4x4</button></div>
-<div class="vrow" id="vrSp" hidden><span class="vl">Moment př. / zad.</span><button id="bSpD" title="Víc momentu na zadní nápravu ([)">◀ zadní</button><button id="bSp" title="Rozdělení momentu přední / zadní – klik = 50 / 50">př 50 / zad 50</button><button id="bSpU" title="Víc momentu na přední nápravu (])">přední ▶</button></div>
-<div class="vrow"><span class="vl">Uzávěrky</span><button id="bLk" title="Uzávěrky diferenciálů (Z)">vyp</button></div>
-<div class="vrow"><span class="vl">Trakce</span><button id="bTc" title="Trakční kontrola / drift (B)">TC sport</button></div>
+<div class="vrow ao"><span class="vl">Pohon / redukce</span><button id="bXc" title="2H / 4H / 4L – redukce (F)">4x4</button></div>
+<div class="vrow ao" id="vrSp" hidden><span class="vl">Moment př. / zad.</span><button id="bSpD" title="Víc momentu na zadní nápravu ([)">◀ zadní</button><button id="bSp" title="Rozdělení momentu přední / zadní – klik = 50 / 50">př 50 / zad 50</button><button id="bSpU" title="Víc momentu na přední nápravu (])">přední ▶</button></div>
+<div class="vrow ao"><span class="vl">Uzávěrky</span><button id="bLk" title="Uzávěrky diferenciálů (Z)">vyp</button></div>
+<div class="vrow ao"><span class="vl">Trakce</span><button id="bTc" title="Trakční kontrola / drift (B)">TC sport</button></div>
 <div class="vrow"><span class="vl">Brzda</span><button id="bHb" title="Ruční brzda – drž tlačítko (mezerník)">Ruční brzda</button></div>
 <div class="vrow vgrid"><button id="bLt" title="Světla (L)">Světla</button><button id="bCam" title="Kamera (V)">Kamera</button><button id="bFix" title="Oprava a nový start (Enter)">Oprava</button><button id="bRes" title="Postavit na trať (R)">Na trať</button><button id="bSvc" class="svcb" title="Přivolat mechanika – servisní vůz přijede, mechanik opraví auto na místě a odjede (H) · v závodě +25 s k času">🔧 Přivolat servis</button></div>
-<button id="bMenu" class="pri vmenu">☰ Menu · nastavení světa<span class="kb"> (Esc)</span></button></div>
-<div id="wm" role="dialog" aria-modal="true" aria-label="Nastavení světa"><div class="wmbox"><div class="wmhd"><div><div class="mmlogo">HOF<span>-ONE</span></div><div class="mmsub">Pauza · nastavení světa</div></div><button id="wmx" class="mmx" title="Zavřít (Esc)">✕</button></div>
-<div class="wmsc"><section><h3>Trasa a režim</h3>
+<button id="bMenu" class="pri vmenu">☰ Pauza · menu<span class="kb"> (Esc)</span></button></div>
+<div id="wm" role="dialog" aria-modal="true" aria-label="Nastavení světa"><div class="wmbox"><div class="wmhd"><div><div class="mmlogo">HOF<span>-ONE</span></div><div class="mmsub">Pauza</div></div><button id="wmx" class="mmx" title="Zavřít (Esc)">✕</button></div>
+<div class="wmsc"><section class="wmnow"><h3>Právě jedeš</h3><div class="wmr"><span id="wmNow" style="flex:1"></span></div><div class="note" style="color:var(--dim);font-size:12px">Trasu, režim, čas dne, auto i jeho nastavení změníš v hlavním menu – po startu se jízda spustí znovu.</div></section><section class="ao rl"><h3>Trasa a režim (admin)</h3>
 <div class="wmr"><span>Trasa</span><b id="wmMap">Okruh</b><button id="bMap" title="Vybrat jinou trasu">Změnit trasu…</button></div>
 <div class="wmr"><span>Režim</span><button id="bMode" class="wide">Volná jízda</button></div></section>
-<section><h3>Svět</h3>
-<div class="wmr"><span>Čas dne</span><button id="wmTodP" title="Dřívější čas dne">◀</button><button id="bTod" class="wide">Čas dne</button><button id="wmTodN" title="Pozdější čas dne (T)">▶</button></div>
+<section><h3>Grafika a zvuk</h3>
+<div class="wmr ao"><span>Čas dne</span><button id="wmTodP" title="Dřívější čas dne">◀</button><button id="bTod" class="wide">Čas dne</button><button id="wmTodN" title="Pozdější čas dne (T)">▶</button></div>
 <div class="wmr"><span>Grafika</span><button id="bQual" class="wide">Grafika</button></div>
 <div class="wmr"><span>Zvuk</span><button id="bSnd" class="wide">Zvuk (M)</button></div></section>
 <section><h3>Zobrazení a ovládání</h3><div class="wmr wrap" id="wmDisp"><button id="bXr">Rentgen (I)</button></div></section>
 <section class="ao rl"><h3>Admin</h3><div class="wmr wrap"><button id="bGar">Vozy · garáž (G)</button><button id="bWs">Dílna – úpravy (U)</button></div></section></div>
-<div class="wmft"><button id="wmHome">Hlavní menu</button><button id="bPl">Hráči a časy (P)</button><button id="wmGo" class="pri">POKRAČOVAT ▶</button></div></div></div>
+<div class="wmft"><button id="wmHome">Hlavní menu · nastavení</button><button id="wmRst">Znovu od startu</button><button id="bPl">Hráči a časy (P)</button><button id="wmGo" class="pri">POKRAČOVAT ▶</button></div></div></div>
 <div class="pn" id="dmg"><h2><span>Poškození</span><span id="tot"></span></h2><canvas id="dmT" width="480" height="170"></canvas><canvas id="dmS" width="480" height="150"></canvas><div id="zl"></div><div class="sep"></div><div id="cl"></div><div style="margin-top:6px;color:var(--dim);font-size:11.5px">Teplota motoru</div><div id="tmpw"><div id="tmp"></div></div><div style="margin-top:6px;color:var(--dim);font-size:11.5px">Pneumatiky (tlak · žár)</div><div id="tyr"></div><div id="warn"></div></div>
 <div id="vig"></div><div id="offv"></div><div id="rcd"></div><div id="repo" aria-live="polite"></div><canvas class="pn" id="tele" width="236" height="150"></canvas><div class="pn" id="spw"><span id="spd">0</span> <small>km/h</small><span id="gear">N</span><span id="gmode">AUTO</span><span id="xmode"></span><span id="tcmode"></span><span id="dirt"></span><span id="smash"></span><div id="rpmw"><div id="rpm"></div></div></div>
 <canvas id="mini" width="460" height="280"></canvas>
 <div class="pn" id="spt"><h2><span>Test rychlosti</span><span id="sptst">…</span></h2><div class="sb"><b id="sptv">0</b> km/h <small>max <b id="sptm">0</b> km/h</small></div><div id="sptt">0.0 s · 0 m</div><div class="lt"><span>0–100</span><b id="spt1">–</b><span>0–200</span><b id="spt2">–</b><span>0–300</span><b id="spt3">–</b><span>Vmax po</span><b id="sptmd">–</b><span>402 m</span><b id="spt4">–</b><span>1000 m</span><b id="spt5">–</b><span>Brzdění</span><b id="spt6">–</b></div><div id="sptw"></div><div class="sptb"><button id="sptr">Na start<span class="kb"> (Enter)</span></button><button id="spth">Rekordy</button></div><div id="sptrec"></div><button id="sptdel" style="display:none;margin-top:6px;font-size:11px">Smazat rekordy</button></div>
-<div id="help"><kbd>W</kbd><kbd>S</kbd> plyn/brzda · <kbd>A</kbd><kbd>D</kbd> zatáčení · <kbd>Mezerník</kbd> ruční brzda (+ plyn ze stoje = burnout) · <kbd>X</kbd> manuál/auto · <kbd>E</kbd><kbd>Q</kbd> řazení · <kbd>F</kbd> 2H/4H/4L · <kbd>Z</kbd> uzávěrka · <kbd>[</kbd><kbd>]</kbd> moment přední/zadní (rally, Baja) · <kbd>B</kbd> trakční kontrola (vyp = drift) · <kbd>J</kbd> volná jízda / závod · <kbd>Esc</kbd> pauza + nastavení světa (trasa, režim, čas dne, grafika, zvuk) · <span class="ao"><kbd>N</kbd> další trasa · <kbd>G</kbd> vozy (výběr auta) · <kbd>U</kbd> garáž (úpravy + jejich dopad) · </span><kbd>Enter</kbd> oprava a nový start · <kbd>H</kbd> přivolat servis (mechanik opraví auto na místě) · <kbd>L</kbd> světla · <kbd>I</kbd> rentgen (mechanika pod karoserií) · <kbd>O</kbd> poškození · <kbd>K</kbd> telemetrie · <kbd>V</kbd> kamera · <kbd>P</kbd> hráči a časy · <b>táhni myší</b> otáčí kamerou kolem auta, kolečko zoom, <kbd>C</kbd>/dvojklik reset · <b>offroad bažina</b> vpravo za startem okruhu, na rally trial jáma u startu (4L + uzávěrka + trial pneu)</div>
+<div id="help"><kbd>W</kbd><kbd>S</kbd> plyn/brzda · <kbd>A</kbd><kbd>D</kbd> zatáčení · <kbd>Mezerník</kbd> ruční brzda (+ plyn ze stoje = burnout) · <kbd>E</kbd><kbd>Q</kbd> řazení · <kbd>Esc</kbd> pauza a hlavní menu (trasa, režim, čas dne, auto, úpravy – vše se nastavuje před startem) · <span class="ao"><kbd>X</kbd> manuál/auto · <kbd>F</kbd> 2H/4H/4L · <kbd>Z</kbd> uzávěrka · <kbd>[</kbd><kbd>]</kbd> moment · <kbd>B</kbd> trakce · <kbd>J</kbd> režim · <kbd>T</kbd> čas dne · </span><span class="ao"><kbd>N</kbd> další trasa · <kbd>G</kbd> vozy (výběr auta) · <kbd>U</kbd> garáž (úpravy + jejich dopad) · </span><kbd>Enter</kbd> oprava a nový start · <kbd>H</kbd> přivolat servis (mechanik opraví auto na místě) · <kbd>L</kbd> světla · <kbd>I</kbd> rentgen (mechanika pod karoserií) · <kbd>O</kbd> poškození · <kbd>K</kbd> telemetrie · <kbd>V</kbd> kamera · <kbd>P</kbd> hráči a časy · <b>táhni myší</b> otáčí kamerou kolem auta, kolečko zoom, <kbd>C</kbd>/dvojklik reset · <b>offroad bažina</b> vpravo za startem okruhu, na rally trial jáma u startu (v menu Úpravy: 4L + uzávěrka + trial pneu)</div>
 <div id="mm"><div class="mmbox"><button id="mmx" class="mmx" title="Zavřít (Esc)">✕</button>
 <div class="mmsc"><div id="mmHome"><div class="hbwrap">
 <div class="hblogo">HOF<span>-ONE</span></div>
@@ -6356,6 +6356,8 @@ const keys={};var paused=false,focusUI=false,showroom=false,PL=null;   // PL = p
 addEventListener('keydown',e=>{if(typeof LG!=='undefined'&&LG.open)return;if(focusUI){const tg=e.target&&e.target.tagName||'',typing=/INPUT|SELECT|TEXTAREA/.test(tg);if(e.code!=='Escape'&&!((e.code==='KeyG'||e.code==='KeyU')&&!typing))return}keys[e.code]=true;initAudio();
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(e.repeat)return;
+  // trasa, režim, čas dne a nastavení auta se mění jen v menu před startem (Esc → Hlavní menu)
+  if(['KeyT','KeyJ','KeyF','KeyZ','KeyB','BracketLeft','BracketRight','KeyX'].includes(e.code)&&!isAdm()){toast('To se nastavuje v menu před startem – Esc → Hlavní menu → Úpravy / Trať');return}
   if(e.code==='KeyV'){camMode=(camMode+1)%4;orbReset();toast(['Kamera: za autem','Kamera: kokpit','Kamera: shora','Kamera: prohlídka (táhni myší, kolečko = zoom)'][camMode])}else if(e.code==='KeyC'){orbReset();toast('Kamera vyrovnána')}else if(e.code==='KeyT')setTOD(tod+1);else if(e.code==='KeyL')lightsOn=!lightsOn;
   else if(e.code==='KeyR'&&R){if(!REP.on)resetCar()}else if(e.code==='Enter'&&window.MP&&MP.racing())repStart();else if((e.code==='KeyJ'||e.code==='KeyN')&&window.MP&&MP.racing())toast('Běží závod session – změna trati ani režimu teď nejde (Enter = oprava 1×, R = zpět na trať)');else if(e.code==='Enter'&&R){placeStart(R);resetRun();toast(RACE.mode==='race'?'Závod od začátku – odpočet na startu':'Auto opraveno a vráceno na start')}else if(e.code==='KeyJ')modeKey();
   else if(e.code==='KeyO')dmgPanel();
@@ -6993,7 +6995,7 @@ $('wsFix').onclick=()=>{if(!R)return;if(window.MP&&MP.racing()){repStart();retur
 const press=c=>window.dispatchEvent(new KeyboardEvent('keydown',{code:c}));
 $('bQual').textContent='Grafika: '+QLV[QI].n;   // the world-menu buttons (mode, map, time of day, graphics, sound, x-ray) are wired in menu.js (WM)
 $('bGar').onclick=()=>toggleGarage();$('bWs').onclick=()=>toggleWs();$('bLt').onclick=()=>{press('KeyL');vpSync()};$('bCam').onclick=()=>{press('KeyV');vpSync()};$('bFix').onclick=()=>press('Enter');$('bRes').onclick=()=>press('KeyR');
-$('bGb').onclick=()=>{setManual(!GBMAN)};$('bSd').onclick=()=>{shiftKey(-1);vpSync()};$('bSu').onclick=()=>{shiftKey(1);vpSync()};$('bXc').onclick=()=>{xcKey(0);vpSync()};$('bLk').onclick=()=>{xcKey(1);vpSync()};$('bTc').onclick=()=>{tcKey();vpSync()};$('bSvc').onclick=()=>{svcKey();vpSync()};$('bSpD').onclick=()=>{splitKey(-1)};$('bSpU').onclick=()=>{splitKey(1)};$('bSp').onclick=()=>{splitKey(0)};
+$('bGb').onclick=()=>{if(!isAdm()){toast('Převodovku (automat / manuál) nastavíš v menu → Úpravy');return}setManual(!GBMAN)};$('bSd').onclick=()=>{shiftKey(-1);vpSync()};$('bSu').onclick=()=>{shiftKey(1);vpSync()};$('bXc').onclick=()=>{xcKey(0);vpSync()};$('bLk').onclick=()=>{xcKey(1);vpSync()};$('bTc').onclick=()=>{tcKey();vpSync()};$('bSvc').onclick=()=>{svcKey();vpSync()};$('bSpD').onclick=()=>{splitKey(-1)};$('bSpU').onclick=()=>{splitKey(1)};$('bSp').onclick=()=>{splitKey(0)};
 (function(){const b=$('bHb');let id=null;   // handbrake: hold the button (same as holding Space)
   const dn=e=>{e.preventDefault();id=e.pointerId;try{b.setPointerCapture(id)}catch(_){}keys.Space=true;b.classList.add('on')},up=e=>{if(id==null||(e.pointerId!=null&&e.pointerId!==id))return;id=null;keys.Space=false;b.classList.remove('on')};
   b.addEventListener('pointerdown',dn);['pointerup','pointercancel','lostpointercapture'].forEach(n=>b.addEventListener(n,up));b.addEventListener('contextmenu',e=>e.preventDefault())})();
@@ -7872,12 +7874,33 @@ var MENU=(function(){
   const step=(arr,cur,d)=>{let k=arr.indexOf(cur);if(k<0)k=0;return arr[(k+d+arr.length)%arr.length]};
   function curMap(){return RC.pmap||MAPID}
   function curCar(){return RC.pcar!=null?RC.pcar:GAR.cur}
-  const STK=[['map','mode'],['car'],['pre','rh']],STN=['Trať','Vozidlo','Úpravy'];
-  function rows(){const a=STK[RC.st]||STK[0];return allRows().filter(r=>a.includes(r.k))}
+  // vše se nastavuje tady před startem (trasa, režim, čas dne, auto, barva, úpravy); během jízdy se svět ani auto přepínat nedají
+  const STK=[['map','mode','tod'],['car','paint'],['pre','rh','gb','xc','lk','tc','sp']],STN=['Trať','Vozidlo','Úpravy'];
+  const noRaceMap=id=>id==='airport'||id==='derby';
+  const modesFor=id=>noRaceMap(id)?['free']:id==='trial'?['race','chase','free']:['free','race'];
+  const MODN={free:'Volná jízda',race:'Závod',chase:'Honička'};
+  const curMode=()=>{const a=modesFor(curMap());let m=MS.mode!=null?MS.mode:(typeof RACE!=='undefined'?RACE.mode:'free');if(curMap()==='trial'&&MS.chase&&m!=='free')m='chase';return a.includes(m)?m:a[0]};
+  const PAL=[null,0xb3121c,0xe8e8ea,0x111214,0x8a8f96,0x1f4fbf,0x0f7a3d,0xffc21a,0xff6a00,0x6b2fbf,0x00a8c8,0x5a3a22];
+  const PALN=['Původní','Červená','Bílá','Černá','Stříbrná','Modrá','Zelená','Žlutá','Oranžová','Fialová','Tyrkysová','Hnědá'];
+  const carReady=()=>R&&RC.pcar==null&&!M.loading;
+  function rows(){const a=STK[RC.st]||STK[0];return allRows().filter(r=>a.includes(r.k)||(r.k==='wait'&&RC.st===2))}
   function allRows(){return[
-    {k:'map',lb:'Trasa',vl:(MAPS.find(m=>m.id===curMap())||MAPS[0]).n}].concat(curMap()==='trial'?[{k:'mode',lb:'Režim',vl:MS.chase?'Honička':'Závod',sub:MS.chase?'znič prchající auto':'1 výjezd na čas'}]:[]).concat([
+    {k:'map',lb:'Trasa',vl:(MAPS.find(m=>m.id===curMap())||MAPS[0]).n},
+    {k:'mode',lb:'Režim',vl:MODN[curMode()],sub:curMode()==='chase'?'znič prchající auto':curMode()==='race'?(curMap()==='trial'?'1 výjezd na čas':'měřené kolo, žebříček'):noRaceMap(curMap())?'na této trati jen volná jízda':'bez měření, bažina, servis'},
+    {k:'tod',lb:'Čas dne',vl:(TODS[todSel()]||{}).n||'…'},
     {k:'car',lb:'Auto',vl:(GAR.list[curCar()]||{}).name||'…',sub:M.loading||RC.pcar!=null?'načítám…':''},
-    {k:'pre',lb:'Nastavení',vl:preOf(M.preset).n,sub:preOf(M.preset).tag}]).concat(rallyCur()?[rhRow()]:[])}
+    {k:'paint',lb:'Barva',vl:PALN[paintSel()]||'Původní'},
+    {k:'pre',lb:'Nastavení',vl:preOf(M.preset).n,sub:preOf(M.preset).tag}].concat(rallyCur()?[rhRow()]:[]).concat(carRows())}
+  function todSel(){return MS.tod==null?tod:Math.max(0,Math.min(TODS.length-1,MS.tod))}
+  function paintSel(){const v=GAR.list[curCar()];const p=MS.paint&&v?MS.paint[v.name]:null;return p==null?0:Math.max(0,PAL.indexOf(p))}
+  // nastavení auta (převodovka, pohon, uzávěrky, trakce, moment) – jen když je auto načtené
+  function carRows(){if(!carReady())return[{k:'wait',lb:'Auto',vl:'načítám…'}];const S=R.sim,x=S.xc,C=S.ctrl,o=[];
+    o.push({k:'gb',lb:'Převodovka',vl:GBMAN?'Manuální':'Automatická',sub:GBMAN?'E/Q řadí, N neutrál':''});
+    if(x&&x.on){o.push({k:'xc',lb:'Pohon',vl:x.mode==='2H'?'2H · zadní':x.mode==='4H'?'4H · všechna kola':'4L · redukce'});
+      o.push({k:'lk',lb:'Uzávěrky',vl:x.lvls>=2?['vypnuté','zadní','přední + zadní'][x.lvl]||'vypnuté':(x.lvl?'zapnuté':'vypnuté')})}
+    const t=C.tc==null?1:C.tc;o.push({k:'tc',lb:'Trakce',vl:['Plná (jistota)','Sport','Vypnutá (drift)'][t]});
+    if(S.opt.tsplit){const f=Math.round(S.split*100);o.push({k:'sp',lb:'Moment',vl:'přední '+f+' % / zadní '+(100-f)+' %'})}
+    return o}
   function rallyCur(){const v=GAR.list[curCar()];return v?isRally(cfgOf(v)):false}
   function rhRow(){const c=cfgOf(GAR.list[curCar()]),h=rhVal(c,M.rhI);return{k:'rh',lb:'Světlá výška',vl:RHN[M.rhI],sub:(h>0?'+':'')+String(h).replace('.',',')+' cm'}}
   function setRh(i){M.rhI=(i+3)%3;MS.rhI=M.rhI;msave();M.dirty=true;
@@ -7888,8 +7911,18 @@ var MENU=(function(){
     else if(k==='car'){const n=step(carIdx(),curCar(),d);RC.pcar=n===GAR.cur?null:n;clearTimeout(RC.t);PV.want(curCar())}
     else if(k==='pre'){pickPreset(step(preIdx(),M.preset,d));return}
     else if(k==='rh')setRh(M.rhI+d);
-    else if(k==='mode'){MS.chase=!MS.chase;msave();M.dirty=true}
+    else if(k==='mode'){const a=modesFor(curMap());MS.mode=step(a,curMode(),d);MS.chase=MS.mode==='chase';msave();M.dirty=true}
+    else if(k==='tod'){MS.tod=(todSel()+d+TODS.length)%TODS.length;msave();M.dirty=true}
+    else if(k==='paint'){const v=GAR.list[curCar()];if(v){MS.paint=MS.paint||{};const i=(paintSel()+d+PAL.length)%PAL.length;if(PAL[i]==null)delete MS.paint[v.name];else MS.paint[v.name]=PAL[i];msave();if(carReady())applyPaint()}}
+    else if(carReady()&&['gb','xc','lk','tc','sp'].includes(k)){const S=R.sim,x=S.xc;M.dirty=true;
+      if(k==='gb'){GBMAN=!GBMAN;gbSetManual(S,GBMAN);$('gmode').textContent=GBMAN?'MANUÁL':'AUTO';MS.gb=GBMAN;msave()}
+      else if(k==='xc'){const a=['2H','4H','4L'];xcSet(S,step(a,x.mode,d))}
+      else if(k==='lk'){const n=x.lvls>=2?3:2;const cur=x.lvls>=2?x.lvl:(x.lvl?1:0),nx=(cur+d+n)%n;x.lvl=x.lvls>=2?nx:(nx?2:0);xcApply(S)}
+      else if(k==='tc'){const C=S.ctrl;C.tc=(((C.tc==null?1:C.tc)+d)%3+3)%3;MS.tc=C.tc;msave()}
+      else if(k==='sp'){const p=Math.max(.2,Math.min(.8,Math.round((S.split+d*.05)*20)/20));R.tune=R.tune||{};R.tune.split=p;tuneApply(R);const v=GAR.list[GAR.cur];if(v)v.tune=Object.assign({},R.tune)}
+      try{vpSync()}catch(e){}}
     renderRace()}
+  function applyPaint(){const v=GAR.list[GAR.cur];if(!R||!v)return;const p=MS.paint&&MS.paint[v.name];setPaint(p!=null?p:(cfgOf(v).paint!=null?cfgOf(v).paint:R.cfg.paint))}
   function loadPending(){clearTimeout(RC.t);RC.t=null;if(RC.pcar==null||M.loading)return;const i=RC.pcar;RC.pcar=null;pickCar(i);renderRace()}
   function renderRace(){const R0=$('rcRows');if(!R0)return;R0.innerHTML='';if(RC.row>=rows().length)RC.row=rows().length-1;if(RC.row<0)RC.row=0;
     {const S0=$('rcSteps');if(S0){S0.innerHTML=STN.map((n,i)=>'<button type="button" data-st="'+i+'" class="'+(i===RC.st?'on':i<RC.st?'ok':'')+'"><b>'+(i+1)+'</b> '+n+'</button>').join('<i>›</i>');S0.querySelectorAll('button').forEach(b=>b.onclick=()=>stepTo(+b.dataset.st))}}
@@ -7905,6 +7938,14 @@ var MENU=(function(){
     if(k==='map')I.innerHTML='<svg viewBox="0 0 120 70" aria-hidden="true">'+m.svg+'</svg><span class="tg">Trasa</span><b>'+esc(m.n)+'</b><br>'+esc(m.d);
     else if(k==='car')I.innerHTML='<span class="tg">Auto</span><b>'+esc(v?v.name:'…')+'</b><br>'+(v?esc(specOf(v))+(v.note&&v.builtin?'<br>'+esc(v.note):''):'');
     else if(k==='mode')I.innerHTML='<span class="tg">Režim</span><b>'+(MS.chase?'Honička v průsmyku':'Závod na čas')+'</b><br>'+(MS.chase?'Prchající auto (Toro V8 Rally) startuje ~55 m před tebou. Vyhraješ, když ho zničíš – rozbitý motor, výbuch nebo utržená kola. Když dojede do cíle, prohrál jsi.':'Jeden výjezd průsmykem na čas (do žebříčku).');
+    else if(k==='tod')I.innerHTML='<span class="tg">Čas dne</span><b>'+esc((TODS[todSel()]||{}).n||'')+'</b><br>Čas dne se nastaví při startu a během jízdy se nemění.';
+    else if(k==='paint')I.innerHTML='<span class="tg">Barva</span><b>'+esc(PALN[paintSel()])+'</b><br>Barva laku tohoto auta (pamatuje se pro každé auto zvlášť).';
+    else if(k==='gb')I.innerHTML='<span class="tg">Převodovka</span><b>'+(GBMAN?'Manuální':'Automatická')+'</b><br>Automat řadí sám. Manuál: E řadí výš, Q níž. Když u automatu zmáčkneš E/Q, přepne se na manuál.';
+    else if(k==='xc')I.innerHTML='<span class="tg">Pohon</span><b>2H / 4H / 4L</b><br>2H = jen zadní náprava (hbitější), 4H = všechna kola (trakce v terénu), 4L = redukce pro trial a strmé výjezdy (pomalá, ale obrovská síla).';
+    else if(k==='lk')I.innerHTML='<span class="tg">Uzávěrky diferenciálů</span><br>Zapnuté = kola na nápravě se točí stejně – auto se nezasekne v bahně ani na kamenech, ale hůř zatáčí.';
+    else if(k==='tc')I.innerHTML='<span class="tg">Trakční kontrola</span><br>Plná = kola neprokluzují. Sport = prokluz při rozjezdu (hrabání), pak zasáhne. Vypnutá = drift a plné hrabání.';
+    else if(k==='sp')I.innerHTML='<span class="tg">Rozdělení momentu</span><br>Víc na zadní = auto se snáz otáčí (rally styl), víc na přední = stabilnější.';
+    else if(k==='wait')I.innerHTML='<span class="tg">Úpravy</span><br>Načítám auto…';
     else if(k==='rh'){const c=cfgOf(v);I.innerHTML='<span class="tg">Světlá výška</span><b>'+RHN[M.rhI]+'</b> ('+[0,1,2].map(i=>RHN[i]+' '+(rhVal(c,i)>0?'+':'')+String(rhVal(c,i)).replace('.',',')+' cm').join(' · ')+')<br>Nízká = stabilnější a rychlejší na rovině, ale podvozek drhne o kameny a pružiny se dřív vyčerpají. Vysoká = lepší průjezdnost, skoky a hluboké koleje, ale auto se víc naklání. Rally auta jezdí ve výchozím stavu na trial pneu.'}
     else{I.innerHTML='<span class="tg">Nastavení</span><b>'+esc(p.n)+'</b> – '+esc(p.tag)+'<br>'+esc(p.d);
       const a=R&&RC.pcar==null&&!M.loading?est(M.preset):null;if(a)I.appendChild(el('div','st','<span>0–100 km/h <b>'+fm(a.t100,1)+' s</b></span><span>Max. rychlost <b>'+Math.round(a.vmax)+' km/h</b></span><span>Asfalt <b>'+fm(a.latG,2)+' g</b></span><span>Šotolina <b>'+fm(a.gravel,2)+' g</b></span>'))}
@@ -7912,14 +7953,17 @@ var MENU=(function(){
       const mine=best.find(e=>String(e.name).toLowerCase()===String(me).toLowerCase());
       rec=(mine?'Tvůj rekord: <b>'+fmtT(mine.best)+'</b>':'S tímhle autem na této trati zatím bez tvého rekordu')+(best[0]?' · nejlepší: <b>'+fmtT(best[0].best)+'</b> ('+esc(best[0].name)+')':'')}}catch(e){}
     $('rcRec').innerHTML=rec||'&nbsp;';
-    const g=$('mmGo');g.disabled=M.loading&&!RC.startWhenReady;g.querySelector('b').textContent=M.loading||RC.pcar!=null?'Načítám…':'Start'}
+    const g=$('mmGo');g.disabled=M.loading&&!RC.startWhenReady;g.querySelector('b').textContent=RC.st<2?'Další ▸':M.loading||RC.pcar!=null?'Načítám…':'Start'}
   const fmtT=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
   function stepTo(i){RC.st=Math.max(0,Math.min(2,i));RC.row=0;if(RC.st>=2&&RC.pcar!=null)loadPending();renderRace()}   // po výběru vozidla se auto načte (na trať se dostane až po startu)
   function goNext(){if(RC.st<2)stepTo(RC.st+1);else doStart()}
   function goBack(){if(RC.st>0)stepTo(RC.st-1);else{setView('home');renderHome()}}
   function doStart(){if(RC.pcar!=null||M.loading){RC.startWhenReady=true;loadPending();renderRace();return}
-    RC.startWhenReady=false;const pm=RC.pmap;RC.pmap=null;if(pm&&pm!==MAPID){M.dirty=true;setMap(pm,true)}
-    {const ch=(pm||MAPID)==='trial'&&!!MS.chase&&!(window.MP&&MP.active&&MP.active());try{if(typeof RIV!=='undefined')RIV.setChase(ch);if(ch&&RACE.mode!=='race')setMode('race',true)}catch(e){console.warn('honička',e)}if(ch)setTimeout(()=>toast('🚓 Honička: '+(RIV.POOL[0].name)+' ti ujíždí ~55 m před tebou. Znič ho (motor, kola), než dojede do cíle!'),400)}
+    RC.startWhenReady=false;const pm=RC.pmap,md=curMode();
+    RC.pmap=null;if(pm&&pm!==MAPID){M.dirty=true;setMap(pm,true)}
+    try{if(MS.tod!=null&&MS.tod!==tod)setTOD(MS.tod)}catch(e){}
+    {try{if(!(window.MP&&MP.active&&MP.active())&&md!=='chase')setMode(md==='race'?'race':'free',true)}catch(e){}}
+    {const ch=(pm||MAPID)==='trial'&&md==='chase'&&!(window.MP&&MP.active&&MP.active());try{if(typeof RIV!=='undefined')RIV.setChase(ch);if(ch&&RACE.mode!=='race')setMode('race',true)}catch(e){console.warn('honička',e)}if(ch)setTimeout(()=>toast('🚓 Honička: '+(RIV.POOL[0].name)+' ti ujíždí ~55 m před tebou. Znič ho (motor, kola), než dojede do cíle!'),400)}
     M.close()}
   M.start=doStart;
   function renderAdm(){const real=ADM.real,rl=$('mmRole'),gs=$('mmGuest');$('mmAdm').style.display=real?'':'none';
@@ -7945,9 +7989,10 @@ var MENU=(function(){
   M.render=render;
   // ---------------- actions ----------------
   function pickCar(i){if(i===GAR.cur||M.loading)return;const v=GAR.list[i];M.loading=true;M.dirty=true;M.applyOnReady=true;if(v.builtin){MS.car=v.name;msave()}$('mmGo').disabled=true;selectVehicle(i,true)}
-  function pickPreset(i){M.touched=true;M.preset=i;MS.preset=i;msave();M.dirty=true;if(i>=0||R)applyPreset(i);render()}
+  function pickPreset(i){M.touched=true;M.preset=i;MS.preset=i;delete MS.tc;msave();M.dirty=true;if(i>=0||R)applyPreset(i);render()}
   M.vehReady=function(i,ok){M.loading=false;if(RC.pcar!=null){setTimeout(loadPending,0)}else if(RC.startWhenReady&&M.open){setTimeout(doStart,0)}
     if(ok&&M.applyOnReady&&M.preset>=0)applyPreset(M.preset,true);M.applyOnReady=false;
+    if(ok&&R){try{if(MS.tc!=null)R.sim.ctrl.tc=MS.tc;if(MS.gb!=null&&GBMAN!==!!MS.gb){GBMAN=!!MS.gb;gbSetManual(R.sim,GBMAN);$('gmode').textContent=GBMAN?'MANUÁL':'AUTO'}applyPaint();vpSync()}catch(e){}}
     if(!M.shown){M.shown=true;if(!(navigator.webdriver&&!window.__menu))M.show()}
     else if(M.open)render()};
   M.mapReady=function(){if(M.open)render()};
@@ -7960,7 +8005,7 @@ var MENU=(function(){
   M.hide=function(){if(!M.open)return;M.open=false;PV.stop();$('mm').classList.remove('on');document.body.classList.remove('mmon');syncModals()};
   M.close=function(){if(!M.open)return;const first=!M.played;M.hide();
     if(M.dirty||first){if(R){placeStart(R);resetRun()}M.dirty=false}
-    M.played=true;if(first)toast('W/S plyn a brzda · A/D zatáčení · Esc = nastavení světa · panel Vozidlo vpravo nahoře')};
+    M.played=true;if(first)toast('W/S plyn a brzda · A/D zatáčení · mezerník ruční brzda · Esc = pauza a menu')};
   M.toggle=function(sec){if(M.open)M.close();else M.show(sec)};
   // Esc: sub-view -> home; home (after the first run) -> back to the game; in the game -> world menu
   M.esc=function(){if(M.open){if(M.view!=='home'){setView('home');renderHome();return}M.close();return}WM.toggle()};
@@ -8017,7 +8062,7 @@ var WM=(function(){
   const W={open:false};
   const dim=on=>{try{if(AU&&AU.mg){const t=AU.ac.currentTime;AU.mg.gain.cancelScheduledValues(t);AU.mg.gain.setTargetAtTime(on?0:.55,t,.06)}}catch(e){}};
   function sync(){const race=RACE.mode==='race',air=noRace();
-    $('wmMap').textContent=MAPN[MAPID]||'';
+    $('wmMap').textContent=MAPN[MAPID]||'';{const n=$('wmNow');if(n)n.innerHTML='<b>'+(MAPN[MAPID]||'')+'</b> · '+(race?'Závod':'Volná jízda')+' · '+(TODS[tod]?TODS[tod].n:'')+' · '+(R?R.name:'')}
     if(typeof RIV!=='undefined')RIV.sync();
     const bm=$('bMode');bm.textContent=air?(MAPID==='derby'?'Volná jízda (v derby jen volná)':'Volná jízda (na letišti jen volná)'):race?'Závod · měřené kolo (klik = volná jízda)':'Volná jízda (klik = závod)';bm.disabled=air;
     $('bTod').textContent=TODS[tod]?TODS[tod].n:'Čas dne';
@@ -8036,6 +8081,7 @@ var WM=(function(){
   $('wm').addEventListener('click',e=>{if(performance.now()-W.t<250){e.stopPropagation();e.preventDefault();return}   // ghost click of the tap that opened the menu
     if(e.target===$('wm'))W.hide();const b=e.target.closest&&e.target.closest('#bPl,#bGar,#bWs');if(b)W.hide()},true);
   $('wmHome').onclick=()=>{MENU.show('home')};
+  $('wmRst').onclick=()=>{W.hide();if(window.MP&&MP.racing&&MP.racing()){repStart();return}if(R){placeStart(R);resetRun();toast(RACE.mode==='race'?'Závod od začátku – odpočet na startu':'Znovu od startu')}};
   $('bMap').onclick=()=>{MENU.show('map')};
   $('bMode').onclick=()=>{if(noRace())return;toggleMode();sync()};
   $('bTod').onclick=$('wmTodN').onclick=()=>{setTOD(tod+1);sync()};$('wmTodP').onclick=()=>{setTOD(tod-1);sync()};

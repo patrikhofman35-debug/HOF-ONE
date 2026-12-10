@@ -1,7 +1,14 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.7.2';
+window.HOF_VERSION = '1.8.0';
 window.HOF_CHANGES = [
+  {
+    v: '1.8.0', at: '2026-12-10T12:30:00+01:00', items: [
+      ['nove', 'Vše se nastavuje v menu před startem. Krok 1 Trať: trasa, režim (volná jízda / závod / honička) a čas dne. Krok 2 Vozidlo: auto a barva. Krok 3 Úpravy: nastavení, světlá výška, převodovka, pohon 2H/4H/4L, uzávěrky, trakce a rozdělení momentu.'],
+      ['zmeny', 'Během jízdy už nejde měnit trasu, režim, čas dne ani nastavení auta. Klávesy T, J, F, Z, B, X, [ ] místo toho ukážou, kde se to nastavuje. Panel Vozidlo má jen ovládání: řazení, ruční brzdu, světla, kameru, opravu, návrat na trať a servis.'],
+      ['zmeny', 'Esc = pauza: ukáže, co právě jedeš, a nabídne Hlavní menu, Znovu od startu, grafiku a zvuk. Změny z menu se projeví po stisku Start (jízda začne znovu).']
+    ]
+  },
   {
     v: '1.7.2', at: '2026-12-09T20:00:00+01:00', items: [
       ['nove', 'Editor: při malování materiálu (štětec, kbelík, kapátko) bliká vybraný materiál ve své barvě. Ve vzhledu je přes něj barevná vrstva, v mapě materiálů svítí a ostatní jsou ztlumené. Štětec má barvu vybraného materiálu. Zvýraznění jde vypnout v záložce Materiály.']
