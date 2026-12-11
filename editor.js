@@ -77,6 +77,7 @@ const html=`
   <div class="grid"><button data-tool="delpart">✂ Smazat kus</button><button data-tool="delbrush">🧽 Mazací štětec</button></div>
   <div class="row"><label>Velikost štětce</label><input type="range" class="edRad" min="1" max="60" step="1"><output class="edRadO"></output></div></div>
  <div class="edP" data-t="wheels"><div class="note">Vyber kolo a klikni do středu kola (na náboj) v náhledu. Poloměr a šířka se odhadnou – dolaď posuvníky. Válec ukazuje, co se odřízne jako kolo.</div>
+  <div class="row"><button id="edAutoW" class="pri">🔎 Rozpoznat kola automaticky</button></div>
   <div class="grid" id="edWsel"></div>
   <div class="row"><label><input type="checkbox" id="edMirror" checked> zrcadlit na druhou stranu</label></div>
   <div class="row"><label>Poloměr (cm)</label><input type="range" id="edWR" min="15" max="70" step="0.5"><output id="edWRo"></output></div>
@@ -131,7 +132,7 @@ function ui(){
   $('edUndo').onclick=undo;$('edRedo').onclick=redo;
   $('edDrive').onclick=testDrive;$('edSave').onclick=save;$('edExit').onclick=()=>{if(M.dirty&&!confirm('Odejít z editoru? Neuložené změny se ztratí.'))return;location.href='/'};
   $('edFile').onchange=e=>importFiles([...e.target.files]);
-  $('edCut').onclick=cutWheels;$('edUncut').onclick=uncutWheels;$('edConv').onclick=convert;
+  $('edAutoW').onclick=()=>{if(!M.T)return;snap();const n=autoWheels();wheelPanel();drawWheels();syncUI();msg(n?'Rozpoznáno '+n+' / 4 kola – zkontroluj válce a případně dolaď posuvníky nebo klikni do středu kola.':'Kola se nepodařilo rozpoznat – vyber kolo a klikni do jeho středu.',8000)};$('edCut').onclick=cutWheels;$('edUncut').onclick=uncutWheels;$('edConv').onclick=convert;
   $('edAuto').onclick=()=>{if(!M.T)return;snap();autoMats();rebuildMesh();msg('Materiály odhadnuty podle barev a polohy – oprav štětcem, co nesedí.')};
   for(const[id,f]of[['edWR','R'],['edWW','w'],['edWI','zi'],['edWX','dx'],['edWY','dy']])$(id).oninput=e=>wheelSlider(f,+e.target.value/100);
   window.addEventListener('keydown',e=>{if(!ED.open)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}},true);
@@ -309,6 +310,38 @@ function dims(){const B=bbox();if(!B)return;$('edDims').textContent='Délka '+(B
 // kolo = válec: střed (x,y,z), poloměr R, šířka w, vnitřní hrana zi (|z| vnitřní strany); osa válce = z
 function wheelFromParts(){const res=[null,null,null,null];for(let k=1;k<=4;k++){const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];let n=0;for(let t=0;t<M.tp.length;t++){if(M.del[t]||M.tp[t]!==k)continue;n++;for(let j=0;j<3;j++){const v=M.T[t*3+j]*3;for(let c=0;c<3;c++){const x=M.P[v+c];if(x<mn[c])mn[c]=x;if(x>mx[c])mx[c]=x}}}
   if(n<20)continue;const R=Math.max(mx[0]-mn[0],mx[1]-mn[1])/2,cz=(mn[2]+mx[2])/2;res[k-1]={x:(mn[0]+mx[0])/2,y:(mn[1]+mx[1])/2,z:cz,R,w:mx[2]-mn[2],zi:Math.min(Math.abs(mn[2]),Math.abs(mx[2]))}}return res}
+// automatické rozpoznání kol: v každém rohu auta najdeme pneumatiku jako kružnici, která se dotýká země
+// (spodní obrys auta v bočním pohledu u kola = R − √(R² − dx²)), šířku podle běhounu (vrcholy dál než 0,75 R od středu)
+function autoWheels(){const B=bbox();if(!B)return 0;const P=M.P,n=P.length/3,L=B.max[0]-B.min[0],hw=Math.max(Math.abs(B.min[2]),Math.abs(B.max[2])),g0=B.min[1];
+  const bw=.02,nb=Math.ceil(L/bw)+2,found=[null,null,null,null];
+  for(let k=0;k<4;k++){const front=k<2,side=k&1?1:-1;
+    // spodní obrys poloviny auta na té straně (jen vnější polovina šířky)
+    const mn=new Float32Array(nb).fill(1e9);for(let i=0;i<n;i++){const z=P[i*3+2]*side;if(z<hw*.45)continue;const x=P[i*3];if(front?x<B.min[0]+L*.5:x>B.min[0]+L*.5)continue;const b=((x-B.min[0])/bw)|0,y=P[i*3+1]-g0;if(y<mn[b])mn[b]=y}
+    // kandidáti středu: úseky, kde se auto dotýká země
+    let q0=1e9;for(let c=0;c<nb;c++)if(mn[c]<q0)q0=mn[c];if(q0>.3)continue;for(let c=0;c<nb;c++)if(mn[c]<5)mn[c]-=q0;   // zem v tomhle rohu = nejnižší bod (spoiler může být níž než pneu jinde)
+    let best=null;for(let c=0;c<nb;c++){if(mn[c]>.03)continue;const cx=B.min[0]+(c+.5)*bw;
+      for(let R=.22;R<=.6;R+=.005){let e=0,m=0;for(let d=-Math.floor(R*.85/bw);d<=Math.floor(R*.85/bw);d++){const b=c+d;if(b<0||b>=nb||mn[b]>5)continue;const dx=d*bw,pred=R-Math.sqrt(R*R-dx*dx),o=mn[b];e+=Math.min(.06,Math.abs(o-pred));m++}
+        if(m<10)continue;e/=m;const sc=e-R*.004;if(!best||sc<best.sc)best={sc,e,cx,R}}}
+    if(!best||best.e>.052)continue;
+    // zpřesnění středu: těžiště dotykového úseku kolem nalezeného středu
+    let s0=0,s1=0;const c0=((best.cx-B.min[0])/bw)|0;for(let d=-Math.floor(best.R*.5/bw);d<=Math.floor(best.R*.5/bw);d++){const b=c0+d;if(b<0||b>=nb)continue;const dx=d*bw,pred=best.R-Math.sqrt(best.R*best.R-dx*dx);if(Math.abs(mn[b]-pred)<.02){s0++;s1+=b}}
+    const cx=s0?B.min[0]+(s1/s0+.5)*bw:best.cx;let R=best.R,cy=g0+q0+R;
+    // šířka: běhoun = vrcholy uvnitř válce ve vzdálenosti 0,75–1,05 R od osy
+    // šířka z dolní části běhounu (pod nábojem karoserie není): vrcholy 0,8–1,05 R od osy a hlouběji než 0,55 R pod osou
+    const zs=[];for(let i=0;i<n;i++){const z=P[i*3+2]*side;if(z<hw*.25)continue;const dx=P[i*3]-cx,dy=P[i*3+1]-cy,r=Math.sqrt(dx*dx+dy*dy);if(r>R*.8&&r<R*1.05&&dy<-R*.55&&Math.abs(dx)<R*.4)zs.push(z)}
+    if(zs.length<12)continue;zs.sort((a,b)=>a-b);const zo=zs[Math.floor(zs.length*.985)];
+    // vnitřní hrana: od vnějšku dovnitř po 1 cm, dokud běhoun pokračuje (mezera ≥ 3 cm = konec pneumatiky)
+    let zi=zo;{const h=new Map();for(const z of zs){const b=Math.floor(z*100);h.set(b,(h.get(b)||0)+1)}let gap=0;for(let b=Math.floor(zo*100);b>Math.floor((zo-.5)*100);b--){if(h.get(b)){zi=b/100;gap=0}else if(++gap>=3)break}}
+    zi=Math.max(zi,zo-.45);if(zo-zi<.1)zi=zo-.18;
+    // poloměr podle výšky pneumatiky: svisle nad středem v pásu běhounu jde pneu souvisle od země nahoru, pak je mezera k podběhu
+    {const g=g0+q0,h=new Uint16Array(160);let any=0;for(let i=0;i<n;i++){const z=P[i*3+2]*side;if(z<zi||z>zo)continue;if(Math.abs(P[i*3]-cx)>.06)continue;const b=Math.floor((P[i*3+1]-g)*100);if(b>=0&&b<160){h[b]++;any++}}
+      if(any>20){let top=-1,gap=0,hit=false;for(let b=0;b<160;b++){if(h[b]){top=b;gap=0}else if(++gap>=3&&b>R*100*1.3){hit=true;break}}const Rt=(top+1)/200;if(hit&&Rt>R*.88&&Rt<R*1.18){R=Rt;cy=g+R}}}
+    zi=Math.max(0,zi-.04);const zo2=zo+.015;   // rezerva: radši kousek podběhu ke kolu než kus pneumatiky v karoserii (ta by drhla o zem)
+    found[k]={x:cx,y:cy,z:side*(zi+zo2)/2,R:R*1.02,w:zo2-zi,zi}}
+  // souměrnost: levé a pravé kolo stejné (průměr), když jsou nalezená obě
+  for(const[a,b]of[[0,1],[2,3]]){const A=found[a],Bw=found[b];if(A&&Bw&&Math.abs(A.x-Bw.x)<.15&&Math.abs(A.R-Bw.R)<.05){const x=(A.x+Bw.x)/2,R=(A.R+Bw.R)/2,w=(A.w+Bw.w)/2,zi=(A.zi+Bw.zi)/2;for(const[W,sg]of[[A,-1],[Bw,1]]){W.x=x;W.R=R;W.y=(A.y-A.R+Bw.y-Bw.R)/2+R;W.w=w;W.zi=zi;W.z=sg*(zi+w/2)}}
+    else if(A&&!Bw)found[b]={x:A.x,y:A.y,z:-A.z,R:A.R,w:A.w,zi:A.zi};else if(Bw&&!A)found[a]={x:Bw.x,y:Bw.y,z:-Bw.z,R:Bw.R,w:Bw.w,zi:Bw.zi}}
+  let cnt=0;found.forEach((w,k)=>{if(w){M.wheels[k]=w;cnt++}});return cnt}
 function placeWheel(p){snap();const k=st.wheelSel,side=k&1?1:-1,B=bbox();
   // odhad: kolo stojí na zemi → poloměr = výška středu nad nejnižším bodem v okolí kola
   let ymin=1e9;const P=M.P;for(let i=0;i<P.length;i+=3){if(Math.abs(P[i]-p.x)<.45&&Math.sign(P[i+2]||side)===side&&P[i+1]<ymin)ymin=P[i+1]}
@@ -375,7 +408,7 @@ async function importFiles(files){if(!files.length)return;if(M.dirty&&M.T&&!conf
     const prev=await worker('simplify',{P:M.raw.P.slice(),T:M.raw.T.slice(),A:new Int32Array(M.raw.nT).map((_,i)=>i),target:Math.min(M.raw.nT,180000)});
     setFromRaw(prev,main.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').slice(0,16));
     for(const u in urls)URL.revokeObjectURL(urls[u]);
-    busy('');tab('shape');msg('Model načten ('+M.raw.nT.toLocaleString('cs')+' trojúhelníků). Zkontroluj natočení (šipka = předek), délku, pak vyznač kola.',7000)
+    const nw=autoWheels();busy('');tab(nw===4?'wheels':'shape');msg('Model načten ('+M.raw.nT.toLocaleString('cs')+' trojúhelníků). '+(nw===4?'Kola rozpoznána automaticky – zkontroluj modré válce, případně dolaď posuvníky (nebo klikni do středu kola). Když je auto špatně natočené, oprav to v záložce Tvar a dej „Rozpoznat kola automaticky“.':'Zkontroluj natočení (šipka = předek) a délku, pak vyznač kola'+(nw?' ('+nw+' / 4 rozpoznáno)':'')+'.'),12000)
   }catch(e){console.error(e);busy('');msg('Import se nepovedl: '+(e.message||e),8000)}}
 function waitTex(root){const ims=[];root.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material||[]))if(m&&m.map&&m.map.image==null)ims.push(m.map)});
   return new Promise(ok=>{const t0=Date.now();const chk=()=>{if(ims.every(t=>t.image&&(t.image.complete!==false))||Date.now()-t0>15000)ok();else setTimeout(chk,150)};chk()})}
@@ -611,6 +644,6 @@ function WORKER(){
 function start(){ui();initView();listBuilt();listComm();checkAdmin(false);try{paused=true;focusUI=true}catch(e){}
   // přihlašovací obrazovka hry v editoru nepřekáží (editor je nad ní); jméno pro uložení řeší editor sám
   setInterval(()=>{if(ED.open){try{paused=true;focusUI=true}catch(e){}}},1000)}
-ED._M=M;ED._st=st;ED.encode=encode;ED.openUrl=openUrl;ED.importFiles=importFiles;ED.worker=worker;ED.cutWheels=cutWheels;ED.convert=convert;ED.testDrive=testDrive;ED.placeWheel=placeWheel;ED.shapeOp=shapeOp;
+ED._M=M;ED._st=st;ED.autoWheels=autoWheels;ED.encode=encode;ED.openUrl=openUrl;ED.importFiles=importFiles;ED.worker=worker;ED.cutWheels=cutWheels;ED.convert=convert;ED.testDrive=testDrive;ED.placeWheel=placeWheel;ED.shapeOp=shapeOp;
 if(document.readyState==='complete')start();else window.addEventListener('load',start);
 })();
