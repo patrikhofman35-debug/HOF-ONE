@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.8.2';
+window.HOF_VERSION = '1.8.3';
 window.HOF_CHANGES = [
+  {
+    v: '1.8.3', at: '2026-12-11T09:30:00+01:00', items: [
+      ['auta', 'Nové rally auto Ronin GT-X Rally (kategorie Rally). Model z Tripo s rampou 6 přídavných světel na kapotě (reflektory svítí z nich), velkým křídlem a polepem. Karoserie je zvednutá o 6 cm, 440 kW, trvalé AWD s LSD, šotolinové gumy a dlouhý zdvih na skoky.'],
+      ['opravy', 'Oprava zamrznutí hry při načítání některých aut: výpočet brzdových kotoučů se mohl zacyklit, když pneumatika tvořila celý kruh.']
+    ]
+  },
   {
     v: '1.8.2', at: '2026-12-11T04:00:00+01:00', items: [
       ['nove', 'Editor: automatické rozpoznání kol. Po nahrání modelu editor sám najde 4 kola (střed, poloměr, šířku pneumatiky) a ukáže je jako válce. Tlačítko „🔎 Rozpoznat kola automaticky“ je v záložce Kola. Výsledek jde upravit posuvníky nebo kliknutím do středu kola, pak „Vyříznout kola“.']
