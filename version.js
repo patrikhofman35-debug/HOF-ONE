@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.8.4';
+window.HOF_VERSION = '1.8.5';
 window.HOF_CHANGES = [
+  {
+    v: '1.8.5', at: '2026-12-11T15:40:00+01:00', items: [
+      ['nove', 'Editor na mobilu: panel dole jde sbalit, karty a lišty se posouvají prstem a tlačítka jsou větší. Dva prsty přibližují a otáčejí autem i při malování. Tlačítkem ✋ přepneš mezi otáčením a štětcem.'],
+      ['web', 'Editor aut je jen pro admina. Bez admin klíče se neotevře a server uloží auto jen s klíčem. Odkaz na editor v menu vidí jen admin.']
+    ]
+  },
   {
     v: '1.8.4', at: '2026-12-11T10:30:00+01:00', items: [
       ['opravy', 'Editor: seznam „Auto ze hry“ byl prázdný. Teď ukazuje všechna auta ze hry s 3D modelem.'],

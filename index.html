@@ -433,7 +433,7 @@ setTimeout(function(){if(L.on&&!L.fin){L.msg("Načítání trvá neobvykle dlouh
 <section id="mmChat" class="mmchat"><h3>Chat <span id="chBadge" class="mpn" style="display:none"></span><button id="chArchB" class="charb" type="button" title="Všechny zprávy od začátku, podle verzí hry">Archiv</button></h3><div id="chLog" class="chlog" aria-live="polite"></div><form id="chForm" class="chform" autocomplete="off"><input id="chIn" maxlength="200" placeholder="Pro psaní se přihlas přezdívkou" disabled><button id="chSend" class="hbb yel sm" type="submit" disabled><b>Poslat</b></button></form><div id="chNote" class="chnote"></div></section>
 <section id="mmGuest" class="mmgst" style="display:none"></section>
 <section id="mmAdm" class="mmadm rl" style="display:none"><h3>Nástroje admina <span id="mmRole" class="mmrole"></span></h3><div id="mmAdmT"></div><div id="mmAdmB"></div></section>
-<div class="hbfoot"><a href="#" id="mmVer" class="hbver">verze</a><a href="/editor" class="hbver" title="Uprav auto nebo nahraj vlastní model">🛠 editor aut</a><button id="mmOut" class="hblink" type="button">Odhlásit</button></div>
+<div class="hbfoot"><a href="#" id="mmVer" class="hbver">verze</a><a href="/editor" class="hbver" id="mmEd" title="Editor aut (admin)" style="display:none">🛠 editor aut</a><script>try{if(localStorage.getItem('hof.adminkey'))document.getElementById('mmEd').style.display=''}catch(e){}</script><button id="mmOut" class="hblink" type="button">Odhlásit</button></div>
 </div></div>
 <div id="mmRace"><div class="hbwrap race">
 <div id="rcSub" class="hbkick">…</div><h2 class="hbh2">Závod</h2>

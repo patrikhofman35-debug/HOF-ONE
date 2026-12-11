@@ -212,7 +212,7 @@ async function cars(req, res, parts, ip) {
   }
   if (req.method === 'GET') { const c = db.cars[id]; return c ? json(res, 200, carPub(id, c)) : json(res, 404, { error: 'none' }); }
   const me = userOf(req), adm = isAdmin(req);
-  if (!me && !adm) return json(res, 401, { error: 'auth', msg: 'Pro uložení auta se přihlas přezdívkou.' });
+  if (!adm) return json(res, 403, { error: 'admin', msg: 'Editor aut je jen pro admina – zadej admin klíč.' });   // editor zamčený pro admina
   if (limited(ip + '/c', 10)) return json(res, 429, { error: 'rate', msg: 'Moc požadavků, chvilku počkej.' });
   if (req.method === 'DELETE') {
     const c = db.cars[id]; if (!c) return json(res, 200, { ok: 1 });

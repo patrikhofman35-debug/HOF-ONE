@@ -12,6 +12,7 @@ const KD={paint:[.7,.7,.7],glass:[.05,.07,.09],tire:[.05,.05,.05],rim_alloy:[.75
 const MAPC={paint:0xd04050,glass:0x3aa0ff,tire:0x222222,rim_alloy:0xc8c8c8,headlight:0xffff66,taillight:0xff00cc,plastic_black:0x555555,carbon_fiber:0x7a5cff,interior_cabin:0xb08850,amber_lens:0xff9900,trim_grey:0xe0e0e0,metal_exhaust:0x40d0a0};
 const PARTS=['body','wheel_fl','wheel_fr','wheel_rl','wheel_rr'],PNAME=['Karoserie','Kolo vpředu vlevo','Kolo vpředu vpravo','Kolo vzadu vlevo','Kolo vzadu vpravo'],PSHORT=['Karoserie','Přední levé','Přední pravé','Zadní levé','Zadní pravé'];
 const ED=window.ED={open:true};
+const TOUCH=(()=>{try{return matchMedia('(pointer:coarse)').matches||/#touch/.test(location.hash)}catch(e){return false}})();
 // ---------------------------------------------------------------- stav modelu
 // P: polohy vrcholů (x dopředu, y nahoru od země, z do strany; levá kola z<0), C: barvy vrcholů sRGB 0..1,
 // T: trojúhelníky, tm: materiál (index do mats), tp: díl (0 karoserie, 1..4 kola), del: smazané
@@ -57,13 +58,47 @@ const css=`
 #edBack{position:fixed;left:12px;top:12px;z-index:9001;display:none;font:600 14px system-ui;background:#ffb41f;color:#231700;border:0;border-radius:9px;padding:9px 14px;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.4)}
 #edBack.on{display:block}
 #edLogin{display:none;gap:6px;flex-wrap:wrap;align-items:center}
-@media (max-width:820px){#edMain{flex-direction:column-reverse}#edSide{width:auto;height:44%}#edView{min-height:50%}}
+#edQuick{position:absolute;right:10px;bottom:12px;display:none;font-size:15px;padding:10px 14px!important;border-radius:22px!important;box-shadow:0 3px 12px rgba(0,0,0,.45);z-index:3}
+#edFold{display:none}
+#edLock{position:fixed;inset:0;z-index:9100;background:#0d1116;color:#dfe6ee;font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}
+#edLock .bx{background:#141b23;border:1px solid #2a3542;border-radius:14px;padding:22px;max-width:360px;width:100%;text-align:center}
+#edLock h2{margin:0 0 8px;font-size:20px}#edLock p{color:#9fb0c0;margin:0 0 14px;font-size:14px}
+#edLock input{width:100%;box-sizing:border-box;font:16px system-ui;color:#e8eef5;background:#0f151c;border:1px solid #33414f;border-radius:9px;padding:11px 12px;margin-bottom:10px}
+#edLock button{width:100%;font:600 15px system-ui;border:0;border-radius:9px;padding:12px;margin-top:6px;cursor:pointer;background:#2f7df6;color:#fff}
+#edLock button.sec{background:#1d2631;color:#dfe6ee;border:1px solid #33414f}#edLock .err{color:#ff7b7b;min-height:20px;font-size:14px}
+@media (max-width:820px){
+ #edMain{flex-direction:column-reverse}#edSide{width:auto;height:46%;border-right:0;border-top:1px solid #222c36;transition:height .2s}#edView{min-height:0;flex:1}
+ #ed.fold #edSide{height:52px;overflow:hidden}
+ #edFold{display:inline-block;position:sticky;left:0;z-index:1;box-shadow:4px 0 8px #10161d}
+ #edTop{flex-wrap:nowrap;overflow-x:auto;gap:5px;padding:6px 8px;scrollbar-width:none}#edTop button{padding:8px 10px!important}#edTop::-webkit-scrollbar{display:none}
+ #edTop b.t{display:none}#edName{width:auto;min-width:70px;flex:1 1 90px}#edTop .sp{flex:0 0 2px}#edTop button{flex:none;white-space:nowrap}
+ #edTop .lbl{display:none}
+ #edTabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#edTabs::-webkit-scrollbar{display:none}#edTabs button{flex:none;white-space:nowrap}
+ #edVb{left:8px;right:8px;top:8px;max-width:none;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}#edVb::-webkit-scrollbar{display:none}#edVb button{flex:none;padding:6px 9px}
+ #edHud{left:8px;bottom:8px;max-width:calc(100% - 150px);font-size:12px;padding:5px 8px}
+ #edMsg{top:52px;max-width:92%}
+ .edP .row label{min-width:0;flex:1 1 100%}
+ .edP .row input[type=range]{flex:1;width:auto;min-width:140px}
+ .edList{max-height:none}
+}
+@media (pointer:coarse){
+ #ed{font-size:14px}
+ #ed button{padding:9px 12px;min-height:40px}
+ #ed input,#ed select{font-size:16px;padding:7px 8px}   /* iOS nepřibližuje stránku při psaní */
+ #ed input[type=range]{height:32px}#ed input[type=checkbox]{width:22px;height:22px;vertical-align:middle}
+ #ed input[type=color]{width:52px;height:38px}
+ #edQuick.on{display:block}
+}
+@media (max-height:500px) and (min-width:600px){
+ #edMain{flex-direction:row}#edSide{width:300px;height:auto;border-top:0;border-right:1px solid #222c36}#ed.fold #edSide{height:auto;width:56px;padding:0}#ed.fold .edP,#ed.fold #edTabs button:not(#edFold){display:none}
+ #edTop{padding:4px 8px}#ed button{min-height:34px;padding:5px 10px}#edFold{display:inline-block}#edTop b.t{display:none}
+}
 `;
 const html=`
 <div id="edTop"><b class="t">🛠 Editor modelů</b><input id="edName" maxlength="16" placeholder="Název auta">
  <button id="edUndo" title="Zpět (Ctrl+Z)">↶</button><button id="edRedo" title="Znovu (Ctrl+Y)">↷</button>
  <span class="sp"></span><span id="edWho"></span>
- <button id="edDrive" class="pri">▶ Vyzkoušet jízdu</button><button id="edSave" class="pri">💾 Uložit do hry</button><button id="edExit">Do hry</button></div>
+ <button id="edDrive" class="pri" title="Vyzkoušet jízdu">▶<span class="lbl"> Vyzkoušet jízdu</span></button><button id="edSave" class="pri" title="Uložit do hry">💾<span class="lbl"> Uložit do hry</span></button><button id="edExit" title="Do hry">✕<span class="lbl"> Do hry</span></button></div>
 <div id="edMain"><div id="edSide"><div id="edTabs"></div>
  <div class="edP" data-t="open"><h4>Auto ze hry</h4><div class="edList" id="edBuilt"></div>
   <h4>Komunitní auta</h4><div class="edList" id="edComm"><div class="note">Načítám…</div></div>
@@ -107,14 +142,14 @@ const html=`
  <div class="edP" data-t="drive"><div class="note">Jízdní vlastnosti. „Vyzkoušet jízdu“ auto hned postaví na trať.</div><div id="edCfg"></div></div>
 </div>
 <div id="edView"><canvas id="edCv"></canvas><div id="edVb"><button data-v="real" class="on">Vzhled</button><button data-v="mat">Mapa materiálů</button><button data-v="part">Díly</button><button data-cam="side">Bok</button><button data-cam="front">Předek</button><button data-cam="rear">Zadek</button><button data-cam="top">Shora</button><button data-cam="iso">3D</button></div>
- <div id="edHud"></div><div id="edMsg"></div><div id="edBusy"><div id="edBusyT"></div></div></div></div>`;
+ <div id="edHud"></div><button id="edQuick"></button><div id="edMsg"></div><div id="edBusy"><div id="edBusyT"></div></div></div></div>`;
 const TABS=[['open','📂 Otevřít'],['shape','📐 Tvar'],['wheels','⚙ Kola'],['mats','🎨 Materiály'],['colors','🖍 Barvy'],['drive','🏁 Jízda']];
 
 function ui(){
   const s=document.createElement('style');s.textContent=css;document.head.appendChild(s);
   const d=document.createElement('div');d.id='ed';d.innerHTML=html;document.body.appendChild(d);
   const bk=document.createElement('button');bk.id='edBack';bk.textContent='◀ Zpět do editoru';bk.onclick=backToEditor;document.body.appendChild(bk);
-  const tb=$('edTabs');for(const[k,n]of TABS){const b=document.createElement('button');b.textContent=n;b.dataset.tab=k;b.onclick=()=>tab(k);tb.appendChild(b)}
+  const tb=$('edTabs');{const f=document.createElement('button');f.id='edFold';f.title='Skrýt / ukázat panel';f.textContent='▾';tb.appendChild(f)}for(const[k,n]of TABS){const b=document.createElement('button');b.textContent=n;b.dataset.tab=k;b.onclick=()=>tab(k);tb.appendChild(b)}
   const mg=$('edMats');for(const k of MN){const b=document.createElement('button');b.className='mb';b.dataset.mat=k;b.innerHTML='<i style="background:#'+MAPC[k].toString(16).padStart(6,'0')+'"></i>'+MNAME[k];b.onclick=()=>{st.mat=k;if(!/^m(brush|fill)$/.test(st.tool))setTool('mbrush');hlUpdate();syncUI()};mg.appendChild(b)}
   const ws=$('edWsel');for(let k=0;k<4;k++){const b=document.createElement('button');b.dataset.w=k;b.textContent=PSHORT[k+1];b.onclick=()=>{st.wheelSel=k;setTool('wheel');syncUI()};ws.appendChild(b)}
   d.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
@@ -130,6 +165,9 @@ function ui(){
   $('edSym').onchange=e=>{st.sym=e.target.checked};st.sym=true;$('edHl').onchange=e=>{st.hl=e.target.checked;hlUpdate()};
   $('edName').oninput=e=>{M.name=e.target.value;M.dirty=true};
   $('edUndo').onclick=undo;$('edRedo').onclick=redo;
+  $('edFold').onclick=()=>fold(!$('ed').classList.contains('fold'));
+  $('edQuick').onclick=()=>{if(st.tool!=='orbit'){st.prevTool=st.tool;setTool('orbit')}else if(st.prevTool){const t=st.prevTool;st.prevTool=null;setTool(t)}};
+  // na mobilu: po výběru nástroje / materiálu v panelu se panel nezavírá, ale klepnutí do náhledu panel nesbalí – to dělá tlačítko Panel
   $('edDrive').onclick=testDrive;$('edSave').onclick=save;$('edExit').onclick=()=>{if(M.dirty&&!confirm('Odejít z editoru? Neuložené změny se ztratí.'))return;location.href='/'};
   $('edFile').onchange=e=>importFiles([...e.target.files]);
   $('edAutoW').onclick=()=>{if(!M.T)return;snap();const n=autoWheels();wheelPanel();drawWheels();syncUI();msg(n?'Rozpoznáno '+n+' / 4 kola – zkontroluj válce a případně dolaď posuvníky nebo klikni do středu kola.':'Kola se nepodařilo rozpoznat – vyber kolo a klikni do jeho středu.',8000)};$('edCut').onclick=cutWheels;$('edUncut').onclick=uncutWheels;$('edConv').onclick=convert;
@@ -138,7 +176,8 @@ function ui(){
   window.addEventListener('keydown',e=>{if(!ED.open)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}},true);
   window.addEventListener('beforeunload',e=>{if(M.dirty){e.preventDefault();e.returnValue=''}});
   tab('open');syncUI();who()}
-function tab(k){st.tab=k;document.querySelectorAll('#edTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===k));document.querySelectorAll('.edP').forEach(p=>p.classList.toggle('on',p.dataset.t===k));
+function fold(f){$('ed').classList.toggle('fold',f);$('edFold').textContent=f?'▴':'▾'}
+function tab(k){if(k!==st.tab||$('ed').classList.contains('fold'))fold(false);st.tab=k;st.prevTool=null;document.querySelectorAll('#edTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===k));document.querySelectorAll('.edP').forEach(p=>p.classList.toggle('on',p.dataset.t===k));
   if(k==='drive')cfgForm();if(k==='wheels')wheelPanel();
   if(k==='mats'&&!/^m/.test(st.tool))setTool('mbrush');if(k==='colors'&&!/^c/.test(st.tool))setTool('cbrush');if(k==='open'||k==='drive')setTool('orbit');if(k==='wheels')setTool('wheel');if(k==='shape'&&!/^del/.test(st.tool))setTool('orbit');
   if(k==='mats'&&st.view==='real'){st.view='mat';rebuildMesh()}if(k==='colors'&&st.view!=='real'){st.view='real';rebuildMesh()}if(k==='wheels'&&st.view!=='part'){st.view='part';rebuildMesh()}
@@ -159,7 +198,12 @@ function syncUI(){const d=$('ed');if(!d)return;
 function hud(){const h=$('edHud');if(!h)return;if(!M.T){h.textContent='Otevři auto ze hry nebo nahraj soubor (záložka Otevřít).';return}
   let n=0;for(let t=0;t<M.del.length;t++)if(!M.del[t])n++;
   const tips={orbit:'Levé tlačítko: otáčet · pravé: posun · kolečko: zoom',mbrush:'Maluješ materiál: '+MNAME[st.mat]+' (pravé tlačítko / Alt = otáčet)',mfill:'Kbelík: klikni na plochu → '+MNAME[st.mat],mpick:'Klikni na plochu – zjistí materiál',cbrush:'Maluješ barvou (pravé tlačítko = otáčet)',cfill:'Kbelík barvy: klikni na plochu',cpick:'Kapátko: klikni na plochu',wheel:'Klikni do středu kola: '+PNAME[st.wheelSel+1],delpart:'Klikni na kus, který chceš smazat',delbrush:'Mazací štětec (pravé tlačítko = otáčet)'};
+  if(TOUCH)Object.assign(tips,{orbit:'1 prst: otáčet · 2 prsty: zoom a posun',mbrush:'Maluješ: '+MNAME[st.mat]+' · 2 prsty: otáčet a zoom',cbrush:'Maluješ barvou · 2 prsty: otáčet a zoom',delbrush:'Mazací štětec · 2 prsty: otáčet a zoom',mfill:'Klepni na plochu → '+MNAME[st.mat]+' · 2 prsty: otáčet',cfill:'Kbelík barvy: klepni na plochu',cpick:'Kapátko: klepni na plochu',mpick:'Klepni na plochu – zjistí materiál',wheel:'Klepni do středu kola: '+PNAME[st.wheelSel+1],delpart:'Klepni na kus, který chceš smazat'});
+  quick();
   h.textContent=(M.raw?'IMPORT – před uložením převeď do hry (záložka Kola) · ':'')+n.toLocaleString('cs')+' trojúhelníků · '+(tips[st.tool]||'')}
+const TNAME={mbrush:'🖌 Malovat',cbrush:'🖌 Malovat',delbrush:'🧽 Mazat',mfill:'🪣 Kbelík',cfill:'🪣 Kbelík',mpick:'💧 Kapátko',cpick:'💧 Kapátko',wheel:'⚙ Kolo',delpart:'✂ Smazat kus'};
+function quick(){const q=$('edQuick');if(!q)return;let t='';if(TOUCH&&M.T){if(st.tool!=='orbit')t='✋ Otáčet';else if(st.prevTool)t='↩ '+(TNAME[st.prevTool]||'Nástroj')}
+  q.textContent=t;q.classList.toggle('on',!!t)}
 function msg(s,ms){const e=$('edMsg');e.onclick=()=>e.classList.remove('on');e.textContent=s;e.classList.add('on');clearTimeout(msg.t);msg.t=setTimeout(()=>e.classList.remove('on'),ms||4200)}
 function busy(s){st.busy=!!s;$('edBusy').classList.toggle('on',!!s);$('edBusyT').textContent=s||'';syncUI()}
 const tick=()=>new Promise(r=>setTimeout(r,20));
@@ -188,19 +232,33 @@ function initView(){const cv=$('edCv');const rd=new THREE.WebGLRenderer({canvas:
     rd.render(sc,cam)};loop()}
 function camTo(v){const o=three.orb,B=bbox();const L=B?Math.max(B.max[0]-B.min[0],2):4.5;o.tx=B?(B.min[0]+B.max[0])/2:0;o.ty=B?(B.max[1])*.45:.6;o.tz=0;o.dist=L*1.45;
   if(v==='side'){o.yaw=-Math.PI/2;o.pit=.04}else if(v==='front'){o.yaw=0;o.pit=.08;o.dist=L*.9}else if(v==='rear'){o.yaw=Math.PI;o.pit=.08;o.dist=L*.9}else if(v==='top'){o.yaw=-Math.PI/2;o.pit=1.5}else{o.yaw=-.85;o.pit=.3}}
-function orbit(cv){let drag=null;
+function orbit(cv){let drag=null;const pts=new Map();let two=null;
   cv.addEventListener('contextmenu',e=>e.preventDefault());
-  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const paintTool=/^(mbrush|cbrush|delbrush)$/.test(st.tool),clickTool=/^(mfill|mpick|cfill|cpick|wheel|delpart)$/.test(st.tool);
-    if(e.button===0&&!e.altKey&&M.T&&(paintTool||clickTool)){drag={mode:paintTool?'paint':'click',x:e.clientX,y:e.clientY,moved:0};if(paintTool){snap();strokeAt(e)}return}
+  // dotyk: 1 prst = nástroj (otáčení / štětec / klik), 2 prsty = zoom + otáčení (u štětce) nebo zoom + posun (u otáčení)
+  const twoInfo=()=>{const[p,q]=[...pts.values()];return{x:(p.x+q.x)/2,y:(p.y+q.y)/2,d:Math.hypot(p.x-q.x,p.y-q.y)||1}};
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size>=2){if(drag&&drag.mode==='paint')rebuildMesh(true);drag=null;two=Object.assign(twoInfo(),{rot:st.tool!=='orbit'});three.brush.visible=false;return}
+    const paintTool=/^(mbrush|cbrush|delbrush)$/.test(st.tool),clickTool=/^(mfill|mpick|cfill|cpick|wheel|delpart)$/.test(st.tool);
+    if(e.button===0&&!e.altKey&&M.T&&(paintTool||clickTool)){drag={mode:paintTool?'paint':'click',x:e.clientX,y:e.clientY,moved:0,touch:e.pointerType==='touch'};
+      // na dotyku začni malovat až po malém pohybu / chvilce – druhý prst (zoom) pak nic nepokazí
+      if(paintTool){if(drag.touch){drag.pend=e;drag.t0=performance.now()}else{snap();strokeAt(e)}}return}
     drag={mode:e.button===2||e.shiftKey?'pan':'rot',x:e.clientX,y:e.clientY,moved:0}});
-  cv.addEventListener('pointermove',e=>{if(/^(mbrush|cbrush|delbrush)$/.test(st.tool)&&M.T)brushCursor(e);else three.brush.visible=false;
+  cv.addEventListener('pointermove',e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(two&&pts.size>=2){const n=twoInfo(),o=three.orb,dx=n.x-two.x,dy=n.y-two.y;o.dist=Math.max(.3,Math.min(40,o.dist*two.d/n.d));
+      if(two.rot){o.yaw+=dx*.008;o.pit=Math.max(-1.45,Math.min(1.52,o.pit+dy*.008))}else panBy(dx,dy);
+      two.x=n.x;two.y=n.y;two.d=n.d;return}
+    if(e.pointerType!=='touch'||(drag&&drag.mode==='paint')){if(/^(mbrush|cbrush|delbrush)$/.test(st.tool)&&M.T)brushCursor(e);else three.brush.visible=false}
     if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;const o=three.orb;
     if(drag.mode==='rot'){o.yaw+=dx*.008;o.pit=Math.max(-1.45,Math.min(1.52,o.pit+dy*.008))}
-    else if(drag.mode==='pan'){const s=o.dist*.0016,cy=Math.cos(o.yaw),sy=Math.sin(o.yaw);o.tx+=(-sy*dx)*s*-1;o.tz+=(cy*dx)*s*-1;o.ty+=dy*s}
-    else if(drag.mode==='paint'){const now=performance.now();if(now-(drag.t||0)>30){drag.t=now;strokeAt(e)}}});
-  const up=e=>{if(drag&&drag.mode==='click'&&drag.moved<6)clickAt(e);if(drag&&drag.mode==='paint')rebuildMesh(true);drag=null};
-  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{drag=null});
+    else if(drag.mode==='pan')panBy(dx,dy);
+    else if(drag.mode==='paint'){if(drag.pend){if(drag.moved<8&&performance.now()-drag.t0<120)return;snap();strokeAt(drag.pend);drag.pend=null}
+      const now=performance.now();if(now-(drag.t||0)>30){drag.t=now;strokeAt(e)}}});
+  const up=e=>{pts.delete(e.pointerId);if(two){if(pts.size<2)two=null;drag=null;return}
+    if(drag&&drag.mode==='paint'&&drag.pend){snap();strokeAt(drag.pend);drag.pend=null}
+    if(drag&&drag.mode==='click'&&drag.moved<(drag.touch?14:6))clickAt(e);if(drag&&drag.mode==='paint'){rebuildMesh(true);if(e.pointerType==='touch')three.brush.visible=false}drag=null};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);if(pts.size<2)two=null;if(drag&&drag.mode==='paint'&&!drag.pend)rebuildMesh(true);drag=null});
   cv.addEventListener('wheel',e=>{e.preventDefault();three.orb.dist=Math.max(.3,Math.min(40,three.orb.dist*Math.exp(e.deltaY*.0012)))},{passive:false})}
+function panBy(dx,dy){const o=three.orb,s=o.dist*.0016,cy=Math.cos(o.yaw),sy=Math.sin(o.yaw);o.tx+=sy*dx*s;o.tz-=cy*dx*s;o.ty+=dy*s}
 const rc=new THREE.Raycaster();
 function pick(e){if(!three.mesh)return null;const cv=$('edCv'),r=cv.getBoundingClientRect();rc.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},three.cam);
   const h=rc.intersectObject(three.mesh,false)[0];if(!h)return null;return{p:h.point,t:three.triOf[h.faceIndex]}}
@@ -569,14 +627,19 @@ function authH(){const h={};try{const a=JSON.parse(localStorage.getItem('hof.aut
 // admin klíč (ADMIN_KEY na serveru): admin smí přepsat a smazat jakékoli komunitní auto a nemá limit 5 aut
 function adminKey(){try{return localStorage.getItem('hof.adminkey')||''}catch(e){return''}}
 async function adminLogin(){const k=prompt(ED.admin?'Admin klíč (prázdné = odhlásit admina):':'Zadej admin klíč:',ED.admin?adminKey():'');if(k==null)return;
-  try{if(!k.trim()){localStorage.removeItem('hof.adminkey');ED.admin=false;who();listComm();return msg('Admin odhlášen')}localStorage.setItem('hof.adminkey',k.trim())}catch(e){}
+  try{if(!k.trim()){localStorage.removeItem('hof.adminkey');ED.admin=false;return lock()}localStorage.setItem('hof.adminkey',k.trim())}catch(e){}
   await checkAdmin(true)}
 async function checkAdmin(say){if(!adminKey()){ED.admin=false;return}try{const r=await fetch('/api/admin',{headers:authH(),cache:'no-store'});const j=await r.json();ED.admin=!!j.admin;
-  if(!ED.admin){try{localStorage.removeItem('hof.adminkey')}catch(e){}if(say)msg('Špatný admin klíč')}else if(say)msg('Přihlášen jako admin 👑 – můžeš upravit vestavěná auta ve hře a jakékoli komunitní auto')}catch(e){}who();listComm()}
-function who(){const a=window.HOFAUTH&&HOFAUTH.get(),e=$('edWho');if(!e)return;const kb=()=>{const b=document.createElement('button');b.textContent=ED.admin?'👑 admin':'🔑';b.title='Admin klíč';b.style.marginLeft='6px';b.onclick=adminLogin;e.appendChild(b)};if(a&&!a.offline){e.textContent='👤 '+a.nick;kb();return}
-  e.innerHTML='<span id="edLogin" style="display:inline-flex"><input id="edLN" placeholder="přezdívka" maxlength="16" style="width:110px"><input id="edLP" placeholder="PIN (pokud máš)" type="password" style="width:110px"><button id="edLG">Přihlásit</button></span>';
-  kb();
-  $('edLG').onclick=async()=>{const n=$('edLN').value.trim();if(n.length<2)return msg('Zadej přezdívku');const r=await HOFAUTH.login(n,$('edLP').value);if(!r.ok||r.offline)return msg(r.msg||'Přihlášení se nepovedlo');msg('Přihlášen: '+r.nick);who();listComm()}}
+  if(!ED.admin){try{localStorage.removeItem('hof.adminkey')}catch(e){}if(say)msg('Špatný admin klíč')}else if(say)msg('Přihlášen jako admin 👑')}catch(e){ED.admin=false}who();listComm()}
+// editor je jen pro admina: bez platného admin klíče zamykací obrazovka (server stejně uložení bez klíče odmítne)
+function lock(err){let l=$('edLock');if(!l){l=document.createElement('div');l.id='edLock';document.body.appendChild(l)}
+  l.innerHTML='<div class="bx"><h2>🔒 Editor aut</h2><p>Editor je jen pro admina. Zadej admin klíč.</p><input id="edLK" type="password" autocomplete="current-password" placeholder="Admin klíč"><div class="err" id="edLE"></div><button id="edLO">Odemknout</button><button class="sec" id="edLX">◀ Zpět do hry</button></div>';
+  if(err)$('edLE').textContent=err;
+  const go=async()=>{const k=$('edLK').value.trim();if(!k)return;$('edLO').disabled=true;$('edLE').textContent='Ověřuji…';try{localStorage.setItem('hof.adminkey',k)}catch(e){}
+    await checkAdmin(false);if(ED.admin)unlock();else{$('edLO').disabled=false;$('edLE').textContent='Špatný klíč'}};
+  $('edLO').onclick=go;$('edLK').onkeydown=e=>{if(e.key==='Enter')go()};$('edLX').onclick=()=>{location.href='/'};setTimeout(()=>{try{$('edLK').focus()}catch(e){}},50)}
+function unlock(){const l=$('edLock');if(l)l.remove();ED.open=true;listBuilt();listComm();who();msg('Přihlášen jako admin 👑',2500)}
+function who(){const e=$('edWho');if(!e)return;e.innerHTML='';const b=document.createElement('button');b.textContent='👑';b.title='Admin – změnit klíč / odhlásit';b.onclick=adminLogin;e.appendChild(b)}
 // před uložením / jízdou: nepřevedený import se převede sám, chybějící kola se vysvětlí
 async function ready(what){if(!M.T){msg('Nejdřív otevři auto nebo nahraj model (záložka Otevřít).',8000);tab('open');return false}
   if(M.raw){if(M.wheels.filter(Boolean).length<4){tab('wheels');msg('Před '+what+' vyznač 4 kola: vyber kolo, klikni do středu kola na modelu, pak „Vyříznout kola“.',12000);return false}
@@ -650,9 +713,9 @@ function WORKER(){
 }
 
 // ---------------------------------------------------------------- start
-function start(){ui();initView();listBuilt();listComm();checkAdmin(false);try{paused=true;focusUI=true}catch(e){}
+function start(){ui();initView();if(!adminKey())lock();else{lock('');$('edLE').textContent='Ověřuji klíč…';checkAdmin(false).then(()=>{if(ED.admin)unlock();else lock(navigator.onLine===false?'Jsi offline':'Klíč už neplatí – zadej ho znovu')})}if(TOUCH)three.rd.setPixelRatio(Math.min(1.5,devicePixelRatio||1));try{paused=true;focusUI=true}catch(e){}
   // přihlašovací obrazovka hry v editoru nepřekáží (editor je nad ní); jméno pro uložení řeší editor sám
   setInterval(()=>{if(ED.open){try{paused=true;focusUI=true}catch(e){}}},1000)}
-ED._M=M;ED._st=st;ED.autoWheels=autoWheels;ED.encode=encode;ED.openUrl=openUrl;ED.importFiles=importFiles;ED.worker=worker;ED.cutWheels=cutWheels;ED.convert=convert;ED.testDrive=testDrive;ED.placeWheel=placeWheel;ED.shapeOp=shapeOp;
+ED._v=()=>three;ED._M=M;ED._st=st;ED.autoWheels=autoWheels;ED.encode=encode;ED.openUrl=openUrl;ED.importFiles=importFiles;ED.worker=worker;ED.cutWheels=cutWheels;ED.convert=convert;ED.testDrive=testDrive;ED.placeWheel=placeWheel;ED.shapeOp=shapeOp;
 if(document.readyState==='complete')start();else window.addEventListener('load',start);
 })();
