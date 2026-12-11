@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.8.3';
+window.HOF_VERSION = '1.8.4';
 window.HOF_CHANGES = [
+  {
+    v: '1.8.4', at: '2026-12-11T10:30:00+01:00', items: [
+      ['opravy', 'Editor: seznam „Auto ze hry“ byl prázdný. Teď ukazuje všechna auta ze hry s 3D modelem.'],
+      ['nove', 'Editor: admin může upravit auto ze hry a uložit úpravu přímo do něj. Změní se všem hráčům, ne jako kopie. Upravená auta mají v seznamu ✏, tlačítko ↺ vrátí původní model. Hráči bez admina ukládají úpravu jako komunitní kopii.']
+    ]
+  },
   {
     v: '1.8.3', at: '2026-12-11T09:30:00+01:00', items: [
       ['auta', 'Nové rally auto Ronin GT-X Rally (kategorie Rally). Model z Tripo s rampou 6 přídavných světel na kapotě (reflektory svítí z nich), velkým křídlem a polepem. Karoserie je zvednutá o 6 cm, 440 kW, trvalé AWD s LSD, šotolinové gumy a dlouhý zdvih na skoky.'],

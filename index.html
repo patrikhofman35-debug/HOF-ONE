@@ -6883,11 +6883,14 @@ const BUILTIN=[
 BUILTIN.forEach(b=>GAR.list.push({name:b.name,note:b.note,builtin:b}));
 // komunitní auta z editoru modelů (/editor): seznam ze serveru, model se stáhne až při výběru (jako u vestavěných aut)
 function addCommCar(c){const url='/api/cars/'+encodeURIComponent(c.id)+'/model?v='+(c.v||1),cfg=Object.assign({},c.cfg||{});delete cfg.name;delete cfg.tune;
+  // úprava vestavěného auta z editoru (admin): nahradí model a nastavení původního auta
+  if(c.override){const b=BUILTIN.find(x=>x.name===c.override);if(b){if(!b._orig)b._orig={model:b.model,cfg:b.cfg};b.model=url;b.cfg=Object.assign({},b._orig.cfg,cfg);b.ovr=c.id}return}
   const b={name:c.name,cat:'comm',note:'Komunitní auto · '+(c.ownerNick||c.owner||'?'),model:url,kits:[{id:'std',name:'Standard',note:'',cfg:{}}],cfg,comm:c.id};
   const i=GAR.list.findIndex(v=>v.builtin&&v.builtin.comm===c.id);if(i>=0){const v=GAR.list[i];if(v.builtin.model!==url){b.name=v.name;v.builtin=b;v.note=b.note}return}
   let nm=c.name;if(GAR.list.some(v=>v.name===nm))nm=c.name+' ('+(c.ownerNick||c.owner)+')';b.name=nm;GAR.list.push({name:nm,note:b.note,builtin:b})}
 async function loadCommunityCars(){try{const r=await fetch('/api/cars',{cache:'no-store'});if(!r.ok)return;const j=await r.json(),ids=new Set();for(const c of j.cars||[]){ids.add(c.id);addCommCar(c)}
-  for(let i=GAR.list.length-1;i>=0;i--){const v=GAR.list[i];if(v.builtin&&v.builtin.comm&&!ids.has(v.builtin.comm)&&i!==GAR.cur){GAR.list.splice(i,1);if(GAR.cur>i)GAR.cur--}}}catch(e){}}
+  for(let i=GAR.list.length-1;i>=0;i--){const v=GAR.list[i];if(v.builtin&&v.builtin.comm&&!ids.has(v.builtin.comm)&&i!==GAR.cur){GAR.list.splice(i,1);if(GAR.cur>i)GAR.cur--}}
+  for(const b of BUILTIN)if(b._orig&&b.ovr&&!ids.has(b.ovr)){b.model=b._orig.model;b.cfg=b._orig.cfg;delete b.ovr;delete b._orig}}catch(e){}}
 setTimeout(loadCommunityCars,400);
 // the selection is sorted into categories (menu + garage): Super sport, Rally, SUV, own imports (admin), Legacy vehicles (the early procedural models)
 const CARCATS=[['ss','Super sport'],['rally','Rally'],['suv','SUV'],['comm','Komunitní auta'],['own','Vlastní vozy (import)'],['legacy','Legacy vehicles']];

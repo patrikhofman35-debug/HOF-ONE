@@ -196,7 +196,7 @@ const MP = require('./mp.js')({ db, saveSoon, json, body, limited, userOf, slug,
 const CARS_DIR = path.join(path.dirname(DATA), 'cars'), CAR_MAX = 16e6, CARS_PER_USER = 5, CARS_MAX = 400;
 if (!db.cars) db.cars = Object.create(null);
 const carId = s => /^[a-z0-9][a-z0-9-]{2,40}$/.test(String(s));
-const carPub = (id, c) => ({ id, name: c.name, owner: c.owner, ownerNick: c.ownerNick, cfg: c.cfg, at: c.at, size: c.size, base: c.base || null, v: c.v || 1 });
+const carPub = (id, c) => ({ id, name: c.name, owner: c.owner, ownerNick: c.ownerNick, cfg: c.cfg, at: c.at, size: c.size, base: c.base || null, override: c.override || null, v: c.v || 1 });
 async function cars(req, res, parts, ip) {
   const id = parts[2];
   if (req.method === 'GET' && !id) return json(res, 200, { cars: Object.keys(db.cars).map(k => carPub(k, db.cars[k])).sort((a, b) => a.at - b.at) });
@@ -228,8 +228,12 @@ async function cars(req, res, parts, ip) {
   const name = cleanNick(String(d.name || '').slice(0, 40)).slice(0, 16) || 'Auto';
   const cfgS = JSON.stringify(d.cfg); if (cfgS.length > 8000) return json(res, 400, { error: 'cfg' });
   let cid = id, old = cid ? db.cars[cid] : null;
+  // admin: úprava vestavěného auta přímo ve hře (override) – jedna úprava na vestavěné auto, přepisuje se
+  const ovr = adm && typeof d.override === 'string' && d.override.trim() ? d.override.trim().slice(0, 60) : null;
+  if (ovr) { const ex = Object.keys(db.cars).find(k => db.cars[k].override === ovr); if (ex) { cid = ex; old = db.cars[ex]; } else if (!old || old.override !== ovr) { old = null; const b = 'ovr-' + (slug(ovr).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'auto'); cid = b; let n = 2; while (db.cars[cid]) cid = b + '-' + n++; } }
+  else if (old && old.override) { old = null; cid = null; }                      // uložit jako kopii, override nepřepisovat
   if (old && !adm && old.owner !== me) { old = null; cid = null; }               // cizí auto: uloží se jako kopie
-  if (!old) {
+  if (!old && !ovr) {
     const mine = Object.keys(db.cars).filter(k => db.cars[k].owner === me).length;
     if (!adm && mine >= CARS_PER_USER) return json(res, 403, { error: 'limit', msg: 'Můžeš mít nejvýš ' + CARS_PER_USER + ' aut. Nejdřív nějaké smaž.' });
     if (Object.keys(db.cars).length >= CARS_MAX) return json(res, 507, { error: 'full', msg: 'Úložiště aut je plné.' });
@@ -239,7 +243,7 @@ async function cars(req, res, parts, ip) {
   try { fs.mkdirSync(CARS_DIR, { recursive: true }); const f = path.join(CARS_DIR, cid + '.txt'); fs.writeFileSync(f + '.tmp', model); fs.renameSync(f + '.tmp', f); }
   catch (e) { return json(res, 500, { error: 'disk', msg: 'Model se nepodařilo uložit.' }); }
   const owner = old ? old.owner : (me || 'admin');
-  db.cars[cid] = { name, owner, ownerNick: old ? old.ownerNick : (me && db.users[me] ? db.users[me].nick : 'admin'), cfg: JSON.parse(cfgS), at: old ? old.at : Date.now(), size: model.length, base: d.base ? String(d.base).slice(0, 40) : (old && old.base) || null, v: (old ? old.v || 1 : 0) + 1 };
+  db.cars[cid] = { name, owner, ownerNick: old ? old.ownerNick : (me && db.users[me] ? db.users[me].nick : 'admin'), cfg: JSON.parse(cfgS), at: old ? old.at : Date.now(), size: model.length, base: d.base ? String(d.base).slice(0, 60) : (old && old.base) || null, override: ovr || null, v: (old ? old.v || 1 : 0) + 1 };
   saveSoon(); return json(res, 200, Object.assign({ ok: 1 }, carPub(cid, db.cars[cid])));
 }
 
