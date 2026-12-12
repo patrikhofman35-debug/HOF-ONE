@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.7';
+window.HOF_VERSION = '1.9.8';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.8', at: '2026-12-13T01:20:00+01:00', items: [
+      ['nove', 'Nové zvuky zbraní. Kulomet .50 na jeepu má hluboký, tvrdý štěk s ozvěnou údolím, kanón vrtulníku je nižší a delší. Raketa při odpalu zahřmí a za letu hvízdá, a když letí k tobě, výška se mění. Výbuch má tlakovou vlnu a dlouhé dunění. Všechno se vzdáleností slábne, ztrácí výšky a zpožďuje se, jak dlouho k tobě zvuk letí.'],
+      ['nove', 'Nový dabing v Misi útěk. Hnízdo situaci krátce představí a pak už mluví hlavně Medvěd, kulometčík z jeepu, hlubším klidným hlasem. Komentuje střelbu, zásahy a kouřící vrtulník, varuje před raketou a zaměřením a občas prohodí vtip. Hlášení každého pohybu vrtulníku (hodiny a metry) zmizelo.']
+    ]
+  },
   {
     v: '1.9.7', at: '2026-12-13T00:30:00+01:00', items: [
       ['nove', 'Mise útěk: doprovodný jeep je silnější a rychlejší (V8 s kompresorem 430 kW místo 280 kW, vyšší maximálka, lepší gumy a ovladatelnost).'],
