@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.0';
+window.HOF_VERSION = '1.9.1';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.1', at: '2026-12-12T14:40:00+01:00', items: [
+      ['nove', 'Honička v Rallye Pursuit: vrtulník je teď tvůj model, bitevní Mi-28 v maskování s rudou hvězdou. Model má 5 milionů trojúhelníků zjednodušených na 43 tisíc a barvy z textur. Pětilistý hlavní rotor se točí kolem skutečné, mírně skloněné hřídele a čtyřlistý ocasní rotor typu X také. Při plných otáčkách je vidět rozmazaný kotouč rotoru.'],
+      ['nove', 'Rakety vylétají z raketnic pod pahýlovými křídly, kulomet střílí zpod nosu. Vrtulník je skutečné velikosti, rotor má průměr 17 m.']
+    ]
+  },
   {
     v: '1.9.0', at: '2026-12-12T15:00:00+01:00', items: [
       ['trate', 'Nová mapa Rallye Pursuit podle nákresu: 7 km šotoliny a štěrku bez bahna. Klikaté stoupání od vesnice, rychlá šotolina, horský průsmyk asi +200 m, 285 m dlouhý most přes jezero, východní břeh, les, serpentiny dolů a závěrečný sprint do cíle. Sedm sektorů s tabulemi, dvě přistávací plochy pro vrtulník, hustý les. Kdo spadne z mostu do jezera, vrátí se před most.'],

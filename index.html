@@ -7190,8 +7190,30 @@ var HELI=(function(){
     // rakety a stopovky
     Q.misM=new THREE.MeshStandardMaterial({color:0xd8d8d0,roughness:.5,metalness:.3});Q.misGeo=new THREE.CylinderGeometry(.09,.09,1.3,8);Q.misGeo.rotateZ(PI/2);
     const NT=48,tg=new THREE.BufferGeometry(),tp=new Float32Array(NT*6);tg.setAttribute('position',new THREE.BufferAttribute(tp,3));Q.trcL=new THREE.LineSegments(tg,new THREE.LineBasicMaterial({color:0xffd060,transparent:true,opacity:.9}));Q.trcL.frustumCulled=false;sc.add(Q.trcL);Q.trcP=tp;Q.NT=NT;
-    hudBuild()}
-  function setModel(obj){build();for(const c of Q.g.children.slice())Q.g.remove(c);Q.g.add(obj);Q.rotG=obj.getObjectByName('rotor')||null;Q.trG=obj.getObjectByName('tailrotor')||null}
+    hudBuild();loadMdl()}
+  function setModel(obj){build();for(const c of Q.g.children.slice())Q.g.remove(c);Q.g.add(obj);Q.rotG=obj.getObjectByName('rotor')||null;Q.trG=obj.getObjectByName('tailrotor')||null;Q.nav=obj.getObjectByName('nav')||null;Q.disc=obj.getObjectByName('disc')||null}
+  // ---------- uživatelův model (models/heli.txt): Mi-28 z Tripo, zjednodušený na ~43k trojúhelníků, barvy ve vrcholech; hlavní a ocasní rotor
+  // jsou samostatné díly se středem (piv) a osou otáčení (ax) v herních osách (x dopředu, y nahoru, z bok, počátek pod osou rotoru na zemi) ----------
+  function heliDecode(buf){const dv=new DataView(buf);if(dv.getUint32(0,false)!==0x4f4b4d31)throw new Error('heli model');
+    const jl=dv.getUint32(4,true),hdr=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,jl))),base=8+jl,o=hdr.o,sc=hdr.s;
+    return hdr.parts.map(p=>{const q=new Uint16Array(buf,base+p.V,p.nv*3),pos=new Float32Array(p.nv*3),c=new Uint8Array(buf,base+p.C,p.nv*3),col=new Float32Array(p.nv*3);
+      for(let i=0;i<p.nv*3;i++){pos[i]=o[i%3]+q[i]*sc[i%3];col[i]=Math.pow(c[i]/255,2.2)}
+      return{name:p.name,pos,col,idx:new Uint16Array(buf,base+p.F,p.nt*3).slice(),piv:p.piv||null,ax:p.ax||null}})}
+  function loadMdl(){if(Q.mdlLd||typeof fetch!=='function')return;Q.mdlLd=1;
+    fetch('models/heli.txt').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(t=>{const s=atob(t.trim()),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
+      const parts=heliDecode(u.buffer),root=new THREE.Group(),mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.58,metalness:.28,envMapIntensity:1.1});
+      const geo=(p,M)=>{const g=new THREE.BufferGeometry(),P=p.pos;if(M){const v=new THREE.Vector3();for(let i=0;i<P.length;i+=3){v.set(P[i],P[i+1],P[i+2]).applyMatrix4(M);P[i]=v.x;P[i+1]=v.y;P[i+2]=v.z}}
+        g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(p.col,3));g.setIndex(new THREE.BufferAttribute(p.idx,1));g.computeVertexNormals();g.computeBoundingSphere();return g};
+      for(const p of parts){
+        if(!p.piv){const m=new THREE.Mesh(geo(p,null),mat);m.castShadow=true;m.receiveShadow=true;root.add(m);continue}
+        // rotor: vnější skupina ve středu otáčení natočená tak, že místní osa (Y u hlavního, Z u ocasního) = osa otáčení; vnitřní skupina se točí
+        const tail=p.name==='tailrotor',ax=new THREE.Vector3(...p.ax).normalize(),q=new THREE.Quaternion().setFromUnitVectors(tail?new THREE.Vector3(0,0,1):new THREE.Vector3(0,1,0),ax);
+        const outer=new THREE.Group();outer.position.set(...p.piv);outer.quaternion.copy(q);const spin=new THREE.Group();spin.name=tail?'tailrotor':'rotor';outer.add(spin);root.add(outer);
+        const M=new THREE.Matrix4().compose(new THREE.Vector3(...p.piv),q,new THREE.Vector3(1,1,1)).invert(),m=new THREE.Mesh(geo(p,M),mat);m.castShadow=true;spin.add(m);
+        if(!tail){let R=0;const P=m.geometry.attributes.position.array;for(let i=0;i<P.length;i+=3)R=Math.max(R,Math.hypot(P[i],P[i+2]));
+          const d=new THREE.Mesh(new THREE.CircleGeometry(R*.98,48),new THREE.MeshBasicMaterial({color:0x1b1f1a,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));d.rotation.x=-Math.PI/2;d.position.y=.05;d.name='disc';outer.add(d)}}
+      const nav=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),new THREE.MeshBasicMaterial({color:0xff2020}));nav.position.set(-8.9,5.85,-.55);nav.name='nav';root.add(nav);
+      Q.mdl=true;setModel(root)}).catch(e=>{console.warn('heli model',e);Q.mdlLd=0})}
   // ---------- HUD ----------
   function hudBuild(){if(Q.hud)return;const d=document.createElement('div');d.id='heliHud';
     d.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:6;min-width:250px;padding:7px 14px;border-radius:10px;background:rgba(10,14,18,.72);color:#e8eef4;font:600 13px system-ui,sans-serif;text-align:center;display:none;pointer-events:none;box-shadow:0 2px 14px rgba(0,0,0,.4)';
@@ -7277,10 +7299,10 @@ var HELI=(function(){
     const fwd=Q.v[0]*Math.cos(Q.yaw)-Q.v[2]*Math.sin(Q.yaw),lat=Q.v[0]*Math.sin(Q.yaw)+Q.v[2]*Math.cos(Q.yaw);
     Q.pit+=(clamp(-fwd/70*.32,-.35,.35)-Q.pit)*Math.min(1,dt*2);Q.rol+=(clamp(lat/60*.4,-.4,.4)-Q.rol)*Math.min(1,dt*2);
     Q.spool=Math.min(1,Q.spool+dt*.3);animRot(dt);place()}
-  function animRot(dt){Q.rot+=dt*(4+26*Q.spool);if(Q.rotG)Q.rotG.rotation.y=Q.rot;if(Q.trG)Q.trG.rotation.z=Q.rot*2.3;if(Q.nav)Q.nav.visible=(performance.now()/500|0)%2===0}
+  function animRot(dt){Q.rot+=dt*(4+26*Q.spool);if(Q.rotG)Q.rotG.rotation.y=-Q.rot;if(Q.trG)Q.trG.rotation.z=Q.rot*2.3;if(Q.disc)Q.disc.material.opacity=.09*Math.max(0,Q.spool-.4)/.6;if(Q.nav)Q.nav.visible=(performance.now()/500|0)%2===0}
   function place(){const g=Q.g;g.position.set(Q.p[0],Q.p[1],Q.p[2]);g.rotation.set(0,0,0);g.rotation.order='YZX';g.rotation.y=Q.yaw;g.rotation.z=Q.pit;g.rotation.x=Q.rol}
   // ---------- raketa ----------
-  function fire(C){const fx=Math.cos(Q.yaw),fz=-Math.sin(Q.yaw),sd=(Q.mis.length%2?1:-1);const m={p:[Q.p[0]+fx*1.5-fz*2*sd,Q.p[1]+1,Q.p[2]+fz*1.5+fx*2*sd],v:[Q.v[0]+fx*35,Q.v[1]-2,Q.v[2]+fz*35],t:0,live:true,mesh:new THREE.Mesh(Q.misGeo,Q.misM),sm:0};
+  function fire(C){const fx=Math.cos(Q.yaw),fz=-Math.sin(Q.yaw),sd=(Q.mis.length%2?1:-1);const m={p:[Q.p[0]+fx*1.2-fz*2.4*sd,Q.p[1]+(Q.mdl?2.0:1),Q.p[2]+fz*1.2+fx*2.4*sd],v:[Q.v[0]+fx*35,Q.v[1]-2,Q.v[2]+fz*35],t:0,live:true,mesh:new THREE.Mesh(Q.misGeo,Q.misM),sm:0};
     sc.add(m.mesh);Q.mis.push(m);toast('🚀 Vrtulník vypálil raketu! Uhni na poslední chvíli');try{sfxCrash(.25)}catch(e){}}
   function misStep(dt,C,S){for(const m of Q.mis){if(!m.live)continue;m.t+=dt;const sp=Math.hypot(m.v[0],m.v[1],m.v[2]),tsp=Math.min(150,45+m.t*70);
       // proporcionální navádění na předpokládanou polohu auta, omezené přetížení (~5 g): prudký úhyb zblízka = raketa přeletí
@@ -7309,7 +7331,7 @@ var HELI=(function(){
   // ---------- kulomet ----------
   function shoot(C,S,d){const sprd=1.2+d*.02+Q.man*7+Q.cover*5,hit=Math.random()<clamp(.32*(1-Q.man)*(1-.8*Q.cover)*(1-d/330),0,.4);
     const ex=hit?C.x+(Math.random()-.5)*1.2:C.x+(Math.random()-.5)*sprd*2,ez=hit?C.z+(Math.random()-.5)*1.2:C.z+(Math.random()-.5)*sprd*2,ey=hit?C.y+(Math.random()-.3)*.6:gnd(ex,ez)+.05;
-    const fx=Math.cos(Q.yaw),fz=-Math.sin(Q.yaw);Q.trc.push({a:[Q.p[0]+fx*3,Q.p[1]+1,Q.p[2]+fz*3],b:[ex,ey,ez],t:.07});
+    const fx=Math.cos(Q.yaw),fz=-Math.sin(Q.yaw);Q.trc.push({a:[Q.p[0]+fx*(Q.mdl?4.3:3),Q.p[1]+(Q.mdl?.8:1),Q.p[2]+fz*(Q.mdl?4.3:3)],b:[ex,ey,ez],t:.07});
     try{beep(140+Math.random()*30,.04,.05*Math.max(.15,1-Q.d/500),'sawtooth')}catch(e){}
     if(hit&&S){const P=S.P,V=S.V;let bi=0,bd=1e9;for(let i=0;i<S.N;i+=3){const dd=(P[i*3]-ex)**2+(P[i*3+1]-ey)**2+(P[i*3+2]-ez)**2;if(dd<bd){bd=dd;bi=i}}
       const dx=ex-Q.p[0],dy=ey-Q.p[1],dz=ez-Q.p[2],l=Math.hypot(dx,dy,dz)||1;V[bi*3]+=dx/l*1.6;V[bi*3+1]+=dy/l*1.6;V[bi*3+2]+=dz/l*1.6;if(S.nd)S.nd[bi]=Math.max(S.nd[bi],.25);
