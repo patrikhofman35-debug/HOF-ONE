@@ -7362,14 +7362,14 @@ var CONV=(function(){
     add(yawG,new THREE.TorusGeometry(.6,.028,6,30,PI*1.76),mArm,0,.34,0,PI/2,0,PI*1.12);
     for(let k=0;k<5;k++){const a=PI*(.18+k*.41)-PI*.82,x=Math.cos(a)*.6,z=Math.sin(a)*.6;add(yawG,new THREE.BoxGeometry(.07,.06,.13),mDark,x,.37,z,0,-a,0);add(yawG,new THREE.BoxGeometry(.012,.035,.1),mGl,x+Math.cos(a)*.036,.37,z+Math.sin(a)*.036,0,-a,0)}   // průzory
     for(let k=0;k<14;k++){const a=PI*1.62+k*PI*1.76/13;add(yawG,new THREE.SphereGeometry(.012,4,3),mDark,Math.sin(a)*.615,.06,Math.cos(a)*.615)}   // nýty
-    const sh=new THREE.Group();yawG.add(sh);sh.position.set(.62,.47,0);
+    const sh=new THREE.Group();yawG.add(sh);sh.position.set(.7,.47,0);
     add(sh,new THREE.BoxGeometry(.035,.36,.7),mArm,0,0,0,0,0,-.2);
     add(sh,new THREE.BoxGeometry(.035,.3,.24),mArm,-.03,.01,.41,0,-.55,-.2);add(sh,new THREE.BoxGeometry(.035,.3,.24),mArm,-.03,.01,-.41,0,.55,-.2);
-    add(sh,new THREE.BoxGeometry(.05,.07,.11),mHole,.012,-.02,0,0,0,-.18);
+    add(sh,new THREE.BoxGeometry(.05,.08,.11),mHole,.012,.05,0,0,0,-.2);
     for(const z of[-.24,.24])add(sh,new THREE.BoxGeometry(.03,.025,.1),mHole,.02,.1,z,0,0,-.2);   // průhledy střelce
     // čep lafety
-    add(yawG,cyl(.05,.06,.44,10),mGun,.18,.22,0);add(yawG,cyl(.09,.09,.06,12),mGun,.18,.44,0);
-    yawG.add(pitG);pitG.position.set(.18,.5,0);
+    add(yawG,cyl(.05,.06,.44,10),mGun,.42,.22,0);add(yawG,cyl(.09,.09,.06,12),mGun,.42,.44,0);
+    yawG.add(pitG);pitG.position.set(.42,.5,0);
     // M2: pouzdro závěru (nad čepem, těžiště mírně vzad), víko, natahovací páka
     add(pitG,new THREE.BoxGeometry(.6,.16,.14),mGun,-.06,.02,0);add(pitG,new THREE.BoxGeometry(.46,.03,.13),mDark,-.1,.115,0);
     add(pitG,new THREE.BoxGeometry(.12,.04,.03),mDark,-.02,.03,.085);add(pitG,cyl(.015,.015,.08,6),mDark,.03,.03,.11,PI/2);
@@ -7397,7 +7397,42 @@ var CONV=(function(){
     let mx=-1e9,sx=0,sz=0,n=0;const pts=[];r.mesh.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.attributes.position)return;const a=o.geometry.attributes.position.array;for(let i=0;i<a.length;i+=9){pts.push(a[i],a[i+1],a[i+2]);if(a[i+1]>mx)mx=a[i+1]}});
     for(let i=0;i<pts.length;i+=3)if(pts[i+1]>mx-.06){sx+=pts[i];sz+=pts[i+2];n++}
     g.position.set(n?sx/n-.25:0,mx-.02,n?sz/n:0);g.scale.setScalar(.92);r.mesh.add(g);
-    v.tur={g,yawG,pitG,yaw:0,pit:0,burst:0,cool:2,shotT:0,los:false,losT:0,hits:0,fired:0,mz:new THREE.Vector3(),tq:new THREE.Matrix4()}}
+    v.tur={g,yawG,pitG,yaw:0,pit:0,burst:0,cool:2,shotT:0,los:false,losT:0,hits:0,fired:0,mz:new THREE.Vector3(),tq:new THREE.Matrix4()};gunnerLoad(v)}
+  // ---------- střelec (figurka od uživatele, models/gunner.txt): jen od pasu nahoru, stojí v kopuli za kulometem ----------
+  // souřadnice skupiny věže; paže mají váhy (paže / předloktí) a každý snímek je IK dvou kostí položí na rukojeti kulometu (podle náměru), při náměru se předkloní
+  async function gunnerLoad(v){const t=v.tur;if(!t||t.gun||t.gunL)return;t.gunL=1;
+    try{const txt=await(await fetch('models/gunner.txt')).text(),bs=atob(txt.trim()),buf=new ArrayBuffer(bs.length),u8=new Uint8Array(buf);for(let i=0;i<bs.length;i++)u8[i]=bs.charCodeAt(i);
+      const dv=new DataView(buf);if(dv.getUint32(0,false)!==0x4f4b4d31)throw new Error('gunner model');const jl=dv.getUint32(4,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,jl))),base=8+jl,n=h.nv;
+      const q=new Uint16Array(buf,base+h.V,n*3),P0=new Float32Array(n*3),c=new Uint8Array(buf,base+h.C,n*3),col=new Float32Array(n*3),W=new Uint8Array(buf,base+h.W,n*3).slice();
+      for(let i=0;i<n*3;i++){P0[i]=h.o[i%3]+q[i]*h.s[i%3];col[i]=Math.pow(c[i]/255,2.2)}
+      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P0.slice(),3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setIndex(new THREE.BufferAttribute(new Uint16Array(buf,base+h.F,h.nt*3).slice(),1));geo.computeVertexNormals();geo.computeBoundingSphere();geo.boundingSphere.radius+=.5;
+      const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:.04}));m.castShadow=true;m.name='gunner';t.yawG.add(m);
+      const V3=a=>new THREE.Vector3(a[0],a[1],a[2]),lm=[0,1].map(k=>({S:V3(h.lm.S[k]),E:V3(h.lm.E[k]),F:V3(h.lm.F[k])}));
+      for(const L of lm){L.l1=L.S.distanceTo(L.E);L.l2=L.E.distanceTo(L.F)}
+      t.gun={m,P0,W,lm,hip:h.hip,n,fr:0,lean:0,dirty:2};gunnerPose(t,true)}catch(e){console.warn('gunner',e)}}
+  const _ga=new THREE.Vector3(),_gb=new THREE.Vector3(),_gc=new THREE.Vector3(),_gd=new THREE.Vector3(),_gT=new THREE.Vector3(),_gE=new THREE.Vector3(),_gF=new THREE.Vector3(),_gp=new THREE.Vector3(),_gS=new THREE.Vector3(),_gE0=new THREE.Vector3(),_gF0=new THREE.Vector3();
+  const _gR1=new THREE.Matrix3(),_gR2=new THREE.Matrix3(),_gM=new THREE.Matrix4(),_gQ=new THREE.Quaternion();
+  function rotTo(a,b,out){_gQ.setFromUnitVectors(_ga.copy(a).normalize(),_gb.copy(b).normalize());_gM.makeRotationFromQuaternion(_gQ);return out.setFromMatrix4(_gM)}
+  function gunnerPose(t,force){const G=t.gun;if(!G)return;const lean=clamp(t.pit*.4,-.05,.4);if(!force&&Math.abs(lean-G.lean)<.002&&Math.abs(t.pit-(G.pp==null?99:G.pp))<.002)return;G.pp=t.pit;
+    G.lean+=(lean-G.lean)*(force?1:.25);const cl=Math.cos(-G.lean),sl=Math.sin(-G.lean),hx=G.hip[0],hy=G.hip[1];
+    const lp=(v,o)=>{const x=v.x-hx,y=v.y-hy;return o.set(hx+x*cl-y*sl,hy+x*sl+y*cl,v.z)};
+    const pv=t.pitG.position,cp=Math.cos(t.pit),sp=Math.sin(t.pit),A=[];
+    for(let k=0;k<2;k++){const L=G.lm[k],S=lp(L.S,new THREE.Vector3()),E0=lp(L.E,new THREE.Vector3()),F0=lp(L.F,new THREE.Vector3()),sz=Math.sign(L.S.z)||1;
+      _gT.set(pv.x-.52*cp-.01*sp,pv.y-.52*sp+.01*cp,sz*.09);   // rukojeť (v kulometu -0,52; ±0,07) – pěst kolem ní
+      _gd.subVectors(_gT,S);let d=_gd.length();const u=_gd.clone().divideScalar(d||1);d=clamp(d,Math.abs(L.l1-L.l2)+.01,L.l1+L.l2-.004);
+      const a=(L.l1*L.l1-L.l2*L.l2+d*d)/(2*d),hh=Math.sqrt(Math.max(0,L.l1*L.l1-a*a));
+      _gp.set(-.35,-1,sz*.75);_gp.addScaledVector(u,-_gp.dot(u)).normalize();   // loket dolů, trochu ven a vzad
+      const E=S.clone().addScaledVector(u,a).addScaledVector(_gp,hh),F=S.clone().addScaledVector(u,d);
+      const R1=rotTo(_gc.subVectors(E0,S),_gd.subVectors(E,S),new THREE.Matrix3()),R2=rotTo(_gc.subVectors(F0,E0),_gd.subVectors(F,E),new THREE.Matrix3());
+      A.push({S,E,E0,R1:R1.elements,R2:R2.elements})}
+    const P=G.m.geometry.attributes.position.array,P0=G.P0,W=G.W,n=G.n;
+    for(let i=0;i<n;i++){const i3=i*3,x0=P0[i3]-hx,y0=P0[i3+1]-hy,z=P0[i3+2];let x=hx+x0*cl-y0*sl,y=hy+x0*sl+y0*cl;const wa=W[i3]/255;
+      if(wa>0){const wf=W[i3+1]/255,s=A[W[i3+2]>127?1:0],R=s.R1,Q=s.R2;
+        const ux=x-s.S.x,uy=y-s.S.y,uz=z-s.S.z,ax=s.S.x+R[0]*ux+R[3]*uy+R[6]*uz,ay=s.S.y+R[1]*ux+R[4]*uy+R[7]*uz,az=s.S.z+R[2]*ux+R[5]*uy+R[8]*uz;
+        const fx=x-s.E0.x,fy=y-s.E0.y,fz=z-s.E0.z,bx=s.E.x+Q[0]*fx+Q[3]*fy+Q[6]*fz,by=s.E.y+Q[1]*fx+Q[4]*fy+Q[7]*fz,bz=s.E.z+Q[2]*fx+Q[5]*fy+Q[8]*fz;
+        const mx=ax+(bx-ax)*wf,my=ay+(by-ay)*wf,mz=az+(bz-az)*wf;P[i3]=x+(mx-x)*wa;P[i3+1]=y+(my-y)*wa;P[i3+2]=z+(mz-z)*wa}
+      else{P[i3]=x;P[i3+1]=y;P[i3+2]=z}}
+    G.m.geometry.attributes.position.needsUpdate=true;G.dirty=1}
   const _tv=new THREE.Vector3(),_tw=new THREE.Vector3();
   function losOk(ax,ay,az,bx,by,bz){const W=WORLD,gnd=(x,z)=>W.alt?W.alt(x,z):W.ground(x,z);for(let k=1;k<13;k++){const t=k/14,x=ax+(bx-ax)*t,y=ay+(by-ay)*t,z=az+(bz-az)*t;if(gnd(x,z)>y-.5)return false}return true}
   // každý snímek v misi útěk: věž sleduje vrtulník (předsazení na dobu letu střely), pálí dávky, když je na mušce, vidí ho a je do 1,1 km
@@ -7412,7 +7447,8 @@ var CONV=(function(){
     t.losT-=dt;if(t.losT<=0){t.losT=.15;t.los=heli&&losOk(_tw.x,_tw.y,_tw.z,hp[0],hp[1]+1,hp[2])}
     t.cool-=dt;const onT=Math.abs(ey)<.07&&Math.abs(ep)<.07;
     if(t.burst<=0&&t.cool<=0&&heli&&t.los&&d<1100&&onT&&!v.dead){t.burst=7+(Math.random()*5|0);t.shotT=0;if(HELI.onJeep)HELI.onJeep('open',d)}
-    if(t.burst>0){t.shotT-=dt;if(t.shotT<=0){t.shotT=.105;t.burst--;t.fired++;shot(v,t,d,heli&&t.los);if(t.burst<=0)t.cool=.7+Math.random()*1.1}}}
+    if(t.burst>0){t.shotT-=dt;if(t.shotT<=0){t.shotT=.105;t.burst--;t.fired++;shot(v,t,d,heli&&t.los);if(t.burst<=0)t.cool=.7+Math.random()*1.1}}
+    if(t.gun){let near=true;try{near=cam.position.distanceTo(_tw)<170}catch(e){}if(near){gunnerPose(t);if(t.gun.dirty&&(++t.gun.fr%4===0)){t.gun.dirty=0;t.gun.m.geometry.computeVertexNormals()}}}}
   function shot(v,t,d,can){const h=H(),hp=h.p;t.pitG.updateMatrixWorld(true);t.mz.set(1.68,.02,0).applyMatrix4(t.pitG.matrixWorld);const a=[t.mz.x,t.mz.y,t.mz.z];
     const hs=Math.hypot(h.v[0],h.v[2]),p=can?clamp(.23*(1-d/1150)*(1-clamp(hs/120,0,.55)),.02,.23):0,hit=Math.random()<p;
     const tof=clamp(d/880,.05,1.4);let b;if(hit)b=[hp[0]+h.v[0]*tof+(Math.random()-.5)*2.2,hp[1]+1+h.v[1]*tof+(Math.random()-.5)*1.2,hp[2]+h.v[2]*tof+(Math.random()-.5)*2.2];
@@ -7428,7 +7464,7 @@ var CONV=(function(){
   function mini(g,MM){if(!C.act)return;for(const v of C.cars){if(!v.c)continue;const x=v.c.x*MM.s+MM.ox,z=v.c.z*MM.s+MM.oz;
       if(v.dead){g.strokeStyle='#ff7a3a';g.lineWidth=2;g.beginPath();g.moveTo(x-3.5,z-3.5);g.lineTo(x+3.5,z+3.5);g.moveTo(x+3.5,z-3.5);g.lineTo(x-3.5,z+3.5);g.stroke();continue}
       g.fillStyle=v.sp.jeep?'#3d4a2e':'#111';g.beginPath();g.arc(x,z,4.2,0,7);g.fill();g.strokeStyle=v.sp.jeep?'#c9f27a':'#ff4040';g.lineWidth=1.6;g.stroke()}}
-  return{C,setup,off,place,refresh,step,pose,lead,armor,kill,turretTick,nearest,mini,SP,DF,DRP,
+  return{C,setup,off,place,refresh,step,pose,lead,armor,kill,turretTick,nearest,mini,SP,DF,DRP,_gp:t=>gunnerPose(t,true),
     get act(){return C.act},get ready(){return C.ready&&C.placed},get failed(){return!!C.err},alive,get cars(){return C.cars},get finN(){return C.finN},get jeep(){return C.jeep},set onKill(f){C.onKill=f}}})();
 
 var HELI=(function(){

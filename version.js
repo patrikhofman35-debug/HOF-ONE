@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.5';
+window.HOF_VERSION = '1.9.6';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.6', at: '2026-12-12T23:55:00+01:00', items: [
+      ['nove', 'Za kulometem jeepu v Misi útěk stojí střelec (tvoje figurka): od pasu nahoru v kopuli, otáčí se s věží a obě ruce drží rukojeti kulometu. Paže se pokaždé dopočítají podle náměru, takže když míří na vrtulník nahoru, ruce jdou s rukojetěmi a střelec se předkloní.'],
+      ['nove', 'Kulomet na kopuli je posunutý dopředu, aby měl střelec místo. Pancéřový štít je před kopulí a průzor ve štítu je ve výšce hlavně.']
+    ]
+  },
   {
     v: '1.9.5', at: '2026-12-12T23:30:00+01:00', items: [
       ['auta', 'Dvě nová auta z tvých modelů v nabídce: Bizon Baja 4x4 (zvednutý čtyřdveřový terénní vůz na 42" gumách, V8 350 kW, 4x4 s redukcí) a Tatran 603 Rally (československý sedan s rallyovým V8 vzadu, 225 kW, zadní pohon). Mají stejnou fyziku, poškození a ladění jako ostatní auta.'],
