@@ -3035,7 +3035,7 @@ function hsTint(c,y,sl,x,z,ySnow,yRock0,o){
     const st=hsSm(.5,1.0,sl);r+=(116*k-r)*st;g+=(112*k-g)*st;b+=(104*k-b)*st}
   o[0]=r;o[1]=g;o[2]=b}
 function buildHillScene(kind){
-  const TR=kind==='trial',W=TR?buildTrial():buildHill(kind),T=W.track,M=T.M,RA=W.raster,G=new THREE.Group(),HW=T.half,RC=RA.RC,NX=RA.NX,NZ=RA.NZ,NW=RA.NW,H=RA.H,RS=RA.RS,RD=RA.RD,x0=RA.x0,z0=RA.z0,ySnow=W.ySnow,yRock0=W.yRock0;
+  const TR=kind==='trial',PU=kind==='pursuit',W=PU?buildPursuit():TR?buildTrial():buildHill(kind),T=W.track,M=T.M,RA=W.raster,G=new THREE.Group(),HW=T.half,RC=RA.RC,NX=RA.NX,NZ=RA.NZ,NW=RA.NW,H=RA.H,RS=RA.RS,RD=RA.RD,x0=RA.x0,z0=RA.z0,ySnow=W.ySnow,yRock0=W.yRock0;
   const m4=new THREE.Matrix4(),q4=new THREE.Quaternion(),sv=new THREE.Vector3(),pv=new THREE.Vector3(),ax=new THREE.Vector3(0,1,0),SCL=MOB?.5:1,ST=MOB?2:1,rgb=[0,0,0];
   const pn=(x,y,Px,Py)=>{const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),i0=((i%Px)+Px)%Px,j0=((j%Py)+Py)%Py,i1=(i0+1)%Px,j1=(j0+1)%Py;
     return hsHash(i0,j0)*(1-u)*(1-v)+hsHash(i1,j0)*u*(1-v)+hsHash(i0,j1)*(1-u)*v+hsHash(i1,j1)*u*v};
@@ -3088,8 +3088,8 @@ function buildHillScene(kind){
     for(let i=0;i<26;i++){g.fillStyle='rgba(168,196,214,'+rnd(.18,.34)+')';g.beginPath();g.ellipse(rnd(0,w),rnd(0,h),rnd(6,20)*SCL,rnd(3,9)*SCL,rnd(0,3),0,7);g.fill()}
     for(let i=0;i<300*SCL*SCL;i++){const t=rnd(0,1);stone(g,rnd(0,w),rnd(0,h),rnd(.8,2)*SCL,'rgb('+(120+t*40|0)+','+(98+t*30|0)+','+(72+t*24|0)+')',.25)}}),1,1);
   // ---- the mountain: tiles of the physics height-field ----
-  const TL=64,TNC=TL*ST,gM=mat({map:detT,vertexColors:true,roughness:1,metalness:0}),CORR=HW+2.2;
-  for(let ja=0;ja<NZ;ja+=TNC)for(let ia=0;ia<NX;ia+=TNC){
+  const TL=64,TNC=TL*ST,gM=mat({map:detT,vertexColors:true,roughness:1,metalness:0}),CORR=HW+2.2,TILES=[];
+  const mkTile=(ia,ja,ST,skirt)=>{
     const ib=Math.min(NX,ia+TNC),jb=Math.min(NZ,ja+TNC),nx=((ib-ia)/ST|0)+1,nz=((jb-ja)/ST|0)+1,pos=new Float32Array(nx*nz*3),nor=new Float32Array(nx*nz*3),col=new Float32Array(nx*nz*3),uv=new Float32Array(nx*nz*2),idx=[];
     for(let b=0;b<nz;b++)for(let a=0;a<nx;a++){const i=Math.min(NX,ia+a*ST),j=Math.min(NZ,ja+b*ST),k=j*NW+i,x=x0+i*RC,z=z0+j*RC,o=b*nx+a;
       const il=Math.max(0,i-ST),ir=Math.min(NX,i+ST),jl=Math.max(0,j-ST),jr=Math.min(NZ,j+ST),gx=(H[j*NW+ir]-H[j*NW+il])/((ir-il)*RC),gz=(H[jr*NW+i]-H[jl*NW+i])/((jr-jl)*RC),il2=1/Math.sqrt(gx*gx+1+gz*gz);
@@ -3097,13 +3097,25 @@ function buildHillScene(kind){
       hsTint(RS[k],H[k],Math.hypot(gx,gz),x,z,ySnow,yRock0,rgb);const q=1/.72;col[o*3]=Math.pow(rgb[0]/255,2.2)*q;col[o*3+1]=Math.pow(rgb[1]/255,2.2)*q;col[o*3+2]=Math.pow(rgb[2]/255,2.2)*q;uv[o*2]=x/6;uv[o*2+1]=z/6}
     for(let b=0;b<nz-1;b++)for(let a=0;a<nx-1;a++){const p=b*nx+a;idx.push(p,p+nx,p+1,p+1,p+nx,p+nx+1)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);
-    const m=new THREE.Mesh(g,gM);m.receiveShadow=true;G.add(m)}
+        if(skirt){const bl=[];for(let a=0;a<nx;a++)bl.push(a);for(let b=1;b<nz;b++)bl.push(b*nx+nx-1);for(let a=nx-2;a>=0;a--)bl.push((nz-1)*nx+a);for(let b=nz-2;b>0;b--)bl.push(b*nx);   // zástěrka po obvodu hrubé dlaždice (zakryje škvíry mezi úrovněmi detailu)
+      const nv=nx*nz,P2=new Float32Array((nv+bl.length)*3),N2=new Float32Array((nv+bl.length)*3),C2=new Float32Array((nv+bl.length)*3),U2=new Float32Array((nv+bl.length)*2);P2.set(pos);N2.set(nor);C2.set(col);U2.set(uv);
+      bl.forEach((q,k)=>{const o=nv+k;P2[o*3]=pos[q*3];P2[o*3+1]=pos[q*3+1]-4;P2[o*3+2]=pos[q*3+2];for(let c=0;c<3;c++){N2[o*3+c]=nor[q*3+c];C2[o*3+c]=col[q*3+c]}U2[o*2]=uv[q*2];U2[o*2+1]=uv[q*2+1]});
+      for(let k=0;k<bl.length;k++){const p0=bl[k],p1=bl[(k+1)%bl.length],s0=nv+k,s1=nv+(k+1)%bl.length;idx.push(p0,s0,p1,p1,s0,s1)}
+      const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.BufferAttribute(P2,3));g2.setAttribute('normal',new THREE.BufferAttribute(N2,3));g2.setAttribute('color',new THREE.BufferAttribute(C2,3));g2.setAttribute('uv',new THREE.BufferAttribute(U2,2));g2.setIndex(idx);g2.computeBoundingSphere();
+      const m2=new THREE.Mesh(g2,gM2||(gM2=Object.assign(gM.clone(),{side:THREE.DoubleSide})));m2.receiveShadow=true;G.add(m2);return m2}
+    const m=new THREE.Mesh(g,gM);m.receiveShadow=true;G.add(m);return m};
+  let gM2=null;
+  for(let ja=0;ja<NZ;ja+=TNC)for(let ia=0;ia<NX;ia+=TNC){const hi=mkTile(ia,ja,ST,false);
+    // velká mapa (Rallye Pursuit): ke každé dlaždici i hrubá verze (16 m) se zástěrkou; dál než ~650 m od kamery se kreslí ta hrubá
+    if(PU&&!MOB){const lo=mkTile(ia,ja,4,true);lo.visible=false;TILES.push({hi,lo,cx:x0+(ia+TNC/2)*RC,cz:z0+(ja+TNC/2)*RC,on:1})}}
+  let tlT=0;const tileLOD=dt=>{tlT-=dt;if(tlT>0)return;tlT=.25;let x=0,z=0;try{x=cam.position.x;z=cam.position.z}catch(e){}
+    for(const t of TILES){const d=Math.hypot(t.cx-x,t.cz-z),on=t.on?d<720:d<600;if(on!==!!t.on){t.on=on?1:0;t.hi.visible=on;t.lo.visible=!on}}};
   // ---- far hills: a coarse ring around the raster that rises into mountains (the inner edge coincides with the raster edge, so there is no gap) ----
   {const xa=x0,xb=x0+NX*RC,za=z0,zb=z0+NZ*RC,E=3200,sg=(a,b)=>{const n=Math.max(1,Math.ceil(Math.abs(b-a)/90)),r=[];for(let i=0;i<=n;i++)r.push(a+(b-a)*i/n);return r};
     const xs=[...new Set([...sg(xa-E,xa),0,...sg(xb,xb+E)])].sort((p,q)=>p-q),zs=[...new Set([...sg(za-E,za),...sg(zb,zb+E)])].sort((p,q)=>p-q);
     const pos=[],col=[],idx=[],vi=(i,j)=>j*xs.length+i,o3=[0,0,0];
     for(let j=0;j<zs.length;j++)for(let i=0;i<xs.length;i++){const x=xs[i],z=zs[j],d=Math.hypot(Math.max(xa-x,0,x-xb),Math.max(za-z,0,z-zb)),
-        y=W.plane(x,z)+d*.03+(TR?420:150)*hsSm(120,2400,d)*(.3+.7*hsVn(x*.0011+2,z*.0011+5))+(hsVn(x*.012,z*.012)-.5)*10*hsSm(0,300,d),c=y>=ySnow+25+(hsVn(x*.004,z*.004)-.5)*30?7:y>=yRock0-5&&hsVn(x*.01,z*.01)>.4?6:3;
+        y=W.plane(x,z)+d*.03+(TR?420:PU?240:150)*hsSm(120,2400,d)*(.3+.7*hsVn(x*.0011+2,z*.0011+5))+(hsVn(x*.012,z*.012)-.5)*10*hsSm(0,300,d),c=y>=ySnow+25+(hsVn(x*.004,z*.004)-.5)*30?7:y>=yRock0-5&&hsVn(x*.01,z*.01)>.4?6:3;
       pos.push(x,y,z);hsTint(c,y,0,x,z,ySnow,yRock0,o3);col.push(Math.pow(o3[0]/255,2.2)/.72,Math.pow(o3[1]/255,2.2)/.72,Math.pow(o3[2]/255,2.2)/.72)}
     for(let j=0;j<zs.length-1;j++)for(let i=0;i<xs.length-1;i++){const cx=(xs[i]+xs[i+1])/2,cz=(zs[j]+zs[j+1])/2;if(cx>xa&&cx<xb&&cz>za&&cz<zb)continue;const a=vi(i,j),b=vi(i+1,j),c=vi(i,j+1),d=vi(i+1,j+1);idx.push(a,c,b,b,c,d)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
@@ -3125,14 +3137,14 @@ function buildHillScene(kind){
   // ---- trees: the ones with trunks the physics knows about + decorative ones on the lower slopes ----
   const gAt=(x,z)=>W.alt(x,z),nodeAt=(x,z)=>{const i=Math.round((x-x0)/RC),j=Math.round((z-z0)/RC);return i<1||j<1||i>=NX||j>=NZ?-1:j*NW+i};
   let TSET=null;
-  try{const NT=T.trees.length,ND=TR?(MOB?260:640):MOB?380:900,TOT=NT+ND,TL=[],c1=[0,0,0],c2=[0,0,0];
+  try{const NT=T.trees.length,ND=PU?(MOB?2200:5600):TR?(MOB?260:640):MOB?380:900,TOT=NT+ND,TL=[],c1=[0,0,0],c2=[0,0,0];
     const addTree=(x,z,s)=>{const gy=gAt(x,z),tn=Math.random(),sh=.72+.5*Math.random(),fr=hsSm(ySnow-70,ySnow+5,gy)*.85,rr=Math.random(),ty=fr>.25||rr<.72?0:rr<.9?1:2;
       let cr=null;if(fr>.01){scTreeCols(ty,tn,sh,c1,c2);cr=[c1[0]+(.85-c1[0])*fr,c1[1]+(.88-c1[1])*fr,c1[2]+(.9-c1[2])*fr]}
       TL.push({x,y:gy,z,s,ty,tn,sh,cr})};
     for(const t of T.trees)addTree(t[0],t[1],t[2]);
-    for(let k=0;k<12000&&TL.length<TOT;k++){const x=rnd(x0+12,x0+NX*RC-12),z=rnd(z0+12,z0+NZ*RC-12),n=T.nearest(x,z);if(n<0||T.nd<18)continue;const q=nodeAt(x,z);if(q<0||RS[q]!==3)continue;const y=H[q];if(y>ySnow-14)continue;
-      if(Math.abs(H[q+1]-H[q-1])+Math.abs(H[q+NW]-H[q-NW])>RC*1.3)continue;const f=n/M;if(!(f<.5)&&Math.random()<.6)continue;addTree(x,z,rnd(.8,1.7)*(y>yRock0?.8:1))}
-    TSET=scTreeSet(G,TL)}catch(e){console.warn('trees',e)}
+    for(let k=0;k<(PU?ND*5:12000)&&TL.length<TOT;k++){const x=rnd(x0+12,x0+NX*RC-12),z=rnd(z0+12,z0+NZ*RC-12),n=T.nearest(x,z);if(n<0||T.nd<(PU?14:18))continue;const q=nodeAt(x,z);if(q<0||RS[q]!==3)continue;const y=H[q];if(y>ySnow-14)continue;
+      if(Math.abs(H[q+1]-H[q-1])+Math.abs(H[q+NW]-H[q-NW])>RC*1.3)continue;const f=n/M;if(PU){if(W.pads.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+8))continue;if(T.nd>260&&Math.random()<.45)continue}else if(!(f<.5)&&Math.random()<.6)continue;addTree(x,z,rnd(.8,1.7)*(y>yRock0?.8:1))}
+    TSET=PU?scTreeSetChunked(G,TL,400,1100):scTreeSet(G,TL)}catch(e){console.warn('trees',e)}
   // ---- stones in the road (the bumps of the physics), boulders beside / in it, scattered rocks ----
   try{const st=RA.stones.filter(q=>q.length<5),SL=st.map((s,i)=>{const gy=gAt(s[0],s[1])-s[3],r=s[2]*.92;return{x:s[0],y:gy+s[3]*.35,z:s[1],sx:r*.95,sy:s[3]*1.69+.05,sz:r*(.8+.3*hsHash(i,5)),yaw:hsHash(i,3)*6.28,col:[.55,.53,.48],k:i}});scRockSet(G,SL,{det:1})}catch(e){console.warn('stones',e)}
   try{const nT=T.trees.length,rk=T.rocks,BL=[];rk.forEach((r,i)=>{const b=W.boxes[nT+i];if(!b)return;BL.push({x:b.cx,y:b.cy-.1*b.hy,z:b.cz,sx:b.hx*1.15,sy:b.hy*1.55,sz:b.hz*1.15,yaw:Math.atan2(b.s,b.c),col:[.5,.48,.43],k:i})});scRockSet(G,BL,{det:2})}catch(e){console.warn('boulders',e)}
@@ -3191,14 +3203,17 @@ function buildHillScene(kind){
     const bn=new THREE.Mesh(new THREE.BoxGeometry(.4,2,h*2),new THREE.MeshBasicMaterial({map:bt}));bn.position.set(T.x[i],gy+6.6,T.z[i]);bn.rotation.y=y;G.add(bn);BB.push(bn);
     const sl=new THREE.Mesh(new THREE.PlaneGeometry(1.2,HW*2),new THREE.MeshBasicMaterial({map:tx(cvs(32,256,g=>{for(let j=0;j<16;j++)for(let a=0;a<2;a++){g.fillStyle=(a+j)%2?'#fff':'#111';g.fillRect(a*16,j*16,16,16)}}),1,1),transparent:true,opacity:.9,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
     sl.rotation.x=-Math.PI/2;sl.rotation.z=y-Math.PI/2+Math.PI;sl.position.set(T.x[i],gy+.09,T.z[i]);G.add(sl)};
-  if(TR){gate(T.k0,'NEPÁL','START · průsmyk · bránky · dotek = +5 s');gate(M-3,'CÍL','průsmyk · +'+Math.round(T.gain)+' m · '+Math.round(T.len)+' m')}
+  if(PU){gate(T.k0,'RALLYE PURSUIT','START · 7 km · šotolina a štěrk');gate(M-3,'CÍL','Rallye Pursuit · 7,0 km')}
+  else if(TR){gate(T.k0,'NEPÁL','START · průsmyk · bránky · dotek = +5 s');gate(M-3,'CÍL','průsmyk · +'+Math.round(T.gain)+' m · '+Math.round(T.len)+' m')}
   else{gate(T.k0,'HILLCLIMB','START · serpentiny na vrchol');gate(M-3,'CÍL','vrchol · +'+Math.round(T.gain)+' m')}
   // ---- signs ----
   const board=(text,sub,x,z,rotY,col)=>{const gy=gAt(x,z),c=cvs(512,200,(g,w,h)=>{g.fillStyle=col||'#d9a21b';g.fillRect(0,0,w,h);g.fillStyle='#1b1a16';g.fillRect(8,8,w-16,h-16);g.fillStyle=col||'#ffd24a';g.textAlign='center';g.font='bold 68px Impact,Arial Black,sans-serif';g.fillText(text,w/2,92);g.font='bold 38px Arial,sans-serif';g.fillText(sub,w/2,156)});
     const sg=new THREE.Mesh(new THREE.PlaneGeometry(4.2,1.65),new THREE.MeshBasicMaterial({map:tx(c,1,1),side:THREE.DoubleSide}));sg.rotation.y=rotY;sg.position.set(x,gy+2.5,z);G.add(sg);BB.push(sg);
     for(const d of[-1.7,1.7]){const p=new THREE.Mesh(new THREE.BoxGeometry(.16,2.9,.16),mat({color:0x5a4430,roughness:.9}));p.position.set(x+Math.cos(rotY)*d,gy+1.45,z-Math.sin(rotY)*d);p.castShadow=true;G.add(p)}};
   const signAt=(f,text,sub,col)=>{const i=Math.round(f*(M-1)),y=T.yaw[i],off=HW+3.4;board(text,sub,T.x[i]+Math.sin(y)*off,T.z[i]+Math.cos(y)*off,Math.atan2(-Math.cos(y),Math.sin(y)),col)};
-  if(TR){const mk=W.marks,sg=(m,t,u,c)=>signAt(m/T.len,t,u,c);
+  if(PU){for(const q of T.sectors)signAt(q.i/(M-1),'SEKTOR '+q.n,q.name,null);
+    signAt((T.bridgeI[0]-40)/(M-1),'MOST','285 m přes jezero',null);signAt(.008,'SEKTOR 1','Klikaté stoupání',null);signAt(.94,'CÍL','ještě kousek',null)}
+  else if(TR){const mk=W.marks,sg=(m,t,u,c)=>signAt(m/T.len,t,u,c);
     sg(mk.A0+4,'BRÁNKY','mezi tyčemi · dotek +5 s',null);sg(mk.A0+18,'VÝMOLY','díry v cestě · zpomal',null);sg(mk.B0-30,'SERPENTINY','strmé zatáčky · 4×4',null);
     sg(mk.B0+120,'SPÁD','výmoly a schody · pomalu',null);sg(mk.BR-26,'ZLOMENÝ MOST','mezera 9 m · přeskoč · rychle!','#ff9a3a');sg(mk.BR2+30,'KAMENY','schody a velké kameny',null);
     if(W.fords)for(const f of W.fords)sg(f.i*T.ds-(f.k==='mud'?68:72),f.k==='mud'?'BAHENNÍ BROD':'SNĚŽNÝ BROD',f.k==='mud'?'voda 40 cm · jeď plynule':'hluboký sníh · nezastavuj',f.k==='mud'?'#8fc4e8':'#bfe7ff');
@@ -3234,8 +3249,9 @@ function buildHillScene(kind){
         let dx=fp[k]-cx,dz=fp[k+2]-cz;dx-=BX*Math.round(dx/BX);dz-=BX*Math.round(dz/BX);fp[k]=cx+dx;fp[k+2]=cz+dz;
         if(fp[k+1]<cy-6||fp[k+1]>cy-6+BH+3)fp[k+1]=cy-6+BH*(.6+.4*Math.random())}
       fa.needsUpdate=true}}
-  {const a0=W.anim;W.anim=function(dt){if(a0)a0(dt);if(mwT)mwT.offset.y-=dt*.22;if(TSET)TSET.update()}}
+  {const a0=W.anim;W.anim=function(dt){if(a0)a0(dt);if(mwT)mwT.offset.y-=dt*.22;if(TSET)TSET.update();if(TILES.length)tileLOD(dt)}}
   if(TR&&typeof npDecor==='function'){try{npDecor({G,W,T,M,HW,gAt,m4,q4,sv,pv,ax,MOB})}catch(e){console.warn('npDecor',e)}}
+  if(PU){try{puDecor({G,W,T,M,HW,gAt,m4,q4,sv,pv,ax,MOB})}catch(e){console.warn('puDecor',e)}}
   if(TR&&W.pile){try{pileMesh(G,W)}catch(e){console.warn('pileMesh',e)}}
   G.visible=false;
   return{world:W,group:G}}
@@ -3306,6 +3322,188 @@ function pileMesh(G,W){const Pl=W.pile,NA=Pl.NA,NL=Pl.NL,N=Pl.N,pos=new Float32A
     let any=0;for(let i=0;i<NP;i++){if(pl[i]<=0)continue;any=1;pl[i]-=dt;pv[i*3+1]-=9.81*dt;pv[i*3]*=1-dt*1.5;pv[i*3+2]*=1-dt*1.5;pp[i*3]+=pv[i*3]*dt;pp[i*3+1]+=pv[i*3+1]*dt;pp[i*3+2]+=pv[i*3+2]*dt;if(pl[i]<=0)pp[i*3+1]=-1e4}
     if(any||pts.userData.a){pg.attributes.position.needsUpdate=true}pts.userData.a=any;
     if(Pl.hit>6&&!Pl.toast&&typeof toast==='function'){Pl.toast=1;toast('❄ Zahrabal ses do sněhu – couvni ven, nebo Enter = nový start')}if(Pl.hit<1)Pl.toast=0;Pl.hit*=Math.max(0,1-dt*.5)}}
+// ---- pursuit.js ----
+// ===== RALLYE PURSUIT: 7 km rallye stage (gravel / dirt, no mud) after the player's sketch, ~210 m of climb, a long bridge over a lake, forests; the helicopter chase runs here (heli.js) =====
+// Route (sketch pixels, 1 px ≈ 3.7 m, x east, y south): start in the village bottom-left, twisty ascent north, fast gravel, the mountain pass over the top,
+// the river crossing (a straight bridge over the lake), down the east bank, the forest section, the hairpin descent and the final sprint to the finish bottom-centre.
+// Same world format as hill.js (raster heights, surfaces, OBB boxes, ground(), …) so buildHillScene / race / minimap / reset work unchanged; raster 4 m (the stage is big).
+function buildPursuit(){
+  const HALF=4,DS=2,RC=4,SB=[1,.8,.68,.62,.5,.5,.88,.38,.16],LEN=7000;
+  const sm=t=>{t=t<0?0:t>1?1:t;return t*t*(3-2*t)};
+  const hs=(a,b)=>{let h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};   // integer hash (fast; the stage is big)
+  const vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);return hs(i,j)*(1-u)*(1-v)+hs(i+1,j)*u*(1-v)+hs(i,j+1)*(1-u)*v+hs(i+1,j+1)*u*v};
+  let sd=70707;const rnd=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};
+  // ---- 1) centre line from the sketch: Catmull-Rom through the points, the bridge is an exact straight; scaled to 7.0 km ----
+  const PA=[[180,815],[198,790],[225,757],[255,727],[277,697],[289,667],[287,637],[279,607],[282,577],[294,547],[306,519],[318,500],[331,488],[323,474],[337,463],[328,451],[345,441],[366,430],[392,416],[410,399],
+    [416,378],[417,355],[409,331],[398,303],[391,274],[393,245],[405,216],[425,192],[452,172],[481,158],[512,150],[546,148],[576,152],[602,158],[631,166],[652,182],[664,199],[672,213]];
+  const BR0=[705,228],BR1=[795,248];
+  const PC=[[812,253],[827,264],[835,287],[831,311],[813,336],[797,363],[799,392],[816,418],[825,445],[817,470],[804,495],[801,521],[805,548],[795,578],[775,609],[750,637],[722,655],[694,661],[664,654],[632,639],[602,621],[580,613],
+    [566,629],[557,662],[553,698],[562,721],[589,731],[610,744],[606,760],[588,769],[570,778],[568,793],[586,805],[589,820],[567,832],[540,844],[516,859],[500,880],[489,904],[481,926],[478,946]];
+  const cr=(P,n)=>{const out=[];for(let i=0;i<P.length-1;i++){const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)];
+      for(let q=0;q<n;q++){const t=q/n,t2=t*t,t3=t2*t;out.push([.5*((2*p1[0])+(-p0[0]+p2[0])*t+(2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2+(-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3),.5*((2*p1[1])+(-p0[1]+p2[1])*t+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3)])}}
+    out.push(P[P.length-1]);return out};
+  // the spline pieces end on the bridge axis so the road runs straight onto the deck
+  const bdx=BR1[0]-BR0[0],bdy=BR1[1]-BR0[1],bl=Math.hypot(bdx,bdy),bux=bdx/bl,buy=bdy/bl;
+  const E0=[BR0[0]-bux*26,BR0[1]-buy*26],E1=[BR1[0]+bux*8,BR1[1]+buy*8];   // the straight runs ~95 m onto the land before the deck and ~30 m after it
+  const A=cr([...PA,E0],24),Cc=cr([E1,...PC],24);
+  const pxl=[...A];for(let q=1;q<30;q++)pxl.push([E0[0]+(E1[0]-E0[0])*q/30,E0[1]+(E1[1]-E0[1])*q/30]);pxl.push(...Cc);
+  let Lp=0;for(let i=1;i<pxl.length;i++)Lp+=Math.hypot(pxl[i][0]-pxl[i-1][0],pxl[i][1]-pxl[i-1][1]);
+  const S=LEN/Lp,X0=PA[0][0],Y0=PA[0][1],toW=p=>[(p[0]-X0)*S,(p[1]-Y0)*S];   // world metres, start at the origin
+  const pl=pxl.map(toW);
+  // light smoothing of the polyline (kills kinks between spline pieces), the bridge straight stays exact
+  {const bA=toW(BR0),bB=toW(BR1);for(let pass=0;pass<3;pass++){const c=pl.map(p=>p.slice());for(let i=2;i<pl.length-2;i++){let ax=0,az=0;for(let k=-2;k<=2;k++){ax+=c[i+k][0];az+=c[i+k][1]}pl[i][0]=ax/5;pl[i][1]=az/5}}
+    const ux=bB[0]-bA[0],uz=bB[1]-bA[1],L2=ux*ux+uz*uz,tA=-26/bl,tB=1+8/bl;for(const p of pl){const t=((p[0]-bA[0])*ux+(p[1]-bA[1])*uz)/L2;if(t>tA+.02&&t<tB-.02){const d=Math.abs((p[0]-bA[0])*uz-(p[1]-bA[1])*ux)/Math.sqrt(L2);if(d<6){p[0]=bA[0]+ux*t;p[1]=bA[1]+uz*t}}}}
+  const seg=[];let tot=0;for(let i=0;i<pl.length-1;i++){const d=Math.hypot(pl[i+1][0]-pl[i][0],pl[i+1][1]-pl[i][1]);seg.push(d);tot+=d}
+  const M=Math.floor(tot/DS)+1,T={len:(M-1)*DS,M,ds:DS,x:new Float32Array(M),z:new Float32Array(M),yaw:new Float32Array(M),curv:new Float32Array(M),y:new Float32Array(M),gr:new Float32Array(M),half:HALF,hill:true,pursuit:true};
+  {let k=0,acc=0;for(let i=0;i<M;i++){const s=i*DS;while(k<seg.length-1&&acc+seg[k]<s){acc+=seg[k];k++}const t=seg[k]>0?(s-acc)/seg[k]:0,a=pl[k],b=pl[k+1];T.x[i]=a[0]+(b[0]-a[0])*t;T.z[i]=a[1]+(b[1]-a[1])*t}}
+  for(let i=0;i<M;i++){const a=Math.max(0,i-1),b=Math.min(M-1,i+1);T.yaw[i]=Math.atan2(-(T.z[b]-T.z[a]),T.x[b]-T.x[a])}
+  for(let i=0;i<M;i++){const a=Math.max(0,i-3),b=Math.min(M-1,i+3);let d=T.yaw[b]-T.yaw[a];while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;T.curv[i]=d/((b-a)*DS)}
+  // where the bridge is along the route
+  const bA=toW(BR0),bB=toW(BR1),BL=Math.hypot(bB[0]-bA[0],bB[1]-bA[1]),bcs=(bB[0]-bA[0])/BL,bsn=(bB[1]-bA[1])/BL;   // axis unit vector (bcs, bsn) in x,z
+  let iB0=0,iB1=0;{let d0=1e9,d1=1e9;for(let i=0;i<M;i++){const a=Math.hypot(T.x[i]-bA[0],T.z[i]-bA[1]),b=Math.hypot(T.x[i]-bB[0],T.z[i]-bB[1]);if(a<d0){d0=a;iB0=i}if(b<d1){d1=b;iB1=i}}}
+  // ---- 2) sectors (from the sketch) and surfaces: 0 asfalt (start / finish pad, the deck), 1 šotolina, 2 štěrk, 6 skála ----
+  const SECK=[0,1100,2250,3350,4450,5550,6350,7000].map(m=>m/LEN),SECN=['Klikaté stoupání','Rychlá šotolina','Horský průsmyk','Přejezd řeky','Lesní úsek','Serpentiny dolů','Závěrečný sprint'];
+  T.sectors=SECK.slice(1,-1).map((f,k)=>({i:Math.round(f*(M-1)),n:k+2,name:SECN[k+1]}));T.secNames=SECN;
+  const FR=[SECK[1],SECK[2],SECK[3],SECK[4],SECK[5]];T.spn=['Horský průsmyk','Přejezd řeky'];   // split times at FR[1] (2,25 km) and FR[3] (4,45 km)
+  T.sf=new Uint8Array(M);T.fr=FR;T.sec=[1,2,1,1,1,2,1];
+  const secOf=f=>{let k=0;while(k<SECK.length-2&&f>=SECK[k+1])k++;return k};
+  for(let i=0;i<M;i++){const f=i/(M-1),s=i*DS,k=secOf(f);let c=[1,2,1,1,1,2,1][k];
+    if(c===1&&vn(i*.035,2.3)>.66)c=2;if(c===2&&vn(i*.04,5.1)>.72)c=1;if(k===2&&vn(i*.05,8.7)>.7)c=6;   // patches: loose gravel in the dirt, packed dirt in the gravel, bare rock on the pass
+    if(s<50||s>T.len-34)c=0;if(i>=iB0-1&&i<=iB1+1)c=0;T.sf[i]=c}
+  // ---- 3) elevation: key points along the stage (start low in the village, summit on the pass ~+210 m, flat bridge, down through the forest and the hairpins) ----
+  const sB0=iB0*DS,sB1=iB1*DS,YB=126;
+  const KY=[[0,0],[60,0],[500,22],[1100,58],[1700,100],[2250,150],[2560,196],[2680,194],[sB0-60,YB+2],[sB0,YB],[sB1,YB],[sB1+60,YB-2],[4450,104],[5000,96],[5550,78],[5950,52],[6350,28],[6800,8],[T.len,6]].sort((a,b)=>a[0]-b[0]).filter((p,i,a)=>i===0||p[0]>a[i-1][0]+1);
+  const yKey=s=>{for(let q=1;q<KY.length;q++)if(s<=KY[q][0]){const a=KY[q-1],b=KY[q],t=(s-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*t}return KY[KY.length-1][1]};   // piecewise linear, smoothed below
+  for(let i=0;i<M;i++)T.y[i]=yKey(i*DS);
+  {const y1=new Float32Array(M);for(let pass=0;pass<3;pass++){for(let i=0;i<M;i++){if(i>=iB0-2&&i<=iB1+2){y1[i]=T.y[i];continue}let a=0,n=0;for(let k=-16;k<=16;k++){const j=i+k;if(j>=0&&j<M){a+=T.y[j];n++}}y1[i]=a/n}T.y.set(y1)}}
+  // small crests and dips on the fast parts (rally "yumps"), not near the bridge
+  for(const s0 of[1350,1560,1880,4050,4300,4800,5200,6600]){if(Math.abs(s0-sB0)<120||Math.abs(s0-sB1)<120)continue;const A2=.55+rnd()*.55,W2=15+rnd()*8;for(let i=0;i<M;i++){const d=(i*DS-s0)/W2;if(Math.abs(d)<1)T.y[i]+=A2*(1+Math.cos(Math.PI*d))/2}}
+  for(let i=0;i<M;i++){const a=Math.max(0,i-1),b=Math.min(M-1,i+1);T.gr[i]=(T.y[b]-T.y[a])/((b-a)*DS)}
+  T.gain=Math.max(...T.y)-T.y[0];T.drop=T.y[M-1];
+  const GC=40,grid=new Map(),gk=(a,b)=>a*4096+b;
+  for(let i=0;i<M;i++){const k=gk(Math.floor(T.x[i]/GC)+2048,Math.floor(T.z[i]/GC)+2048);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(i)}
+  T.nearest=function(x,z){const cx=Math.floor(x/GC)+2048,cz=Math.floor(z/GC)+2048;let bd=1e18,bi=-1;
+    for(let r=1;r<=60;r++){for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){if(r>1&&Math.abs(a)<r&&Math.abs(b)<r)continue;const l=grid.get(gk(cx+a,cz+b));if(l)for(let q=0;q<l.length;q++){const i=l[q],d=(T.x[i]-x)*(T.x[i]-x)+(T.z[i]-z)*(T.z[i]-z);if(d<bd){bd=d;bi=i}}}
+      if(bi>=0&&Math.sqrt(bd)<(r-.5)*GC)break}   // rings outwards until the best hit is closer than the next ring can be
+    T.nd=Math.sqrt(bd);return bi};
+  const nearLocal=(x,z)=>{const cx=Math.floor(x/GC)+2048,cz=Math.floor(z/GC)+2048;let bd=1e18,bi=-1;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=grid.get(gk(cx+a,cz+b));if(l)for(let q=0;q<l.length;q++){const i=l[q],d=(T.x[i]-x)*(T.x[i]-x)+(T.z[i]-z)*(T.z[i]-z);if(d<bd){bd=d;bi=i}}}T.nd=bi<0?999:Math.sqrt(bd);return bi};   // (raster: far nodes only need "far")
+  const K0=6;T.k0=K0;T.start=[T.x[K0],T.z[K0],T.yaw[K0]];T.ramps=[];T.gates=[];T.crawl=[];T.holes=[];T.bld=[];T.bs=[];
+  T.rep=Math.max(K0,iB0-30);T.gapA=M+10;T.bridgeI=[iB0,iB1];
+  // ---- the lake (union of ellipses in sketch pixels) and the helipads ----
+  const LE=[[775,58,58,86],[750,232,41,88],[725,352,66,96],[738,432,44,40]].map(e=>{const c=toW([e[0],e[1]]);return[c[0],c[1],e[2]*S,e[3]*S]});
+  const lakeE=(x,z)=>{let e=9;for(const q of LE){const dx=(x-q[0])/q[2],dz=(z-q[1])/q[3],v=dx*dx+dz*dz;if(v<e)e=v}return e};   // < 1 inside
+  const WY=YB-15;   // water surface 15 m under the deck
+  const PADS=[[815,78],[848,745]].map(p=>{const c=toW(p);return{x:c[0],z:c[1],y:0,r:13}});
+  // ---- 4) the terrain: 4 m raster, road corridor fixed to the road profile, the rest relaxes towards a gently tilted plane, then hills, the central massif, the lake basin ----
+  let xa=1e9,xb=-1e9,za=1e9,zb=-1e9;for(let i=0;i<M;i++){xa=Math.min(xa,T.x[i]);xb=Math.max(xb,T.x[i]);za=Math.min(za,T.z[i]);zb=Math.max(zb,T.z[i])}
+  for(const p of PADS){xa=Math.min(xa,p.x-60);xb=Math.max(xb,p.x+60);za=Math.min(za,p.z-60);zb=Math.max(zb,p.z+60)}
+  for(const q of LE){za=Math.min(za,q[1]-q[3]*.6)}
+  const x0=Math.floor((xa-200)/16)*16,z0=Math.floor((za-200)/16)*16,NX=Math.ceil((xb+220-x0)/(RC*16))*16,NZ=Math.ceil((zb+200-z0)/(RC*16))*16,NW=NX+1,NN=NW*(NZ+1);
+  // plane y = a + b x + c z through the road samples (least squares): the land around follows the stage – low in the south (village, finish), high in the north (the pass)
+  let pa=0,pb=0,pc=0;{let n=0,sx=0,sz=0,sy=0,sxx=0,szz=0,sxz=0,sxy=0,szy=0;for(let i=0;i<M;i+=2){const x=T.x[i],z=T.z[i],y=T.y[i];n++;sx+=x;sz+=z;sy+=y;sxx+=x*x;szz+=z*z;sxz+=x*z;sxy+=x*y;szy+=z*y}
+    const m=[[n,sx,sz],[sx,sxx,sxz],[sz,sxz,szz]],r=[sy,sxy,szy],det=a=>a[0][0]*(a[1][1]*a[2][2]-a[1][2]*a[2][1])-a[0][1]*(a[1][0]*a[2][2]-a[1][2]*a[2][0])+a[0][2]*(a[1][0]*a[2][1]-a[1][1]*a[2][0]),D=det(m),col=(k)=>m.map((row,i)=>row.map((v,j)=>j===k?r[i]:v));
+    pa=det(col(0))/D;pb=det(col(1))/D;pc=det(col(2))/D}
+  const plane=(x,z)=>pa+pb*x+pc*z+6;   // (a little above the road on average: the road runs in shallow valleys and along slopes)
+  const H=new Float32Array(NN),RI=new Int16Array(NN).fill(-1),RD=new Float32Array(NN).fill(999),fix=new Uint8Array(NN);
+  const CORR=HALF+2.4,onBridge=i=>i>iB0+3&&i<iB1-3;   // (the abutments at both ends stay fixed to the road profile)
+  for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const k=j*NW+i,x=x0+i*RC,z=z0+j*RC;H[k]=plane(x,z);
+    const n=nearLocal(x,z);if(n>=0){RI[k]=n;RD[k]=T.nd;
+      if(T.nd<=CORR&&!onBridge(n)){const yw=T.yaw[n],t=(x-T.x[n])*Math.cos(yw)-(z-T.z[n])*Math.sin(yw);H[k]=T.y[n]+t*T.gr[n];fix[k]=1}}
+    if(i===0||j===0||i===NX||j===NZ)fix[k]=1}
+  // the lake shore is held at the water level while the membrane relaxes (so the land falls gently to the water), the bridge abutments at deck height
+  for(let k=0;k<NN;k++){if(fix[k])continue;const i=k%NW,j=(k/NW)|0,x=x0+i*RC,z=z0+j*RC,e=lakeE(x,z);if(e<1.05){H[k]=WY+.3;fix[k]=2}}
+  const relax=(h,fx,nx,nz,it,w)=>{const nw=nx+1;for(let n=0;n<it;n++)for(let j=1;j<nz;j++)for(let i=1;i<nx;i++){const k=j*nw+i;if(fx[k])continue;h[k]+=w*((h[k-1]+h[k+1]+h[k-nw]+h[k+nw])*.25-h[k])}};
+  const down=(h,fx,nx,nz)=>{const cx=nx>>1,cz=nz>>1,cw=cx+1,ch=new Float32Array(cw*(cz+1)),cf=new Uint8Array(cw*(cz+1));
+    for(let j=0;j<=cz;j++)for(let i=0;i<=cx;i++){const k=(j*2)*(nx+1)+i*2;let f=fx[k];if(!f&&i>0&&j>0&&i<cx&&j<cz){f=fx[k-1]|fx[k+1]|fx[k-nx-1]|fx[k+nx+1]}
+      ch[j*cw+i]=h[k];cf[j*cw+i]=f?1:0}return{ch,cf,cx,cz}};
+  {const L1=down(H,fix,NX,NZ),L2=down(L1.ch,L1.cf,L1.cx,L1.cz),L3=down(L2.ch,L2.cf,L2.cx,L2.cz);
+   relax(L3.ch,L3.cf,L3.cx,L3.cz,240,1.85);
+   const up=(c,cx,cz,h,nx,nz,fx)=>{const cw=cx+1,nw=nx+1;for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const k=j*nw+i;if(fx[k])continue;const u=Math.min(cx-1e-6,i/2),v=Math.min(cz-1e-6,j/2),a=u|0,b=v|0,fu=u-a,fv=v-b,q=b*cw+a;
+      h[k]=c[q]*(1-fu)*(1-fv)+c[q+1]*fu*(1-fv)+c[q+cw]*(1-fu)*fv+c[q+cw+1]*fu*fv}};
+   up(L3.ch,L3.cx,L3.cz,L2.ch,L2.cx,L2.cz,L2.cf);relax(L2.ch,L2.cf,L2.cx,L2.cz,110,1.8);
+   up(L2.ch,L2.cx,L2.cz,L1.ch,L1.cx,L1.cz,L1.cf);relax(L1.ch,L1.cf,L1.cx,L1.cz,70,1.7);
+   up(L1.ch,L1.cx,L1.cz,H,NX,NZ,fix);relax(H,fix,NX,NZ,50,1.6)}
+  // natural relief: forested hills and gullies, zero next to the road; the rocky central massif inside the loop (the grey area of the sketch)
+  const MC=toW([505,300]),MR=125*S;
+  for(let j=1;j<NZ;j++)for(let i=1;i<NX;i++){const k=j*NW+i;if(fix[k])continue;const x=x0+i*RC,z=z0+j*RC,d=RD[k],e=sm((d-CORR)/40)*sm(Math.min(i,NX-i,j,NZ-j)*RC/80),le=lakeE(x,z),lf=sm((le-1.05)/.5);
+    const mr=Math.hypot(x-MC[0],(z-MC[1])*.8)/MR,mass=95*Math.exp(-mr*mr*1.6)*(.75+.5*vn(x*.006,z*.006));
+    const n=(vn(x*.008,z*.008)-.5)*16+(vn(x*.024+9,z*.024+4)-.5)*7+(vn(x*.07+3,z*.07+8)-.5)*2.6+(vn(x*.04+z*.011,z*.1+1)-.5)*3;
+    H[k]+=(n+mass)*e*lf}
+  // the lake basin: under the water surface, deeper towards the middle
+  const RS=new Uint8Array(NN),LAKE=new Uint8Array(NN);
+  for(let k=0;k<NN;k++){const i=k%NW,j=(k/NW)|0,x=x0+i*RC,z=z0+j*RC,e=lakeE(x,z);if(e<1){const bed=WY-1.2-9*sm((1-e)/.55)-(vn(x*.03,z*.03)-.5)*1.5;if(!(fix[k]===1))H[k]=Math.min(H[k],bed);LAKE[k]=1}}
+  // helipads: flat discs on the terrain
+  for(const p of PADS){let s2=0,n=0;const r2=p.r+10;for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const x=x0+i*RC,z=z0+j*RC;if(Math.hypot(x-p.x,z-p.z)<p.r){s2+=H[j*NW+i];n++}}p.y=n?s2/n:plane(p.x,p.z);
+    for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const x=x0+i*RC,z=z0+j*RC,d=Math.hypot(x-p.x,z-p.z);if(d<r2){const k=j*NW+i,w=1-sm((d-p.r)/10);H[k]+=(p.y-H[k])*w}}}
+  // surfaces off the road: grass (forest floor), rock on the steep parts of the massif, gravel beaches, lake bed
+  const yRock0=170,ySnow=1e9;
+  for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const k=j*NW+i,x=x0+i*RC,z=z0+j*RC,d=RD[k];let c;
+    if(d<=HALF+.8&&!(RI[k]>=0&&onBridge(RI[k])&&LAKE[k]))c=T.sf[RI[k]];
+    else if(LAKE[k])c=4;
+    else{const il=Math.max(0,i-1),ir=Math.min(NX,i+1),jl=Math.max(0,j-1),jr=Math.min(NZ,j+1),sl=Math.hypot((H[j*NW+ir]-H[j*NW+il])/((ir-il)*RC),(H[jr*NW+i]-H[jl*NW+i])/((jr-jl)*RC));
+      c=lakeE(x,z)<1.12?2:(sl>.55||(H[k]>yRock0&&vn(x*.03+5,z*.03)>.42))?6:3}
+    RS[k]=c}
+  const RM=new Float32Array(NN),RK=new Uint8Array(NN),RB=new Float32Array(NN);
+  // ---- 5) obstacles: forest trunks beside the road (the physics knows these), boulders, the bridge rails, village houses ----
+  const boxes=[],hGround=(x,z)=>{const u=(x-x0)/RC,v=(z-z0)/RC;if(u<0||v<0||u>=NX||v>=NZ)return plane(x,z);const i=u|0,j=v|0,fu=u-i,fv=v-j,k=j*NW+i;return H[k]*(1-fu)*(1-fv)+H[k+1]*fu*(1-fv)+H[k+NW]*(1-fu)*fv+H[k+NW+1]*fu*fv};
+  const addBox=(cx,cz,hx,hy,hz,yaw,sink)=>{const g=hGround(cx,cz);boxes.push({cx,cy:g+hy-(sink||0),cz,hx,hy,hz,yaw,c:Math.cos(yaw),s:Math.sin(yaw)})};
+  const nearPad=(x,z,m)=>PADS.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+m);
+  T.trees=[];T.rocks=[];
+  for(let i=30;i<M-20;i+=2){const f=i/(M-1),k=secOf(f),dens=[.32,.22,.12,.3,.62,.42,.28][k];if(onBridge(i)||Math.abs(i-iB0)<14||Math.abs(i-iB1)<14)continue;
+    for(const s of[-1,1]){if(rnd()>dens)continue;const off=HALF+3.2+rnd()*10,yw=T.yaw[i],x=T.x[i]+Math.sin(yw)*off*s+(rnd()-.5)*3,z=T.z[i]+Math.cos(yw)*off*s+(rnd()-.5)*3;
+      const n=T.nearest(x,z);if(n<0||T.nd<HALF+3)continue;if(lakeE(x,z)<1.15||nearPad(x,z,6))continue;const sz=.8+rnd()*.75;T.trees.push([x,z,sz,k===2?1:0]);addBox(x,z,.36*sz,3,.36*sz,0,.3)}}
+  for(let i=40;i<M-30;i+=6){if(rnd()>.18||onBridge(i))continue;const s=rnd()<.5?-1:1,off=HALF+1.6+rnd()*6,yw=T.yaw[i],x=T.x[i]+Math.sin(yw)*off*s,z=T.z[i]+Math.cos(yw)*off*s;
+    const n=T.nearest(x,z);if(n<0||T.nd<HALF+1.4||lakeE(x,z)<1.1)continue;const sz=.6+rnd()*(secOf(i/(M-1))===2?1.8:1.1);T.rocks.push([x,z,sz,rnd()*6.28,0]);addBox(x,z,sz*.95,sz*.7,sz*.85,rnd()*6.28,sz*.15)}
+  // bridge: deck + rails (solid), piers are decoration
+  const DW=HALF+.9,RAILH=.55;T.bridge={a:bA,b:bB,L:BL,cs:bcs,sn:bsn,DW,y:YB,WY};
+  {const n=Math.ceil(BL/4),len=BL/n;for(let q=0;q<n;q++){const t=(q+.5)*len,cx=bA[0]+bcs*t,cz=bA[1]+bsn*t,yaw=Math.atan2(-bsn,bcs);
+     for(const sg of[-1,1]){const ox=-bsn*sg*(DW-.1),oz=bcs*sg*(DW-.1);boxes.push({cx:cx+ox,cy:YB+RAILH,cz:cz+oz,hx:len/2+.05,hy:RAILH,hz:.12,yaw,c:Math.cos(yaw),s:Math.sin(yaw)})}}}
+  // a small village at the start: houses beside the road
+  T.houses=[];{const cand=[[-26,18,0.3],[-22,-24,.1],[30,26,-.2],[-44,-4,.5],[24,52,.2],[-34,46,.35],[52,8,-.4]];
+    for(const c of cand){const x=c[0]+T.x[10]*.0,z=c[1],n=T.nearest(x,z);if(n<0||T.nd<HALF+7)continue;const w=7+rnd()*3,d=6+rnd()*2,hh=3.2+rnd()*1.2,yaw=c[2]+T.yaw[n];
+      let lo=1e9;for(const[a,b]of[[-w/2,-d/2],[w/2,-d/2],[-w/2,d/2],[w/2,d/2]])lo=Math.min(lo,hGround(x+a*Math.cos(yaw)+b*Math.sin(yaw),z-a*Math.sin(yaw)+b*Math.cos(yaw)));
+      T.houses.push([x,z,w,d,hh,yaw,lo]);boxes.push({cx:x,cy:lo+hh/2-.6,cz:z,hx:w/2,hy:hh/2+.6,hz:d/2,yaw,c:Math.cos(yaw),s:Math.sin(yaw)})}}
+  const CS=10,hash=new Map(),key=(a,b)=>a*4096+b;
+  boxes.forEach((b,idx)=>{const r=Math.max(b.hx,b.hz)+1.5,xa3=Math.floor((b.cx-r)/CS),xb3=Math.floor((b.cx+r)/CS),za3=Math.floor((b.cz-r)/CS),zb3=Math.floor((b.cz+r)/CS);
+    for(let a=xa3;a<=xb3;a++)for(let c=za3;c<=zb3;c++){const k=key(a+2048,c+2048);let l=hash.get(k);if(!l)hash.set(k,l=[]);l.push(idx)}});
+  // ---- 6) the world object ----
+  const nodeAt=(x,z)=>{const i=Math.round((x-x0)/RC),j=Math.round((z-z0)/RC);return i<0||j<0||i>NX||j>NZ?-1:j*NW+i};
+  // bridge deck: |lateral| < DW and along the deck → the deck height (flat), a 0.5 m skirt blends into the raster (the lake bed under it)
+  const deckW=(x,z)=>{const dx=x-bA[0],dz=z-bA[1],a=dx*bcs+dz*bsn,l=Math.abs(-dx*bsn+dz*bcs);if(a<-6||a>BL+6||l>DW+.5)return 0;return sm((DW+.5-l)/.5)*sm((a+6)/4)*sm((BL+6-a)/4)};
+  const waterAt=(x,z)=>{if(lakeE(x,z)>1.02)return 0;if(deckW(x,z)>.5)return 0;const g=hGround(x,z),d=WY-g;return d>0?d:0};
+  const W={id:'pursuit',gx:0,gz:0,boxes,track:T,sm,rampsOn:false,setRamps(){},bog:null,pit:null,hill:true,pursuit:true,
+    surface(x,z){if(deckW(x,z)>.5)return SB[0]*.97;const wd=waterAt(x,z);if(wd>.03)return SB[5];const k=nodeAt(x,z);if(k<0)return SB[3]*.8;return SB[RS[k]]*(1-.2*sm((RD[k]-HALF-.6)/1.6))},
+    surfCode(x,z){if(deckW(x,z)>.5)return 0;if(waterAt(x,z)>.03)return 5;const k=nodeAt(x,z);return k<0?3:RS[k]},
+    mud(){return 0},bogDepth(){return 0},nearBog(){return false},pathDist(){return 1e9},snowAt(){return 0},
+    dig(){},digAt(){return 0},track_(){},trAt(){return 0},clearDig(){},
+    water:waterAt,bed(){return 0},WL:0,WY,
+    ground(x,z){const u=(x-x0)/RC,v=(z-z0)/RC;let h,gx,gz;
+      if(u<0||v<0||u>=NX||v>=NZ){h=plane(x,z);gx=pb;gz=pc}
+      else{const i=u|0,j=v|0,fu=u-i,fv=v-j,k=j*NW+i,a=H[k],b=H[k+1],c=H[k+NW],d=H[k+NW+1];
+        h=a*(1-fu)*(1-fv)+b*fu*(1-fv)+c*(1-fu)*fv+d*fu*fv;gx=((b-a)*(1-fv)+(d-c)*fv)/RC;gz=((c-a)*(1-fu)+(d-b)*fu)/RC}
+      const w=deckW(x,z);if(w>0){h+=(YB-h)*w;gx*=1-w;gz*=1-w}
+      this.gx=gx;this.gz=gz;return h},
+    cell(x,z){return hash.get(key(Math.floor(x/CS)+2048,Math.floor(z/CS)+2048))}};
+  W.fell=(x,y,z)=>lakeE(x,z)<1&&y<WY-.6;   // in the lake: back before the bridge (gorgeCheck / resetCar use T.rep)
+  W.progress=function(x,z){const i=T.nearest(x,z);return i<0?-1:i/(M-1)};
+  W.raster={x0,z0,NX,NZ,NW,RC,H,RS,RD,RI,stones:[],RM,RK,RB,LAKE};
+  W.surfName=c=>['asfalt','šotolina','štěrk','tráva','bahno','voda','skála','sníh','led'][c]||'';
+  W.alt=(x,z)=>{const h=hGround(x,z),w=deckW(x,z);return w>0?h+w*(YB-h):h};
+  W.plane=plane;W.ySnow=ySnow;W.yRock0=yRock0;W.yRock1=1e4;W.snowF=9;W.lakeE=lakeE;W.deckW=deckW;W.pads=PADS;W.LE=LE;W.sectors=T.sectors;
+  T.rg=new Float32Array(M);
+  // minimap: tinted terrain, the lake, the road by surface, sectors, helipads, start and finish
+  W.miniBox=[xa-60,xb+70,za-45,zb+45];
+  W.drawMini=function(g,s,ox,oz){const X=x=>x*s+ox,Z=z=>z*s+oz,st=16,hy=Math.max(1,T.gain);
+    for(let j=0;j<NZ;j+=st/RC)for(let i=0;i<NX;i+=st/RC){const k=j*NW+i,x=x0+i*RC,z=z0+j*RC;if(x<xa-70||x>xb+80||z<za-55||z>zb+55)continue;const c=RS[k],t=Math.max(0,Math.min(1,(H[k]-T.y[0])/hy));
+      g.fillStyle=LAKE[k]&&H[k]<WY?'rgba(44,96,138,.9)':c===6?'rgba(140,136,128,.8)':'rgba('+(46+t*40|0)+','+(84+t*24|0)+','+(52+t*16|0)+',.85)';g.fillRect(X(x),Z(z),st*s+1,st*s+1)}
+    g.lineJoin='round';g.lineCap='round';const col={0:'#d9dde3',1:'#d2b384',2:'#b4b2ae',6:'#8f8a80'};
+    g.lineWidth=Math.max(3,2*HALF*s*1.3);g.strokeStyle='rgba(20,24,30,.6)';g.beginPath();for(let i=0;i<M;i+=3)g[i?'lineTo':'moveTo'](X(T.x[i]),Z(T.z[i]));g.stroke();
+    g.lineWidth=Math.max(2,HALF*s*1.1);for(let i=0;i<M-3;i+=3){g.strokeStyle=col[T.sf[i]]||'#ddd';g.beginPath();g.moveTo(X(T.x[i]),Z(T.z[i]));g.lineTo(X(T.x[i+3]),Z(T.z[i+3]));g.stroke()}
+    g.fillStyle='#ffd23a';for(const q of T.sectors){g.beginPath();g.arc(X(T.x[q.i]),Z(T.z[q.i]),2.6,0,6.3);g.fill()}
+    for(const p of PADS){g.strokeStyle='#3fa9ff';g.lineWidth=1.4;g.beginPath();g.arc(X(p.x),Z(p.z),4,0,6.3);g.stroke()}
+    g.fillStyle='#27e0d0';g.fillRect(X(T.x[0])-4,Z(T.z[0])-1.5,8,3);g.fillStyle='#ff8a2b';g.fillRect(X(T.x[M-1])-3,Z(T.z[M-1])-3,6,6)};
+  return W}
+
 // ---- trialscene.js ----
 // ===== trialscene.js: the look of the NEPÁLSKÝ PRŮSMYK – the half-destroyed suspension bridge over the gorge, prayer flags, chörten, mani walls, village houses, the creek in the gorge =====
 // Called from buildHillScene('trial'); everything here is decoration except what trial.js already made solid (rails, houses, rocks).
@@ -3399,6 +3597,55 @@ function npDecor(S){
   // flush the flag strings to one mesh
   if(flag.P&&flag.P.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(flag.P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(flag.C,3));
     const fm=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));fm.frustumCulled=false;G.add(fm)}
+}
+
+// ---- pursuitscene.js: the look of RALLYE PURSUIT – the lake, the bridge over it, the helipads, the village at the start; and big forests as chunked tree sets ----
+// trees in spatial buckets (cell m): every bucket is its own LOD tree set whose meshes are frustum-culled with the bucket's bounding sphere (thousands of trees, only the visible buckets are drawn)
+function scTreeSetChunked(G,list,cell,far){cell=cell||220;far=far||1e9;const far2=far*far,bk=[];const by=new Map();for(const t of list){const k=Math.floor(t.x/cell)*4096+Math.floor(t.z/cell);let l=by.get(k);if(!l)by.set(k,l=[]);l.push(t)}
+  const apis=[];
+  for(const L of by.values()){const gG=new THREE.Group();G.add(gG);const api=scTreeSet(gG,L);apis.push(api);
+    let cx=0,cy=0,cz=0;for(const t of L){cx+=t.x;cy+=t.y;cz+=t.z}cx/=L.length;cy/=L.length;cz/=L.length;let R=0;for(const t of L){const d=Math.hypot(t.x-cx,t.y-cy,t.z-cz)+14*(t.s||1);if(d>R)R=d}bk.push({g:gG,api,cx,cz,R});
+    gG.traverse(o=>{if(!o.isInstancedMesh)return;const geo=o.geometry,g=new THREE.BufferGeometry();for(const k in geo.attributes)g.setAttribute(k,geo.attributes[k]);if(geo.index)g.setIndex(geo.index);for(const gp of geo.groups)g.addGroup(gp.start,gp.count,gp.materialIndex);
+      g.boundingSphere=new THREE.Sphere(new THREE.Vector3(cx,cy,cz),R);o.geometry=g;o.frustumCulled=true})}
+  // vzdálené kusy lesa (dál než far od kamery) se nekreslí a ani nepřepočítávají – v mlze by byly skoro neviditelné
+  return{count:list.length,update(force){let x=0,z=0;try{x=cam.position.x;z=cam.position.z}catch(e){}for(const b of bk){const dx=b.cx-x,dz=b.cz-z,d=Math.max(0,Math.sqrt(dx*dx+dz*dz)-b.R),on=d<far;b.g.visible=on;if(on)b.api.update(force)}}}}
+function puDecor(S){
+  const {G,W,T,M,HW,gAt,m4,q4,sv,pv,ax,MOB}=S,B=T.bridge,hsH=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
+  const boxMesh=(arr,color,rough,metal)=>{if(!arr.length)return;const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mat({color,roughness:rough||.9,metalness:metal||0}),arr.length),eu=new THREE.Euler();
+    arr.forEach((b,i)=>{eu.set(b[8]||0,b[7]||0,b[6]||0,'YXZ');q4.setFromEuler(eu);m4.compose(pv.set(b[0],b[1],b[2]),q4,sv.set(b[3],b[4],b[5]));im.setMatrixAt(i,m4)});
+    im.frustumCulled=false;im.castShadow=im.receiveShadow=true;im.userData.chunk=1;G.add(im);return im};
+  // ---- the lake: a water sheet at W.WY over every cell of the basin (gentle ripples from a scrolling normal map, reflections from the sky) ----
+  {const RA=W.raster,st=6,pts=[],idx=[];let xa=1e9,xb=-1e9,za=1e9,zb=-1e9;for(const q of W.LE){xa=Math.min(xa,q[0]-q[2]-10);xb=Math.max(xb,q[0]+q[2]+10);za=Math.min(za,q[1]-q[3]-10);zb=Math.max(zb,q[1]+q[3]+10)}
+    const nx=Math.ceil((xb-xa)/st)+1,nz=Math.ceil((zb-za)/st)+1,use=new Int32Array(nx*nz).fill(-1);let n=0;const inside=(x,z)=>W.lakeE(x,z)<1.08&&W.alt(x,z)<W.WY+.4;
+    for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=xa+i*st,z=za+j*st;let any=false;for(const[dx,dz]of[[0,0],[st,0],[0,st],[-st,0],[0,-st]])if(inside(x+dx,z+dz)){any=true;break}if(any){use[j*nx+i]=n++;pts.push(x,W.WY,z)}}
+    for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=use[j*nx+i],b=use[j*nx+i+1],c=use[(j+1)*nx+i],d=use[(j+1)*nx+i+1];if(a>=0&&b>=0&&c>=0&&d>=0)idx.push(a,c,b,b,c,d)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));const uv=[];for(let q=0;q<pts.length;q+=3)uv.push(pts[q]/26,pts[q+2]/26);g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+    const nT=new THREE.CanvasTexture(cvs(256,256,(c,w,h)=>{const im=c.createImageData(w,h),D=im.data;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=x/w*6.283,v=y/h*6.283,a=.5*Math.sin(u*5+Math.sin(v*3)*1.7)+.35*Math.sin(u*11+v*7+Math.sin(u*4))+.25*Math.sin(v*13-u*6+Math.cos(v*5)*1.3)+(hsH(x*.37,y*.53)-.5)*.5,b=.5*Math.sin(v*6+Math.sin(u*4)*1.5)+.35*Math.sin(v*12-u*5+Math.sin(v*3))+.25*Math.sin(u*14+v*9)+(hsH(x*.71,y*.29)-.5)*.5,o=(y*w+x)*4;D[o]=128+a*22;D[o+1]=128+b*22;D[o+2]=255;D[o+3]=255}c.putImageData(im,0,0)}));
+    nT.wrapS=nT.wrapT=THREE.RepeatWrapping;
+    const wm=new THREE.Mesh(g,new THREE.MeshPhysicalMaterial({color:0x24506a,roughness:.06,metalness:.1,normalMap:nT,normalScale:new THREE.Vector2(.22,.22),transparent:true,opacity:.88,envMapIntensity:1.3,clearcoat:.6,clearcoatRoughness:.1}));
+    wm.receiveShadow=true;G.add(wm);
+    const a0=W.anim;W.anim=function(dt){if(a0)a0(dt);nT.offset.x+=dt*.006;nT.offset.y+=dt*.004}}
+  // ---- the bridge: deck slab, steel side girders, posts and two rails each side, concrete piers down into the lake ----
+  {const yaw=Math.atan2(-B.sn,B.cs),L=B.L+12,cx=(B.a[0]+B.b[0])/2,cz=(B.a[1]+B.b[1])/2,D=B.DW,nxp=-B.sn,nzp=B.cs;
+    boxMesh([[cx,B.y-.45,cz,L,.86,D*2+.4,0,yaw]],0x8a8780,.9);                                     // deck slab (the asphalt strip of the road lies on it)
+    const gird=[],posts=[],rails=[],piers=[],caps=[];
+    for(const sg of[-1,1]){gird.push([cx+nxp*sg*(D+.05),B.y-1.35,cz+nzp*sg*(D+.05),L,1.1,.32,0,yaw]);
+      for(const h of[.62,1.02])rails.push([cx+nxp*sg*(D-.1),B.y+h,cz+nzp*sg*(D-.1),B.L,.09,.07,0,yaw])}
+    for(let t=0;t<=B.L;t+=2.5)for(const sg of[-1,1]){const x=B.a[0]+B.cs*t+nxp*sg*(D-.1),z=B.a[1]+B.sn*t+nzp*sg*(D-.1);posts.push([x,B.y+.55,z,.09,1.1,.09,0,yaw])}
+    for(let t=20;t<B.L-10;t+=32){const x=B.a[0]+B.cs*t,z=B.a[1]+B.sn*t,bed=Math.min(W.WY-1,gAt(x+nxp*(D+2),z+nzp*(D+2))),h=B.y-1.9-bed+1;
+      piers.push([x,bed-1+h/2,z,2.2,h,D*2-1,0,yaw]);caps.push([x,B.y-1.95,z,2.8,.5,D*2+.8,0,yaw])}
+    boxMesh(gird,0x55606a,.5,.5);boxMesh(rails,0xc9cdd2,.35,.7);boxMesh(posts,0x9aa1a8,.45,.6);boxMesh(piers,0xa6a196,.95);boxMesh(caps,0x8e8a82,.9)}
+  // ---- helipads: concrete disc with a white H in a circle, edge lights, a windsock ----
+  {const hT=tx(cvs(256,256,(c,w,h)=>{c.fillStyle='#6f6d68';c.fillRect(0,0,w,h);for(let i=0;i<900;i++){const v=90+Math.random()*40|0;c.fillStyle='rgba('+v+','+v+','+(v-4)+',.35)';c.fillRect(Math.random()*w,Math.random()*h,2,2)}
+      c.strokeStyle='#f2f2ee';c.lineWidth=12;c.beginPath();c.arc(w/2,h/2,w*.4,0,6.3);c.stroke();c.fillStyle='#f2f2ee';c.fillRect(w*.33,h*.27,w*.09,h*.46);c.fillRect(w*.58,h*.27,w*.09,h*.46);c.fillRect(w*.33,h*.46,w*.34,h*.08)}),1,1);
+    for(const p of W.pads){const d=new THREE.Mesh(new THREE.CylinderGeometry(p.r,p.r+.4,.5,40),[mat({color:0x77746d,roughness:.95}),mat({map:hT,roughness:.9}),mat({color:0x77746d,roughness:.95})]);d.position.set(p.x,p.y+.06,p.z);d.receiveShadow=true;G.add(d);
+      const L=[];for(let k=0;k<12;k++){const a=k/12*6.283;L.push([p.x+Math.cos(a)*(p.r-.2),p.y+.42,p.z+Math.sin(a)*(p.r-.2),.25,.18,.25,0,0])}const lm=boxMesh(L,0xffc040,.4);if(lm){lm.material.emissive=new THREE.Color(0xffa020);lm.material.emissiveIntensity=.8}
+      const pole=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,5,6),mat({color:0xdddddd,roughness:.5}));pole.position.set(p.x+p.r+3,gAt(p.x+p.r+3,p.z)+2.5,p.z);G.add(pole);
+      const sock=new THREE.Mesh(new THREE.ConeGeometry(.35,1.8,10,1,true),mat({color:0xff6a10,roughness:.8,side:THREE.DoubleSide}));sock.rotation.z=Math.PI/2+.2;sock.position.set(p.x+p.r+3.9,gAt(p.x+p.r+3,p.z)+4.8,p.z);G.add(sock)}}
+  // ---- the village at the start: houses (walls, two roof boards, a door) ----
+  {const wl=[],rf=[],dr=[];for(const h of T.houses||[]){const[x,z,w,d,hh,yaw,y0]=h,sy=Math.sin(yaw),cy2=Math.cos(yaw);wl.push([x,y0+hh/2-.6,z,w,hh+1.2,d,0,yaw,0]);
+      for(const sg of[-1,1])rf.push([x+sy*sg*d*.25,y0+hh+.42,z+cy2*sg*d*.25,w+.6,.1,d*.58,0,yaw,sg*.36]);dr.push([x+sy*(d/2+.02),y0+.95,z+cy2*(d/2+.02),.9,1.8,.06,0,yaw,0])}
+    boxMesh(wl,0xe2dccd,.95);boxMesh(rf,0x5c4a3e,.8);boxMesh(dr,0x3b2a1e,.9)}
 }
 
 // ---- gen.js ----
@@ -4370,9 +4617,9 @@ setTOD(0);
 
 // ---- rallyscene.js ----
 // ===== rallyscene.js: visuals of the rally stage (built lazily on first use) + map switching =====
-var MAPID='okruh',WORLDS={okruh:WORLD},RWORLD=null,AWORLD=null,HWORLD=null,TRWORLD=null,DWORLD=null,RAMPO=RAMPM,RAMPR=[];
-const MAPN={okruh:'Okruh',rally:'Rally (offroad)',airport:'Letiště (test rychlosti)',hill:'Hillclimb (do vrchu)',trial:'Nepálský průsmyk (trial)',derby:'Derby (aréna)'};
-const MAPSFX={okruh:'',rally:' @ Rally',airport:' @ Letiště',hill:' @ Hillclimb',trial:' @ Nepál',derby:' @ Derby'};
+var MAPID='okruh',WORLDS={okruh:WORLD},RWORLD=null,AWORLD=null,HWORLD=null,TRWORLD=null,DWORLD=null,PUWORLD=null,RAMPO=RAMPM,RAMPR=[];
+const MAPN={okruh:'Okruh',rally:'Rally (offroad)',airport:'Letiště (test rychlosti)',hill:'Hillclimb (do vrchu)',trial:'Nepálský průsmyk (trial)',derby:'Derby (aréna)',pursuit:'Rallye Pursuit (vrtulník)'};
+const MAPSFX={okruh:'',rally:' @ Rally',airport:' @ Letiště',hill:' @ Hillclimb',trial:' @ Nepál',derby:' @ Derby',pursuit:' @ Pursuit'};
 function noRace(){return MAPID==='airport'||MAPID==='derby'}   // maps without a timed race mode
 function buildRallyScene(){
   const W=buildRally(),T=W.track,M=T.M,G=new THREE.Group(),R=W.raster,RP=[],PIT=W.pit;
@@ -4600,7 +4847,7 @@ function buildRallyScene(){
   G.visible=false;
   return{world:W,group:G,ramps:RP}}
 // ---- the two maps: build the stage on first use, swap world/track/ramps ----
-function setMap(id,quiet){id=id==='rally'||id==='airport'||id==='hill'||id==='trial'||id==='derby'?id:'okruh';
+function setMap(id,quiet){id=id==='rally'||id==='airport'||id==='hill'||id==='trial'||id==='derby'||id==='pursuit'?id:'okruh';
   {const ss=window.MP&&MP.state&&MP.state(),se=ss&&ss.sess;if(se&&id!==se.map){toast('Jsi v multiplayer session – jede se jen na mapě '+MP.mapName(se.map)+'. Jinou mapu vybere hostitel (všichni ji musí odsouhlasit), nebo session opusť.');return}}
   try{trdClear()}catch(e){}
   if(id==='rally'&&!RWORLD){if(typeof busy==='function')busy('Stavím rally trať…');
@@ -4609,6 +4856,9 @@ function setMap(id,quiet){id=id==='rally'||id==='airport'||id==='hill'||id==='tr
   if(id==='hill'&&!HWORLD){if(typeof busy==='function')busy('Stavím horu…');
     setTimeout(()=>{let ok=true;try{const o=buildHillScene();HWORLD=o.group;WORLDS.hill=o.world;sc.add(HWORLD)}catch(e){console.warn('hill',e);ok=false;if(typeof toast==='function')toast('Hillclimb se nepodařilo postavit – zůstává okruh')}
       if(typeof busy==='function')busy('');setMap(ok?'hill':'okruh',quiet)},30);return}
+  if(id==='pursuit'&&!PUWORLD){if(typeof busy==='function')busy('Stavím Rallye Pursuit (7 km)…');
+    setTimeout(()=>{let ok=true;try{const o=buildHillScene('pursuit');PUWORLD=o.group;WORLDS.pursuit=o.world;sc.add(PUWORLD)}catch(e){console.warn('pursuit',e);ok=false;if(typeof toast==='function')toast('Rallye Pursuit se nepodařilo postavit – zůstává okruh')}
+      if(typeof busy==='function')busy('');setMap(ok?'pursuit':'okruh',quiet)},30);return}
   if(id==='trial'&&!TRWORLD){if(typeof busy==='function')busy('Stavím trialovou trasu…');
     setTimeout(()=>{let ok=true;try{const o=buildHillScene('trial');TRWORLD=o.group;WORLDS.trial=o.world;sc.add(TRWORLD)}catch(e){console.warn('trial',e);ok=false;if(typeof toast==='function')toast('Nepálský průsmyk se nepodařilo postavit – zůstává okruh')}
       if(typeof busy==='function')busy('');setMap(ok?'trial':'okruh',quiet)},30);return}
@@ -4619,13 +4869,13 @@ function setMap(id,quiet){id=id==='rally'||id==='airport'||id==='hill'||id==='tr
     setTimeout(()=>{let ok=true;try{const o=buildDerbyScene();DWORLD=o.group;WORLDS.derby=o.world;sc.add(DWORLD)}catch(e){console.warn('derby',e);ok=false;if(typeof toast==='function')toast('Derby arénu se nepodařilo postavit – zůstává okruh')}
       if(typeof busy==='function')busy('');setMap(ok?'derby':'okruh',quiet)},30);return}
   const changed=id!==MAPID;MAPID=id;try{propsSelect(id)}catch(e){}WORLD=WORLDS[id];TRK=WORLD.track;
-  for(const g of[TWORLD,RWORLD,AWORLD,HWORLD,TRWORLD,DWORLD])if(g&&!g.userData.culled){g.userData.culled=1;try{cullStatic(g)}catch(e){console.warn('cullStatic',e)}}   // statické instance po oblastech (výkon)
-  TWORLD.visible=id==='okruh';if(RWORLD)RWORLD.visible=id==='rally';if(AWORLD)AWORLD.visible=id==='airport';if(HWORLD)HWORLD.visible=id==='hill';if(TRWORLD)TRWORLD.visible=id==='trial';if(DWORLD)DWORLD.visible=id==='derby';RAMPM=id==='okruh'?RAMPO:id==='rally'?RAMPR:[];
-  {const fk=id==='airport'?.42:id==='hill'?.6:id==='trial'?.75:id==='derby'?.8:1;if(fk!==FOGK){FOGK=fk;sc.fog.density=TODS[tod].fd*FOGK}}   // long sight lines on the runway
+  for(const g of[TWORLD,RWORLD,AWORLD,HWORLD,TRWORLD,DWORLD,PUWORLD])if(g&&!g.userData.culled){g.userData.culled=1;try{cullStatic(g)}catch(e){console.warn('cullStatic',e)}}   // statické instance po oblastech (výkon)
+  TWORLD.visible=id==='okruh';if(RWORLD)RWORLD.visible=id==='rally';if(AWORLD)AWORLD.visible=id==='airport';if(HWORLD)HWORLD.visible=id==='hill';if(TRWORLD)TRWORLD.visible=id==='trial';if(DWORLD)DWORLD.visible=id==='derby';if(PUWORLD)PUWORLD.visible=id==='pursuit';RAMPM=id==='okruh'?RAMPO:id==='rally'?RAMPR:[];
+  {const fk=id==='airport'?.42:id==='hill'?.6:id==='trial'?.75:id==='derby'?.8:id==='pursuit'?.55:1;if(fk!==FOGK){FOGK=fk;sc.fog.density=TODS[tod].fd*FOGK}}   // long sight lines on the runway
   try{localStorage.setItem('okruh.map',id)}catch(e){}
   {const b=$('wmMap');if(b)b.textContent=MAPN[id]}
   if(typeof mapSwitched==='function')mapSwitched(changed,quiet)}
-function toggleMap(){setMap(MAPID==='okruh'?'rally':MAPID==='rally'?'hill':MAPID==='hill'?'trial':MAPID==='trial'?'airport':MAPID==='airport'?'derby':'okruh')}
+function toggleMap(){setMap(MAPID==='okruh'?'rally':MAPID==='rally'?'hill':MAPID==='hill'?'trial':MAPID==='trial'?'pursuit':MAPID==='pursuit'?'airport':MAPID==='airport'?'derby':'okruh')}
 
 // ---- trackdeco.js ----
 // ===== trackdeco.js: scenery, smashable props and the stunt park for the circuit (Okruh) and the rally stage =====
@@ -6567,12 +6817,13 @@ const setT=(e,t)=>{if(e&&e.textContent!==t)e.textContent=t};
 const wrapD=d=>{const M=TRK.M;return((d%M)+M*1.5)%M-M/2};    // signed index distance on the closed loop
 function resetRun(){LAP.run=false;LAP.fin=false;LAP.t=0;LAP.pen=0;LAP.inv=false;LAP.invWhy='';LAP.sec=2;LAP.s1=LAP.s2=false;
   RACE.exc=false;RACE.offT=RACE.onT=0;RACE.nExc=0;RACE.go=0;RACE.beep=0;RACE.dist=0;RACE.top=0;RACE.td=0;RACE.lastI=0;RACE.iOut=0;RACE.cd=RACE.mode==='race'?3:MAPID==='derby'&&typeof DBY!=='undefined'&&DBY.state==='ready'?3.3:0;   // derby: the round starts with the same 3-2-1 lights
-  if(PL&&PL.stopRec)PL.stopRec();const rc=$('rcd');if(rc)rc.className='';if(typeof RIV!=='undefined')RIV.newRun()}
+  if(PL&&PL.stopRec)PL.stopRec();const rc=$('rcd');if(rc)rc.className='';if(typeof RIV!=='undefined')RIV.newRun();if(typeof HELI!=='undefined')HELI.newRun()}
 function beep(f,d,v,ty){try{if(!AU||AU.muted)return;const ac=AU.ac,o=ac.createOscillator(),g=ac.createGain();o.type=ty||'sine';o.frequency.value=f;g.gain.value=v||.18;g.gain.setTargetAtTime(0,ac.currentTime+d*.6,d*.12);o.connect(g);g.connect(AU.mg);o.start();o.stop(ac.currentTime+d+.15)}catch(e){}}
 // Hillclimb: one timed run from the start line to the gate on the summit – the clock starts with the 3-2-1, sector 1 ends at the rock garden, sector 2 where the snow begins
 function hillUpdate(dt,x,z){const i=TRK.nearest(x,z),p=i/(TRK.M-1);if(i>=0)LAP.p=p;if(LAP.fin)return;
   if(!LAP.run){LAP.run=true;LAP.t=0;LAP.pen=0;LAP.inv=false;LAP.invWhy='';LAP.s1=LAP.s2=false;LAP.gi=LAP.gm=0;if(WORLD.gateReset)WORLD.gateReset();LAP.cfs=confSig(typeof confNow==='function'?confNow():null);if(PL)PL.lapStart(x,z);return}
   LAP.t+=dt;if(i<0)return;
+  if(TRK.nd>40){if(!LAP.inv){LAP.inv=true;LAP.invWhy='mimo trať'}return}   // auto daleko od trati (odhozené, uletělo): výjezd neplatí a cíl se nepočítá
   // trial gates: when the car passes a gate's index its centre must be inside the poles (car half-width .9 m), otherwise the nearer pole falls and +5 s
   if(TRK.gates&&TRK.gates.length){const G=TRK.gates;while(LAP.gi<G.length&&i>=G[LAP.gi].i){const g=G[LAP.gi],yw=TRK.yaw[g.i],lat=(x-TRK.x[g.i])*Math.sin(yw)+(z-TRK.z[g.i])*Math.cos(yw)-g.o;
     if(Math.abs(lat)>g.w-.9){LAP.pen+=5;LAP.gm++;if(WORLD.gateMiss)WORLD.gateMiss(LAP.gi,lat>0?1:-1);toast('Bránka '+(LAP.gi+1)+' · dotek / vynecháno · +5 s');beep(300,.25,.2,'square')}
@@ -6587,7 +6838,7 @@ function hillUpdate(dt,x,z){const i=TRK.nearest(x,z),p=i/(TRK.M-1);if(i>=0)LAP.p
 // Nepal trial: a car that ends up in the gorge under the broken bridge is put back on the run-up automatically after ~1.4 s
 let fallT=0;
 function gorgeCheck(dt){if(!WORLD.fell||!R)return;const S=R.sim,P=S.P;let cx=0,cy=0,cz=0;for(const w of S.wheels){cx+=P[w.i*3];cy+=P[w.i*3+1];cz+=P[w.i*3+2]}cx/=4;cy/=4;cz/=4;
-  if(WORLD.fell(cx,cy,cz)){fallT+=dt;if(fallT>1.4){fallT=0;const rr=RACE.mode==='race'&&LAP.run;resetCar();toast('Spadl jsi do rokle – zpět před most'+(rr?' · +'+RACE.RESET+' s':''));beep(200,.3,.2,'square')}}else fallT=0}
+  if(WORLD.fell(cx,cy,cz)){fallT+=dt;if(fallT>1.4){fallT=0;const rr=RACE.mode==='race'&&LAP.run;resetCar();toast((MAPID==='pursuit'?'Spadl jsi do jezera':'Spadl jsi do rokle')+' – zpět před most'+(rr?' · +'+RACE.RESET+' s':''));beep(200,.3,.2,'square')}}else fallT=0}
 function lapUpdate(dt,x,z){gorgeCheck(dt);if(RACE.mode!=='race'||RACE.cd>0)return;if(TRK.hill){hillUpdate(dt,x,z);return}const i=TRK.nearest(x,z),p=i/TRK.M,sec=p<.33?0:p<.66?1:2;if(i>=0)LAP.p=p;if(LAP.run)LAP.t+=dt;if(i<0)return;
   if(sec!==LAP.sec){
     if(LAP.sec===0&&sec===1){LAP.s1=true;LAP.sp[0]=LAP.t+LAP.pen}else if(LAP.sec===1&&sec===2&&LAP.s1){LAP.s2=true;LAP.sp[1]=LAP.t+LAP.pen}
@@ -6653,13 +6904,13 @@ function modeHud(){const race=RACE.mode==='race',pe=$('penl');
   else{setT($('lapt'),(RACE.dist/1000).toFixed(2)+' km');setT($('bestt'),Math.round(RACE.top)+' km/h');const t=RACE.td|0;setT($('lastt'),(t/60|0)+':'+('0'+t%60).slice(-2))}}
 // map change (called by setMap): new world for the car, ramps per mode, minimap, a fresh start; the lap table keys carry the map (players.js)
 function mapSwitched(changed,quiet){if(typeof DBY!=='undefined')DBY.mapChanged();if(noRace()){if(RACE.mode==='race')RACE.prevMode='race';RACE.mode='free'}else if(RACE.prevMode){RACE.mode=RACE.prevMode;RACE.prevMode=null}   // the airfield has no race mode
-  {const h=document.querySelector('#top h1');if(h){if(h._o==null)h._o=h.textContent;h.textContent=MAPID==='derby'?'Derby aréna · přežije poslední':MAPID==='airport'?'Letiště · dráha 4 km':MAPID==='hill'?'Hillclimb · výjezd 2,8 km':MAPID==='trial'?'Nepálský průsmyk · trial 1,4 km':h._o}}
+  {const h=document.querySelector('#top h1');if(h){if(h._o==null)h._o=h.textContent;h.textContent=MAPID==='derby'?'Derby aréna · přežije poslední':MAPID==='airport'?'Letiště · dráha 4 km':MAPID==='hill'?'Hillclimb · výjezd 2,8 km':MAPID==='trial'?'Nepálský průsmyk · trial 1,4 km':MAPID==='pursuit'?'Rallye Pursuit · 7 km':h._o}}
   if(typeof SPT!=='undefined')SPT.mapChanged();const free=RACE.mode==='free';WORLD.setRamps(free);RAMPM.forEach(o=>{o.visible=free});buildMini();
   if(typeof skC!=='undefined'){skH=0;skC=0;skM.count=0}
   if(typeof clearTerrainFX==='function')clearTerrainFX();
   if(R){R.sim.world=WORLD;placeStart(R)}if(typeof RIV!=='undefined')RIV.mapChanged();resetRun();modeUi();if(PL&&PL.mapChanged)PL.mapChanged();
   if(typeof MENU!=='undefined'&&MENU.mapReady)MENU.mapReady();
-  if(changed&&!quiet)toast('Mapa: '+MAPN[MAPID]+(MAPID==='rally'?' – asfalt, šotolina, štěrk, bahno, brody a skoky. Časy se píšou zvlášť pro tuto mapu.':MAPID==='hill'?' – 2,8 km do vrchu: asfalt, šotolina, bahenní brod, kamenné pole s kameny k přejetí a výmoly, štěrk, sněžný brod, hluboký sníh mimo trať a kousek ledu. Offroad auta, terénní pneu, vyšší auta přejedou kameny. Závod = odpočet a měření výjezdu, Enter = zpět na start.':MAPID==='trial'?' – Nepálský průsmyk: 1,4 km a +90 m, vesnice s výmoly, serpentiny, kamenné schody, rozbitý most (11 m díra – přeskoč ji rychlostí!), brod, sníh a led; 16 bránek (dotek = +5 s). Chce trial / terénní pneu, 4×4. Spadneš-li do rokle, auto se samo vrátí před most (+10 s). Závod = odpočet a měření, Enter = zpět na start.':MAPID==='airport'?' – rovná dráha 4 km, panel s testem rychlosti vlevo; Enter = zpět na start':MAPID==='derby'?' – kruhová aréna a až 5 AI soupeřů. Přežije poslední: vyřaď je nárazy, ale hlídej motor. Panel vlevo mění počet soupeřů, Enter = nové kolo':''))}
+  if(changed&&!quiet)toast('Mapa: '+MAPN[MAPID]+(MAPID==='rally'?' – asfalt, šotolina, štěrk, bahno, brody a skoky. Časy se píšou zvlášť pro tuto mapu.':MAPID==='hill'?' – 2,8 km do vrchu: asfalt, šotolina, bahenní brod, kamenné pole s kameny k přejetí a výmoly, štěrk, sněžný brod, hluboký sníh mimo trať a kousek ledu. Offroad auta, terénní pneu, vyšší auta přejedou kameny. Závod = odpočet a měření výjezdu, Enter = zpět na start.':MAPID==='pursuit'?' – Rallye Pursuit: 7 km šotoliny a štěrku, +200 m do horského průsmyku, 285 m dlouhý most přes jezero, les a serpentiny dolů do cíle. V honičce tě loví vojenský vrtulník – poslouchej tón zaměřování a uhýbej, ať tě nezaměří. Enter = zpět na start.':MAPID==='trial'?' – Nepálský průsmyk: 1,4 km a +90 m, vesnice s výmoly, serpentiny, kamenné schody, rozbitý most (11 m díra – přeskoč ji rychlostí!), brod, sníh a led; 16 bránek (dotek = +5 s). Chce trial / terénní pneu, 4×4. Spadneš-li do rokle, auto se samo vrátí před most (+10 s). Závod = odpočet a měření, Enter = zpět na start.':MAPID==='airport'?' – rovná dráha 4 km, panel s testem rychlosti vlevo; Enter = zpět na start':MAPID==='derby'?' – kruhová aréna a až 5 AI soupeřů. Přežije poslední: vyřaď je nárazy, ale hlídej motor. Panel vlevo mění počet soupeřů, Enter = nové kolo':''))}
 function setMode(m,quiet){if(noRace()&&m==='race'){m='free';if(!quiet)toast(MAPID==='derby'?'V derby je jen volná jízda':'Na letišti je jen volná jízda')}RACE.mode=m==='race'?'race':'free';const free=RACE.mode==='free';WORLD.setRamps(free);RAMPM.forEach(o=>{o.visible=free});
   if(!noRace())try{localStorage.setItem('okruh.mode',RACE.mode)}catch(e){}
   if(R)placeStart(R);resetRun();modeUi();
@@ -6688,7 +6939,7 @@ function buildMini(){const c=MM.c,w=c.width,h=c.height,T=TRK,B=WORLD.bog||WORLD.
   g.fillStyle='#27e0d0';g.fillRect(T.x[0]*s+ox-4,T.z[0]*s+oz-1.5,8,3);MM.bg=b}
 buildMini();
 function drawMini(){const g=MM.c.getContext('2d');g.clearRect(0,0,MM.c.width,MM.c.height);g.drawImage(MM.bg,0,0);if(!R)return;const P=R.sim.P,w0=R.sim.wheels[0].i*3,x=P[w0]*MM.s+MM.ox,z=P[w0+2]*MM.s+MM.oz;
-  g.fillStyle='#ff5a36';g.beginPath();g.arc(x,z,4.5,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();if(DBY.on)DBY.mini(g,MM);if(typeof RIV!=='undefined')RIV.mini(g,MM);if(PL)PL.mini(g)}
+  g.fillStyle='#ff5a36';g.beginPath();g.arc(x,z,4.5,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();if(DBY.on)DBY.mini(g,MM);if(typeof RIV!=='undefined')RIV.mini(g,MM);if(typeof HELI!=='undefined')HELI.mini(g,MM);if(PL)PL.mini(g)}
 // ---- damage maps ----
 const DM={side:$('dmS'),top:$('dmT')};
 function dcol(v){v=Math.min(1,v/2.6);if(v<.03)return'#334458';const r=v<.5?220*v*2+30:250,g=v<.5?200:200*(1-(v-.5)*2),b=40;return'rgb('+(r|0)+','+(Math.max(30,g)|0)+','+b+')'}
@@ -6903,6 +7154,183 @@ function hud(dt,night){const S=R.sim,C=S.ctrl,G=S.gb,v=Math.abs(C.vfwd)*3.6,eh=S
   mapT+=dt;if(mapT>.2){mapT=0;if($('dmg').getClientRects().length)drawDmg();drawMini();if(TOUCH.on)placeMini();else if(MM.c._y!=null){MM.c.style.top='';MM.c._y=null}}}
 // touch layout: the minimap sits right below the info panel, whatever height that has in the current mode
 function placeMini(){const m=MM.c,t=$('top');if(!t)return;const y=Math.round(t.getBoundingClientRect().bottom+6);if(m._y!==y){m._y=y;m.style.top=y+'px'}}
+// ---- heli.js ----
+// ===== HONIČKA S VRTULNÍKEM (Rallye Pursuit): vojenský vrtulník pronásleduje auto celých 7 km =====
+// Zaměřování: když vrtulník auto vidí (terén mezi nimi, les nad autem), je v dosahu a má ho před sebou, zámek roste; prudké změny směru a rychlosti auta
+// (příčné / podélné zrychlení) a rychlý přelet přes zorné pole zámek zpomalují a shazují. Plný zámek = raketa. Hráč slyší tón zaměřování:
+// pípání zrychluje s rostoucím zámkem, stálý tón = zaměřeno, rychlé střídavé pípání = raketa letí. Raketa se navádí s omezeným přetížením:
+// prudký úhyb na poslední chvíli ji nechá přeletět. Kulomet střílí dávky, přesnost klesá s manévrováním a v lese.
+// Vzhled je zatím z jednoduchých těles (setModel() ho později nahradí uživatelovým modelem).
+var HELI=(function(){
+  const PI=Math.PI,clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
+  const Q={on:false,st:'off',p:[0,0,0],v:[0,0,0],yaw:0,pit:0,rol:0,rot:0,lock:0,los:false,cover:0,man:0,ang:0,d:999,gunT:0,gunN:0,gunCool:6,misCool:8,mis:[],trc:[],hits:0,mhits:0,
+    lastV:null,lastB:null,brate:0,t:0,res:'',resT:0,g:null,hud:null,snd:null,beepT:0,warnT:0,spool:0,pad:null,toastLock:0,off:[0,0],offT:0};
+  // ---------- vzhled (primitivní vojenský vrtulník; uživatelův model ho nahradí přes setModel) ----------
+  function build(){if(Q.g)return;const g=new THREE.Group(),M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.62,metalness:.25},o||{}));
+    const olive=M(0x4a5638),dark=M(0x262b22,{roughness:.8}),glass=new THREE.MeshPhysicalMaterial({color:0x0c1418,roughness:.05,metalness:.3,transparent:true,opacity:.82,clearcoat:1}),metal=M(0x6b6f72,{metalness:.7,roughness:.35});
+    const add=(geo,m,x,y,z,o)=>{const me=new THREE.Mesh(geo,m);me.position.set(x,y,z);if(o)o(me);me.castShadow=true;g.add(me);return me};
+    add(new THREE.SphereGeometry(1,20,14),olive,0,1.6,0,m=>m.scale.set(3.1,1.15,1.05));                                   // trup (osa x = dopředu)
+    add(new THREE.SphereGeometry(1,18,12),glass,1.9,1.75,0,m=>m.scale.set(1.25,.75,.82));                                   // kokpit
+    add(new THREE.CylinderGeometry(.22,.42,6.4,10),olive,-5,1.85,0,m=>{m.rotation.z=PI/2-.04});                              // ocasní nosník
+    add(new THREE.BoxGeometry(1.5,1.9,.12),olive,-8,2.55,0,m=>{m.rotation.z=.35});                                         // svislá plocha
+    add(new THREE.BoxGeometry(.8,.08,2.6),olive,-6.8,1.95,0);                                                              // vodorovná plocha
+    add(new THREE.BoxGeometry(1.1,.5,1.5),dark,-.2,2.75,0);                                                                // motory nahoře
+    add(new THREE.CylinderGeometry(.12,.12,.6,8),metal,0,3.15,0);                                                          // hřídel
+    for(const sd of[-1,1]){add(new THREE.BoxGeometry(3.4,.08,.08),dark,.2,.35,sd*1.05);                                    // ližiny
+      for(const x of[1.2,-.9])add(new THREE.BoxGeometry(.08,.9,.08),dark,x,.8,sd*.95,m=>{m.rotation.x=sd*.25});
+      add(new THREE.BoxGeometry(.9,.1,1.5),olive,-.2,1.25,sd*1.6);                                                         // pahýlová křídla
+      add(new THREE.CylinderGeometry(.22,.22,1.4,10),dark,-.1,1.0,sd*2.0,m=>{m.rotation.z=PI/2})}                           // raketnice
+    add(new THREE.CylinderGeometry(.06,.06,1.2,6),metal,3.1,1.05,0,m=>{m.rotation.z=PI/2});                                 // hlaveň kulometu pod nosem
+    const rot=new THREE.Group();rot.position.set(0,3.45,0);g.add(rot);
+    for(let k=0;k<4;k++){const b=new THREE.Mesh(new THREE.BoxGeometry(7.2,.05,.38),dark);b.position.x=3.6;const arm=new THREE.Group();arm.rotation.y=k*PI/2;arm.add(b);rot.add(arm)}
+    const disc=new THREE.Mesh(new THREE.CircleGeometry(7.4,40),new THREE.MeshBasicMaterial({color:0x1a1d18,transparent:true,opacity:.12,depthWrite:false,side:THREE.DoubleSide}));disc.rotation.x=-PI/2;rot.add(disc);
+    const tr=new THREE.Group();tr.position.set(-8.1,2.6,.18);g.add(tr);for(let k=0;k<2;k++){const b=new THREE.Mesh(new THREE.BoxGeometry(.12,1.6,.04),dark);b.rotation.z=k*PI/2;tr.add(b)}
+    const nav=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshBasicMaterial({color:0xff2020}));nav.position.set(-8.4,3.4,0);g.add(nav);
+    g.visible=false;sc.add(g);Q.g=g;Q.rotG=rot;Q.trG=tr;Q.nav=nav;
+    // rakety a stopovky
+    Q.misM=new THREE.MeshStandardMaterial({color:0xd8d8d0,roughness:.5,metalness:.3});Q.misGeo=new THREE.CylinderGeometry(.09,.09,1.3,8);Q.misGeo.rotateZ(PI/2);
+    const NT=48,tg=new THREE.BufferGeometry(),tp=new Float32Array(NT*6);tg.setAttribute('position',new THREE.BufferAttribute(tp,3));Q.trcL=new THREE.LineSegments(tg,new THREE.LineBasicMaterial({color:0xffd060,transparent:true,opacity:.9}));Q.trcL.frustumCulled=false;sc.add(Q.trcL);Q.trcP=tp;Q.NT=NT;
+    hudBuild()}
+  function setModel(obj){build();for(const c of Q.g.children.slice())Q.g.remove(c);Q.g.add(obj);Q.rotG=obj.getObjectByName('rotor')||null;Q.trG=obj.getObjectByName('tailrotor')||null}
+  // ---------- HUD ----------
+  function hudBuild(){if(Q.hud)return;const d=document.createElement('div');d.id='heliHud';
+    d.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:6;min-width:250px;padding:7px 14px;border-radius:10px;background:rgba(10,14,18,.72);color:#e8eef4;font:600 13px system-ui,sans-serif;text-align:center;display:none;pointer-events:none;box-shadow:0 2px 14px rgba(0,0,0,.4)';
+    d.innerHTML='<div id="hhT">🚁 Vrtulník</div><div style="height:7px;background:#263038;border-radius:4px;margin-top:5px;overflow:hidden"><div id="hhB" style="height:100%;width:0;background:#ffb020;transition:width .1s"></div></div><div id="hhS" style="margin-top:4px;font-size:12px;color:#9fb0c0"></div>';
+    document.body.appendChild(d);Q.hud=d}
+  function hud(){const d=Q.hud;if(!d)return;const show=Q.on&&MAPID==='pursuit'&&RACE.mode==='race'&&Q.st!=='off';d.style.display=show?'block':'none';if(!show)return;
+    const t=$('hhT'),b=$('hhB'),s=$('hhS'),inc=Q.mis.find(m=>m.live),fl=(performance.now()/160|0)%2;
+    if(Q.res){t.textContent=Q.res;b.style.width='0';s.textContent='Enter = nový start';d.style.background='rgba(10,14,18,.8)';return}
+    if(inc){const md=Math.hypot(inc.p[0]-Q.cx,inc.p[1]-Q.cy,inc.p[2]-Q.cz)|0;t.textContent='🚀 RAKETA! '+md+' m – UHNI!';d.style.background=fl?'rgba(170,20,20,.85)':'rgba(90,10,10,.8)'}
+    else if(Q.lock>.92){t.textContent='🔴 ZAMĚŘENO!';d.style.background=fl?'rgba(170,20,20,.85)':'rgba(10,14,18,.72)'}
+    else if(Q.lock>.05){t.textContent='🎯 ZAMĚŘUJE TĚ '+Math.round(Q.lock*100)+' %';d.style.background='rgba(60,30,8,.78)'}
+    else{t.textContent=Q.st==='pad'?'🚁 Vrtulník startuje…':'🚁 Vrtulník '+Math.round(Q.d)+' m';d.style.background='rgba(10,14,18,.72)'}
+    b.style.width=Math.round(Q.lock*100)+'%';b.style.background=Q.lock>.92?'#ff3030':Q.lock>.5?'#ff7a20':'#ffb020';
+    s.textContent=Q.st==='pad'?'':(!Q.los?'mimo dohled – kryje tě terén':Q.cover>.35?'les tě kryje':Q.man>.45?'úhyb ruší zaměření':'jedeš předvídatelně – uhni!')+' · zásahy '+Q.mhits+(Q.hits?' · kulomet '+Q.hits:'')}
+  // ---------- zvuk: rotor (šum s tepem listů), tóny zaměřování ----------
+  function sndInit(){if(Q.snd||!AU||!AU.ac)return;try{const ac=AU.ac,src=ac.createBufferSource();src.buffer=AU.nb;src.loop=true;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;
+      const am=ac.createGain();am.gain.value=.5;const lfo=ac.createOscillator();lfo.frequency.value=18;const lg=ac.createGain();lg.gain.value=.45;lfo.connect(lg);lg.connect(am.gain);
+      const thump=ac.createOscillator();thump.type='sine';thump.frequency.value=38;const tg=ac.createGain();tg.gain.value=.35;thump.connect(tg);lg.connect(tg.gain);
+      const out=ac.createGain();out.gain.value=0;src.connect(lp);lp.connect(am);am.connect(out);tg.connect(out);out.connect(AU.mg);
+      const tone=ac.createOscillator();tone.type='square';tone.frequency.value=1250;const tgn=ac.createGain();tgn.gain.value=0;const tf=ac.createBiquadFilter();tf.type='lowpass';tf.frequency.value=2400;tone.connect(tf);tf.connect(tgn);tgn.connect(AU.mg);
+      src.start();lfo.start();thump.start();tone.start();Q.snd={out,lfo,thump,tgn,tone}}catch(e){console.warn('heli snd',e)}}
+  function sndTick(dt){if(!Q.snd)sndInit();const S=Q.snd;if(!S)return;const ac=AU.ac,t=ac.currentTime,act=Q.on&&MAPID==='pursuit'&&RACE.mode==='race'&&Q.st!=='off'&&!(AU.muted)&&!paused;
+    const vol=act?.42*Math.pow(clamp(1-Q.d/1100,0,1),1.6)*(.35+.65*Q.spool):0;S.out.gain.setTargetAtTime(vol,t,.15);S.lfo.frequency.setTargetAtTime(6+12*Q.spool,t,.3);
+    const solid=act&&Q.lock>.92&&!Q.res;S.tgn.gain.setTargetAtTime(solid?.07:0,t,.02);
+    if(!act||Q.res)return;
+    const inc=Q.mis.find(m=>m.live);
+    if(inc){Q.warnT-=dt;if(Q.warnT<=0){Q.warnT=.11;Q.wt=(Q.wt||0)^1;beep(Q.wt?1500:950,.09,.16,'square')}}
+    else if(Q.lock>.05&&!solid){Q.beepT-=dt;if(Q.beepT<=0){Q.beepT=lerp(.62,.075,Q.lock);beep(1050,.05,.13,'square')}}}
+  // ---------- pomůcky ----------
+  const W=()=>WORLD,gnd=(x,z)=>W().alt?W().alt(x,z):W().ground(x,z);
+  function losClear(ax,ay,az,bx,by,bz){const n=14;for(let k=1;k<n-1;k++){const t=k/n,x=ax+(bx-ax)*t,y=ay+(by-ay)*t,z=az+(bz-az)*t;if(gnd(x,z)>y-.6)return false}return true}
+  function coverAt(x,z){const T=TRK;if(!T||!T.trees)return 0;let n=0;for(const t of T.trees){const dx=t[0]-x,dz=t[1]-z;if(dx*dx+dz*dz<110)n++}return clamp(n/5,0,1)}   // stromy u silnice (kmeny a koruny nad autem)
+  function carPose(S){const p=svcPose(S),V=S.ctrl.vcm||[0,0,0];let cy=0;for(const w of S.wheels)cy+=S.P[w.i*3+1];return{x:p.x,y:cy/4+.6,z:p.z,fx:p.fx,fz:p.fz,vx:V[0],vy:V[1],vz:V[2],sp:S.ctrl.speed}}
+  // ---------- řízení ----------
+  function set(on){on=!!on;Q.on=on;if(!on){Q.st='off';if(Q.g)Q.g.visible=false;clearMis()}else{build();newRun()}}
+  function clearMis(){for(const m of Q.mis)if(m.mesh){sc.remove(m.mesh)}Q.mis.length=0;Q.trc.length=0}
+  function newRun(){if(!Q.on)return;build();clearMis();const P=W().pads||[];
+    // start na jižní ploše (H u cíle), vrtulník vzlétne s odpočtem
+    const pad=P.length?P[P.length-1]:{x:200,z:-200,y:gnd(200,-200)};Q.pad=pad;Q.p=[pad.x,pad.y+.05,pad.z];Q.v=[0,0,0];Q.yaw=0;Q.pit=Q.rol=0;Q.lock=0;Q.st=MAPID==='pursuit'?'pad':'off';Q.t=0;Q.spool=.2;
+    Q.hits=0;Q.mhits=0;Q.res='';Q.resT=0;Q.gunCool=6;Q.misCool=10;Q.lastV=null;Q.lastB=null;Q.man=0;Q.d=999;Q.toastLock=0;Q.offT=0;if(Q.g)Q.g.visible=Q.st!=='off'}
+  function step(dt,cx,cz,S){if(!Q.on||MAPID!=='pursuit'||RACE.mode!=='race'){if(Q.g&&Q.g.visible&&!Q.on)Q.g.visible=false;return}
+    if(Q.st==='off'){newRun();if(Q.st==='off')return}
+    build();Q.g.visible=true;Q.t+=dt;const C=carPose(S);Q.cx=C.x;Q.cy=C.y;Q.cz=C.z;
+    // manévrování auta: příčné a podélné zrychlení (vyhlazené)
+    if(Q.lastV){const ax=(C.vx-Q.lastV[0])/dt,az=(C.vz-Q.lastV[2])/dt,aL=ax*C.fx+az*C.fz,aT=-ax*C.fz+az*C.fx,m=clamp((Math.abs(aT)-2.5)/6.5,0,1)*.75+clamp((Math.abs(aL)-3)/7,0,1)*.5;Q.man+=(clamp(m,0,1)-Q.man)*Math.min(1,dt*3.5)}
+    Q.lastV=[C.vx,C.vy,C.vz];
+    const lapOn=LAP.run&&!LAP.fin;
+    if(Q.res){fly(dt,C,true);misStep(dt,C,S);return}
+    if(LAP.fin){Q.res='🏁 Unikl jsi vrtulníku! '+(LAP.last!=null?fmt(LAP.last):'');toast('🏁 Dojel jsi do cíle – vrtulník tě nedostal! Zásahy raketou: '+Q.mhits+', kulometem: '+Q.hits);Q.lock=0;return}
+    {const a=svcAssess(S);if(a.loss||Q.mhits>=3){Q.res='💥 Vrtulník tě dostal';toast(a.loss?'💥 Auto je zničené – vrtulník vyhrál. Enter = nový pokus':'💥 Třetí zásah raketou – vrtulník vyhrál. Enter = nový pokus');Q.lock=0;return}}
+    if(Q.st==='pad'){Q.spool=Math.min(1,Q.spool+dt*.25);if(lapOn&&Q.t>3&&Q.spool>.9){Q.st='fly';toast('🚁 Vrtulník vzlétl a jde po tobě – nenech se zaměřit!')}else{animRot(dt);place();return}}
+    fly(dt,C,false);
+    // zaměřování
+    const dx=C.x-Q.p[0],dy=C.y-Q.p[1],dz=C.z-Q.p[2],dh=Math.hypot(dx,dz),d=Math.hypot(dh,dy);Q.d=d;
+    const b=Math.atan2(dz,dx);if(Q.lastB!=null){let db=b-Q.lastB;while(db>PI)db-=2*PI;while(db<-PI)db+=2*PI;Q.brate+=(Math.abs(db)/dt-Q.brate)*Math.min(1,dt*4)}Q.lastB=b;
+    let ang=b-Math.atan2(Math.sin(Q.yaw)*-1,Math.cos(Q.yaw));while(ang>PI)ang-=2*PI;while(ang<-PI)ang+=2*PI;Q.ang=Math.abs(ang);
+    Q.los=losClear(Q.p[0],Q.p[1]-1.2,Q.p[2],C.x,C.y,C.z);Q.cover+=(coverAt(C.x,C.z)-Q.cover)*Math.min(1,dt*2);
+    const can=Q.los&&d<560&&d>45&&Q.ang<.75&&lapOn;
+    const rate=can?.30*(1-.9*Q.man)*(1-.75*Q.cover)*(1-clamp(Q.brate/.45,0,1)*.8)*clamp(1.25-d/600,.3,1)-.02:-.5;
+    Q.lock=clamp(Q.lock+rate*dt,0,1);
+    if(Q.lock>.5&&!Q.toastLock){Q.toastLock=1;toast('🎯 Vrtulník tě zaměřuje – uhni: prudce změň směr nebo rychlost, schovej se v lese!')}if(Q.lock<.1)Q.toastLock=0;
+    Q.misCool-=dt;Q.gunCool-=dt;
+    if(Q.lock>=1&&Q.misCool<=0&&!Q.mis.some(m=>m.live)){fire(C);Q.lock=.15;Q.misCool=7}
+    // kulomet: dávka, když vidí auto zblízka a zámek je aspoň zpola
+    if(can&&d<300&&Q.lock>.35&&Q.gunCool<=0&&Q.gunN<=0){Q.gunN=14;Q.gunT=0;Q.gunCool=4.5}
+    if(Q.gunN>0){Q.gunT-=dt;if(Q.gunT<=0){Q.gunT=.085;Q.gunN--;shoot(C,S,d)}}
+    misStep(dt,C,S);trcStep(dt)}
+  // let: drží se za autem / bokem 90–150 m, 30–55 m nad terénem, předvídá polohu auta; nad terénem a nad lesem
+  function fly(dt,C,leave){const sp=Math.hypot(C.vx,C.vz),fx=sp>2?C.vx/sp:C.fx,fz=sp>2?C.vz/sp:C.fz;Q.offT-=dt;
+    if(Q.offT<=0){Q.offT=6+Math.random()*5;const side=Math.random()<.5?-1:1,r=Math.random();Q.off=r<.6?[55+Math.random()*70,side*(25+Math.random()*55)]:r<.85?[(Math.random()-.3)*40,side*(70+Math.random()*50)]:[-(60+Math.random()*50),side*(30+Math.random()*50)]}   // většinou před autem a bokem (vidíš ho), občas zezadu
+    let tx,tz,alt;if(leave){tx=Q.p[0]+Math.cos(Q.yaw)*400;tz=Q.p[2]-Math.sin(Q.yaw)*400;alt=90}
+    else{const lead=1.4,px=C.x+C.vx*lead,pz=C.z+C.vz*lead;tx=px+fx*Q.off[0]-fz*Q.off[1];tz=pz+fz*Q.off[0]+fx*Q.off[1];alt=34+12*Math.sin(Q.t*.3)}
+    // výška: nad terénem pod sebou i před sebou
+    let gmax=gnd(Q.p[0],Q.p[2]);for(const k of[1,2,3]){const ax=Q.p[0]+Q.v[0]*k,az=Q.p[2]+Q.v[2]*k;gmax=Math.max(gmax,gnd(ax,az))}
+    const ty=Math.max(gnd(tx,tz)+alt,gmax+26);
+    const far=Math.hypot(tx-Q.p[0],tz-Q.p[2])>650,vmax=leave?60:far?110:Math.max(30,Math.min(80,sp+32)),dxt=tx-Q.p[0],dzt=tz-Q.p[2],dt2=Math.hypot(dxt,dzt)||1,want=Math.min(vmax,dt2*.55);
+    const wx=dxt/dt2*want+(leave?0:C.vx*.6),wz=dzt/dt2*want+(leave?0:C.vz*.6),wy=clamp((ty-Q.p[1])*.8,-12,14),acc=14*dt;
+    Q.v[0]+=clamp(wx-Q.v[0],-acc,acc);Q.v[2]+=clamp(wz-Q.v[2],-acc,acc);Q.v[1]+=clamp(wy-Q.v[1],-acc,acc);
+    const ax0=Q.v[0],az0=Q.v[2];Q.p[0]+=Q.v[0]*dt;Q.p[1]+=Q.v[1]*dt;Q.p[2]+=Q.v[2]*dt;
+    // natočení: k autu (míří), při rychlém letu po směru; náklony podle zrychlení
+    const toC=Math.atan2(-(C.z-Q.p[2]),C.x-Q.p[0]),hv=Math.hypot(Q.v[0],Q.v[2]),dirV=Math.atan2(-Q.v[2],Q.v[0]),tgt=leave?dirV:(hv>45&&Q.d>260?dirV:toC);
+    let dy=tgt-Q.yaw;while(dy>PI)dy-=2*PI;while(dy<-PI)dy+=2*PI;Q.yaw+=clamp(dy,-1.4*dt,1.4*dt);
+    const fwd=Q.v[0]*Math.cos(Q.yaw)-Q.v[2]*Math.sin(Q.yaw),lat=Q.v[0]*Math.sin(Q.yaw)+Q.v[2]*Math.cos(Q.yaw);
+    Q.pit+=(clamp(-fwd/70*.32,-.35,.35)-Q.pit)*Math.min(1,dt*2);Q.rol+=(clamp(lat/60*.4,-.4,.4)-Q.rol)*Math.min(1,dt*2);
+    Q.spool=Math.min(1,Q.spool+dt*.3);animRot(dt);place()}
+  function animRot(dt){Q.rot+=dt*(4+26*Q.spool);if(Q.rotG)Q.rotG.rotation.y=Q.rot;if(Q.trG)Q.trG.rotation.z=Q.rot*2.3;if(Q.nav)Q.nav.visible=(performance.now()/500|0)%2===0}
+  function place(){const g=Q.g;g.position.set(Q.p[0],Q.p[1],Q.p[2]);g.rotation.set(0,0,0);g.rotation.order='YZX';g.rotation.y=Q.yaw;g.rotation.z=Q.pit;g.rotation.x=Q.rol}
+  // ---------- raketa ----------
+  function fire(C){const fx=Math.cos(Q.yaw),fz=-Math.sin(Q.yaw),sd=(Q.mis.length%2?1:-1);const m={p:[Q.p[0]+fx*1.5-fz*2*sd,Q.p[1]+1,Q.p[2]+fz*1.5+fx*2*sd],v:[Q.v[0]+fx*35,Q.v[1]-2,Q.v[2]+fz*35],t:0,live:true,mesh:new THREE.Mesh(Q.misGeo,Q.misM),sm:0};
+    sc.add(m.mesh);Q.mis.push(m);toast('🚀 Vrtulník vypálil raketu! Uhni na poslední chvíli');try{sfxCrash(.25)}catch(e){}}
+  function misStep(dt,C,S){for(const m of Q.mis){if(!m.live)continue;m.t+=dt;const sp=Math.hypot(m.v[0],m.v[1],m.v[2]),tsp=Math.min(150,45+m.t*70);
+      // proporcionální navádění na předpokládanou polohu auta, omezené přetížení (~5 g): prudký úhyb zblízka = raketa přeletí
+      const rx=C.x-m.p[0],ry=C.y-m.p[1],rz=C.z-m.p[2],rd=Math.hypot(rx,ry,rz)||1,tgo=rd/Math.max(sp,1),px=C.x+C.vx*tgo*.85,py=C.y,pz=C.z+C.vz*tgo*.85;
+      let dx=px-m.p[0],dy=py-m.p[1],dz=pz-m.p[2];const dl=Math.hypot(dx,dy,dz)||1;dx/=dl;dy/=dl;dz/=dl;
+      const ux=m.v[0]/sp,uy=m.v[1]/sp,uz=m.v[2]/sp,amax=(m.t<.4?20:48)*dt,closing=(rx*ux+ry*uy+rz*uz)>0;
+      if(closing){m.v[0]+=clamp(dx*tsp-m.v[0],-amax,amax);m.v[1]+=clamp(dy*tsp-m.v[1],-amax,amax);m.v[2]+=clamp(dz*tsp-m.v[2],-amax,amax)}
+      const ns=Math.hypot(m.v[0],m.v[1],m.v[2]),k=Math.min(tsp,ns+60*dt)/ns;m.v[0]*=k;m.v[1]*=k;m.v[2]*=k;m.v[1]-=2*dt;
+      m.p[0]+=m.v[0]*dt;m.p[1]+=m.v[1]*dt;m.p[2]+=m.v[2]*dt;
+      m.mesh.position.set(m.p[0],m.p[1],m.p[2]);m.mesh.rotation.set(0,Math.atan2(-m.v[2],m.v[0]),Math.atan2(m.v[1],Math.hypot(m.v[0],m.v[2])),'YZX');
+      m.sm-=dt;if(m.sm<=0){m.sm=.02;try{SMOKE.emit(m.p[0],m.p[1],m.p[2],(Math.random()-.5),.4+Math.random()*.4,(Math.random()-.5),1.6,.5,2.2,.85,.85,.85,.45,-.1);FIRE.emit(m.p[0],m.p[1],m.p[2],-m.v[0]*.05,-m.v[1]*.05,-m.v[2]*.05,.15,.5,.2,1,.62,.2,.9,0)}catch(e){}}
+      const dc=Math.hypot(C.x-m.p[0],C.y-m.p[1],C.z-m.p[2]);
+      if(dc<3.2){blast(m.p[0],m.p[1],m.p[2],S,1);m.live=false;Q.mhits++;toast('💥 Zásah raketou! ('+Q.mhits+'/3)')}
+      else if(m.p[1]<gnd(m.p[0],m.p[2])+.2||m.t>7){blast(m.p[0],Math.max(m.p[1],gnd(m.p[0],m.p[2])),m.p[2],S,dc<9?.45*(1-dc/9):0);m.live=false;if(dc<30&&m.t<=7)toast('Raketa minula – '+Math.round(dc)+' m')}
+      if(!m.live){sc.remove(m.mesh);m.mesh=null}}
+    Q.mis=Q.mis.filter(m=>m.live)}
+  // výbuch rakety: ohnivá koule, kouř, záblesk, rána; uzly auta v dosahu dostanou impuls od středu výbuchu (karoserie se pomačká podle fyziky) a poškození
+  function blast(x,y,z,S,pw){try{for(let j=0;j<60;j++){const a=Math.random()*PI*2,sp=3+Math.random()*10;FIRE.emit(x+(Math.random()-.5),y+Math.random()*.5,z+(Math.random()-.5),Math.cos(a)*sp,2+Math.random()*8,Math.sin(a)*sp,.4+Math.random()*.6,.6+Math.random()*.6,.25,1,.45+Math.random()*.35,.08,.95,-.8)}
+      for(let j=0;j<24;j++)SMOKE.emit(x+(Math.random()-.5)*2,y+Math.random(),z+(Math.random()-.5)*2,(Math.random()-.5)*4,2+Math.random()*4,(Math.random()-.5)*4,2.5+Math.random()*2,.8,3.5,.1,.1,.1,.6,-.4);
+      for(let j=0;j<16;j++)DUST.emit(x,y,z,(Math.random()-.5)*12,3+Math.random()*6,(Math.random()-.5)*12,1.6,.5,2.4,.5,.46,.4,.7,-1,1.2,0);
+      EXL.position.set(x,y+1,z);EXF.e=Math.max(EXF.e,9);const k=Math.max(.2,1-cam.position.distanceTo(new THREE.Vector3(x,y,z))/260);sfxCrash(k);setTimeout(()=>sfxCrash(k*.7),80)}catch(e){}
+    if(!(pw>0)||!S)return;const P=S.P,V=S.V,n=S.n;
+    for(let i=0;i<n;i++){const dx=P[i*3]-x,dy=P[i*3+1]-y,dz=P[i*3+2]-z,d=Math.hypot(dx,dy,dz);if(d>4.5)continue;const f=pw*(1-d/4.5),k=11*f/(d+.4);
+      V[i*3]+=dx*k;V[i*3+1]+=dy*k+4*f;V[i*3+2]+=dz*k;if(i<S.N&&S.nd)S.nd[i]=Math.max(S.nd[i],.6*f)}
+    if(S.hl&&pw>.6&&Math.random()<.15)S.hl.fire=Math.max(S.hl.fire||0,.15)}
+  // ---------- kulomet ----------
+  function shoot(C,S,d){const sprd=1.2+d*.02+Q.man*7+Q.cover*5,hit=Math.random()<clamp(.32*(1-Q.man)*(1-.8*Q.cover)*(1-d/330),0,.4);
+    const ex=hit?C.x+(Math.random()-.5)*1.2:C.x+(Math.random()-.5)*sprd*2,ez=hit?C.z+(Math.random()-.5)*1.2:C.z+(Math.random()-.5)*sprd*2,ey=hit?C.y+(Math.random()-.3)*.6:gnd(ex,ez)+.05;
+    const fx=Math.cos(Q.yaw),fz=-Math.sin(Q.yaw);Q.trc.push({a:[Q.p[0]+fx*3,Q.p[1]+1,Q.p[2]+fz*3],b:[ex,ey,ez],t:.07});
+    try{beep(140+Math.random()*30,.04,.05*Math.max(.15,1-Q.d/500),'sawtooth')}catch(e){}
+    if(hit&&S){const P=S.P,V=S.V;let bi=0,bd=1e9;for(let i=0;i<S.N;i+=3){const dd=(P[i*3]-ex)**2+(P[i*3+1]-ey)**2+(P[i*3+2]-ez)**2;if(dd<bd){bd=dd;bi=i}}
+      const dx=ex-Q.p[0],dy=ey-Q.p[1],dz=ez-Q.p[2],l=Math.hypot(dx,dy,dz)||1;V[bi*3]+=dx/l*1.6;V[bi*3+1]+=dy/l*1.6;V[bi*3+2]+=dz/l*1.6;if(S.nd)S.nd[bi]=Math.max(S.nd[bi],.25);
+      Q.hits++;try{for(let j=0;j<5;j++)FIRE.emit(ex,ey,ez,(Math.random()-.5)*5,1+Math.random()*3,(Math.random()-.5)*5,.3,.05,.03,1,.82,.45,1,9)}catch(e){}}
+    else{try{DUST.emit(ex,ey,ez,(Math.random()-.5)*2,1.5+Math.random()*2,(Math.random()-.5)*2,.9,.15,.7,.55,.5,.42,.6,-2,1.5,0)}catch(e){}}}
+  function trcStep(dt){const tp=Q.trcP,NT=Q.NT;let k=0;for(const t of Q.trc){t.t-=dt}Q.trc=Q.trc.filter(t=>t.t>0);
+    for(const t of Q.trc){if(k>=NT)break;const f=.35;tp[k*6]=lerp(t.a[0],t.b[0],1-f-t.t);tp[k*6+1]=lerp(t.a[1],t.b[1],1-f-t.t);tp[k*6+2]=lerp(t.a[2],t.b[2],1-f-t.t);tp[k*6+3]=t.b[0];tp[k*6+4]=t.b[1];tp[k*6+5]=t.b[2];k++}
+    for(;k<NT;k++){tp[k*6+1]=tp[k*6+4]=-1e4}Q.trcL.geometry.attributes.position.needsUpdate=true}
+  function render(dt){if(Q.g&&Q.g.visible&&(MAPID!=='pursuit'||!Q.on||RACE.mode!=='race')){Q.g.visible=false;clearMis()}try{sndTick(dt)}catch(e){}Q.hudT=(Q.hudT||0)-dt;if(Q.hudT<=0){Q.hudT=.1;hud()}if(Q.trcL)Q.trcL.visible=Q.on&&MAPID==='pursuit'}
+  function mini(g,MM){if(!Q.on||MAPID!=='pursuit'||Q.st==='off')return;const x=Q.p[0]*MM.s+MM.ox,z=Q.p[2]*MM.s+MM.oz;g.fillStyle=Q.lock>.5?'#ff3030':'#ffcc33';g.beginPath();g.arc(x,z,4,0,7);g.fill();g.strokeStyle='#111';g.lineWidth=1.2;g.stroke();
+    g.fillStyle='#fff';for(const m of Q.mis)g.fillRect(m.p[0]*MM.s+MM.ox-1.5,m.p[2]*MM.s+MM.oz-1.5,3,3)}
+  return{Q,set,newRun,step,render,mini,setModel,get on(){return Q.on}}})();
+
+// pojistka fyziky: když se síť auta numericky rozkmitá (uzly rychleji než 150 m/s nebo NaN – třeba zdemolované auto po opakovaném „zpět na trať“),
+// auto se hned opraví na posledním dobrém místě trati, místo aby odletělo do nebe a pokazilo měření / honičku
+const SGU={x:0,z:0,yaw:0,ok:false,t:0};
+function simGuard(r){const S=r.sim,V=S.V,P=S.P,n=S.n;let bad=false;for(let i=0;i<n;i+=7){const vx=V[i*3],vy=V[i*3+1],vz=V[i*3+2],v2=vx*vx+vy*vy+vz*vz;if(!(v2<22500)||!(P[i*3+1]>-1e4&&P[i*3+1]<1e4)){bad=true;break}}
+  if(!bad){SGU.t+=1/60;if(SGU.t>1&&S.ctrl.speed<60){SGU.t=0;try{const p=svcPose(S);if(isFinite(p.x)&&isFinite(p.z)){SGU.x=p.x;SGU.z=p.z;SGU.yaw=Math.atan2(-p.fz,p.fx);SGU.ok=true}}catch(e){}}return}
+  try{const T=TRK;let x=SGU.x,z=SGU.z,yaw=SGU.yaw;if(!SGU.ok&&T&&T.start){x=T.start[0];z=T.start[1];yaw=T.start[2]}
+    const i=T&&T.nearest?T.nearest(x,z):-1;if(i>=0){x=T.x[i];z=T.z[i];yaw=T.yaw[i]}
+    for(let q=0;q<n*3;q++){P[q]=S.P0[q];S.Po[q]=S.P0[q];V[q]=0}spawn(S,x,z,yaw);svcFixPose(S);syncAfterTeleport(r);if(typeof toast==='function')toast('⚠ Fyzika auta se rozkmitala – auto opraveno na trati')}catch(e){console.warn('simGuard',e)}}
 // ---- main loop ----
 let rutT=0,stuckT=0,last=performance.now(),acc=0,frames=0,simMs=8,fps=60,fpsT=0,fpsN=0,goodN=0,slowAI=0;
 // při poklesu FPS ubírá nejdřív to, co je drahé a málo vidět (bloom, měkké stíny, velká stínová mapa, příliš vysoké rozlišení), až nakonec stíny;
@@ -6920,15 +7348,15 @@ function loop(now){requestAnimationFrame(loop);if(window.ED&&ED.open){last=now;r
   let dt=Math.min(.05,(now-last)/1000);last=now;
   fpsT+=dt;fpsN++;if(fpsT>1){fps=fpsN/fpsT;fpsT=0;fpsN=0;const q=$('fps');if(q)q.textContent=Math.round(fps)+' fps · '+Math.round(PR*100)+'% · '+QLV[QI].n;adaptRes()}
   if(R&&!paused){const S=R.sim,inp=readInput();if(RACE.cd>0||RACE.go>0)raceLights(dt);if(RACE.cd>0){inp.t=0;inp.hand=true}svcInput(inp);repTick(dt,inp);if(window.RMP)RMP.pre(now,dt);acc+=dt;let st=0;const stMax=simMs>7?2:3;   // drahá fyzika: max 2 kroky na snímek, jinak se pomalý snímek sám prodlužuje
-    while(acc>=1/60&&st<stMax){const t0=performance.now();const sf=typeof SOFT!=='undefined'&&SOFT.A.act;if(sf)SOFT.pre(S);simStep(S,1/60,inp);if(REP.on)repHold();updateHealth(S,1/60,S.ctrl.thr);afterStep(R);if(sf){SOFT.post(S);SOFT.stepAI(1/60)}acc-=1/60;st++;simMs+=(performance.now()-t0-simMs)*.1}
+    while(acc>=1/60&&st<stMax){const t0=performance.now();const sf=typeof SOFT!=='undefined'&&SOFT.A.act;if(sf)SOFT.pre(S);simStep(S,1/60,inp);simGuard(R);if(REP.on)repHold();updateHealth(S,1/60,S.ctrl.thr);afterStep(R);if(sf){SOFT.post(S);SOFT.stepAI(1/60)}acc-=1/60;st++;simMs+=(performance.now()-t0-simMs)*.1}
     if(acc>1/60)acc=0;if(WORLD.healDig)WORLD.healDig(dt);if(WORLD.anim)WORLD.anim(dt);rutT+=dt;if(rutT>.25){rutT=0;if(WORLD.rutUpdate)WORLD.rutUpdate()}
     if(++frames%30===0){const nA=typeof SOFT!=='undefined'&&SOFT.A.act?SOFT.A.cars.filter(c=>c.on).length:0,hi=nA>2?11.5:10+nA*2,lo=nA>2?8:6+nA*2.5,mN=nA?SOFT.A.minN:12,xN=nA?SOFT.A.maxN:99;   // the AI opponents' soft-body sims share the frame budget
       if(simMs>hi&&(S.nsub>14||(nA&&SOFT.nsub>mN))){if(S.nsub>14)S.nsub-=2;if(nA&&SOFT.nsub>mN)SOFT.nsub=SOFT.nsub-2}else if(simMs<lo&&(S.nsub<24||(nA&&SOFT.nsub<Math.min(S.nsub,xN)))){if(S.nsub<24)S.nsub+=2;if(nA&&SOFT.nsub<Math.min(S.nsub,xN))SOFT.nsub=SOFT.nsub+2}
       // still far over budget at the lowest quality: the AI car(s) are switched off rather than ruining the whole game (the menu button brings them back)
       if(nA&&simMs>hi*(nA>2?1.6:1.9)&&S.nsub<=14&&SOFT.nsub<=mN){if(++slowAI>=6){slowAI=0;try{SOFT.slow()}catch(e){}}}else slowAI=0}
     const imp=S.maxImpact;S.maxImpact=0;
-    if(st){let cx=0,cz=0;for(const w of S.wheels){cx+=S.P[w.i*3];cz+=S.P[w.i*3+2]}const sdt=st/60;lapUpdate(sdt,cx/4,cz/4);modeUpdate(sdt,S,cx/4,cz/4);try{propsUpdate(sdt,S)}catch(e){if(!window._pe){window._pe=1;console.warn('props',e)}}if(typeof SPT!=='undefined'&&SPT.on)SPT.step(sdt,cx/4,cz/4,inp);if(PL)PL.sim(dt,cx/4,cz/4);if(DBY.on)DBY.step(sdt,cx/4,cz/4,S);if(typeof RIV!=='undefined')RIV.step(sdt,cx/4,cz/4,S);effects(dt,imp);if(S.P[1]<-30)resetCar()}
-    exhaustFX(dt);try{svcUpdate(dt,S)}catch(e){if(!window._sve){window._sve=1;console.warn('svc',e);try{svcClear()}catch(_){}}}applyPose(R,acc*60);if(DBY.on)DBY.render(dt,acc*60);if(typeof RIV!=='undefined')RIV.render(dt,acc*60);if(WORLD.heapFX){try{WORLD.heapFX(S,dt)}catch(e){if(!window._hfe){window._hfe=1;console.warn('heapFX',e)}}}SMOKE.update(dt);FIRE.update(dt);fxTick(dt);DUST.update(dt);CLOD.update(dt);updateCamera(dt);updateLights(TODS[tod].night);hud(dt,TODS[tod].night)}
+    if(st){let cx=0,cz=0;for(const w of S.wheels){cx+=S.P[w.i*3];cz+=S.P[w.i*3+2]}const sdt=st/60;lapUpdate(sdt,cx/4,cz/4);modeUpdate(sdt,S,cx/4,cz/4);try{propsUpdate(sdt,S)}catch(e){if(!window._pe){window._pe=1;console.warn('props',e)}}if(typeof SPT!=='undefined'&&SPT.on)SPT.step(sdt,cx/4,cz/4,inp);if(PL)PL.sim(dt,cx/4,cz/4);if(DBY.on)DBY.step(sdt,cx/4,cz/4,S);if(typeof RIV!=='undefined')RIV.step(sdt,cx/4,cz/4,S);if(typeof HELI!=='undefined'&&HELI.on){try{HELI.step(sdt,cx/4,cz/4,S)}catch(e){if(!window._hle){window._hle=1;console.warn('heli',e)}}}effects(dt,imp);if(S.P[1]<-30)resetCar()}
+    exhaustFX(dt);try{svcUpdate(dt,S)}catch(e){if(!window._sve){window._sve=1;console.warn('svc',e);try{svcClear()}catch(_){}}}applyPose(R,acc*60);if(DBY.on)DBY.render(dt,acc*60);if(typeof RIV!=='undefined')RIV.render(dt,acc*60);if(typeof HELI!=='undefined')HELI.render(dt);if(WORLD.heapFX){try{WORLD.heapFX(S,dt)}catch(e){if(!window._hfe){window._hfe=1;console.warn('heapFX',e)}}}SMOKE.update(dt);FIRE.update(dt);fxTick(dt);DUST.update(dt);CLOD.update(dt);updateCamera(dt);updateLights(TODS[tod].night);hud(dt,TODS[tod].night)}
   else if(R){EXL.intensity=0;if(showroom){const S=R.sim;acc+=dt;let st=0;while(acc>=1/60&&st<2){simStep(S,1/60,{hand:true,t:0,steer:0});acc-=1/60;st++}if(acc>1/60)acc=0;applyPose(R,acc*60);SMOKE.update(dt);FIRE.update(dt);DUST.update(dt);CLOD.update(dt)}updateCamera(dt)}  // workshop open: the car idles on the handbrake so suspension / tyre changes show
 
   if(PL)PL.frame(dt,now);if(window.RMP&&R)RMP.frame(dt,now);try{OPPSND.tick(dt)}catch(e){if(!window._ose){window._ose=1;console.warn('oppsnd',e)}}if(FX.ok){FX.grade.uniforms.time.value=(now*.001)%10;FX.comp.render()}else rd.render(sc,cam)}
@@ -6947,7 +7375,7 @@ function loop(now){requestAnimationFrame(loop);if(window.ED&&ED.open){last=now;r
 
 // ---- boot: remembered mode ----
 {let m='free';try{m=localStorage.getItem('okruh.mode')||'free'}catch(e){}setMode(m,true)}
-{let mp='okruh';try{mp=localStorage.getItem('okruh.map')||'okruh'}catch(e){}if(mp==='rally'||mp==='airport'||mp==='hill'||mp==='trial'||mp==='derby')setTimeout(()=>setMap(mp,true),0)}
+{let mp='okruh';try{mp=localStorage.getItem('okruh.map')||'okruh'}catch(e){}if(mp==='rally'||mp==='airport'||mp==='hill'||mp==='trial'||mp==='derby'||mp==='pursuit')setTimeout(()=>setMap(mp,true),0)}
 
 // ---- wpanel.js ----
 // ===== garage: wheel / parts panel (side + top preview, per-part assignment, cylinder editor) =====
@@ -7265,7 +7693,7 @@ const put=(el,...kids)=>{el.textContent='';for(const k of kids.flat(3))if(k!=nul
 const when=ts=>{try{return new Date(ts).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
 const sfmt=v=>v==null||!isFinite(v)?'–':v.toFixed(2);
 const curCar=()=>R?{name:R.name,dims:[R.L,R.W,R.H]}:null;
-const MAPC=()=>MAPID==='rally'?'r':MAPID==='airport'?'a':MAPID==='hill'?'h':MAPID==='trial'?'t':MAPID==='derby'?'d':'o';   // map code sent with the presence
+const MAPC=()=>MAPID==='rally'?'r':MAPID==='airport'?'a':MAPID==='hill'?'h':MAPID==='trial'?'t':MAPID==='derby'?'d':MAPID==='pursuit'?'p':'o';   // map code sent with the presence
 const RK=()=>R?R.name+(MAPSFX[MAPID]||''):'';   // lap-table key of the current car: each map has its own times
 function parseT(s){s=String(s||'').trim().replace(',','.').replace(/\s+/g,'');let m=/^(\d+):(\d{1,2}(?:\.\d{1,3})?)$/.exec(s);if(m){if(+m[2]>=60)return NaN;return +m[1]*60+ +m[2]}
   m=/^(\d+)\.(\d{1,2})\.(\d{1,3})$/.exec(s);if(m){if(+m[2]>=60)return NaN;return +m[1]*60+parseFloat(m[2]+'.'+m[3])}
@@ -7978,6 +8406,8 @@ var MENU=(function(){
      svg:'<path d="M0 70L34 30 50 42 74 8 120 70Z" fill="#8f98a3" opacity=".55"/><path d="M74 8l-10 14 6-3 5 5 5-6 6 9z" fill="#f4f8fc"/><path d="M14 66L46 56 22 46 54 38 32 30 62 24 50 18 72 14" fill="none" stroke="#d2b384" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="14" cy="66" r="2.6" fill="#27e0d0"/>'},
     {id:'trial',n:'Nepálský průsmyk (trial)',d:'Technický trial 1,4 km a +90 m převýšení v Himálaji: vesnice s výmoly, serpentiny se schody, rozbitý visutý most s 11m dírou (přeskoč ji rychlostí), brod, sníh a led. 16 bránek (dotek = +5 s). Chce trial / terénní pneu a 4×4.',
      svg:'<path d="M0 70L26 38 46 50 74 10 120 70Z" fill="#8f98a3" opacity=".55"/><path d="M74 10l-9 13 6-3 5 5 5-6 6 9z" fill="#f4f8fc"/><path d="M6 62C22 64 26 52 42 54" fill="none" stroke="#d2b384" stroke-width="2.6" stroke-linecap="round"/><path d="M42 54l14 0M70 54l14 0" stroke="#7a5a3a" stroke-width="3" stroke-linecap="round"/><path d="M56 49v7M70 49v7" stroke="#7a5a3a" stroke-width="1.2"/><path d="M84 54C96 52 100 44 112 40" fill="none" stroke="#e8eef5" stroke-width="2.6" stroke-linecap="round"/><g fill="#e0392c"><path d="M20 30l8 2-8 2z"/></g><g fill="#2c7fd6"><path d="M28 30l8 2-8 2z"/></g><circle cx="6" cy="62" r="2.6" fill="#27e0d0"/>'},
+    {id:'pursuit',n:'Rallye Pursuit (vrtulník)',d:'Rallye 7 km podle mapy: klikaté stoupání, rychlá šotolina, horský průsmyk (+200 m), 285 m most přes jezero, les a serpentiny dolů do cíle. Povrch šotolina a štěrk, žádné bahno. Honička: vojenský vrtulník tě loví raketami a kulometem – nenech se zaměřit.',
+     svg:'<path d="M0 70L30 30 52 44 80 14 120 70Z" fill="#5f7a52" opacity=".6"/><path d="M84 18c10 4 18 16 16 30" fill="none" stroke="#3a78a8" stroke-width="7" opacity=".85"/><path d="M14 64C24 40 34 52 40 32S70 18 86 26l12 6M98 32c2 12-8 18-6 30" fill="none" stroke="#d2b384" stroke-width="2.6" stroke-linecap="round"/><g transform="translate(64 8)"><path d="M-12 0h24M0 0v3" stroke="#22272c" stroke-width="1.6"/><ellipse cx="0" cy="6" rx="7" ry="3.4" fill="#4b5a3a"/><path d="M6 6l12-2" stroke="#4b5a3a" stroke-width="2"/></g>'},
     {id:'airport',n:'Letiště',d:'Rovná dráha 4 km. Test maximální rychlosti: 0–100, 402 m, 1 km, brzdná dráha, rekordy aut.',
      svg:'<rect x="6" y="20" width="108" height="9" rx="1" fill="#6b7078"/><path d="M10 24.5h100" stroke="#fff" stroke-width="1" stroke-dasharray="5 4"/><path d="M12 44h96" stroke="#c9a94a" stroke-width="2"/><path d="M30 29v15M64 29v15M96 29v15" stroke="#7b8088" stroke-width="3"/><rect x="40" y="50" width="38" height="10" fill="#9aa0a6"/><rect x="104" y="14" width="3" height="22" fill="#ff5a3c"/>'},
     {id:'derby',n:'Derby aréna',d:'Kruhová aréna s betonovým valem, pneumatikami a vraky. Až 5 AI soupeřů, přežije poslední: nárazy ničí motor – tvůj i jejich. Počet soupeřů a obtížnost nastavíš v panelu vlevo.',
@@ -8043,16 +8473,16 @@ var MENU=(function(){
   // vše se nastavuje tady před startem (trasa, režim, čas dne, auto, barva, úpravy); během jízdy se svět ani auto přepínat nedají
   const STK=[['map','mode','tod'],['car','paint'],['pre','rh','gb','xc','lk','tc','sp']],STN=['Trať','Vozidlo','Úpravy'];
   const noRaceMap=id=>id==='airport'||id==='derby';
-  const modesFor=id=>noRaceMap(id)?['free']:id==='trial'?['race','chase','free']:['free','race'];
+  const modesFor=id=>noRaceMap(id)?['free']:id==='pursuit'?['chase','race','free']:id==='trial'?['race','chase','free']:['free','race'];
   const MODN={free:'Volná jízda',race:'Závod',chase:'Honička'};
-  const curMode=()=>{const a=modesFor(curMap());let m=MS.mode!=null?MS.mode:(typeof RACE!=='undefined'?RACE.mode:'free');if(curMap()==='trial'&&MS.chase&&m!=='free')m='chase';return a.includes(m)?m:a[0]};
+  const curMode=()=>{const a=modesFor(curMap());let m=MS.mode!=null?MS.mode:(typeof RACE!=='undefined'?RACE.mode:'free');if((curMap()==='trial'||curMap()==='pursuit')&&MS.chase&&m!=='free')m='chase';return a.includes(m)?m:a[0]};
   const PAL=[null,0xb3121c,0xe8e8ea,0x111214,0x8a8f96,0x1f4fbf,0x0f7a3d,0xffc21a,0xff6a00,0x6b2fbf,0x00a8c8,0x5a3a22];
   const PALN=['Původní','Červená','Bílá','Černá','Stříbrná','Modrá','Zelená','Žlutá','Oranžová','Fialová','Tyrkysová','Hnědá'];
   const carReady=()=>R&&RC.pcar==null&&!M.loading;
   function rows(){const a=STK[RC.st]||STK[0];return allRows().filter(r=>a.includes(r.k)||(r.k==='wait'&&RC.st===2))}
   function allRows(){return[
     {k:'map',lb:'Trasa',vl:(MAPS.find(m=>m.id===curMap())||MAPS[0]).n},
-    {k:'mode',lb:'Režim',vl:MODN[curMode()],sub:curMode()==='chase'?'znič prchající auto':curMode()==='race'?(curMap()==='trial'?'1 výjezd na čas':'měřené kolo, žebříček'):noRaceMap(curMap())?'na této trati jen volná jízda':'bez měření, bažina, servis'},
+    {k:'mode',lb:'Režim',vl:MODN[curMode()],sub:curMode()==='chase'?(curMap()==='pursuit'?'unikni vrtulníku':'znič prchající auto'):curMode()==='race'?(curMap()==='trial'||curMap()==='pursuit'?'1 výjezd na čas':'měřené kolo, žebříček'):noRaceMap(curMap())?'na této trati jen volná jízda':'bez měření, bažina, servis'},
     {k:'tod',lb:'Čas dne',vl:(TODS[todSel()]||{}).n||'…'},
     {k:'car',lb:'Auto',vl:(GAR.list[curCar()]||{}).name||'…',sub:M.loading||RC.pcar!=null?'načítám…':''},
     {k:'paint',lb:'Barva',vl:PALN[paintSel()]||'Původní'},
@@ -8103,6 +8533,7 @@ var MENU=(function(){
     $('rcSub').textContent=(MAPN[curMap()]||m.n)+(RC.pmap?' · změní se po startu':'');
     if(k==='map')I.innerHTML='<svg viewBox="0 0 120 70" aria-hidden="true">'+m.svg+'</svg><span class="tg">Trasa</span><b>'+esc(m.n)+'</b><br>'+esc(m.d);
     else if(k==='car')I.innerHTML='<span class="tg">Auto</span><b>'+esc(v?v.name:'…')+'</b><br>'+(v?esc(specOf(v))+(v.note&&v.builtin?'<br>'+esc(v.note):''):'');
+    else if(k==='mode'&&curMap()==='pursuit')I.innerHTML='<span class="tg">Režim</span><b>'+(curMode()==='chase'?'Honička s vrtulníkem':curMode()==='race'?'Závod na čas':'Volná jízda')+'</b><br>'+(curMode()==='chase'?'Vojenský vrtulník tě pronásleduje celých 7 km. Když tě zaměří, vypálí raketu – poslouchej tón zaměřování (pípání zrychluje, stálý tón = zámek) a uhýbej: prudké změny směru a rychlosti, les a most ho ruší. Kulomet střílí, když jedeš předvídatelně. Dojeď do cíle!':curMode()==='race'?'Jeden průjezd 7 km na čas (do žebříčku), bez vrtulníku.':'Volná jízda po celé trati.');
     else if(k==='mode')I.innerHTML='<span class="tg">Režim</span><b>'+(MS.chase?'Honička v průsmyku':'Závod na čas')+'</b><br>'+(MS.chase?'Prchající auto (Toro V8 Rally) startuje ~55 m před tebou. Vyhraješ, když ho zničíš – rozbitý motor, výbuch nebo utržená kola. Když dojede do cíle, prohrál jsi.':'Jeden výjezd průsmykem na čas (do žebříčku).');
     else if(k==='tod')I.innerHTML='<span class="tg">Čas dne</span><b>'+esc((TODS[todSel()]||{}).n||'')+'</b><br>Čas dne se nastaví při startu a během jízdy se nemění.';
     else if(k==='paint')I.innerHTML='<span class="tg">Barva</span><b>'+esc(PALN[paintSel()])+'</b><br>Barva laku tohoto auta (pamatuje se pro každé auto zvlášť).';
@@ -8129,6 +8560,7 @@ var MENU=(function(){
     RC.pmap=null;if(pm&&pm!==MAPID){M.dirty=true;setMap(pm,true)}
     try{if(MS.tod!=null&&MS.tod!==tod)setTOD(MS.tod)}catch(e){}
     {try{if(!(window.MP&&MP.active&&MP.active())&&md!=='chase')setMode(md==='race'?'race':'free',true)}catch(e){}}
+    {const hc=(pm||MAPID)==='pursuit'&&md==='chase'&&!(window.MP&&MP.active&&MP.active());try{if(typeof HELI!=='undefined')HELI.set(hc);if(hc&&RACE.mode!=='race')setMode('race',true);else if(hc)resetRun()}catch(e){console.warn('heli',e)}if(hc)setTimeout(()=>toast('🚁 Honička: vojenský vrtulník vzlétne s tvým startem. Poslouchej tón zaměřování a uhýbej – dojeď 7 km do cíle!'),400)}
     {const ch=(pm||MAPID)==='trial'&&md==='chase'&&!(window.MP&&MP.active&&MP.active());try{if(typeof RIV!=='undefined')RIV.setChase(ch);if(ch&&RACE.mode!=='race')setMode('race',true)}catch(e){console.warn('honička',e)}if(ch)setTimeout(()=>toast('🚓 Honička: '+(RIV.POOL[0].name)+' ti ujíždí ~55 m před tebou. Znič ho (motor, kola), než dojede do cíle!'),400)}
     M.close()}
   M.start=doStart;

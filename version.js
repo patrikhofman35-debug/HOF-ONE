@@ -1,7 +1,14 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.8.7';
+window.HOF_VERSION = '1.9.0';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.0', at: '2026-12-12T15:00:00+01:00', items: [
+      ['trate', 'Nová mapa Rallye Pursuit podle nákresu: 7 km šotoliny a štěrku bez bahna. Klikaté stoupání od vesnice, rychlá šotolina, horský průsmyk asi +200 m, 285 m dlouhý most přes jezero, východní břeh, les, serpentiny dolů a závěrečný sprint do cíle. Sedm sektorů s tabulemi, dvě přistávací plochy pro vrtulník, hustý les. Kdo spadne z mostu do jezera, vrátí se před most.'],
+      ['nove', 'Honička s vojenským vrtulníkem (Rallye Pursuit, režim Honička): vrtulník vzlétne s tvým startem a pronásleduje tě celou trať. Když tě vidí a jedeš předvídatelně, zaměřuje tě. Pípání zrychluje, stálý tón znamená zaměřeno a pak vypálí raketu. Uhýbej prudkými změnami směru a rychlosti, schovej se v lese nebo za terénem a raketu nech na poslední chvíli přeletět. Kulomet střílí dávky. Vyhraješ, když dojedeš do cíle. Prohraješ po třetím zásahu raketou nebo když je auto zničené.'],
+      ['nove', 'Vrtulník je zatím jednoduchý model. Až pošleš vlastní model vrtulníku, nahradí ho.']
+    ]
+  },
   {
     v: '1.8.7', at: '2026-12-12T12:30:00+01:00', items: [
       ['opravy', 'Výkon: fyzika aut je o 23 % rychlejší (nosníky karoserie v jednom průchodu, srážky se zemí a s překážkami bez zbytečných výpočtů) a počítá přesně stejně jako dřív. Pomalejší počítače mají víc FPS, rychlejší přesnější fyziku.'],
