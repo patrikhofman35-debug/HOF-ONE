@@ -1,7 +1,16 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.1';
+window.HOF_VERSION = '1.9.2';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.2', at: '2026-12-12T17:30:00+01:00', items: [
+      ['nove', 'Rallye Pursuit: z honičky je mise na život a na smrt (Mise: útěk). Žádný odpočet ani časy do žebříčku. Musíš dojet 7 km k evakuaci a ukazuje se pancíř, zbývající vzdálenost a čas mise. Tři zásahy raketou nebo zničené auto znamenají konec.'],
+      ['nove', 'Česká vysílačka: Hnízdo a pozorovatel Oko hlásí, kde je nepřátelský vrtulník („Bandita na šesti hodinách, dvě stě metrů“), varují před zaměřením i raketou a hlásí most, les a zbývající kilometry. Mluví český hlas prohlížeče, pokud ho systém má. Titulky se ukazují vždy, se šumem a cvaknutím vysílačky. Hlas jde vypnout tlačítkem 🔊.'],
+      ['nove', 'Vrtulník útočí jako skutečný: drží se bokem a před tebou, pak ti zajede krátce za záda, zaměří a odpálí. Pak přeletí nad tebou a útok opakuje, ke konci trasy častěji. Kruhový ukazatel vpravo dole ukazuje, z které strany je.'],
+      ['nove', 'Uhýbání raketám: poslední zhruba sekundu raketa nepřeměřuje a letí na předpovězené místo. Když se objeví „UHNI TEĎ!“ a pípání zhoustne, prudce strhni auto stranou a vydrž, raketa pak mine.'],
+      ['nove', 'Nová mise Vrtulník: pilotuješ Mi-28 a lovíš rallye auto, které řídí AI se stejnou fyzikou a kličkuje i uhýbá raketám. Ovládání: W/S vpřed a vzad, A/D otáčení, Q/E úkrok, mezerník a Shift stoupání a klesání. F odpálí řízenou raketu, když je cíl zaměřený, jinak neřízenou. Řízenou raketu musíš držet v zaměřovači až do zásahu. Kanón obsluhuje střelec. Na heliportu se doplní munice. Stromy, terén a voda jsou pro vrtulník nebezpečné. Na mobilu se ovládá plynem, brzdou, posuvníkem a tlačítky ▲, ▼ a RAKETA.']
+    ]
+  },
   {
     v: '1.9.1', at: '2026-12-12T14:40:00+01:00', items: [
       ['nove', 'Honička v Rallye Pursuit: vrtulník je teď tvůj model, bitevní Mi-28 v maskování s rudou hvězdou. Model má 5 milionů trojúhelníků zjednodušených na 43 tisíc a barvy z textur. Pětilistý hlavní rotor se točí kolem skutečné, mírně skloněné hřídele a čtyřlistý ocasní rotor typu X také. Při plných otáčkách je vidět rozmazaný kotouč rotoru.'],
