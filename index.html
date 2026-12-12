@@ -373,6 +373,8 @@ body.touch #tb h2,body.touch #tb .vgrid,body.touch #tb .vmenu{grid-column:1/-1}
 body.touch #tb button{padding:6px 10px;min-height:40px;font-size:13.5px}body.touch #tb .vrow{margin:0}
 body.touch .vrow{grid-template-columns:84px 1fr auto auto}body.touch .vrow.vgrid{grid-template-columns:1fr 1fr 1fr 1fr}
 body.touch #dmg{display:none}
+/* tlačítka misí na úvodní obrazovce */
+.hbmis{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}.hbb.mis{background:#33452a;border-color:#000;color:#eef6e2}.hbb.mis b{font-size:19px}.hbb.mis small{opacity:.85}
 /* ---- mise Rallye Pursuit (heli.js): vysílačka, varovný radar, přístroje a zaměřovač vrtulníku, konec mise ---- */
 #heliHud{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:6;min-width:260px;padding:7px 30px 7px 14px;border-radius:10px;background:rgba(10,14,18,.72);color:#e8eef4;font:600 13px system-ui,sans-serif;text-align:center;display:none;pointer-events:none;box-shadow:0 2px 14px rgba(0,0,0,.4)}
 body.mission #heliHud{display:block}
@@ -462,6 +464,7 @@ setTimeout(function(){if(L.on&&!L.fin){L.msg("Načítání trvá neobvykle dlouh
 <div id="mmWho" class="hbwho"></div>
 <div class="hbbtns">
 <button id="mmPlay" class="hbb red"><b id="mmPlayT">Hrát</b><small id="mmPlaySub"></small></button>
+<div class="hbmis" id="mmMis"><button id="mmMisE" class="hbb mis"><b>🚁 Mise: útěk</b><small>v rallye autě před vrtulníkem</small></button><button id="mmMisH" class="hbb mis"><b>🚁 Mise: vrtulník</b><small>pilotuješ Mi-28 a lovíš auto</small></button></div>
 <button id="mmMp" class="hbb yel mpbtn"><b>Multiplayer <span id="mmMpN" class="mpn" style="display:none"></span></b><small id="mmMpSub">Závod až pro 4 hráče · kolize · přátelé · pozvánky</small></button>
 <button id="mmCarBtn" class="hbb yel"><b>Trasa a auto</b><small id="mmCarSum">…</small></button>
 <button id="mmPl2" class="hbb yel"><b>Hráči a časy</b></button>
@@ -8985,6 +8988,7 @@ var MENU=(function(){
     $('mmPlaySub').textContent=M.played?(MAPN[MAPID]+' · '+(v?v.name:'')):'';$('mmPlaySub').style.display=M.played?'':'none';
     $('mmCarSum').textContent=(MAPN[MAPID]||'')+' · '+(v?v.name:'…')+' · '+pn.n;
     const mp=$('mmMp');if(mp)mp.style.display=window.HOFAUTH?'':'none';
+    const mi=$('mmMis');if(mi)mi.style.display=window.MP&&MP.active&&MP.active()?'none':'';
     const vr=$('mmVer');if(vr)vr.textContent='verze '+(window.HOF_VERSION||'?')+' · co je nového'}
   function setView(v,soft){if(v!=='home')v='track';M.view=v;$('mm').dataset.view=v;
     $('mmx').style.display=M.played?'':'none';
@@ -9035,6 +9039,9 @@ var MENU=(function(){
   $('mmPlay').onclick=()=>{if(M.played)M.close();else{RC.st=0;RC.row=0;setView('track');renderRace()}};$('mmCarBtn').onclick=()=>{RC.st=1;RC.row=0;setView('track');renderRace()};
   $('mmBk1').onclick=()=>goBack();
   $('mmMp').onclick=()=>{if(window.MP){M.hide();MP.open()}};
+  // mise s vrtulníkem rovnou z úvodní obrazovky: Rallye Pursuit + režim mise + start
+  const misGo=md=>{try{if(typeof RADIO!=='undefined')RADIO.prime()}catch(e){}MS.mode=md;MS.chase=md==='chase';msave();RC.pmap=MAPID!=='pursuit'?'pursuit':null;M.dirty=true;doStart()};
+  $('mmMisE').onclick=()=>misGo('chase');$('mmMisH').onclick=()=>misGo('hunt');
   $('mmQuit').onclick=()=>{if(window.MP&&MP.active())MP.quit(true)};
   $('mmPl2').onclick=()=>{M.close();if(PL)PL.toggle()};
   $('bMenu').onclick=()=>WM.toggle();
