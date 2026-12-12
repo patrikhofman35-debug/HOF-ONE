@@ -1,7 +1,16 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.4';
+window.HOF_VERSION = '1.9.5';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.5', at: '2026-12-12T23:30:00+01:00', items: [
+      ['auta', 'Dvě nová auta z tvých modelů v nabídce: Bizon Baja 4x4 (zvednutý čtyřdveřový terénní vůz na 42" gumách, V8 350 kW, 4x4 s redukcí) a Tatran 603 Rally (československý sedan s rallyovým V8 vzadu, 225 kW, zadní pohon). Mají stejnou fyziku, poškození a ladění jako ostatní auta.'],
+      ['nove', 'Mise vrtulník: místo jednoho auta honíš konvoj tří černých aut (Baja, Tatran, Baja) se stejnou fyzikou jako hráčova auta. Řídí je zběsilý AI jezdec: jede ideální stopou (široký nájezd, vrchol uvnitř, široký výjezd) na hraně přilnavosti, do zatáček jde smykem a v ostrých přehodí auto ručkou. Konvoj drží pořadí a odstupy, vedoucí počká na zbytek a vrak ostatní objedou.'],
+      ['nove', 'Cíl z konvoje vybereš nosem vrtulníku a klávesa T ho přepne. Ostatní auta ukazují malé červené kosočtverce. Každé auto vydrží dva zásahy řízenou raketou a zničené auto vybuchne a hoří. Vyhraješ, když zničíš všechna tři. Prohraješ, když kterékoli dojede k evakuaci nebo když havaruješ. Vysílačka hlásí zničená auta a panel ukazuje, kolik jich zbývá a jaký pancíř má cíl.'],
+      ['nove', 'Mise útěk: před tebou jede černý armádní jeep (Cherokee XJ) se střešní kopulí a kulometem ráže .50. Kopule má pancéřový štít, průzory, chladicí plášť hlavně a bednu s náboji. Jeep jede stejně ostře jako konvoj a drží se 40–75 m před tebou. Věž sama sleduje vrtulník a pálí po něm dávky se svítícími střelami. Zásahy vrtulník promáčknou a rozkouří, a když ho jeep sestřelí, vrtulník spadne a mise je splněná.'],
+      ['opravy', 'Kola nových aut se už nesvaří s karoserií. Dřív mohlo jedno kolo u modelu chybět a hra ho nahradila jednoduchým kotoučem.']
+    ]
+  },
   {
     v: '1.9.4', at: '2026-12-12T18:10:00+01:00', items: [
       ['nove', 'Vrtulník se deformuje: trup se při nárazu promáčkne a pomačká přesně v místě dotyku, listy hlavního rotoru se ve stromech ohnou nebo ulomí a úlomky odletí, ocasní nosník se při tvrdé ráně ohne a ocasní rotor může upadnout.'],
