@@ -1,7 +1,14 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.6';
+window.HOF_VERSION = '1.9.7';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.7', at: '2026-12-13T00:30:00+01:00', items: [
+      ['nove', 'Mise útěk: doprovodný jeep je silnější a rychlejší (V8 s kompresorem 430 kW místo 280 kW, vyšší maximálka, lepší gumy a ovladatelnost).'],
+      ['nove', 'Bitevní vrtulník teď jde hlavně po jeepu, protože po něm jeep střílí. Na začátku každého útoku si vybere cíl: většinou jeep, někdy tebe, a když ho jeep trefí, jde po něm ještě častěji. Na posledním kilometru jde spíš po tobě. Na jeep pálí rakety i kanón a dva zásahy raketou ho vyřadí.'],
+      ['nove', 'Souboj jeepu s vrtulníkem není dopředu daný. Většinou jeep prohraje, ale dá ti náskok k evakuaci. Občas vrtulník sestřelí, nebo vrtulník jeep nechá a jde po tobě. Vysílačka hlásí, na koho bandita útočí, zásahy jeepu i jeho zničení. Panel nahoře ukazuje „Bandita útočí na jeep“ a stav jeepu v procentech.']
+    ]
+  },
   {
     v: '1.9.6', at: '2026-12-12T23:55:00+01:00', items: [
       ['nove', 'Za kulometem jeepu v Misi útěk stojí střelec (tvoje figurka): od pasu nahoru v kopuli, otáčí se s věží a obě ruce drží rukojeti kulometu. Paže se pokaždé dopočítají podle náměru, takže když míří na vrtulník nahoru, ruce jdou s rukojetěmi a střelec se předkloní.'],

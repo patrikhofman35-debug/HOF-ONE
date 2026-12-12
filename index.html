@@ -4216,8 +4216,8 @@ const MODEL_PRESETS={
  urus:{ds:1,name:'Toro V8',tyreW:.8,L:5.11,mass:2200,roll:3.4,power:478,drive:'AWD',engine:'front',cdA:1.05,fs:.57,eff:.86,mu:1.28,redline:6800,idle:800,vmax:85,sag:.09,zeta:.5,bump:.16,dforce:.3,pops:true,snd:'v8big',diff:'lsd',bias:2,xcase:false,wade:.4,zones:{xwr:.18,xwf:.76,belt:.72},
   exh:[[.06,.32,.7],[.06,.32,-.7]]},
  // Toro V8 Rally kit (3D model as built: body lifted on taller wheels, widened fenders, bare tube bumpers, central triangular exhaust): same 478 kW V8, gravel tyres, long-travel setup
- // Armádní Jeep XJ (model z Tripo od uživatele: Cherokee XJ na 33" gumách s nárazníkem a rámem; jen pro AI – doprovod s kulometem v misi útěk, není v nabídce aut): V8 5,9 l 280 kW, 4x4
- armyjeep:{ds:1,tsplit:1,offK:1.6,name:'Armádní Jeep XJ',rh:[-3,10],rhDef:3,steerK:1.2,agile:.62,ayA:.2,susK:.68,L:4.3,mass:1950,roll:5.5,power:280,drive:'AWD',engine:'front',cdA:1.15,fs:.55,eff:.8,mu:1.08,redline:5800,idle:750,vmax:54,sag:.17,zeta:.42,bump:.28,diff:'lsd',bias:2.2,xcase:true,lowRatio:2.7,lockLevels:2,tire:'mud',pops:false,snd:'v8big',wade:.7,zones:{xwr:.207,xwf:.814,belt:.6},exh:[[.02,.38,.5]]},
+ // Armádní Jeep XJ (model z Tripo od uživatele: Cherokee XJ na 33" gumách s nárazníkem a rámem; jen pro AI – doprovod s kulometem v misi útěk, není v nabídce aut): V8 6,2 l s kompresorem 430 kW, 4x4
+ armyjeep:{ds:1,tsplit:1,offK:1.6,name:'Armádní Jeep XJ',rh:[-3,10],rhDef:3,steerK:1.22,agile:.66,ayA:.2,susK:.68,L:4.3,mass:1950,roll:5.5,power:430,drive:'AWD',engine:'front',cdA:1.1,fs:.55,eff:.82,mu:1.14,redline:6200,idle:750,vmax:64,sag:.17,zeta:.42,bump:.28,diff:'lsd',bias:2.2,xcase:true,lowRatio:2.7,lockLevels:2,tire:'mud',pops:false,snd:'v8big',wade:.7,zones:{xwr:.207,xwf:.814,belt:.6},exh:[[.02,.38,.5]]},
  // Bizon Baja 4x4 (model z Tripo od uživatele: zvednutý čtyřdveřový terénní vůz na 42" gumách, střešní nosič, rezerva na zádi): V8 6,4 l 350 kW, 4x4 s LSD a redukcí, dlouhý zdvih
  bizonbaja:{ds:1,tsplit:1,offK:1.7,name:'Bizon Baja 4x4',rh:[-4,14],rhDef:4,steerK:1.18,agile:.6,ayA:.2,susK:.7,L:4.85,mass:2250,roll:6,power:350,drive:'AWD',engine:'front',cdA:1.3,fs:.55,eff:.8,mu:1.08,redline:6200,idle:750,vmax:56,sag:.2,zeta:.42,bump:.3,diff:'lsd',bias:2.2,xcase:true,lowRatio:4,lockLevels:2,tire:'mud',pops:false,snd:'v8big',wade:.8,zones:{xwr:.2,xwf:.837,belt:.6},
   exh:[[.2,.42,.55]]},
@@ -7286,7 +7286,7 @@ var RADIO=(function(){
 var CONV=(function(){
   const PI=Math.PI,clamp=(v,a,b)=>v<a?a:v>b?b:v,BLACK=0x0b0b0c;
   const SP={hunt:[{key:'bizonbaja',name:'Bizon Baja 4x4',short:'Baja',id:'cv1',hp:2,drift:1,kk:1},{key:'tatran',name:'Tatran 603',short:'Tatra',id:'cv2',hp:2,drift:1,kk:.8},{key:'bizonbaja',name:'Bizon Baja 4x4',short:'Baja',id:'cv3',hp:2,drift:1,kk:1}],
-    escape:[{key:'armyjeep',name:'Armádní Jeep XJ',short:'Jeep',id:'cvj',jeep:true,drift:1,kk:1}]};
+    escape:[{key:'armyjeep',name:'Armádní Jeep XJ',short:'Jeep',id:'cvj',jeep:true,hp:2,ghp:90,drift:1,kk:1}]};   // ghp: zásahů kanónem na vyřazení
   const DF={g:.95,pk:1};                                                   // podíl přilnavosti a výkonu v plánu (soupeř v závodě „těžká“: 81 % / 100 %)
   const DRP={k0:.004,k1:.015,vmin:11,vw:6,fk:.01,hbv:11,hbvm:26,sc:.9};     // smyky (na křivosti ideální stopy): od poloměru ~200 m, naplno pod ~70 m (cílový úhel ~18°), přechod ručkou v ostrých do 95 km/h
   const C={mode:'',cars:[],busy:false,err:'',ready:false,placed:false,act:false,W:null,gen:0,plans:{},finN:0,onKill:null,jeep:null,pAbs:-1e9,pLat:0,pvf:0};
@@ -7336,11 +7336,11 @@ var CONV=(function(){
   function fin(v){if(v.fin||v.dead)return;v.fin=true;if(C.mode==='hunt')C.finN++}
   function kill(v,why){if(v.dead)return;v.dead=true;v.why=why;const S=v.car.S,hl=S.hl;try{if(hl){hl.fire=1;hl.stall=1}carBoom(v.car.r,0)}catch(e){}if(v.c){v.c.car.inp.t=0;v.c.car.inp.hand=true}
     if(C.onKill)try{C.onKill(v)}catch(e){}}
-  function armor(v){if(!v)return 0;if(v.dead)return 0;return clamp(1-(v.mh/(v.sp.hp||2)+v.gh/60+SOFT.damage(v.car)*.35),0,1)}
+  function armor(v){if(!v)return 0;if(v.dead)return 0;return clamp(1-(v.mh/(v.sp.hp||2)+v.gh/(v.sp.ghp||60)+SOFT.damage(v.car)*.35),0,1)}
   // každý fyzikální krok (z HELI.step): poloha hráče pro doprovod, kontrola zničení
   function step(dt){if(!C.ready)return;refresh();if(!C.act)return;
     try{if(R&&C.mode==='escape'){const p=SOFT.bindPlayer(R.sim,R,WORLD);if(p)SOFT.setOn(p,true);const T=WORLD.track,ps=svcPose(R.sim),j=T.nearest(ps.x,ps.z);if(j>=0){const yw=T.yaw[j],V=R.sim.ctrl.vcm||[0,0,0];C.pAbs=j*T.ds;C.pLat=-((ps.x-T.x[j])*Math.sin(yw)+(ps.z-T.z[j])*Math.cos(yw));C.pvf=V[0]*Math.cos(yw)-V[2]*Math.sin(yw)}}}catch(e){}
-    if(C.mode!=='hunt')return;
+    if(C.mode!=='hunt'){const v=C.jeep;if(v&&!v.dead&&v.c){const hl=v.car.S.hl||{};if(v.mh<.3&&hl.temp>.7)hl.temp=.7;if(armor(v)<=0||hl.boom)kill(v,'armor')}return}
     for(const v of alive()){const S=v.car.S,hl=S.hl||{};let a=null;try{a=svcAssess(S)}catch(e){}
       if(v.mh<.3&&hl.temp>.7){hl.temp=.7;hl.wear=Math.min(hl.wear||0,.2)}   // nezasažené auto si samo motor neuvaří (AI jede pořád na doraz a občas ťukne do souseda)
       if(armor(v)<=0||(a&&(a.tot>=.86||a.gone>=2))||hl.boom)kill(v,'armor')}}
@@ -7535,7 +7535,9 @@ var HELI=(function(){
   const pilot=()=>Q.on&&Q.mode==='hunt'&&MAPID==='pursuit'&&Q.st!=='off';
   const active=()=>Q.on&&MAPID==='pursuit'&&Q.st!=='off';
   const prog=()=>TRK&&TRK.M?clamp(Q.ci/(TRK.M-1),0,1):0;
-  const cvOn=()=>Q.mode==='hunt'&&Q.park&&typeof CONV!=='undefined'&&CONV.ready;   // mise vrtulník s konvojem (hráčovo auto stojí u heliportu)
+  const cvOn=()=>Q.mode==='hunt'&&Q.park&&typeof CONV!=='undefined'&&CONV.ready;
+  const jeepOk=()=>Q.mode==='escape'&&typeof CONV!=='undefined'&&CONV.act&&!!CONV.jeep&&!CONV.jeep.dead&&!!CONV.jeep.c;   // mise útěk: doprovodný jeep jede a žije
+  const tgtPose=C=>Q.at==='j'&&jeepOk()?CONV.pose(CONV.jeep):C;   // na koho právě útočí AI vrtulník   // mise vrtulník s konvojem (hráčovo auto stojí u heliportu)
   // směr jako na hodinách (12 = vpředu, 3 = vpravo, 6 = vzadu, 9 = vlevo) vůči kurzu headYaw
   function clockOf(fx,fz,headYaw,tx,tz){const rel=wrap(Math.atan2(-(tz-fz),tx-fx)-headYaw);return((Math.round(-rel/(PI/6))%12)+12)%12}
   const HOD=['dvanácti','jedné','dvou','třech','čtyřech','pěti','šesti','sedmi','osmi','devíti','deseti','jedenácti'];
@@ -7597,7 +7599,7 @@ var HELI=(function(){
     Q.pit=Q.rol=Q.th=Q.phs=Q.yr=0;Q.lock=0;Q.lockOk=false;Q.st=pu?'pad':'off';Q.t=0;Q.spool=Q.mode==='hunt'?.12:.2;Q.land=true;Q.crash=false;Q.crT=0;Q.terr=0;
     Q.hits=0;Q.mhits=0;Q.dmg=0;Q.res='';Q.resS='';Q.resT=0;Q.win=false;Q.gunCool=6;Q.misCool=10;Q.gunN=0;Q.lastV=null;Q.lastB=null;Q.man=0;Q.d=999;Q.cover=0;Q.offT=0;Q.C=null;
     Q.ms=pu?'brief':'off';Q.mt=0;Q.ai='pad';Q.aiT=0;Q.aiN=0;Q.side=Math.random()<.5?-1:1;Q.ci=0;Q.left=T&&T.M?(T.M-1)*T.ds:7000;Q.said={};Q.repT=4;Q.mFired=0;Q.mHit=0;
-    Q.ammo={m:8,r:38,g:250};Q.armT=0;Q.fireQ=false;dmgReset();Q.tgv=null;Q.tgT=0;Q.tgM=0;Q.kills=0;Q.jh=0;Q.down=false;
+    Q.ammo={m:8,r:38,g:250};Q.armT=0;Q.fireQ=false;dmgReset();Q.at='p';Q.lockJ=0;Q.gtv=null;Q.tgv=null;Q.tgT=0;Q.tgM=0;Q.kills=0;Q.jh=0;Q.down=false;
     if(pu&&typeof CONV!=='undefined'){try{CONV.setup(Q.mode)}catch(e){console.warn('conv',e)}Q.park=Q.mode==='hunt'&&!CONV.failed;if(Q.park)parkR()}else Q.park=false;
     DRV.vp=null;if(Q.g)Q.g.visible=Q.st!=='off';if(Q.end)Q.end.classList.remove('on');
     if(Q.mode==='hunt'&&typeof GBMAN!=='undefined'&&GBMAN&&R){GBMAN=false;try{gbSetManual(R.sim,false);$('gmode').textContent='AUTO'}catch(e){}}   // auto řídí AI – vždy automat
@@ -7640,13 +7642,16 @@ var HELI=(function(){
   // stavy: approach (přiletí z jižní plochy) → shadow (drží se bokem / před autem, je vidět) → swing (zatáčí za auto) → attack (krátce za autem, zaměřuje) →
   // break (po odpalu nebo po neúspěchu přeletí nad autem dopředu) → shadow …; v lese / bez výhledu čeká před autem
   function goAi(s){Q.ai=s;Q.aiT=0;const pg=prog();
-    if(s==='shadow'){Q.side=-Q.side;Q.aiDur=lerp(10,5.5,pg)+Math.random()*3;Q.off=[50+Math.random()*70,70+Math.random()*60,38+Math.random()*14]}
+    if(s==='shadow'){const was=Q.at;if(jeepOk()){let pj=.7+(Q.jh>0?.12:0)-(Q.left<1200?.35:0)+(Q.at==='j'?.05:0);Q.at=Math.random()<pj?'j':'p'}else Q.at='p';
+      if(Q.at==='j'&&was!=='j'&&Q.st==='fly')say(pick(['Bandita se stáčí na náš doprovod!','Jde po jeepu, máš chvíli klid – jeď!','Bandita si vybral jeep. Plný plyn!']),{who:'OKO',pri:2,key:'pos',ttl:4});
+      else if(Q.at==='p'&&was==='j'&&jeepOk())say(pick(['Nech jeep, jde zase po tobě!','Bandita se otáčí na tebe!']),{who:'OKO',pri:2,key:'pos',hot:true,ttl:3});
+      Q.side=-Q.side;Q.aiDur=lerp(10,5.5,pg)+Math.random()*3;Q.off=[50+Math.random()*70,70+Math.random()*60,38+Math.random()*14]}
     else if(s==='break'){Q.aiDur=5+Math.random()*2;Q.side=Math.random()<.5?-1:1}
     else if(s==='attack'){Q.aiN++;Q.atkD=185+Math.random()*45}
     else if(s==='swing')Q.aiDur=10}
   function aiThink(dt,C){Q.aiT+=dt;const d=Q.d;
     if(Q.ai==='approach'){if(d<460){goAi('shadow');rep(C,true)}}
-    else if(Q.ai==='shadow'){if(Q.aiT>Q.aiDur){if(Q.cover>.5||!Q.los){Q.aiT=Q.aiDur-1.5;return}goAi('swing');say(pick(['Pozor, zachází ti za záda!','Bandita ti jde na šest hodin!','Stáčí se za tebe, bude útočit!']),{who:'OKO',pri:2,key:'pos',hot:true,ttl:3})}}
+    else if(Q.ai==='shadow'){if(Q.aiT>Q.aiDur){if(Q.cover>.5||!Q.los){Q.aiT=Q.aiDur-1.5;return}goAi('swing');if(Q.at==='j'&&jeepOk())say(pick(['Zachází jeepu za záda!','Bandita jde na jeep zezadu!']),{who:'OKO',pri:1,key:'pos',ttl:3});else say(pick(['Pozor, zachází ti za záda!','Bandita ti jde na šest hodin!','Stáčí se za tebe, bude útočit!']),{who:'OKO',pri:2,key:'pos',hot:true,ttl:3})}}
     else if(Q.ai==='swing'){if(Q.beh>.82&&d<320&&d>60)goAi('attack');else if(Q.aiT>Q.aiDur)goAi(d<400?'attack':'shadow')}
     else if(Q.ai==='attack'){if(Q.aiT>7.5||(Q.aiT>3&&(Q.cover>.6||!Q.los))){const had=Q.lock>.3;goAi('break');if(had)say(pick(['Ztratil zámek, dobrá práce!','Setřásl jsi ho, jeď dál!']),{who:'OKO',pri:1,key:'lock',ttl:4})}}
     else if(Q.ai==='break'){if(Q.aiT>Q.aiDur&&!Q.mis.some(m=>m.live))goAi('shadow')}}
@@ -7673,16 +7678,17 @@ var HELI=(function(){
     Q.pit+=(clamp(-fwd/70*.32,-.35,.35)-Q.pit)*Math.min(1,dt*2);Q.rol+=(clamp(lat/60*.4,-.4,.4)-Q.rol)*Math.min(1,dt*2);
     Q.spool=Math.min(1,Q.spool+dt*.3);animRot(dt);place()}
   // zaměřování: zámek roste hlavně, když je vrtulník za autem (beh) a auto jede předvídatelně; les, terén a prudké manévry ho ruší
-  function escLock(dt,C){const dx=C.x-Q.p[0],dy=C.y-Q.p[1],dz=C.z-Q.p[2],dh=Math.hypot(dx,dz)||1,d=Math.hypot(dh,dy);Q.d=d;
+  function escLock(dt,C){if(C.cv){const sv=Q.lock;Q.lock=Q.lockJ;escLock0(dt,C);Q.lockJ=Q.lock;Q.lock=Math.max(0,sv-.6*dt);return}Q.lockJ=Math.max(0,Q.lockJ-.6*dt);escLock0(dt,C)}
+  function escLock0(dt,C){const dx=C.x-Q.p[0],dy=C.y-Q.p[1],dz=C.z-Q.p[2],dh=Math.hypot(dx,dz)||1,d=Math.hypot(dh,dy);Q.d=d;
     const sp=Math.hypot(C.vx,C.vz),fx=sp>2?C.vx/sp:C.fx,fz=sp>2?C.vz/sp:C.fz;Q.beh=(dx*fx+dz*fz)/dh;Q.ang=Math.abs(wrap(Math.atan2(-dz,dx)-Q.yaw));
     Q.losT-=dt;if(Q.losT<=0){Q.losT=.12;Q.los=losClear(Q.p[0],Q.p[1]+.8,Q.p[2],C.x,C.y,C.z)}
     Q.cover+=(coverAt(C.x,C.z)-Q.cover)*Math.min(1,dt*2);
     const b=Math.atan2(dz,dx);if(Q.lastB!=null)Q.brate+=(Math.abs(wrap(b-Q.lastB))/Math.max(dt,1e-3)-Q.brate)*Math.min(1,dt*4);Q.lastB=b;
     const atk=Q.ai==='attack',can=Q.los&&d<450&&d>40&&Q.ang<.6&&Q.ms==='run',bh=clamp((Q.beh-.45)/.45,0,1),pg=prog();
-    const rate=atk&&can?(.34+.2*pg)*(.2+.8*bh)*(1-.85*Q.man)*(1-.75*Q.cover)*(1-clamp(Q.brate/.5,0,1)*.6)*clamp(1.45-d/400,.35,1)-.03:atk?-.15:-.6;
+    const rate=atk&&can?(.34+.2*pg)*(.2+.8*bh)*(1-.85*(C.cv?.2:Q.man))*(1-.75*Q.cover)*(1-clamp(Q.brate/.5,0,1)*.6)*clamp(1.45-d/400,.35,1)-.03:atk?-.15:-.6;
     Q.lock=clamp(Q.lock+rate*dt,0,1);Q.misCool-=dt;Q.gunCool-=dt;
     if(Q.lock>=1&&Q.misCool<=0&&!Q.mis.some(m=>m.live)){fire(C,true);Q.lock=.1;Q.misCool=6.5;goAi('break')}
-    if(atk&&can&&d<280&&Q.lock>.35&&Q.gunCool<=0&&Q.gunN<=0){Q.gunN=12;Q.gunT=0;Q.gunCool=4;say('Pálí po tobě z kanónu!',{who:'OKO',pri:2,key:'gun',cd:14,ttl:3})}}
+    if(atk&&can&&d<280&&Q.lock>.35&&Q.gunCool<=0&&Q.gunN<=0){Q.gunN=12;Q.gunT=0;Q.gunCool=4;Q.gtv=C.cv||null;say(C.cv?'Pálí z kanónu po jeepu!':'Pálí po tobě z kanónu!',{who:'OKO',pri:C.cv?1:2,key:'gun',cd:14,ttl:3})}}
   function rep(C,force){const hy=carYaw(C),c=clockOf(C.x,C.z,hy,Q.p[0],Q.p[2]),dh=Math.hypot(Q.p[0]-C.x,Q.p[2]-C.z);
     say('Bandita '+clockW(c)+', '+distW(dh)+(Q.ai==='approach'?', rychle se blíží.':Q.p[1]-C.y>80?', vysoko.':'.'),{who:'OKO',pri:force?2:1,key:'pos',ttl:4})}
   // hlášení vysílačky: poloha vrtulníku, zámek, les, most, zbývající vzdálenost
@@ -7704,7 +7710,7 @@ var HELI=(function(){
     if(Q.st==='pad'){Q.spool=Math.min(1,Q.spool+dt*.25);animRot(dt);place();
       if(Q.ms==='run'&&Q.mt>4&&Q.spool>.9){Q.st='fly';goAi('approach');say('Bandita vzlétl z jižní plochy a míří k tobě. Je '+distW(Math.hypot(Q.p[0]-C.x,Q.p[2]-C.z))+' daleko.',{who:'OKO',pri:2,key:'pos',ttl:6})}
       return}
-    aiThink(dt,C);fly(dt,C,Q.ai);escLock(dt,C);escCalls(dt,C)}
+    const Ct=tgtPose(C);aiThink(dt,Ct);fly(dt,Ct,Q.ai);escLock(dt,Ct);escCalls(dt,C)}
 
   // ================= MISE VRTULNÍK: hráč pilotuje =================
   // arkádový letový model: W/S skloní nos (zrychlení / brzda; bez vstupu se sám zastaví ve visu), A/D otáčí, Q/E úkrok, mezerník / Shift stoupá / klesá.
@@ -7861,7 +7867,8 @@ var HELI=(function(){
     return Q.tgv}
   function nextTgt(){if(!cvOn())return;const L=CONV.alive();if(!L.length)return;const i=L.indexOf(Q.tgv);Q.tgv=L[(i+1)%L.length];Q.lock=0;Q.tgM=4;
     const n=L.length;toast('Cíl: '+(Q.tgv.sp.short)+' ('+(L.indexOf(Q.tgv)+1)+' / '+n+')')}
-  function onKill(v){if(!cvOn()||Q.ms==='end')return;Q.kills++;const n=CONV.alive().length;
+  function onKill(v){if(Q.mode==='escape'&&v&&v.sp&&v.sp.jeep){if(Q.ms==='run'){Q.at='p';Q.lockJ=0;say(pick(['Jeep je zničený! Bandita teď půjde po tobě!','Ztratili jsme doprovod! Teď jsi na to sám, jeď!']),{who:'OKO',pri:3,hot:true,ttl:5})}return}
+    if(!cvOn()||Q.ms==='end')return;Q.kills++;const n=CONV.alive().length;
     if(n===2)say(pick(['Vozidlo zničeno! Zbývají dvě.','Jedno hoří! Další dvě ujíždějí.']),{who:'STŘELEC',pri:3,ttl:5,hot:true});
     else if(n===1)say(pick(['Druhé vozidlo zničeno! Zbývá poslední!','Další hoří! Už jen poslední!']),{who:'STŘELEC',pri:3,ttl:5,hot:true})}
   if(typeof CONV!=='undefined')CONV.onKill=onKill;
@@ -7935,11 +7942,11 @@ var HELI=(function(){
   // ---------- rakety: řízené (proporcionální navádění, omezené přetížení: prudký úhyb na poslední chvíli = mine) a neřízené (letí kam míří nos) ----------
   function fire(C,guided){const fx=Math.cos(Q.yaw),fz=-Math.sin(Q.yaw),sd=(Q.mFired%2?1:-1),th=Q.mode==='hunt'?Q.th:0,ch=Math.cos(th),dy=-Math.sin(th);
     const sp=guided?30:95,m={p:[Q.p[0]+fx*1.2-fz*2.4*sd,Q.p[1]+(Q.mdl?2.0:1),Q.p[2]+fz*1.2+fx*2.4*sd],v:[Q.v[0]+fx*ch*sp,Q.v[1]+dy*sp-(guided?2:0),Q.v[2]+fz*ch*sp],t:0,live:true,g:guided,own:Q.mode==='hunt',mesh:new THREE.Mesh(Q.misGeo,Q.misM),sm:0};
-    if(cvOn())m.tc=Q.tgv;sc.add(m.mesh);Q.mis.push(m);Q.mFired++;
-    if(Q.mode==='escape')say(pick(['Raketa ve vzduchu! Prudce stoč a drž!','Odpálil raketu! Strhni to stranou!','Raketa! Teď prudce doleva nebo doprava!']),{who:'OKO',pri:3,hot:true,ttl:3});
+    if(cvOn())m.tc=Q.tgv;else if(Q.mode==='escape'&&C.cv)m.tc=C.cv;sc.add(m.mesh);Q.mis.push(m);Q.mFired++;
+    if(Q.mode==='escape'&&m.tc)say(pick(['Raketa na jeep!','Odpálil raketu na doprovod!']),{who:'OKO',pri:2,ttl:3});else if(Q.mode==='escape')say(pick(['Raketa ve vzduchu! Prudce stoč a drž!','Odpálil raketu! Strhni to stranou!','Raketa! Teď prudce doleva nebo doprava!']),{who:'OKO',pri:3,hot:true,ttl:3});
     try{sfxCrash(guided?.25:.12)}catch(e){}}
-  function misStep(dt,C0,S){const TG=cvOn()?CONV.alive().map(CONV.pose):[Object.assign({S},C0)];
-    for(const m of Q.mis){if(!m.live)continue;m.t+=dt;const sp=Math.hypot(m.v[0],m.v[1],m.v[2])||1,C=m.tc&&!m.tc.dead&&cvOn()?CONV.pose(m.tc):C0;
+  function misStep(dt,C0,S){const TG=cvOn()?CONV.alive().map(CONV.pose):[Object.assign({S},C0)];if(jeepOk())TG.push(CONV.pose(CONV.jeep));
+    for(const m of Q.mis){if(!m.live)continue;m.t+=dt;if(m.tc&&m.tc.dead&&!m.lost)m.lost=true;const sp=Math.hypot(m.v[0],m.v[1],m.v[2])||1,C=m.tc&&!m.tc.dead&&(cvOn()||Q.mode==='escape')?CONV.pose(m.tc):C0;
       if(m.g&&m.own&&!m.lost&&m.t>.3&&(!Q.lockOk||(m.tc&&m.tc!==Q.tgv))&&!m.fz){m.lost=true;say(pick(['Ztratil jsem cíl, raketa jde naprázdno.','Cíl mimo zaměřovač – raketa je ztracená.']),{who:'STŘELEC',pri:1,key:'lost',cd:4,ttl:3})}
       if(m.g&&!m.lost){const tsp=Math.min(125,30+m.t*45),rx=C.x-m.p[0],ry=C.y-m.p[1],rz=C.z-m.p[2],rd=Math.hypot(rx,ry,rz)||1,cl=((m.v[0]-C.vx)*rx+(m.v[1]-(C.vy||0))*ry+(m.v[2]-C.vz)*rz)/rd,tgo=rd/Math.max(cl,10);m.tgo=tgo;
         // poslední ~sekunda: hledač už nepřeměřuje a raketa letí na předpovězené místo – prudký úhyb nebo brzda v tu chvíli = mine
@@ -7958,13 +7965,14 @@ var HELI=(function(){
       const sx=m.p[0]-x0,sy=m.p[1]-y0,sz=m.p[2]-z0,sl=sx*sx+sy*sy+sz*sz||1;let dc=1e9,bu=0,Tb=TG[0];
       for(const Tg of TG)for(let q=-2;q<=2;q++){const ax=Tg.x+Tg.fx*q*.95,az=Tg.z+Tg.fz*q*.95,u=clamp(((ax-x0)*sx+(Tg.y-y0)*sy+(az-z0)*sz)/sl,0,1),dd=Math.hypot(ax-x0-sx*u,Tg.y-y0-sy*u,az-z0-sz*u);if(dd<dc){dc=dd;bu=u;Tb=Tg}}
       const tS=Tb?Tb.S:S;
-      if(dc<(m.g?1.7:2.1)){m.p[0]=x0+sx*bu;m.p[1]=y0+sy*bu;m.p[2]=z0+sz*bu;blast(m.p[0],m.p[1],m.p[2],tS,Q.mode==='escape'?.6:1);m.live=false;Q.mhits++;if(Tb&&Tb.cv)Tb.cv.mh++;onHit(m,Tb)}   // útěk: slabší výbuch – auto má vydržet tři zásahy
+      if(dc<(m.g?1.7:2.1)){m.p[0]=x0+sx*bu;m.p[1]=y0+sy*bu;m.p[2]=z0+sz*bu;blast(m.p[0],m.p[1],m.p[2],tS,Q.mode==='escape'?.6:1);m.live=false;if(Tb&&Tb.cv)Tb.cv.mh++;else Q.mhits++;onHit(m,Tb)}   // útěk: slabší výbuch – auto má vydržet tři zásahy
       else if(m.p[1]<surfY(m.p[0],m.p[2])+.2||m.t>(m.g?9:6)){blast(m.p[0],Math.max(m.p[1],surfY(m.p[0],m.p[2])),m.p[2],tS,dc<9?.45*(1-dc/9):0);m.live=false;if(Tb&&Tb.cv&&dc<4.5)Tb.cv.mh+=.35;onMiss(m,dc)}
       if(!m.live){sc.remove(m.mesh);m.mesh=null}}
     Q.mis=Q.mis.filter(m=>m.live)}
-  function onHit(m,Tb){if(Q.mode==='escape'){const a=Math.round(armor()*100);say(Q.mhits>=3||a<=0?'Zásah! Auto je vyřazené!':'Zásah! Pancíř na '+a+' procentech, jeď dál!',{who:'OKO',pri:3,hot:true,ttl:4})}
+  function onHit(m,Tb){if(Q.mode==='escape'&&Tb&&Tb.cv){if(CONV.armor(Tb.cv)>0)say(pick(['Jeep dostal zásah, ale jede dál!','Zásah do jeepu! Ještě střílí.']),{who:'OKO',pri:2,key:'hit',ttl:3});return}
+    if(Q.mode==='escape'){const a=Math.round(armor()*100);say(Q.mhits>=3||a<=0?'Zásah! Auto je vyřazené!':'Zásah! Pancíř na '+a+' procentech, jeď dál!',{who:'OKO',pri:3,hot:true,ttl:4})}
     else{Q.mHit++;if(Tb&&Tb.cv){if(!Tb.cv.dead&&CONV.armor(Tb.cv)>0)say(pick(['Zásah! Ještě žije.','Zásah, ale jede dál!','Trefa! Ještě jednou.']),{who:'STŘELEC',pri:2,key:'hit',ttl:3})}else say(Q.mhits>=2?'Přímý zásah, cíl hoří!':'Zásah!',{who:'STŘELEC',pri:2,key:'hit',ttl:3})}}
-  function onMiss(m,dc){if(Q.ms!=='run')return;if(Q.mode==='escape'){if(m.g&&dc<40)say(pick(['Minula! Jeď dál.','Uhnul jsi, minula!']),{who:'OKO',pri:2,key:'miss',ttl:3})}
+  function onMiss(m,dc){if(Q.ms!=='run')return;if(Q.mode==='escape'&&m.tc){if(m.g&&dc<40)say('Raketa jeep minula!',{who:'OKO',pri:1,key:'miss',ttl:3});return}if(Q.mode==='escape'){if(m.g&&dc<40)say(pick(['Minula! Jeď dál.','Uhnul jsi, minula!']),{who:'OKO',pri:2,key:'miss',ttl:3})}
     else if(m.g&&dc<40)say(pick(['Minula, uhnul.','Vedle, uhnul na poslední chvíli.']),{who:'STŘELEC',pri:1,key:'miss',cd:4,ttl:3})}
   function blast(x,y,z,S,pw){try{for(let j=0;j<60;j++){const a=Math.random()*PI*2,sp=3+Math.random()*10;FIRE.emit(x+(Math.random()-.5),y+Math.random()*.5,z+(Math.random()-.5),Math.cos(a)*sp,2+Math.random()*8,Math.sin(a)*sp,.4+Math.random()*.6,.6+Math.random()*.6,.25,1,.45+Math.random()*.35,.08,.95,-.8)}
       for(let j=0;j<24;j++)SMOKE.emit(x+(Math.random()-.5)*2,y+Math.random(),z+(Math.random()-.5)*2,(Math.random()-.5)*4,2+Math.random()*4,(Math.random()-.5)*4,2.5+Math.random()*2,.8,3.5,.1,.1,.1,.6,-.4);
@@ -7981,9 +7989,10 @@ var HELI=(function(){
     try{beep(140+Math.random()*30,.04,(Q.mode==='hunt'?.07:.05)*Math.max(.15,1-(Q.mode==='hunt'?0:Q.d/500)),'sawtooth')}catch(e){}
     if(hit&&S){const P=S.P,V=S.V;let bi=0,bd=1e9;for(let i=0;i<S.N;i+=3){const dd=(P[i*3]-ex)**2+(P[i*3+1]-ey)**2+(P[i*3+2]-ez)**2;if(dd<bd){bd=dd;bi=i}}
       const dx=ex-Q.p[0],dy=ey-Q.p[1],dz=ez-Q.p[2],l=Math.hypot(dx,dy,dz)||1;V[bi*3]+=dx/l*1.6;V[bi*3+1]+=dy/l*1.6;V[bi*3+2]+=dz/l*1.6;if(S.nd)S.nd[bi]=Math.max(S.nd[bi],.25);
-      Q.hits++;if(C.cv)C.cv.gh++;try{for(let j=0;j<5;j++)FIRE.emit(ex,ey,ez,(Math.random()-.5)*5,1+Math.random()*3,(Math.random()-.5)*5,.3,.05,.03,1,.82,.45,1,9)}catch(e){}}
+      if(C.cv){C.cv.gh++;if(Q.mode==='hunt')Q.hits++}else Q.hits++;try{for(let j=0;j<5;j++)FIRE.emit(ex,ey,ez,(Math.random()-.5)*5,1+Math.random()*3,(Math.random()-.5)*5,.3,.05,.03,1,.82,.45,1,9)}catch(e){}}
     else{try{DUST.emit(ex,ey,ez,(Math.random()-.5)*2,1.5+Math.random()*2,(Math.random()-.5)*2,.9,.15,.7,.55,.5,.42,.6,-2,1.5,0)}catch(e){}}}
-  function gunTick(dt,C){if(Q.gunN>0&&Q.ms==='run'){Q.gunT-=dt;if(Q.gunT<=0){Q.gunT=.075;Q.gunN--;if(Q.mode==='hunt')Q.ammo.g=Math.max(0,Q.ammo.g-1);shoot(C,Q.S,Q.d)}}else if(Q.ms!=='run')Q.gunN=0}
+  function gunTick(dt,C){if(Q.gunN>0&&Q.ms==='run'){Q.gunT-=dt;if(Q.gunT<=0){Q.gunT=.075;Q.gunN--;if(Q.mode==='hunt')Q.ammo.g=Math.max(0,Q.ammo.g-1);
+      const gj=Q.mode==='escape'&&Q.gtv&&jeepOk()&&Q.gtv===CONV.jeep,Cg=gj?CONV.pose(Q.gtv):C;shoot(Cg,gj?Q.gtv.car.S:Q.S,gj?Math.hypot(Cg.x-Q.p[0],Cg.y-Q.p[1],Cg.z-Q.p[2]):Q.d)}}else if(Q.ms!=='run')Q.gunN=0}
   function trcStep(dt){const tp=Q.trcP,NT=Q.NT;let k=0;for(const t of Q.trc){t.t-=dt;if(t.t<=0&&t.cb){const f=t.cb;t.cb=null;try{f()}catch(e){}}}Q.trc=Q.trc.filter(t=>t.t>0);
     for(const t of Q.trc){if(k>=NT)break;if(t.mv){const u=1-t.t/t.T,u0=Math.max(0,u-.07);for(let q=0;q<3;q++){tp[k*6+q]=lerp(t.a[q],t.b[q],u0);tp[k*6+3+q]=lerp(t.a[q],t.b[q],u)}k++;continue}const f=.35;tp[k*6]=lerp(t.a[0],t.b[0],1-f-t.t);tp[k*6+1]=lerp(t.a[1],t.b[1],1-f-t.t);tp[k*6+2]=lerp(t.a[2],t.b[2],1-f-t.t);tp[k*6+3]=t.b[0];tp[k*6+4]=t.b[1];tp[k*6+5]=t.b[2];k++}
     for(;k<NT;k++){tp[k*6+1]=tp[k*6+4]=-1e4}Q.trcL.geometry.attributes.position.needsUpdate=true}
@@ -8016,7 +8025,7 @@ var HELI=(function(){
   function topHud(){if(!(Q.on&&MAPID==='pursuit'))return false;const pe=$('penl'),t=Q.mt|0;setT($('lapt'),(Q.left/1000).toFixed(1).replace('.',',')+' km');setT($('bestt'),cvOn()?CONV.alive().length+' / 3 · '+Math.round(armor()*100)+' %':Math.round(armor()*100)+' %');setT($('lastt'),(t/60|0)+':'+('0'+t%60).slice(-2));
     let s,col='#ffb44d';if(Q.ms==='end'){s=Q.res;col=Q.win?'#6fd16b':'#ff4a3a'}
     else if(Q.mode==='hunt'){s=Q.crash?'Havárie':Q.land?(Q.spool<.85?'Roztáčím rotor…':Q.armT>0?'Přezbrojuji…':'Na zemi · mezerník = vzlet'):(cvOn()&&Q.tgv?Q.tgv.sp.short+' ':'Cíl ')+Math.round(Q.d)+' m';col=Q.lock>=1?'#ff4a3a':'#ffb44d'}
-    else{s=Q.crash?'Bandita sestřelen':Q.st==='pad'?'Bandita zatím na zemi – jeď!':Q.lock>.05?'ZAMĚŘUJE TĚ':'Bandita '+Math.round(Q.d)+' m'+(Q.dm&&Q.dm.hull>.02?' · poškozen '+Math.round(Q.dm.hull*100)+' %':'');col=Q.lock>.05?'#ff4a3a':Q.st==='pad'?'#6fd16b':'#ffb44d'}
+    else{s=Q.crash?'Bandita sestřelen':Q.st==='pad'?'Bandita zatím na zemi – jeď!':Q.lock>.05?'ZAMĚŘUJE TĚ':(Q.at==='j'&&jeepOk()?'Bandita útočí na jeep':'Bandita '+Math.round(Q.d)+' m')+(Q.dm&&Q.dm.hull>.02?' · poškozen '+Math.round(Q.dm.hull*100)+' %':'')+(typeof CONV!=='undefined'&&CONV.jeep&&CONV.act?(CONV.jeep.dead?' · jeep zničen':' · jeep '+Math.round(CONV.armor(CONV.jeep)*100)+' %'):'');col=Q.lock>.05?'#ff4a3a':Q.st==='pad'?'#6fd16b':'#ffb44d'}
     setT(pe,s);if(pe.style.color!==col)pe.style.color=col;return true}
   function hudTick(dt,C){Q.hudT-=dt;const slow=Q.hudT<=0;if(slow)Q.hudT=.1;
     if(Q.mode==='escape'){if(slow)escHud(C);Q.rwrT-=dt;if(Q.rwrT<=0){Q.rwrT=1/30;rwrDraw(C)}}
