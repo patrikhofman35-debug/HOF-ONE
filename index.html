@@ -1252,7 +1252,7 @@ function simStep(S,dt,inp){
     const F=S.F;F.fill(0);if(dfN>0)for(let i=0;i<N;i++)F[i*3+1]-=dfN;
     // suspension
     for(let k=0;k<4;k++)W[k].dsum=0;
-    for(let q=0;q<S.nSp;q++){if(!S.sAlive[q])continue;const a=S.sa[q],b=S.sb[q],dx=P[b*3]-P[a*3],dy=P[b*3+1]-P[a*3+1],dz=P[b*3+2]-P[a*3+2],l=Math.hypot(dx,dy,dz)||1e-6,ux=dx/l,uy=dy/l,uz=dz/l,d=l-S.sr[q];
+    for(let q=0;q<S.nSp;q++){if(!S.sAlive[q])continue;const a=S.sa[q],b=S.sb[q],dx=P[b*3]-P[a*3],dy=P[b*3+1]-P[a*3+1],dz=P[b*3+2]-P[a*3+2],l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6,ux=dx/l,uy=dy/l,uz=dz/l,d=l-S.sr[q];
       if(Math.abs(d)>1.5){S.sAlive[q]=0;continue}
       const vr=((V[b*3]-V[a*3])*ux+(V[b*3+1]-V[a*3+1])*uy+(V[b*3+2]-V[a*3+2])*uz),kq=S.sk[q]*aeK,cq=S.sc[q]*aeC,kn=S.vk;
       let f=kq*d;
@@ -1428,6 +1428,18 @@ function suspDamage(S,w,hv,dt,grace){
 function solveBeams(S,h){
   const P=S.P,Po=S.Po,bA=S.bA,bB=S.bB,rest=S.rest,alpha=S.alpha,lam=S.lam,alive=S.alive,invM=S.invM,fy=S.fy,nd=S.nd,rest0=S.rest0,bk=S.bk;
   const ih2=1/(h*h),nB=S.nB,N=S.N;
+  if(S.iters===1){   // rychlá cesta (výchozí 1 iterace): tlumení i XPBD vazba nosníku v jednom průchodu, jeden zápis do uzlů – stejný výsledek jako obecná smyčka níže
+    for(let b=0;b<nB;b++){if(!alive[b])continue;
+      const ia=bA[b],ic=bB[b],a=ia*3,c=ic*3,dx=P[c]-P[a],dy=P[c+1]-P[a+1],dz=P[c+2]-P[a+2],l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-9,il=1/l,ux=dx*il,uy=dy*il,uz=dz*il,wa=invM[ia],wc=invM[ic],ws=wa+wc;
+      const vr=(P[c]-Po[c]-P[a]+Po[a])*ux+(P[c+1]-Po[c+1]-P[a+1]+Po[a+1])*uy+(P[c+2]-Po[c+2]-P[a+2]+Po[a+2])*uz;
+      const at=alpha[b]*ih2,dl=(rest[b]-l)/(ws+at),k=.012*vr/ws,fa=wa*(k-dl),fc=wc*(dl-k);
+      P[a]+=fa*ux;P[a+1]+=fa*uy;P[a+2]+=fa*uz;P[c]+=fc*ux;P[c+1]+=fc*uy;P[c+2]+=fc*uz;
+      const T=-dl*ih2,aT=T<0?-T:T;
+      if(aT>fy[b]){
+        if(T>0&&l>rest0[b]*bk[b]){alive[b]=0;nd[ia]+=.3;nd[ic]+=.3;continue}
+        const nr=Math.max(.15*rest0[b],l-(T>0?1:-1)*fy[b]*alpha[b]),dr=Math.abs(nr-rest[b]);rest[b]=nr;
+        const dd=dr/rest0[b];nd[ia]+=dd;nd[ic]+=dd;if(S.maxImpact<aT)S.maxImpact=aT}}
+    return}
   for(let it=0;it<S.iters;it++){const last=it===S.iters-1;
     for(let b=0;b<nB;b++){if(!alive[b])continue;
       const a=bA[b]*3,c=bB[b]*3,dx=P[c]-P[a],dy=P[c+1]-P[a+1],dz=P[c+2]-P[a+2],l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-9,wa=invM[bA[b]],wc=invM[bB[b]],ws=wa+wc;
@@ -1455,25 +1467,31 @@ function collide(S,h){
   for(let k=0;k<Wh.length;k++){const w=Wh[k],o=k*4;let k2=0,ax=0,ay=0,az=0;
     if(w.k2>0&&!w.gone){const m=Wh[k^1];if(m&&!m.gone){const a=m.i*3,b=w.i*3,vx=P[a]-P[b],vy=P[a+1]-P[b+1],vz=P[a+2]-P[b+2],l=Math.sqrt(vx*vx+vy*vy+vz*vz);if(l>.5){ax=vx/l;ay=vy/l;az=vz/l;k2=w.k2}}}
     WQ[o]=ax;WQ[o+1]=ay;WQ[o+2]=az;WQ[o+3]=k2}
+  // výška země pod uzlem se pamatuje (GC: x, z, výška); znovu se počítá, až se uzel přiblíží k zemi nebo posune do strany –
+  // uzel výš nad zemí, než kam by terén mohl vystoupat (sklon ≤ 4:1 na ujeté vodorovné vzdálenosti), se zemí srazit nemůže
+  let GC=S._gc;if(!GC||GC.length!==n*3||GC.w!==W||GC.ro!==W.rampsOn){GC=S._gc=new Float64Array(n*3).fill(NaN);GC.w=W;GC.ro=W.rampsOn}
   for(let i=0;i<n;i++){const i3=i*3,r=S.rad[i],isW=i>=N;let x=P[i3],y=P[i3+1],z=P[i3+2];
-    const g=W.ground(x,z)-(isW?0:hsk),gx=W.gx,gz=W.gz;
     if(isW)S.wheels[i-N].contact=0;
+    const ddx=x-GC[i3],ddz=z-GC[i3+1];
+    if(!(y-r-GC[i3+2]+(isW?0:hsk)>4*Math.sqrt(ddx*ddx+ddz*ddz)+.03)){
+    const g0=W.ground(x,z),gx=W.gx,gz=W.gz;GC[i3]=x;GC[i3+1]=z;GC[i3+2]=g0;const g=g0-(isW?0:hsk);
     const pen=g+r-y;
     if(pen>0){const il=1/Math.sqrt(1+gx*gx+gz*gz),nx=-gx*il,ny=il,nz=-gz*il;
       if(isW){const vn=-((P[i3]-Po[i3])*nx+(P[i3+1]-Po[i3+1])*ny+(P[i3+2]-Po[i3+2])*nz)/h,w=S.wheels[i-N];if(vn>w.hit)w.hit=vn}
       const pe=il<.7?pen*il/.7:pen;   // very steep walls (gorge): the vertical depth over-states the distance along the normal – blend toward pen·cosθ so nodes are not flung out
       P[i3]+=nx*pe;P[i3+1]+=ny*pe;P[i3+2]+=nz*pe;
       if(isW)S.wheels[i-N].contact=1;
-      else{const dxp=P[i3]-Po[i3],dyp=P[i3+1]-Po[i3+1],dzp=P[i3+2]-Po[i3+2],dn=dxp*nx+dyp*ny+dzp*nz,tx=dxp-dn*nx,ty=dyp-dn*ny,tz=dzp-dn*nz,tl=Math.hypot(tx,ty,tz);
+      else{const dxp=P[i3]-Po[i3],dyp=P[i3+1]-Po[i3+1],dzp=P[i3+2]-Po[i3+2],dn=dxp*nx+dyp*ny+dzp*nz,tx=dxp-dn*nx,ty=dyp-dn*ny,tz=dzp-dn*nz,tl=Math.sqrt(tx*tx+ty*ty+tz*tz);
         if(tl>1e-9){const mf=W.mud&&pen>.005?(W.mud(x,z)>.3?.3:1):1,k=Math.max(0,1-S.fric[i]*mf*pen/tl);P[i3]=Po[i3]+dn*nx+tx*k;P[i3+1]=Po[i3+1]+dn*ny+ty*k;P[i3+2]=Po[i3+2]+dn*nz+tz*k}}
-      if(!isW&&pen>.02&&S.maxImpact<pen*1e4)S.maxImpact=pen*1e4}
+      if(!isW&&pen>.02&&S.maxImpact<pen*1e4)S.maxImpact=pen*1e4}}
     // static boxes
     const ox=ow?ow[i3]:0,oy=ow?ow[i3+1]:0,oz=ow?ow[i3+2]:0;   // the contact point = node + skin offset
     const lst=W.cell(P[i3]+ox,P[i3+2]+oz);
     if(lst)for(let q=0;q<lst.length;q++){const bx=W.boxes[lst[q]];if(bx.own===S)continue;   // a car never collides with its own proxy boxes
       const dx=P[i3]+ox-bx.cx,dy=P[i3+1]+oy-bx.cy,dz=P[i3+2]+oz-bx.cz,c=bx.c,s=bx.s,lx=dx*c-dz*s,lz=dx*s+dz*c;
+      if(dy>bx.hy+r||-dy>bx.hy+r||lx>bx.hx+r||-lx>bx.hx+r||lz>bx.hz+r||-lz>bx.hz+r)continue;   // uzel je dál od kvádru než svůj poloměr (kolo jako elipsoid dosáhne nejvýš r) – nemůže se ho dotknout
       const qx=Math.max(-bx.hx,Math.min(bx.hx,lx)),qy=Math.max(-bx.hy,Math.min(bx.hy,dy)),qz=Math.max(-bx.hz,Math.min(bx.hz,lz));
-      let ex=lx-qx,ey=dy-qy,ez=lz-qz,d=Math.hypot(ex,ey,ez),nxl,nyl,nzl,pp;
+      let ex=lx-qx,ey=dy-qy,ez=lz-qz,d=Math.sqrt(ex*ex+ey*ey+ez*ez),nxl,nyl,nzl,pp;
       if(d>1e-7){let rr=r;if(isW){const o=(i-N)*4,k2=WQ[o+3];if(k2>0){const alx=WQ[o]*c-WQ[o+2]*s,alz=WQ[o]*s+WQ[o+2]*c,ea=ex*alx+ey*WQ[o+1]+ez*alz;rr=d*r/Math.sqrt(d*d+ea*ea*k2)}}
         if(d>=rr)continue;nxl=ex/d;nyl=ey/d;nzl=ez/d;pp=rr-d}
       else{const a=[bx.hx-Math.abs(lx),bx.hy-Math.abs(dy),bx.hz-Math.abs(lz)],mi=a[0]<a[1]&&a[0]<a[2]?0:a[1]<a[2]?1:2;nxl=nyl=nzl=0;
@@ -1484,7 +1502,7 @@ function collide(S,h){
       if(bx.dyn){const im=S.invM[i];if(im>0){const jj=pp/(h*im),fxx=-nxw*jj,fzz=-nzw*jj;bx.jx+=fxx;bx.jz+=fzz;bx.jq+=fxx*(P[i3+2]-bx.cz)-fzz*(P[i3]-bx.cx)}}   // reaction on a moving car (impulse, torque about its centre)
       const dxp=P[i3]-Po[i3],dyp=P[i3+1]-Po[i3+1],dzp=P[i3+2]-Po[i3+2],dn=dxp*nxw+dyp*nyl+dzp*nzw;
       if(dn>0&&!isW){S.hitT=Math.max(S.hitT,.35)}
-      const tx=dxp-dn*nxw,ty=dyp-dn*nyl,tz=dzp-dn*nzw,tl=Math.hypot(tx,ty,tz);
+      const tx=dxp-dn*nxw,ty=dyp-dn*nyl,tz=dzp-dn*nzw,tl=Math.sqrt(tx*tx+ty*ty+tz*tz);
       if(tl>1e-9){const k=Math.max(0,1-.5*pp/tl);P[i3]=Po[i3]+dn*nxw+tx*k;P[i3+1]=Po[i3+1]+dn*nyl+ty*k;P[i3+2]=Po[i3+2]+dn*nzw+tz*k}
       if(isW)S.wheels[i-N].contact=1}}
   if(S.dyn&&S.dyn.length)dynCollide(S,h);   // auta soupeřů (multiplayer)
@@ -2117,12 +2135,32 @@ function scTreeSet(G,list,o){o=o||{};const near=o.near||(typeof MOB!=='undefined
           if(dx*dx+dz*dz<near2){fill(hiM[v],nh[v]++,mats,i,cols);if(trM)fill(trM[v],nh[v]-1,mats,i,bark)}else fill(loM[v],nl[v]++,mats,i,cols)}
         for(let v=0;v<NV;v++){hiM[v].count=nh[v];loM[v].count=nl[v];if(trM)trM[v].count=nh[v];for(const m of[hiM[v],loM[v],trM&&trM[v]])if(m){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}}}}};
   api.update(true);return api}
+// ---- statické instance po oblastech: velkou InstancedMesh (kameny, stromy, sloupky… s frustumCulled=false přes celou mapu) rozdělí na kusy po CELL m
+// s vlastní obalovou koulí – kreslí se jen kusy v záběru kamery a do stínu jen kusy v dosahu stínové kamery (±26 m). Geometrie se sdílí (stejné buffery na GPU).
+function cullStatic(G,CELL){CELL=CELL||64;const list=[];G.traverse(o=>{if(o.isInstancedMesh&&o.userData.chunk&&!o.userData.chunked&&!o.frustumCulled&&o.count>=12)list.push(o)});
+  const m=new THREE.Matrix4(),v=new THREE.Vector3();let made=0;
+  for(const im of list){const n=im.count,a=im.instanceMatrix.array,ic=im.instanceColor?im.instanceColor.array:null,geo=im.geometry;if(!geo.boundingSphere)geo.computeBoundingSphere();const gs=geo.boundingSphere,gr=gs.radius+gs.center.length();
+    let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<n;i++){const x=a[i*16+12],z=a[i*16+14];if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}
+    const cs=Math.max(CELL,Math.max(x1-x0,z1-z0)/3,Math.sqrt((x1-x0)*(z1-z0)*12/n));   // nejvýš ~3×3 kusy a v průměru ≥ 12 instancí na kus (víc draw callů by stálo víc, než ořez ušetří)
+    if(window.__nocull)continue;
+    const by=new Map();for(let i=0;i<n;i++){const k=Math.floor((a[i*16+12]-x0)/cs)*4096+Math.floor((a[i*16+14]-z0)/cs);let l=by.get(k);if(!l)by.set(k,l=[]);l.push(i)}
+    if(by.size<2)continue;const par=im.parent;if(!par)continue;
+    for(const l of by.values()){const g=new THREE.BufferGeometry();for(const k in geo.attributes)g.setAttribute(k,geo.attributes[k]);if(geo.index)g.setIndex(geo.index);for(const gp of geo.groups)g.addGroup(gp.start,gp.count,gp.materialIndex);
+      const c=new THREE.InstancedMesh(g,im.material,l.length);let cx=0,cy=0,cz=0;
+      l.forEach((i,j)=>{for(let q=0;q<16;q++)c.instanceMatrix.array[j*16+q]=a[i*16+q];cx+=a[i*16+12];cy+=a[i*16+13];cz+=a[i*16+14]});cx/=l.length;cy/=l.length;cz/=l.length;
+      let R=0;l.forEach(i=>{const o=i*16,sx=Math.hypot(a[o],a[o+1],a[o+2]),sy=Math.hypot(a[o+4],a[o+5],a[o+6]),sz=Math.hypot(a[o+8],a[o+9],a[o+10]),d=Math.hypot(a[o+12]-cx,a[o+13]-cy,a[o+14]-cz)+gr*Math.max(sx,sy,sz);if(d>R)R=d});
+      if(ic){const ca=new Float32Array(l.length*3);l.forEach((i,j)=>{ca[j*3]=ic[i*3];ca[j*3+1]=ic[i*3+1];ca[j*3+2]=ic[i*3+2]});c.instanceColor=new THREE.InstancedBufferAttribute(ca,3)}
+      g.boundingSphere=new THREE.Sphere(new THREE.Vector3(cx,cy,cz),R);g.boundingBox=null;
+      c.castShadow=im.castShadow;c.receiveShadow=im.receiveShadow;c.renderOrder=im.renderOrder;c.visible=im.visible;c.name=im.name;c.position.copy(im.position);c.quaternion.copy(im.quaternion);c.scale.copy(im.scale);
+      c.frustumCulled=true;c.userData.chunked=1;par.add(c);made++}
+    par.remove(im);im.userData.chunked=1}
+  return made}
 // ---- rocks: list [{x,y,z,sx,sy,sz,yaw,col:[r,g,b],k:0..2}] ; one InstancedMesh per shape variant ----
 function scRockSet(G,list,o){o=o||{};const det=o.det==null?1:o.det,vs=o.variants||4,by=[];for(let i=0;i<vs;i++)by.push([]);list.forEach((r,i)=>by[r.k!=null?r.k%vs:i%vs].push(r));
   const ms=[],cast=o.cast!==false&&!(typeof MOB!=='undefined'&&MOB&&o.mobNoCast!==false);
   by.forEach((L,v)=>{if(!L.length)return;const geo=scGeoOf('r'+det+'_'+v,()=>scRock(40+v*13,v%3,det)),m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0}),im=new THREE.InstancedMesh(geo,m,L.length),col=new Float32Array(L.length*3);
     L.forEach((r,i)=>{const c=Math.cos(r.yaw||0),s=Math.sin(r.yaw||0),sx=r.sx,sy=r.sy,sz=r.sz;im.instanceMatrix.array.set([c*sx,0,-s*sx,0,0,sy,0,0,s*sz,0,c*sz,0,r.x,r.y,r.z,1],i*16);col[i*3]=r.col[0];col[i*3+1]=r.col[1];col[i*3+2]=r.col[2]});
-    im.instanceColor=new THREE.InstancedBufferAttribute(col,3);im.instanceMatrix.needsUpdate=true;im.castShadow=cast;im.receiveShadow=true;im.frustumCulled=false;G.add(im);ms.push(im)});
+    im.instanceColor=new THREE.InstancedBufferAttribute(col,3);im.instanceMatrix.needsUpdate=true;im.castShadow=cast;im.receiveShadow=true;im.frustumCulled=false;im.userData.chunk=1;G.add(im);ms.push(im)});
   return ms}
 
 // ---- track.js ----
@@ -3277,11 +3315,11 @@ function npDecor(S){
   // thin cylinders between two points (cables, hangers, ropes) – one instanced mesh per call
   const segMesh=(segs,r,color,metal)=>{if(!segs.length)return;const im=new THREE.InstancedMesh(new THREE.CylinderGeometry(r,r,1,5),mat({color,roughness:.8,metalness:metal||.1}),segs.length);
     segs.forEach((s,i)=>{const dx=s[3]-s[0],dy=s[4]-s[1],dz=s[5]-s[2],L=Math.hypot(dx,dy,dz)||1e-3;d3.set(dx/L,dy/L,dz/L);q4.setFromUnitVectors(up,d3);m4.compose(pv.set((s[0]+s[3])/2,(s[1]+s[4])/2,(s[2]+s[5])/2),q4,sv.set(1,L,1));im.setMatrixAt(i,m4)});
-    im.frustumCulled=false;im.castShadow=true;G.add(im);return im};
+    im.frustumCulled=false;im.castShadow=true;im.userData.chunk=1;G.add(im);return im};
   // boxes [cx,cy,cz, sx,sy,sz, rotZ, rotY] in one instanced mesh
   const boxMesh=(arr,color,rough)=>{if(!arr.length)return;const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mat({color,roughness:rough||.9}),arr.length),eu=new THREE.Euler();
     arr.forEach((b,i)=>{eu.set(b[8]||0,b[7]||0,b[6]||0,'YXZ');q4.setFromEuler(eu);m4.compose(pv.set(b[0],b[1],b[2]),q4,sv.set(b[3],b[4],b[5]));im.setMatrixAt(i,m4)});
-    im.frustumCulled=false;im.castShadow=im.receiveShadow=true;G.add(im);return im};
+    im.frustumCulled=false;im.castShadow=im.receiveShadow=true;im.userData.chunk=1;G.add(im);return im};
   // ---- the bridge ----
   const {xc,zc,Gh,gap,DW}=B,xa=xc-Gh-2,xb=xc+Gh+2,xg0=xc-gap/2,xg1=xc+gap/2,dY=W.deckY,dyAt=x=>(dY(x+.05)-dY(x-.05))/.1;
   const plT=tx(cvs(128,256,(g,w,h)=>{g.fillStyle='#3a2c1e';g.fillRect(0,0,w,h);for(let k=0;k<16;k++){const y=k*16,t=(hsH(k,3)-.5)*34,r=118+t|0,gg=92+t*.8|0,b2=64+t*.6|0;g.fillStyle='rgb('+r+','+gg+','+b2+')';g.fillRect(0,y+1,w,13);
@@ -4195,7 +4233,9 @@ function initFX(){if(!HAS.fx||FX.built)return;try{
   FX.bloom=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.6,.5,.9);FX.comp.addPass(FX.bloom);
   const GR='uniform sampler2D tDiffuse;uniform float time;uniform float ex;varying vec2 vUv;vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+time)*43758.5453);}void main(){vec2 d=vUv-.5;float r=dot(d,d);vec2 o=d*r*.012;vec3 c=vec3(texture2D(tDiffuse,vUv+o).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-o).b);c*=ex;c=aces(c);float l=dot(c,vec3(.299,.587,.114));c=mix(c*vec3(.94,1.,1.06),c*vec3(1.06,1.,.93),smoothstep(.15,.75,l));c=mix(vec3(l),c,1.1);c=pow(c,vec3(.4545));c*=1.-smoothstep(.1,.6,r)*.5;c+=(hh(vUv*vec2(1920.,1080.))-.5)*.03;gl_FragColor=vec4(c,1.);}';
   FX.grade=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},time:{value:0},ex:{value:1.1}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:GR});
-  FX.comp.addPass(FX.grade);FX.fxaa=new THREE.ShaderPass(THREE.FXAAShader);FX.comp.addPass(FX.fxaa);FX.built=true}catch(e){console.warn('fx',e);FX.built=false;FX.ok=false;rd.toneMapping=THREE.ACESFilmicToneMapping}}
+  FX.comp.addPass(FX.grade);FX.fxaa=new THREE.ShaderPass(THREE.FXAAShader);FX.comp.addPass(FX.fxaa);
+  // s MSAA (WebGL2) jsou hrany vyhlazené už při kreslení scény – FXAA by jen rozmazala textury a stála dva celoobrazovkové průchody navíc (barevná korekce pak kreslí rovnou na obrazovku)
+  FX.msaa=!!(rt&&rt.isWebGLMultisampleRenderTarget&&rt.samples>1);if(FX.msaa)FX.fxaa.enabled=false;FX.built=true}catch(e){console.warn('fx',e);FX.built=false;FX.ok=false;rd.toneMapping=THREE.ACESFilmicToneMapping}}
 // apply a graphics level (init=true: before the first frame, the time-of-day is applied afterwards by setTOD(0))
 function applyQuality(i,init){QI=Math.max(0,Math.min(2,i|0));const Q=QLV[QI];try{localStorage.setItem('okruh.q',String(QI))}catch(e){}
   if(Q.fx&&HAS.fx)initFX();FX.ok=!!(FX.built&&Q.fx);if(FX.built&&FX.bloom)FX.bloom.enabled=!!Q.bloom;
@@ -4292,7 +4332,7 @@ try{
     for(let k=0;k<2000&&nr<NR;k++){const th=Math.random()*6.2832,Rt=B.R*B.outline(th),rr=Rt*rnd(.97,1.24),x=B.x+Math.cos(th)*rr,z=B.z+Math.sin(th)*rr;
       if(WORLD.pathDist(x,z)<6||z<10)continue;const s=rnd(.6,1.5);eu.set(rnd(-.18,.18),rnd(0,6.28),rnd(-.18,.18));qq.setFromEuler(eu);
       mm.compose(pp2.set(x,.85*s-.1,z),qq,ss.set(s,s,s));ri.setMatrixAt(nr++,mm)}
-    ri.count=nr;ri.frustumCulled=false;TWORLD.add(ri);
+    ri.count=nr;ri.frustumCulled=false;ri.userData.chunk=1;TWORLD.add(ri);
     // sign at the turn-off
     const sc2=cvs(512,160,(g,w,h)=>{g.fillStyle='#d9a21b';g.fillRect(0,0,w,h);g.fillStyle='#1b1a16';g.fillRect(8,8,w-16,h-16);g.fillStyle='#ffd24a';g.font='bold 62px Impact,Arial Black,sans-serif';g.textAlign='center';g.fillText('OFFROAD',w/2-6,70);g.font='bold 44px Arial,sans-serif';g.fillText('BAŽINA  ➜',w/2,129)});
     const sg=new THREE.Mesh(new THREE.PlaneGeometry(4.6,1.45),new THREE.MeshBasicMaterial({map:tx(sc2,1,1),side:THREE.DoubleSide}));sg.rotation.y=-Math.PI/2;sg.position.set(B.path[0][0]-8,2.7,15);TWORLD.add(sg);
@@ -4301,7 +4341,7 @@ try{
   const tg=new THREE.ConeGeometry(2,6,7),tk=new THREE.CylinderGeometry(.25,.3,1.6,6),NT=420,ti=new THREE.InstancedMesh(tg,mat({color:0x2f5d34,roughness:1}),NT),tki=new THREE.InstancedMesh(tk,mat({color:0x4a3a2a}),NT);let nt=0;
   for(let k=0;k<4000&&nt<NT;k++){const x=rnd(-420,780),z=rnd(-560,260);WORLD.track.nearest(x,z);if(TRK.nd<22||WORLD.nearBog(x,z,18))continue;const s=rnd(.8,1.6);
     m4.compose(pv.set(x,3*s+1.4,z),q4.identity(),sv.set(s,s,s));ti.setMatrixAt(nt,m4);m4.compose(pv.set(x,.8*s,z),q4,sv.set(s,s,s));tki.setMatrixAt(nt,m4);nt++}
-  ti.count=tki.count=nt;ti.castShadow=true;ti.frustumCulled=tki.frustumCulled=false;TWORLD.add(ti,tki);
+  ti.count=tki.count=nt;ti.castShadow=true;ti.frustumCulled=tki.frustumCulled=false;ti.userData.chunk=tki.userData.chunk=1;TWORLD.add(ti,tki);
   const wl=[];for(let i=0;i<64;i++)wl.push(Math.random()<.45);
   const facC=cvs(256,256,(g)=>{g.fillStyle='#2d3a46';g.fillRect(0,0,256,256);for(let r=0;r<8;r++)for(let c=0;c<8;c++){g.fillStyle=wl[r*8+c]?'#9aa7b3':'#1c2630';g.fillRect(c*32+5,r*32+6,22,20)}});
   const facE=cvs(256,256,(g)=>{g.fillStyle='#000';g.fillRect(0,0,256,256);for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(wl[r*8+c]){g.fillStyle=Math.random()<.5?'#ffd9a0':'#a8d8ff';g.fillRect(c*32+5,r*32+6,22,20)}});
@@ -4517,13 +4557,13 @@ function buildRallyScene(){
       if(W.water(x,z)>0||W.bogDepth(x,z)>.02||Math.hypot(x-PIT.x,z-PIT.z)<PIT.R*1.5)continue;
       if(Math.random()<.78&&a<NTF){const s2=rnd(.7,2),tn=Math.random();m4.compose(pv.set(x,-.02,z),q4.setFromAxisAngle(ax,rnd(0,6.28)),sv.set(s2,s2*rnd(.8,1.5),s2));tf.setMatrixAt(a,m4);cc.setRGB((.3+.3*tn)*1.15,(.38+.1*tn)*1.15,(.14+.04*tn)*1.15);tf.setColorAt(a,cc);a++}
       else if(RKL.length<NRK){const s2=rnd(.12,.5),tn=Math.random();RKL.push({x,y:s2*.4,z,sx:s2*rnd(.9,1.5),sy:s2*.75,sz:s2*rnd(.9,1.4),yaw:rnd(0,6.28),col:[(.36+.18*tn)*1.12,(.34+.16*tn)*1.12,(.3+.12*tn)*1.12]})}}
-    tf.count=a;tf.frustumCulled=false;if(tf.instanceColor)tf.instanceColor.needsUpdate=true;G.add(tf);try{scRockSet(G,RKL,{det:1,cast:false})}catch(e){console.warn('rocks',e)}}
+    tf.count=a;tf.frustumCulled=false;tf.userData.chunk=1;if(tf.instanceColor)tf.instanceColor.needsUpdate=true;G.add(tf);try{scRockSet(G,RKL,{det:1,cast:false})}catch(e){console.warn('rocks',e)}}
   const rocks=W.boxes.filter(b=>b.hy===.7);
   if(rocks.length){try{scRockSet(G,rocks.map((b,i)=>({x:b.cx,y:b.cy*.9-.1*b.hy,z:b.cz,sx:b.hx*1.15,sy:b.hy*1.5,sz:b.hz*1.15,yaw:Math.atan2(b.s,b.c),col:[.52,.5,.46],k:i})),{det:2})}catch(e){console.warn('boulders',e)}}
   // reeds around the pit
   {const NR=190,ri=new THREE.InstancedMesh(new THREE.ConeGeometry(.06,1.7,4),mat({color:0x8c8a52,roughness:1,side:THREE.DoubleSide}),NR);let nr=0;const eu=new THREE.Euler(),qq=new THREE.Quaternion(),pp2=new THREE.Vector3(),ss=new THREE.Vector3(),mm=new THREE.Matrix4();
     for(let k=0;k<2000&&nr<NR;k++){const th=Math.random()*6.2832,Rt=PIT.R*PIT.outline(th),rr=Rt*rnd(.97,1.24),x=PIT.x+Math.cos(th)*rr,z=PIT.z+Math.sin(th)*rr;if(W.pathDist(x,z)<6)continue;const s=rnd(.6,1.5);eu.set(rnd(-.18,.18),rnd(0,6.28),rnd(-.18,.18));qq.setFromEuler(eu);mm.compose(pp2.set(x,.85*s-.1,z),qq,ss.set(s,s,s));ri.setMatrixAt(nr++,mm)}
-    ri.count=nr;ri.frustumCulled=false;G.add(ri)}
+    ri.count=nr;ri.frustumCulled=false;ri.userData.chunk=1;G.add(ri)}
   // ---- jumps: table / kicker / crest; the optional ones disappear in race mode (RAMPR) ----
   // each jump is a height-field mesh sampled from the physics profile, dressed with the surface of its section (asphalt / dirt road / gravel) and a soft verge on the sides
   const rampMats={};
@@ -4579,6 +4619,7 @@ function setMap(id,quiet){id=id==='rally'||id==='airport'||id==='hill'||id==='tr
     setTimeout(()=>{let ok=true;try{const o=buildDerbyScene();DWORLD=o.group;WORLDS.derby=o.world;sc.add(DWORLD)}catch(e){console.warn('derby',e);ok=false;if(typeof toast==='function')toast('Derby arénu se nepodařilo postavit – zůstává okruh')}
       if(typeof busy==='function')busy('');setMap(ok?'derby':'okruh',quiet)},30);return}
   const changed=id!==MAPID;MAPID=id;try{propsSelect(id)}catch(e){}WORLD=WORLDS[id];TRK=WORLD.track;
+  for(const g of[TWORLD,RWORLD,AWORLD,HWORLD,TRWORLD,DWORLD])if(g&&!g.userData.culled){g.userData.culled=1;try{cullStatic(g)}catch(e){console.warn('cullStatic',e)}}   // statické instance po oblastech (výkon)
   TWORLD.visible=id==='okruh';if(RWORLD)RWORLD.visible=id==='rally';if(AWORLD)AWORLD.visible=id==='airport';if(HWORLD)HWORLD.visible=id==='hill';if(TRWORLD)TRWORLD.visible=id==='trial';if(DWORLD)DWORLD.visible=id==='derby';RAMPM=id==='okruh'?RAMPO:id==='rally'?RAMPR:[];
   {const fk=id==='airport'?.42:id==='hill'?.6:id==='trial'?.75:id==='derby'?.8:1;if(fk!==FOGK){FOGK=fk;sc.fog.density=TODS[tod].fd*FOGK}}   // long sight lines on the runway
   try{localStorage.setItem('okruh.map',id)}catch(e){}
@@ -4755,7 +4796,7 @@ function buildAirportScene(){
   // rubber of the touchdown zones
   for(const x of[330,3670])for(const z of[-9,9]){const t=tx(rbC,1,1);put(new THREE.Mesh(flat(300,14),new THREE.MeshBasicMaterial(OFF(1.5,{map:t,transparent:true,depthWrite:false}))),x,0,z)}
   // ---------------- painted markings (instanced flat rectangles) ----------------
-  const quads=(list,m,y)=>{const im=new THREE.InstancedMesh(flat(1,1),m,list.length);list.forEach((r,i)=>{q4.setFromAxisAngle(ay,r[4]||0);pv.set(r[0],y||0,r[1]);sv.set(r[2],1,r[3]);m4.compose(pv,q4,sv);im.setMatrixAt(i,m4)});im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;im.receiveShadow=true;G.add(im);return im};
+  const quads=(list,m,y)=>{const im=new THREE.InstancedMesh(flat(1,1),m,list.length);list.forEach((r,i)=>{q4.setFromAxisAngle(ay,r[4]||0);pv.set(r[0],y||0,r[1]);sv.set(r[2],1,r[3]);m4.compose(pv,q4,sv);im.setMatrixAt(i,m4)});im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;im.receiveShadow=true;im.userData.chunk=1;G.add(im);return im};
   const white=[],yellow=[],orange=[],RL=L.RL,RH=L.RH;
   white.push([RL/2,-RH+1.6,RL,.8],[RL/2,RH-1.6,RL,.8]);                                       // edge lines
   for(let x=135;x<RL-100;x+=50)white.push([x+15,0,30,.9]);                                     // centre-line dashes
@@ -4776,7 +4817,7 @@ function buildAirportScene(){
   txt('09',256,320,100,0,-HP,9,11.5);txt('27',256,320,RL-100,0,HP,9,11.5);                      // runway numbers (readable in the driving direction)
   txt(['402 m'],256,96,L.sx+L.qm-6,0,-HP,10,3.4,'#ff9a3c');txt(['1 km'],256,96,L.sx+1000-6,0,-HP,10,3.4,'#ff9a3c');
   // ---------------- lights (instanced, brightness follows the time of day) ----------------
-  const lamps=(list,m,s)=>{const im=new THREE.InstancedMesh(new THREE.BoxGeometry(s,s,s),m,list.length);list.forEach((p,i)=>{m4.makeTranslation(p[0],p[1],p[2]);im.setMatrixAt(i,m4)});im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;G.add(im);return im};
+  const lamps=(list,m,s)=>{const im=new THREE.InstancedMesh(new THREE.BoxGeometry(s,s,s),m,list.length);list.forEach((p,i)=>{m4.makeTranslation(p[0],p[1],p[2]);im.setMatrixAt(i,m4)});im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;im.userData.chunk=1;G.add(im);return im};
   {const we=[],gr=[],rd2=[],bl=[],ap=[];
    for(let x=-60;x<=RL+60;x+=50)we.push([x,.12,-RH-1.2],[x,.12,RH+1.2]);
    for(let z=-RH+1;z<=RH-1;z+=3){gr.push([-2,.1,z]);rd2.push([RL+2,.1,z])}

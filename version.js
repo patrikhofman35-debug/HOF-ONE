@@ -1,7 +1,14 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.8.6';
+window.HOF_VERSION = '1.8.7';
 window.HOF_CHANGES = [
+  {
+    v: '1.8.7', at: '2026-12-12T12:30:00+01:00', items: [
+      ['opravy', 'Výkon: fyzika aut je o 23 % rychlejší (nosníky karoserie v jednom průchodu, srážky se zemí a s překážkami bez zbytečných výpočtů) a počítá přesně stejně jako dřív. Pomalejší počítače mají víc FPS, rychlejší přesnější fyziku.'],
+      ['opravy', 'Výkon: kameny, stromy a sloupky na mapách se kreslí po oblastech, jen v záběru kamery a do stínů jen v okolí auta. Na Nepálském průsmyku je to zhruba 3,5× méně trojúhelníků a 3× méně draw callů.'],
+      ['opravy', 'Výkon: s vyhlazováním MSAA odpadly dva zbytečné celoobrazovkové průchody (FXAA). Hrany zůstávají hladké a textury jsou ostřejší.']
+    ]
+  },
   {
     v: '1.8.6', at: '2026-12-12T11:00:00+01:00', items: [
       ['trate', 'Nepálský průsmyk: za cílem už není strmý svah. Je tam rovný sněžný výběh se sněhovou kupou. Když do ní najedeš, auto se zaboří, sníh ho plynule zabrzdí (z 90 km/h asi 7 m) a nic se nepoškodí. V kupě zůstane vyhloubená stopa a sníh se rozprskne. Na plný plyn se kupou neprobiješ, ale vycouvat jde. Když odjedeš, kupa zase doroste.'],
