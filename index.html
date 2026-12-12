@@ -1443,6 +1443,7 @@ function solveBeams(S,h){
 }
 function collide(S,h){
   const P=S.P,Po=S.Po,W=S.world,n=S.n,N=S.N;if(!W)return;const hsk=S.hullSink||0;
+  if(W.pile)pileStep(S,h,W.pile);   // sněhová kupa za cílem průsmyku (měkký sníh)
   if(W.dynStep)W.dynStep(h,S);   // derby / AI cars: the other cars (dynamic boxes) move inside the substeps of this car
   // a tyre is a short cylinder, not a ball: against a box it reaches R radially but only half its width sideways (an oblate ellipsoid with the axle through the pair of hubs),
   // so a wheel no longer touches a wall / another car ~25 cm before the tyre does
@@ -2795,6 +2796,9 @@ function buildTrial(){
     const n=T.nearest(x,z);if(n>=0){RI[k]=n;RD[k]=T.nd;
       if(T.nd<=CORR){const yw=T.yaw[n],t=(x-T.x[n])*Math.cos(yw)-(z-T.z[n])*Math.sin(yw);H[k]=T.y[n]+t*T.gr[n];fix[k]=1}}
     if(i===0||j===0||i===NX||j===NZ)fix[k]=1}
+  // ---- the run-off past the finish: a level snowfield instead of the steep hillside right behind the road end; the SNOW PILE lies on it (soft snow, snowPile / pileStep) ----
+  const iE=M-1,yE=T.y[iE],ecs=Math.cos(T.yaw[iE]),esn=Math.sin(T.yaw[iE]),APL=40,APW=12,eLoc=(x,z)=>{const dx=x-T.x[iE],dz=z-T.z[iE];return[dx*ecs-dz*esn,dx*esn+dz*ecs]};   // [along the road, to the side]
+  for(let j=1;j<NZ;j++)for(let i=1;i<NX;i++){const k=j*NW+i,[a,l]=eLoc(x0+i*RC,z0+j*RC);if(a>-1&&a<APL&&Math.abs(l)<APW){H[k]=yE;fix[k]=1}}
   const relax=(h,fx,nx,nz,it,w)=>{const nw=nx+1;for(let n=0;n<it;n++)for(let j=1;j<nz;j++)for(let i=1;i<nx;i++){const k=j*nw+i;if(fx[k])continue;h[k]+=w*((h[k-1]+h[k+1]+h[k-nw]+h[k+nw])*.25-h[k])}};
   const down=(h,fx,nx,nz)=>{const cx=nx>>1,cz=nz>>1,cw=cx+1,ch=new Float32Array(cw*(cz+1)),cf=new Uint8Array(cw*(cz+1));
     for(let j=0;j<=cz;j++)for(let i=0;i<=cx;i++){const k=(j*2)*(nx+1)+i*2;let f=fx[k];if(!f&&i>0&&j>0&&i<cx&&j<cz){f=fx[k-1]|fx[k+1]|fx[k-nx-1]|fx[k+nx+1]}
@@ -2824,9 +2828,11 @@ function buildTrial(){
     else{const y=H[k],nz=vn(x*.02,z*.02)*14-7;
       if(y>=ySnow+nz)c=7;else c=vn(x*.03+5,z*.03)>(y>yRock0?.25:.45)?6:3}
     RS[k]=c}
+  for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const k=j*NW+i,[a,l]=eLoc(x0+i*RC,z0+j*RC);if(a>2&&a<APL+4&&Math.abs(l)<APW+3)RS[k]=7}   // the run-off past the finish is snow
   // ---- soft ground: powder snow off the road in the snow, the creek bed + mud of the mud ford, the snow drift ----
   const RM=new Float32Array(NN),RK=new Uint8Array(NN),RB=new Float32Array(NN);let WY=0;
   for(let k=0;k<NN;k++)if(RS[k]===7&&RD[k]>HALF+.8){const i=k%NW,j=(k/NW)|0,x=x0+i*RC,z=z0+j*RC,lat=sm((RD[k]-HALF-1.2)/5.5),dd=(.25+.6*lat)*(.8+.4*vn(x*.045+11,z*.045+7));if(dd>RM[k]){RM[k]=dd;RK[k]=1}}
+  for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const k=j*NW+i,[a,l]=eLoc(x0+i*RC,z0+j*RC);if(a>-2&&a<APL+4&&Math.abs(l)<APW+3)RM[k]=Math.min(RM[k],.1)}   // výběh: jen mělký sníh (zastaví kupa, ne prašan)
   for(const f of FD){const n0=f.i,yw=T.yaw[n0],cs=Math.cos(yw),sn=Math.sin(yw),cx=T.x[n0],cz=T.z[n0],R0=24;f.x=cx;f.z=cz;f.yaw=yw;f.y=T.y[n0];if(f.k==='mud')WY=T.y[n0]-WL;
     const ia=Math.max(0,Math.floor((cx-R0-x0)/RC)),ib=Math.min(NX,Math.ceil((cx+R0-x0)/RC)),ja=Math.max(0,Math.floor((cz-R0-z0)/RC)),jb=Math.min(NZ,Math.ceil((cz+R0-z0)/RC));
     for(let j=ja;j<=jb;j++)for(let i=ia;i<=ib;i++){const k=j*NW+i,x=x0+i*RC,z=z0+j*RC,dx=x-cx,dz=z-cz,s=Math.abs(dx*cs-dz*sn),t=Math.abs(dx*sn+dz*cs);
@@ -2950,6 +2956,7 @@ function buildTrial(){
   W.surfName=c=>['asfalt','šotolina','štěrk','tráva','bahno','voda','skála','sníh','led'][c]||'';
   W.alt=(x,z)=>{const h=hGround(x,z),w=deckW(x,z);return w>0?h+w*(deckY(x)-h):h};   // (ground height incl. the bridge deck, without stones / potholes)
   W.plane=plane;W.ySnow=ySnow;W.yRock0=yRock0;W.yRock1=yRock1;W.snowF=FR[3];
+  try{W.pile=snowPile(W,T.x[M-1],T.z[M-1],T.yaw[M-1])}catch(e){console.warn('snowPile',e);W.pile=null}   // the snow pile past the finish (soft: the car ploughs in and stops, see pileStep)
   // the bridge: scene data + the fall test (a car that is far below the deck inside the gorge has fallen in)
   W.bridge=T.bridge;W.deckY=deckY;W.deckW=deckW;
   W.fell=(x,y,z)=>Math.abs(x-xc)<Gh+4&&y<Yb-3.5;
@@ -3191,9 +3198,76 @@ function buildHillScene(kind){
       fa.needsUpdate=true}}
   {const a0=W.anim;W.anim=function(dt){if(a0)a0(dt);if(mwT)mwT.offset.y-=dt*.22;if(TSET)TSET.update()}}
   if(TR&&typeof npDecor==='function'){try{npDecor({G,W,T,M,HW,gAt,m4,q4,sv,pv,ax,MOB})}catch(e){console.warn('npDecor',e)}}
+  if(TR&&W.pile){try{pileMesh(G,W)}catch(e){console.warn('pileMesh',e)}}
   G.visible=false;
   return{world:W,group:G}}
 
+// ---- snowpile.js ----
+// SNĚHOVÁ KUPA za cílem Nepálského průsmyku: měkký sníh na rovném výběhu. Kupa není pevná zem – auto do ní vjede, sníh ho plynule zabrzdí
+// (odpor roste s tím, kolik auta je ve sněhu, a s rychlostí na druhou), auto si v kupě vyhloubí stopu (vrchní sníh se odhrne dopředu a do stran)
+// a zůstane v ní zabořené. Brzdí se celé auto najednou (jen posuvná rychlost), takže sníh auto nepoškodí. Když je auto daleko, kupa pomalu „doroste“.
+function snowPile(W,ex,ez,yaw){const C=.5,A0=1,A1=42,LW=14,NA=Math.round((A1-A0)/C)+1,NL=Math.round(2*LW/C)+1,cs=Math.cos(yaw),sn=Math.sin(yaw),N=NA*NL;
+  const H0=new Float32Array(N),B=new Float32Array(N),X=new Float32Array(N),Z=new Float32Array(N),sm=t=>{t=t<0?0:t>1?1:t;return t*t*(3-2*t)};
+  const hs=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)},vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);return hs(i,j)*(1-u)*(1-v)+hs(i+1,j)*u*(1-v)+hs(i,j+1)*(1-u)*v+hs(i+1,j+1)*u*v};
+  for(let ia=0;ia<NA;ia++)for(let il=0;il<NL;il++){const k=ia*NL+il,a=A0+ia*C,l=-LW+il*C,x=ex+a*cs+l*sn,z=ez-a*sn+l*cs;X[k]=x;Z[k]=z;B[k]=W.ground(x,z);
+    const al=Math.abs(l),fr=sm((a-6)/7),side=sm((LW-1-al)/5),wav=1+.18*(vn(a*.18,l*.18)-.5)+.08*(vn(a*.6+7,l*.6)-.5);
+    let h=3.3*Math.pow(fr,.8)*side*wav+.25*sm((a-3)/3)*side;h+=.9*sm((a-26)/12)*side;   // čelo kupy se zvedá od 6 m za koncem silnice, za ní ještě vyšší závěj u svahu
+    H0[k]=Math.max(0,h)}
+  return{ex,ez,cs,sn,C,A0,NA,NL,LW,N,H0,Hc:H0.slice(),B,X,Z,cx:ex+(A0+A1)/2*cs,cz:ez-(A0+A1)/2*sn,R:Math.hypot((A1-A0)/2,LW)+4,dirty:1,grow:0,emit:[],hit:0}}
+// grid index (lower corner) + fractions for a world point, or -1 outside
+function pileIdx(Pl,x,z,o){const dx=x-Pl.ex,dz=z-Pl.ez,a=(dx*Pl.cs-dz*Pl.sn-Pl.A0)/Pl.C,l=(dx*Pl.sn+dz*Pl.cs+Pl.LW)/Pl.C;if(a<0||l<0||a>=Pl.NA-1||l>=Pl.NL-1)return -1;const ia=a|0,il=l|0;o.u=a-ia;o.v=l-il;return ia*Pl.NL+il}
+const _pO={u:0,v:0};
+function pileTop(Pl,x,z){const k=pileIdx(Pl,x,z,_pO);if(k<0)return -1e9;const u=_pO.u,v=_pO.v,N=Pl.NL,H=Pl.Hc,B=Pl.B,w0=(1-u)*(1-v),w1=(1-u)*v,w2=u*(1-v),w3=u*v;
+  const h=H[k]*w0+H[k+1]*w1+H[k+N]*w2+H[k+N+1]*w3;return h<.02?-1e9:B[k]*w0+B[k+1]*w1+B[k+N]*w2+B[k+N+1]*w3+h}
+function pileStep(S,h,Pl){const P=S.P,Po=S.Po,n=S.n,rad=S.rad,H=Pl.Hc,NL=Pl.NL;
+  const cx=P[0],cz=P[2];
+  if(Math.hypot(cx-Pl.cx,cz-Pl.cz)>Pl.R+6){   // auto je daleko: kupa pomalu doroste do původního tvaru
+    if(Pl.grow&&S===((typeof R!=='undefined'&&R)?R.sim:S)){const k=Math.min(1,h*.35);let mx=0;for(let q=0;q<Pl.N;q++){const d=Pl.H0[q]-H[q];if(d>.002||d<-.002){H[q]+=d*k;if(Math.abs(d)>mx)mx=Math.abs(d)}}Pl.dirty=1;if(mx<.01)Pl.grow=0}return}
+  let ws=0,fb=0,vx=0,vy=0,vz=0;const ih=1/h;
+  for(let i=0;i<n;i++){const i3=i*3;vx+=P[i3]-Po[i3];vy+=P[i3+1]-Po[i3+1];vz+=P[i3+2]-Po[i3+2]}
+  vx*=ih/n;vy*=ih/n;vz*=ih/n;const sp=Math.hypot(vx,vz),v3=Math.hypot(vx,vy,vz);
+  for(let i=0;i<n;i++){const i3=i*3,x=P[i3],y=P[i3+1],z=P[i3+2],k=pileIdx(Pl,x,z,_pO);if(k<0)continue;
+    const u=_pO.u,v=_pO.v,w0=(1-u)*(1-v),w1=(1-u)*v,w2=u*(1-v),w3=u*v,hh=H[k]*w0+H[k+1]*w1+H[k+NL]*w2+H[k+NL+1]*w3,H0=Pl.H0,h0=H0[k]*w0+H0[k+1]*w1+H0[k+NL]*w2+H0[k+NL+1]*w3;
+    const b=Pl.B[k]*w0+Pl.B[k+1]*w1+Pl.B[k+NL]*w2+Pl.B[k+NL+1]*w3,bot=y-rad[i]-b;
+    if(h0-bot>0)fb+=Math.min(1,(h0-bot)/.6);   // jak hluboko je auto v kupě (i ve vlastní stopě): dál dopředu se probíjí čím dál hůř
+    if(hh<.02)continue;const d=hh-bot;if(d<=0)continue;
+    // vyhloubit stopu: sníh nad spodkem uzlu se odhrne (část dopředu ve směru jízdy, část do stran)
+    const tgt=Math.max(0,bot-.04),kc=Math.min(1,h*9);let rem=0;
+    for(const q of[k,k+1,k+NL,k+NL+1]){const e=H[q]-tgt;if(e>0){const r=e*kc;H[q]-=r;rem+=r}}
+    if(rem>4e-4*Math.max(1,kc*240))ws+=Math.min(1,d/.45);   // brzdí jen uzly, které se zarývají do nového sněhu (couvání vlastní stopou je volné)
+    // sníh se po stěnách stopy sesype (sklon ~50°): převis u vyhloubené buňky se sesune dolů (část se slehne)
+    for(const q of[k,k+1,k+NL,k+NL+1]){const qa=(q/NL)|0,ql=q%NL;for(const[da,dl]of[[1,0],[-1,0],[0,1],[0,-1]]){const a2=qa+da,l2=ql+dl;if(a2<0||l2<0||a2>=Pl.NA||l2>=NL)continue;const nb=a2*NL+l2,ex=H[nb]-H[q]-.6;if(ex>0){H[nb]-=ex*.3*kc*4;H[q]+=ex*.08*kc*4}}}
+    if(rem>0&&sp>1.2){const fa=(vx*Pl.cs-vz*Pl.sn)/sp,fl=(vx*Pl.sn+vz*Pl.cs)/sp,ia=(k/NL)|0,il=k%NL;
+      const put=(da,dl,f)=>{const a2=ia+Math.round(da),l2=il+Math.round(dl);if(a2<0||l2<0||a2>=Pl.NA||l2>=NL)return;const q=a2*NL+l2;H[q]=Math.min(Pl.H0[q]+1.2,Math.max(4.6,Pl.H0[q]),H[q]+rem*f)};
+      put(fa*3,fl*3,.42);put(fa*2-fl*2.5,fl*2+fa*2.5,.14);put(fa*2+fl*2.5,fl*2-fa*2.5,.14);
+      if(sp>3.5&&Pl.emit.length<90&&Math.random()<.35)Pl.emit.push([x,y+.1,z,vx*.45+(Math.random()-.5)*2,1.5+Math.random()*2.5+sp*.12,vz*.45+(Math.random()-.5)*2])}
+    Pl.dirty=1;Pl.grow=1}
+  // zaboření: brzdí jen pohyb dál do kupy (podél její osy), couvání ven a do stran je volné
+  if(fb>0){const fdx=Pl.cs,fdz=-Pl.sn,va=vx*fdx+vz*fdz;if(va>0){const ab=Math.min(24,fb/n*(34+.5*va*va)),dv=Math.min(va,ab*h);for(let i=0;i<n;i++){const i3=i*3;Po[i3]+=fdx*dv*h;Po[i3+2]+=fdz*dv*h}vx-=fdx*dv;vz-=fdz*dv}}
+  if(ws<=0||v3<.02)return;
+  // odpor sněhu: celé auto zpomaluje (posuvná rychlost), síla roste s ponořením a rychlostí^2 – žádné pnutí v karoserii, tedy žádné poškození
+  const f=ws/n,acc=Math.min(60,f*(110+3.2*v3*v3)),dv=Math.min(v3,acc*h),kx=vx/v3*dv*h,ky=vy/v3*dv*h,kz=vz/v3*dv*h;
+  for(let i=0;i<n;i++){const i3=i*3;Po[i3]+=kx;Po[i3+1]+=ky;Po[i3+2]+=kz}
+  if(f>.08)Pl.hit=Math.max(Pl.hit,sp)}
+// the look of the snow pile: a deformable white heightfield over the run-off (follows Pl.Hc), darker blue-grey in the dug trench, and a puff of snow when a car ploughs in
+function pileMesh(G,W){const Pl=W.pile,NA=Pl.NA,NL=Pl.NL,N=Pl.N,pos=new Float32Array(N*3),col=new Float32Array(N*3),idx=[];
+  for(let a=0;a<NA-1;a++)for(let l=0;l<NL-1;l++){const k=a*NL+l;idx.push(k,k+1,k+NL,k+1,k+NL+1,k+NL)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(idx);
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0,envMapIntensity:.6}));m.receiveShadow=true;m.castShadow=true;m.frustumCulled=false;G.add(m);
+  const upd=()=>{const H=Pl.Hc,H0=Pl.H0;for(let k=0;k<N;k++){const h=H[k];pos[k*3]=Pl.X[k];pos[k*3+2]=Pl.Z[k];pos[k*3+1]=h<.02?Pl.B[k]-.06:Pl.B[k]+h+.02;
+      const dug=Math.max(0,Math.min(1,(H0[k]-h)/1.2)),hs=Math.sin(k*12.9898)*43758.5453,nz=(hs-Math.floor(hs))*.035;col[k*3]=.93-.2*dug-nz;col[k*3+1]=.95-.15*dug-nz;col[k*3+2]=.98-.06*dug-nz}
+    g.attributes.position.needsUpdate=true;g.attributes.color.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere()};
+  upd();Pl.dirty=0;
+  // snow puffs
+  const NP=120,pp=new Float32Array(NP*3),pv=new Float32Array(NP*3),pl=new Float32Array(NP);for(let i=0;i<NP;i++)pp[i*3+1]=-1e4;
+  const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pp,3));const sprT=new THREE.CanvasTexture(cvs(64,64,(c,w,h)=>{const gr=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.45,'rgba(250,252,255,.8)');gr.addColorStop(1,'rgba(250,252,255,0)');c.fillStyle=gr;c.fillRect(0,0,w,h)}));
+  const pts=new THREE.Points(pg,new THREE.PointsMaterial({color:0xf4f8ff,size:.3,map:sprT,transparent:true,opacity:.85,depthWrite:false}));pts.frustumCulled=false;G.add(pts);let pi=0,tU=0;
+  const a0=W.anim;W.anim=function(dt){if(a0)a0(dt);
+    tU-=dt;if(Pl.dirty&&tU<=0){tU=1/20;Pl.dirty=0;upd()}
+    while(Pl.emit.length){const e=Pl.emit.pop();for(let r=0;r<3;r++){const i=pi++%NP;pp[i*3]=e[0];pp[i*3+1]=e[1];pp[i*3+2]=e[2];pv[i*3]=e[3]+(Math.random()-.5);pv[i*3+1]=e[4]*(.7+Math.random()*.6);pv[i*3+2]=e[5]+(Math.random()-.5);pl[i]=.8+Math.random()*.6}}
+    let any=0;for(let i=0;i<NP;i++){if(pl[i]<=0)continue;any=1;pl[i]-=dt;pv[i*3+1]-=9.81*dt;pv[i*3]*=1-dt*1.5;pv[i*3+2]*=1-dt*1.5;pp[i*3]+=pv[i*3]*dt;pp[i*3+1]+=pv[i*3+1]*dt;pp[i*3+2]+=pv[i*3+2]*dt;if(pl[i]<=0)pp[i*3+1]=-1e4}
+    if(any||pts.userData.a){pg.attributes.position.needsUpdate=true}pts.userData.a=any;
+    if(Pl.hit>6&&!Pl.toast&&typeof toast==='function'){Pl.toast=1;toast('❄ Zahrabal ses do sněhu – couvni ven, nebo Enter = nový start')}if(Pl.hit<1)Pl.toast=0;Pl.hit*=Math.max(0,1-dt*.5)}}
 // ---- trialscene.js ----
 // ===== trialscene.js: the look of the NEPÁLSKÝ PRŮSMYK – the half-destroyed suspension bridge over the gorge, prayer flags, chörten, mani walls, village houses, the creek in the gorge =====
 // Called from buildHillScene('trial'); everything here is decoration except what trial.js already made solid (rails, houses, rocks).
@@ -6113,7 +6187,8 @@ function svcKey(){if(!R)return;
   svcStart(R,a,p)}
 function svcStart(r,a,p){if(!SVCX.g)svcBuild();if(!SVCX.g)return;
   SVC.r=r;SVC.map=MAPID;SVC.a=a;SVC.dur=a.time;SVC.t=0;SVC.p=0;SVC.wait=0;SVC.drop=0;SVC.cx=p.x;SVC.cz=p.z;SVC.dim=svcDims(r.sim);
-  const pts=svcPlan(p);SVC.base=pts;SVC.pts=pts;SVC.pi=1;SVC.len=svcLen(pts);SVC.pos=[pts[0][0],pts[0][1]];SVC.hd=[pts[1][0]-pts[0][0],pts[1][1]-pts[0][1]];const l=Math.hypot(SVC.hd[0],SVC.hd[1])||1;SVC.hd[0]/=l;SVC.hd[1]/=l;SVC.v=14;SVC.wph=0;SVC.sir=0;
+  const pts=svcPlan(p);while(pts.length>2&&Math.hypot(pts[pts.length-1][0]-p.x,pts[pts.length-1][1]-p.z)<12)pts.pop();   // zastaví ~12 m před autem, k jeho boku pak zajede obloukem
+  SVC.base=pts;SVC.pts=pts;SVC.pi=1;SVC.len=svcLen(pts);SVC.pos=[pts[0][0],pts[0][1]];SVC.hd=[pts[1][0]-pts[0][0],pts[1][1]-pts[0][1]];const l=Math.hypot(SVC.hd[0],SVC.hd[1])||1;SVC.hd[0]/=l;SVC.hd[1]/=l;SVC.v=14;SVC.wph=0;SVC.sir=0;
   SVC.st='come';SVCX.g.visible=true;SVCX.man.g.visible=false;SVCX.kit.visible=false;svcPlaceVan();
   toast('🔧 Servis vyjel · opravit '+Math.round(a.sev*100)+' % poškození (H = zrušit)');svcUi()}
 function svcCancel(byUser){if(SVC.st==='idle')return;
@@ -6145,7 +6220,25 @@ const _svM=[];function svcPlace(o,x,z,hx,hz,yoff){if(!_svM.length)_svM.push(new 
   let fx=hx,fy=0,fz=hz;const dp=fx*nx+fy*ny+fz*nz;fx-=nx*dp;fy-=ny*dp;fz-=nz*dp;const fl=Math.hypot(fx,fy,fz)||1;fx/=fl;fy/=fl;fz/=fl;
   const rx=fy*nz-fz*ny,ry=fz*nx-fx*nz,rz=fx*ny-fy*nx;
   M.makeBasis(A.set(fx,fy,fz),B.set(nx,ny,nz),C.set(rx,ry,rz));o.quaternion.setFromRotationMatrix(M);o.position.set(x,h+(yoff||0),z)}
-function svcPlaceVan(){svcPlace(SVCX.g,SVC.pos[0],SVC.pos[1],SVC.hd[0],SVC.hd[1])}
+// place the van: the chassis lies on the ground under its 4 wheels (the plane through the front / rear and left / right contact heights), the body rides on springs above it:
+// it pitches with braking / acceleration, rolls out of a bend with the lateral acceleration and bobs over bumps (each a damped spring ~1.5 Hz); the wheels keep touching the ground
+function svcPlaceVan(){const g=SVCX.g;if(!g)return;const wp=SVCV.wp;if(!wp||!wp.length){svcPlace(g,SVC.pos[0],SVC.pos[1],SVC.hd[0],SVC.hd[1]);return}
+  const now=performance.now();let D=SVC.dy;if(!D)D=SVC.dy={t:now,p:0,pv:0,r:0,rv:0,y:0,yv:0,bh:null,bv:0,gp:0,gr:0,st:0,aL:0,aT:0};
+  const dt=Math.min(.05,Math.max(0,(now-D.t)/1000));D.t=now;
+  const x=SVC.pos[0],z=SVC.pos[1],fx=SVC.hd[0],fz=SVC.hd[1],rx=-fz,rz=fx,H=[];let hf=0,nf=0,hr=0,nr=0,hl=0,nl=0,hR=0,nR=0,xf=0,xr=0;
+  for(const q of wp){const h=WORLD.ground(x+fx*q.x+rx*q.z,z+fz*q.x+rz*q.z);H.push(h);if(q.f){hf+=h;nf++;xf+=q.x}else{hr+=h;nr++;xr+=q.x}if(q.z<0){hl+=h;nl++}else{hR+=h;nR++}}
+  hf/=nf||1;hr/=nr||1;hl/=nl||1;hR/=nR||1;xf/=nf||1;xr/=nr||1;const base=(hf+hr)/2,wb=Math.max(1,xf-xr),tw=SVCV.tw;
+  const gp=Math.atan2(hf-hr,wb),gr=-Math.atan2(hR-hl,tw),kq=dt?Math.min(1,dt*14):1;D.gp+=(gp-D.gp)*kq;D.gr+=(gr-D.gr)*kq;
+  if(D.bh==null)D.bh=base;const bv=dt?(base-D.bh)/dt:0;D.bh=base;
+  if(dt){// odpružená karoserie: předklon při brzdění / záklon při rozjezdu, náklon ven ze zatáčky, houpnutí po nerovnosti (setrvačnost proti změně svislé rychlosti podvozku)
+    const K=95,C=8.5,pT=Math.max(-.07,Math.min(.07,D.aL*.011)),rT=Math.max(-.08,Math.min(.08,-D.aT*.013));
+    D.pv+=(K*(pT-D.p)-C*D.pv)*dt;D.p+=D.pv*dt;D.rv+=(K*(rT-D.r)-C*D.rv)*dt;D.r+=D.rv*dt;
+    D.yv+=-(bv-D.bv)*.55;D.bv=bv;D.yv+=(-K*1.3*D.y-C*1.2*D.yv)*dt;D.y+=D.yv*dt;D.y=Math.max(-.09,Math.min(.09,D.y))}
+  g.rotation.set(D.gr,Math.atan2(-fz,fx),D.gp,'YZX');g.position.set(x,base,z);
+  const bd=SVCX.bd;if(bd){bd.rotation.set(D.r,0,D.p,'YZX');bd.position.y=D.y}
+  // kola: každé na zemi pod sebou (zdvih pérování ±13 cm), přední natočená podle rejdu
+  const tp=Math.tan(D.gp),tr=Math.tan(D.gr);
+  for(let i=0;i<wp.length;i++){const q=wp[i],w=SVCX.wh[i];if(!w)continue;const pl=base+q.x*tp-q.z*tr;w.position.y=q.y+Math.max(-.13,Math.min(.13,H[i]-pl));w.rotation.y=q.f?-D.st:0}}
 
 // ---- visuals ----
 // the real thing: the supplied truck + mechanic (models/svctruck.txt, models/svcman.txt – compact files: quantised vertices, per-triangle colour index, parts with pivots).
@@ -6167,7 +6260,12 @@ function svcGeo(p,mats,flat){const nt=p.nt,P=p.pos,I=p.idx,pos=new Float32Array(
       if(flat){nor[o]=fx;nor[o+1]=fy;nor[o+2]=fz}else{const l=Math.hypot(vn[v],vn[v+1],vn[v+2])||1;nor[o]=vn[v]/l;nor[o+1]=vn[v+1]/l;nor[o+2]=vn[v+2]/l}}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));return g}
 function svcDispose(){for(const o of[SVCX.g,SVCX.man&&SVCX.man.g,SVCX.kit,SVCX.sp&&SVCX.sp.g]){if(!o)continue;sc.remove(o);if(o.traverse)o.traverse(x=>{if(x.geometry&&x.geometry.dispose)x.geometry.dispose()})}SVCX.g=null;SVCX.man=null;SVCX.kit=null;SVCX.sp=null;SVCX.prim=0}
-function svcBuild(){if(SVCX.mdl){try{svcBuildMdl();return}catch(e){console.warn('svcBuildMdl',e);if(SVCX.g)svcDispose()}}svcBuildPrim()}
+function svcBuild(){if(SVCX.mdl){try{svcBuildMdl();svcRig();return}catch(e){console.warn('svcBuildMdl',e);if(SVCX.g)svcDispose()}}svcBuildPrim();svcRig()}
+// rig like a real car: the body (everything except the wheels) sits in its own group on the springs (pitch / roll / heave), the wheels stay on the chassis frame:
+// each one follows the ground under it (suspension travel), the front ones steer (Euler order YZX = steer first, then the wheel spin about its axle)
+function svcRig(){const g=SVCX.g,wh=SVCX.wh||[];if(!g)return;const bd=new THREE.Group();for(const c of g.children.slice())if(!wh.includes(c)){g.remove(c);bd.add(c)}g.add(bd);SVCX.bd=bd;
+  SVCV.wp=wh.map(w=>{w.rotation.order='YZX';return{x:w.position.x,y:w.position.y,z:w.position.z,f:w.position.x>0}});const xs=SVCV.wp.map(q=>q.x),zs=SVCV.wp.map(q=>q.z);
+  SVCV.wb=Math.max(2,Math.max(...xs)-Math.min(...xs));SVCV.tw=Math.max(1.2,Math.max(...zs)-Math.min(...zs));SVC.dy=null}
 function svcBuildMdl(){const T=SVCX.mdl.truck,Mn=SVCX.mdl.man,M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.15},o||{})),g=new THREE.Group(),wh=[];
   // každý materiál servisního vozu má vlastní povrch: lak s lakovou vrstvou, bílá kabina, sklo, matný plast, pneu, kovové disky, svítící světla
   const SVM=n=>{const o={vertexColors:true,side:THREE.DoubleSide};n=String(n||'');
@@ -6296,19 +6394,41 @@ function svcUpdate(dt,S){
   if(SVC.st==='work')svcWork(dt,p,S);
   if(SVC.st==='back')svcBack(dt,p,S);
   if(SVC.st==='leave'){if(SVC.t>5.4||Math.hypot(SVC.pos[0]-p.x,SVC.pos[1]-p.z)>150){svcClear();return}}
+  if(SVC.st!=='come'&&SVC.st!=='final'&&SVC.st!=='leave'&&SVCX.g&&SVCX.g.visible){if(SVC.dy){SVC.dy.aL*=.8;SVC.dy.aT*=.8;SVC.dy.st*=Math.max(0,1-dt*2)}svcPlaceVan()}   // stojící vůz: pérování dokmitá, rejd se vrátí
   svcSparkStep(dt);
   SVC.ui-=dt;if(SVC.ui<=0){SVC.ui=.12;svcUi()}}
-function svcDrive(dt,p){const st=SVC.st;let tx,tz,rem;
+// driving like a car (inspired by the racing cars' model, kept light): pure-pursuit steering with a rate-limited steering angle and a minimum turning circle (bicycle model:
+// yaw rate = v/L·tan δ), the cornering speed limited by the grip of the surface, an engine with limited power (slower uphill), brakes limited by grip;
+// the longitudinal / lateral acceleration it produces drives the body's pitch and roll in svcPlaceVan
+function svcDrive(dt,p){const st=SVC.st,D=SVC.dy||(svcPlaceVan(),SVC.dy);let tx,tz,rem;
   if(st==='leave'){tx=SVC.pos[0]+SVC.hd[0]*50;tz=SVC.pos[1]+SVC.hd[1]*50;rem=1e3}
   else{const w=SVC.pts[Math.min(SVC.pi,SVC.pts.length-1)];tx=w[0];tz=w[1];rem=Math.hypot(tx-SVC.pos[0],tz-SVC.pos[1]);for(let i=SVC.pi+1;i<SVC.pts.length;i++)rem+=Math.hypot(SVC.pts[i][0]-SVC.pts[i-1][0],SVC.pts[i][1]-SVC.pts[i-1][1])}
-  let dx=tx-SVC.pos[0],dz=tz-SVC.pos[1];const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;
-  const last=st!=='leave'&&SVC.pi>=SVC.pts.length-1,vmax=st==='final'?9:20,sharp=Math.max(0,1-(SVC.hd[0]*dx+SVC.hd[1]*dz));
-  let vT=st==='leave'?20:Math.min(vmax,Math.sqrt(2*4*Math.max(0,rem-.15))+(last?.3:2.5))*(1-.55*Math.min(1,sharp*1.4));
+  const hx=SVC.hd[0],hz=SVC.hd[1],dx=tx-SVC.pos[0],dz=tz-SVC.pos[1],dl=Math.hypot(dx,dz)||1e-3;
+  const L=SVCV.wb||3,dMax=.62,mu=Math.max(.3,Math.min(1,(WORLD.surface?WORLD.surface(SVC.pos[0],SVC.pos[1]):.8))),aG=mu*9.81*.78;
+  // úhel k cíli (+ = doleva) a rejd čisté stíhací křivky
+  const cr=hx*dz-hz*dx,dt_=hx*dx+hz*dz,al=Math.atan2(-cr,dt_)*-1;   // al > 0: cíl vpravo
+  const ld=Math.max(dl,2);let stT=Math.abs(al)>1.57?Math.sign(al)*dMax:Math.max(-dMax,Math.min(dMax,Math.atan(2*L*Math.sin(al)/ld)));   // cíl za vozem: plný rejd na jeho stranu
+  const stuck=st==='final'&&SVC.t>9;   // záchrana: kdyby kroužil kolem parkovacího místa, dotočí se na místě jako dřív
+  D.st+=Math.max(-1.6*dt,Math.min(1.6*dt,stT-D.st));
+  const last=st!=='leave'&&SVC.pi>=SVC.pts.length-1,vmax=st==='final'?9:20,kap=Math.abs(Math.tan(stT))/L;
+  let vT=st==='leave'?20:Math.min(vmax,Math.sqrt(2*4*Math.max(0,rem-.15))+(last?.3:2.5));
+  vT=Math.min(vT,Math.sqrt(aG/Math.max(kap,1e-3)));            // do zatáčky jen tak rychle, jak to povrch udrží
+  if(Math.abs(al)>1.2&&!last)vT=Math.min(vT,4);                  // cíl skoro bokem / za vozem: pomalu a s plným rejdem
   if(st==='leave'&&SVC.t<.8)vT=3;
-  SVC.v+=Math.max(-7*dt,Math.min(3.8*dt,vT-SVC.v));if(SVC.v<0)SVC.v=0;
-  const k=Math.min(1,dt*(2.2+SVC.v*.12));SVC.hd[0]+=(dx-SVC.hd[0])*k;SVC.hd[1]+=(dz-SVC.hd[1])*k;const hl=Math.hypot(SVC.hd[0],SVC.hd[1])||1;SVC.hd[0]/=hl;SVC.hd[1]/=hl;
+  // motor (omezený výkon ~ 35 W/kg, do kopce méně) a brzdy (podle přilnavosti)
+  const gA=WORLD.ground(SVC.pos[0]+hx*1.5,SVC.pos[1]+hz*1.5),gB=WORLD.ground(SVC.pos[0]-hx*1.5,SVC.pos[1]-hz*1.5),slope=(gA-gB)/3;
+  const aEng=Math.min(3.6,35/Math.max(SVC.v,3))-9.81*slope*.85-.15,aBrk=Math.min(7.5,aG*1.15);
+  const v0=SVC.v;SVC.v+=Math.max(-aBrk*dt,Math.min(Math.max(0,aEng)*dt,vT-SVC.v));if(SVC.v<0)SVC.v=0;
+  // stáčení podle jednostopého modelu, příčné zrychlení omezené přilnavostí (při přetížení vůz nedotočí = podtáčí)
+  let yr=SVC.v/L*Math.tan(D.st);const yMax=aG/Math.max(SVC.v,.5);if(Math.abs(yr)>yMax)yr=Math.sign(yr)*yMax;
+  if(stuck)yr=Math.max(-2,Math.min(2,al*2.5));
+  const a=yr*dt,ca=Math.cos(a),sa=Math.sin(a);   // yr > 0 = doprava (k vektoru r = (-hz, hx))
+  SVC.hd[0]=hx*ca-hz*sa;SVC.hd[1]=hz*ca+hx*sa;const hl=Math.hypot(SVC.hd[0],SVC.hd[1])||1;SVC.hd[0]/=hl;SVC.hd[1]/=hl;
+  D.aL=dt?(SVC.v-v0)/dt:0;D.aT=SVC.v*yr;
   SVC.pos[0]+=SVC.hd[0]*SVC.v*dt;SVC.pos[1]+=SVC.hd[1]*SVC.v*dt;
-  if(st!=='leave'){const r2=Math.hypot(tx-SVC.pos[0],tz-SVC.pos[1]);if(r2<(last?.35:Math.max(3,SVC.v*.28)))SVC.pi++}
+  if(st!=='leave'){const r2=Math.hypot(tx-SVC.pos[0],tz-SVC.pos[1]),behind=(tx-SVC.pos[0])*SVC.hd[0]+(tz-SVC.pos[1])*SVC.hd[1]<0;
+    // bod je projetý (nebo je uvnitř kružnice otáčení a vůz by kolem něj kroužil) → další
+    if(r2<(last?.45:Math.max(3,SVC.v*.28))||(behind&&r2<(last?2.2:6))||(!last&&r2<L/Math.tan(dMax)*1.1&&Math.abs(al)>1.1))SVC.pi++}
   svcPlaceVan();const spin=SVC.v*dt/SVCV.R;for(const w of SVCX.wh)w.rotation.z-=spin}
 // mechanic: door -> side -> bonnet -> boot, hammering and sparking at each, then back to the door
 function svcStartWork(p){const sp=SVC.spot,D=SVC.dim,nx=sp.sx*sp.s,nz=sp.sz*sp.s,hl=D.L/2+.9,hw=D.W/2+.9,fx=p.fx,fz=p.fz;   // (nx,nz) = from the car towards the van

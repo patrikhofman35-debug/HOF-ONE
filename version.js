@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.8.5';
+window.HOF_VERSION = '1.8.6';
 window.HOF_CHANGES = [
+  {
+    v: '1.8.6', at: '2026-12-12T11:00:00+01:00', items: [
+      ['trate', 'Nepálský průsmyk: za cílem už není strmý svah. Je tam rovný sněžný výběh se sněhovou kupou. Když do ní najedeš, auto se zaboří, sníh ho plynule zabrzdí (z 90 km/h asi 7 m) a nic se nepoškodí. V kupě zůstane vyhloubená stopa a sníh se rozprskne. Na plný plyn se kupou neprobiješ, ale vycouvat jde. Když odjedeš, kupa zase doroste.'],
+      ['nove', 'Servisní vůz jezdí jako auto: natáčí přední kola, má omezený rejd a poloměr otáčení a v zatáčce nepřekročí přilnavost povrchu. Do kopce zpomalí, při brzdění se předkloní, při rozjezdu zakloní a v zatáčce se naklání ven. Každé kolo kopíruje terén a karoserie na pérování dosedá s mírným zhoupnutím. Zastaví kousek za tebou a k boku auta zajede obloukem.']
+    ]
+  },
   {
     v: '1.8.5', at: '2026-12-11T15:40:00+01:00', items: [
       ['nove', 'Editor na mobilu: panel dole jde sbalit, karty a lišty se posouvají prstem a tlačítka jsou větší. Dva prsty přibližují a otáčejí autem i při malování. Tlačítkem ✋ přepneš mezi otáčením a štětcem.'],
