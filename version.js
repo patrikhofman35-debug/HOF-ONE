@@ -1,7 +1,14 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.3';
+window.HOF_VERSION = '1.9.4';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.4', at: '2026-12-12T18:10:00+01:00', items: [
+      ['nove', 'Vrtulník se deformuje: trup se při nárazu promáčkne a pomačká přesně v místě dotyku, listy hlavního rotoru se ve stromech ohnou nebo ulomí a úlomky odletí, ocasní nosník se při tvrdé ráně ohne a ocasní rotor může upadnout.'],
+      ['nove', 'Poškození mění let. Rotor ztrácí vztlak a třese se, poškozený ocasní rotor stáčí vrtulník do strany, z motoru jde kouř a při těžkém zásahu hoří, takže vrtulník ztrácí výkon. Tvrdé dosednutí nebo škrtnutí o strom se dá přežít. Panel STAV ukazuje stav trupu a varuje ROTOR, OCAS a MOTOR a střelec poškození hlásí do vysílačky.'],
+      ['nove', 'Havárie: vrak se odráží a převrací, při každém dopadu se dál mačká, láme listy a ohýbá ocas, kouří a hoří. Ve vodě se potopí. Přistání na heliportu vrtulník opraví a přezbrojí.']
+    ]
+  },
   {
     v: '1.9.3', at: '2026-12-12T16:20:00+01:00', items: [
       ['nove', 'Mise najdeš hned na úvodní obrazovce pod tlačítkem Hrát: „🚁 Mise: útěk“ (v rallye autě před vrtulníkem) a „🚁 Mise: vrtulník“ (pilotuješ Mi-28 a lovíš auto). Jedno kliknutí načte Rallye Pursuit a misi rovnou spustí. Dál jdou vybrat i v Trasa a auto → Rallye Pursuit → Režim.']
