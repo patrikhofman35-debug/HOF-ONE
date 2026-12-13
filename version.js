@@ -1,7 +1,15 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.11';
+window.HOF_VERSION = '1.9.12';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.12', at: '2026-12-13T21:45:00+01:00', items: [
+      ['opravy', 'Oprava evakuace: auto u nákladního vrtulníku už nic „netahá“. Když se auto otřelo o bok vrtulníku, překrývaly se jeho neviditelné kolizní bloky. Vystrkovaly karoserii jeden do druhého, až ji roztáhly do výšky a auto se rozletělo. Kolize trupu jsou nově bez překryvů a sahají až k zemi, takže pod stěnu nepodjede ani kolo.'],
+      ['opravy', 'Přistávací plocha už není díra 10 m pod silnicí. Plocha je ve výšce konce silnice a od cílové brány k ní vede rovná cesta. Za cílem tak auto ve vyšší rychlosti nevyletí a netříští se o dno.'],
+      ['opravy', 'Když stojíš na přistávací ploše, vrtulník na tebe nedosedne. Visí ve vzduchu a Hnízdo tě vyzve, ať uhneš. Přistane, až plochu uvolníš. Dřív se jeho stěny a podlaha objevily přímo v autě a fyzika se rozkmitala.'],
+      ['zmeny', 'Rampa má po stranách zábradlí, takže z boku na ni nenajedeš. Podlaha nákladového prostoru se zapne plynule, auto, které už stojí na rampě, se jen zvedne.']
+    ]
+  },
   {
     v: '1.9.11', at: '2026-12-13T21:00:00+01:00', items: [
       ['nove', 'Mise útěk končí evakuací. Když jeep vrtulník sestřelí, mise pokračuje a musíš dojet do cíle. Asi 700 m před cílem vyrazí pro tebe nákladní vrtulník a za 15 s přistane na nové rovné ploše 50 m za cílovou bránou, zádí k silnici, a spustí rampu. Mapa ho ukazuje žlutým H.'],

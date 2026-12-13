@@ -3189,7 +3189,7 @@ function buildHillScene(kind){
       TL.push({x,y:gy,z,s,ty,tn,sh,cr})};
     for(const t of T.trees)addTree(t[0],t[1],t[2]);
     for(let k=0;k<(PU?ND*5:12000)&&TL.length<TOT;k++){const x=rnd(x0+12,x0+NX*RC-12),z=rnd(z0+12,z0+NZ*RC-12),n=T.nearest(x,z);if(n<0||T.nd<(PU?14:18))continue;const q=nodeAt(x,z);if(q<0||RS[q]!==3)continue;const y=H[q];if(y>ySnow-14)continue;
-      if(Math.abs(H[q+1]-H[q-1])+Math.abs(H[q+NW]-H[q-NW])>RC*1.3)continue;const f=n/M;if(PU){if(W.pads.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+8)||(W.evac&&Math.hypot(x-W.evac.x,z-W.evac.z)<W.evac.r+18))continue;if(T.nd>260&&Math.random()<.45)continue}else if(!(f<.5)&&Math.random()<.6)continue;addTree(x,z,rnd(.8,1.7)*(y>yRock0?.8:1))}
+      if(Math.abs(H[q+1]-H[q-1])+Math.abs(H[q+NW]-H[q-NW])>RC*1.3)continue;const f=n/M;if(PU){if(W.pads.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+8)||(W.evac&&(Math.hypot(x-W.evac.x,z-W.evac.z)<W.evac.r+18||(()=>{const e=W.evac,dx=x-e.x,dz=z-e.z,lx=dx*Math.cos(e.yaw)-dz*Math.sin(e.yaw),lz=dx*Math.sin(e.yaw)+dz*Math.cos(e.yaw);return lx<0&&lx>-(e.d||52)-6&&Math.abs(lz)<16})())))continue;if(T.nd>260&&Math.random()<.45)continue}else if(!(f<.5)&&Math.random()<.6)continue;addTree(x,z,rnd(.8,1.7)*(y>yRock0?.8:1))}
     TSET=PU?scTreeSetChunked(G,TL,400,1100):scTreeSet(G,TL);if(PU)W.treeL=TL}catch(e){console.warn('trees',e)}   // (W.treeL: srážky rotoru se stromy v misi vrtulník)
   // ---- stones in the road (the bumps of the physics), boulders beside / in it, scattered rocks ----
   try{const st=RA.stones.filter(q=>q.length<5),SL=st.map((s,i)=>{const gy=gAt(s[0],s[1])-s[3],r=s[2]*.92;return{x:s[0],y:gy+s[3]*.35,z:s[1],sx:r*.95,sy:s[3]*1.69+.05,sz:r*(.8+.3*hsHash(i,5)),yaw:hsHash(i,3)*6.28,col:[.55,.53,.48],k:i}});scRockSet(G,SL,{det:1})}catch(e){console.warn('stones',e)}
@@ -3441,7 +3441,7 @@ function buildPursuit(){
   const WY=YB-15;   // water surface 15 m under the deck
   const PADS=[[815,78],[848,745]].map(p=>{const c=toW(p);return{x:c[0],z:c[1],y:0,r:13}});
   // evakuační plocha za cílem (mise útěk: přistane tu nákladní vrtulník zádí k silnici) – rovný kruh 52 m za koncem trati ve směru jízdy
-  const EVP=(()=>{const k=M-1,yw=T.yaw[k],d=52;return{x:T.x[k]+Math.cos(yw)*d,z:T.z[k]-Math.sin(yw)*d,yaw:yw,r:21,bl:16,y:0}})();
+  const EVP=(()=>{const k=M-1,yw=T.yaw[k],d=52;return{x:T.x[k]+Math.cos(yw)*d,z:T.z[k]-Math.sin(yw)*d,yaw:yw,r:21,bl:34,y:0,d}})();
   // ---- 4) the terrain: 4 m raster, road corridor fixed to the road profile, the rest relaxes towards a gently tilted plane, then hills, the central massif, the lake basin ----
   let xa=1e9,xb=-1e9,za=1e9,zb=-1e9;for(let i=0;i<M;i++){xa=Math.min(xa,T.x[i]);xb=Math.max(xb,T.x[i]);za=Math.min(za,T.z[i]);zb=Math.max(zb,T.z[i])}
   for(const p of PADS.concat([EVP])){xa=Math.min(xa,p.x-60);xb=Math.max(xb,p.x+60);za=Math.min(za,p.z-60);zb=Math.max(zb,p.z+60)}
@@ -3481,8 +3481,11 @@ function buildPursuit(){
   const RS=new Uint8Array(NN),LAKE=new Uint8Array(NN);
   for(let k=0;k<NN;k++){const i=k%NW,j=(k/NW)|0,x=x0+i*RC,z=z0+j*RC,e=lakeE(x,z);if(e<1){const bed=WY-1.2-9*sm((1-e)/.55)-(vn(x*.03,z*.03)-.5)*1.5;if(!(fix[k]===1))H[k]=Math.min(H[k],bed);LAKE[k]=1}}
   // helipads: flat discs on the terrain
-  for(const p of PADS.concat([EVP])){let s2=0,n=0;const r2=p.r+(p.bl||10);for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const x=x0+i*RC,z=z0+j*RC;if(Math.hypot(x-p.x,z-p.z)<p.r){s2+=H[j*NW+i];n++}}p.y=n?s2/n:plane(p.x,p.z);
+  for(const p of PADS.concat([EVP])){let s2=0,n=0;const r2=p.r+(p.bl||10);for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const x=x0+i*RC,z=z0+j*RC;if(Math.hypot(x-p.x,z-p.z)<p.r){s2+=H[j*NW+i];n++}}p.y=n?s2/n:plane(p.x,p.z);if(p===EVP)p.y=T.y[M-1];   // evakuační plocha ve výšce konce silnice (ne průměr terénu – za cílem terén padá do údolí)
     for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const x=x0+i*RC,z=z0+j*RC,d=Math.hypot(x-p.x,z-p.z);if(d<r2){const k=j*NW+i,w=1-sm((d-p.r)/(p.bl||10));H[k]+=(p.y-H[k])*w}}}
+  // od konce silnice k evakuační ploše rovná cesta (~16 m široká, okraje se svažují 9 m) ve výšce plochy
+  {const p=EVP,c=Math.cos(p.yaw),s=Math.sin(p.yaw);for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const k=j*NW+i;if(fix[k]===1)continue;const dx=x0+i*RC-p.x,dz=z0+j*RC-p.z,lx=dx*c-dz*s,lz=Math.abs(dx*s+dz*c);
+    if(lx>-p.r+4||lx<-p.d-10||lz>17)continue;const w=(1-sm((lz-8)/9))*(1-sm((-p.d-2-lx)/8));if(w>0)H[k]+=(p.y-H[k])*w}}
   // surfaces off the road: grass (forest floor), rock on the steep parts of the massif, gravel beaches, lake bed
   const yRock0=170,ySnow=1e9;
   for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const k=j*NW+i,x=x0+i*RC,z=z0+j*RC,d=RD[k];let c;
@@ -7734,7 +7737,7 @@ var HELI=(function(){
     else{if(dead)endRun(true,'dead');else if(Q.crash&&Q.crT>3.2)endRun(false,'crash');else if(fin)endRun(false,'fin')}}
   // ---------- EVAKUACE (mise útěk): nákladní vrtulník (Mi-26) na ploše za cílem → najetí po rampě → střih a odlet ----------
   // stavy: off → in (přílet, ~15 s) → ready (stojí, rampa dole, čeká) → board (najel: zavírá rampu) → cut (vzlet a odlet) → done
-  const EV={st:'off',t:0,M:null,p:[0,0,0],yaw:0,pit:0,rol:0,v:[0,0,0],rot:0,trot:0,rs:0,ramp:0,door:0,snd:null,bi:null,floor:false,frz:false,hid:false,lz:null,P0:null,P1:null,P2:null,cine:false,shot:-1,camA:null,said:{}};
+  const EV={st:'off',t:0,M:null,p:[0,0,0],yaw:0,pit:0,rol:0,v:[0,0,0],rot:0,trot:0,rs:0,ramp:0,door:0,snd:null,bi:null,bw:null,floor:false,fk:0,solid:false,frz:false,hid:false,lz:null,P0:null,P1:null,P2:null,cine:false,shot:-1,camA:null,said:{}};
   const EVL={hinge:-6.5,rampL:3.6,floor:1.0,front:5.6,half:1.65};   // podlaha a rampa v souřadnicích vrtulníku (x vpřed, z vpravo)
   // model: trup jako dutá „trubka“ (zaoblený obdélník s otvorem = nákladový prostor), příď lisovaná z průřezu s prosklením, ocasní nosník, kýl,
   // ocasní rotor, motory s gondolami, převodovka, osmilistý nosný rotor, podvozek, nádrže, okénka, rampa a dvoukřídlá zadní vrata (otvírací)
@@ -7784,6 +7787,7 @@ var HELI=(function(){
     // rampa (kloub na zadní hraně podlahy) a zadní vrata (dvě křídla, kloub na bocích otvoru)
     const ramp=new THREE.Group();ramp.position.set(EVL.hinge,EVL.floor,0);g.add(ramp);add(ramp,new THREE.BoxGeometry(EVL.rampL,.2,3.36),mBelly,-EVL.rampL/2,-.1,0);
     for(let k=0;k<6;k++)add(ramp,new THREE.BoxGeometry(.06,.05,3.2),mDark,-.4-k*.55,.02,0);
+    for(const sg of[-1,1])add(ramp,new THREE.BoxGeometry(EVL.rampL,.35,.2),mDark,-EVL.rampL/2,.17,sg*1.78);   // boční zábradlí rampy (fyzicky obrubník po stranách)
     const doors=[];for(const s of[-1,1]){const pv=new THREE.Group();pv.position.set(EVL.hinge,0,s*1.74);g.add(pv);
       const sh=new THREE.CylinderGeometry(1.74,1.74,3.12,14,1,true,s<0?Math.PI:Math.PI*1.5,Math.PI/2);sh.translate(0,(EVL.floor+4.12)/2,-s*1.74);const m=add(pv,sh,mBody);m.material=mBody.clone();m.material.side=THREE.DoubleSide;doors.push({pv,s})}
     // nápisy: číslo na přídi, HOF-ONE na nosníku
@@ -7801,27 +7805,38 @@ var HELI=(function(){
   function evW(lx,lz,ly,o){const c=Math.cos(EV.yaw),s=Math.sin(EV.yaw);o[0]=EV.p[0]+lx*c+lz*s;o[1]=EV.p[1]+(ly||0);o[2]=EV.p[2]-lx*s+lz*c;return o}
   function evL(x,z){const dx=x-EV.p[0],dz=z-EV.p[2],c=Math.cos(EV.yaw),s=Math.sin(EV.yaw);return[dx*c-dz*s,dx*s+dz*c]}
   // podlaha a rampa pro fyziku auta (obal W.ground), stěny trupu jako kvádry (obal W.cell)
-  function evWorld(){const Wd=W();if(Wd._evw)return;Wd._evw=1;const g0=Wd.ground,c0=Wd.cell,mc=new Map();
-    Wd.ground=function(x,z){const h=g0.call(Wd,x,z);if(!EV.floor)return h;const l=evL(x,z),lx=l[0],lz=l[1];if(Math.abs(lz)>EVL.half||lx>EVL.front+.4||lx<EVL.hinge-EVL.rampL*Math.cos(Math.asin(EVL.floor/EVL.rampL)))return h;
-      const rl=EVL.rampL*Math.cos(Math.asin(EVL.floor/EVL.rampL)),f=lx>=EVL.hinge?EVL.floor:EVL.floor*(1-(EVL.hinge-lx)/rl),y=EV.p[1]+f*EV.ramp;if(y<=h)return h;
-      const sl=lx>=EVL.hinge?0:EVL.floor/rl*EV.ramp;Wd.gx=sl*Math.cos(EV.yaw);Wd.gz=-sl*Math.sin(EV.yaw);return y};
-    Wd.cell=function(x,z){const l=c0.call(Wd,x,z);if(!EV.bi||!EV.floor)return l;const dx=x-EV.p[0],dz=z-EV.p[2];if(dx*dx+dz*dz>34*34)return l;if(!l)return EV.bi;let m=mc.get(l);if(!m||m.bi!==EV.bi){m=l.concat(EV.bi);m.bi=EV.bi;mc.set(l,m)}return m}}
-  function evBoxes(){const Wd=W(),c=Math.cos(EV.yaw),s=Math.sin(EV.yaw),o=[0,0,0],L=[[0,2.6,-2.02,6.4,2.0,.3],[0,2.6,2.02,6.4,2.0,.3],[EVL.front+.55,2.6,0,.5,2.0,2.3],[8.6,2.5,0,2.3,1.9,2.0],[-1.8,1.35,-2.75,3.2,.7,.6],[-1.8,1.35,2.75,3.2,.7,.6]];
-    if(!EV.bi){EV.bi=[];EV.bx=[];for(const q of L){const b={cx:0,cy:0,cz:0,hx:q[3],hy:q[4],hz:q[5],c,s,ev:1};Wd.boxes.push(b);EV.bi.push(Wd.boxes.length-1);EV.bx.push(b)}}
+  function evWorld(){const Wd=W();if(Wd._evw)return;Wd._evw=1;const g0=Wd.ground,c0=Wd.cell,tmp=[];
+    Wd.ground=function(x,z){const h=g0.call(Wd,x,z);if(!EV.floor||EV.bw!==Wd)return h;const l=evL(x,z),lx=l[0],lz=l[1];if(Math.abs(lz)>EVL.half||lx>EVL.front+.4||lx<EVL.hinge-EVL.rampL*Math.cos(Math.asin(EVL.floor/EVL.rampL)))return h;
+      const rl=EVL.rampL*Math.cos(Math.asin(EVL.floor/EVL.rampL)),f=lx>=EVL.hinge?EVL.floor:EVL.floor*(1-(EVL.hinge-lx)/rl),y=EV.p[1]+f*EV.ramp*EV.fk;if(y<=h)return h;
+      const sl=lx>=EVL.hinge?0:EVL.floor/rl*EV.ramp*EV.fk;Wd.gx=sl*Math.cos(EV.yaw);Wd.gz=-sl*Math.sin(EV.yaw);return y};
+    Wd.cell=function(x,z){const l=c0.call(Wd,x,z);if(!EV.bi||!EV.solid||EV.bw!==Wd)return l;const dx=x-EV.p[0],dz=z-EV.p[2];if(dx*dx+dz*dz>34*34)return l;if(!l)return EV.bi;
+      let n=0;for(let i=0;i<l.length;i++)tmp[n++]=l[i];for(let i=0;i<EV.bi.length;i++)tmp[n++]=EV.bi[i];tmp.length=n;return tmp}}   // (žádná cache podle seznamu: SOFT vrací pořád stejné pole s jiným obsahem)
+  // stěny, příď a nádrže sahají až k zemi (kolo nesmí podjet pod stěnu na podlahu – skok o metr = rozkmitaná fyzika); po stranách rampy obrubníky
+  function evBoxes(){const Wd=W(),c=Math.cos(EV.yaw),s=Math.sin(EV.yaw),o=[0,0,0],rl=EVL.rampL*Math.cos(Math.asin(EVL.floor/EVL.rampL)),
+      L=[[0,2.3,-2.17,6.4,2.6,.45],[0,2.3,2.17,6.4,2.6,.45],[EVL.front+.55,2.3,0,.5,2.6,1.72],[8.775,2.1,0,2.125,2.3,2.0],[-1.8,1.0,-2.985,3.2,1.05,.365],[-1.8,1.0,2.985,3.2,1.05,.365]];
+    // (kvádry se nesmí překrývat: uzel v průniku dvou kvádrů každý krok vystrčí jeden do druhého a mřížku auta to „napumpuje“ do výšky)
+    for(let k=0;k<3;k++){const h=(k+1)/3*EVL.floor+.35,x=EVL.hinge-rl+(k+.5)*rl/3;for(const sg of[-1,1])L.push([x,h/2-.05,sg*(EVL.half+.17),rl/6,h/2+.05,.14])}   // boky rampy: zábradlí 35 cm nad rampou až k zemi (kolo nepodjede pod rampu ani nevyleze na hranu)
+    if(!EV.bi||EV.bw!==Wd){EV.bw=Wd;EV.bi=[];EV.bx=[];for(const q of L){const b={cx:0,cy:0,cz:0,hx:q[3],hy:q[4],hz:q[5],c,s,ev:1};Wd.boxes.push(b);EV.bi.push(Wd.boxes.length-1);EV.bx.push(b)}}
     EV.bx.forEach((b,k)=>{const q=L[k];evW(q[0],q[2],q[1],o);b.cx=o[0];b.cy=o[1];b.cz=o[2];b.c=c;b.s=s})}
-  function evFloor(on){if(EV.floor===on)return;EV.floor=on;try{if(R&&R.sim)R.sim._gc=null;if(typeof CONV!=='undefined'&&CONV.jeep)CONV.jeep.car.S._gc=null}catch(e){}}
+  function evGc(){try{if(R&&R.sim)R.sim._gc=null;if(typeof CONV!=='undefined'&&CONV.jeep)CONV.jeep.car.S._gc=null}catch(e){}}
+  function evFloor(on){if(EV.floor===on)return;EV.floor=on;if(!on)EV.fk=0;evGc()}
+  // je hráčovo auto v místě, kam vrtulník dosedne (trup, nádrže, příď, rampa + rezerva)? → nepřistane, počká ve vzduchu
+  function evOcc(){if(!R||!R.sim||!EV.lz)return false;const S=R.sim,P=S.P,lz=EV.lz,c=Math.cos(lz.yaw),s=Math.sin(lz.yaw);
+    for(let i=0;i<S.n;i+=3){const dx=P[i*3]-lz.x,dz=P[i*3+2]-lz.z,lx=dx*c-dz*s,q=dx*s+dz*c;if(lx>-11.2&&lx<11.6&&Math.abs(q)<3.8)return true}return false}
   function evCarHide(h){if(EV.hid===h||!R)return;EV.hid=h;try{if(R.mesh)R.mesh.visible=!h;if(R.wm)for(const w of R.wm)w.visible=!h}catch(e){}}
   function evUi(on){try{rd.domElement.classList.add('glc')}catch(e){}document.body.classList.toggle('cine',on);let b=document.getElementById('evbars');if(on&&!b){b=document.createElement('div');b.id='evbars';b.innerHTML='<i></i><i></i>';document.body.appendChild(b)}
     let f=document.getElementById('evfade');if(!f){f=document.createElement('div');f.id='evfade';document.body.appendChild(f)}if(!on)f.style.opacity=0}
   function evFade(a){const f=document.getElementById('evfade');if(f)f.style.opacity=a}
-  function evReset(){if(EV.st==='off'&&!EV.hid&&!EV.floor)return;EV.st='off';EV.t=0;EV.cine=false;EV.frz=false;evFloor(false);evCarHide(false);evSnd(false);evUi(false);if(EV.M)EV.M.g.visible=false;EV.said={}}
+  function evReset(){if(EV.st==='off'&&!EV.hid&&!EV.floor&&!EV.solid)return;EV.st='off';EV.t=0;EV.cine=false;EV.frz=false;EV.solid=false;evFloor(false);evCarHide(false);evSnd(false);evUi(false);if(EV.M)EV.M.g.visible=false;EV.said={}}
   // přivolání: vrtulník vyrazí ~1,5 km za hráčem (nad údolím po silnici) a za ~15 s dosedne na plochu zádí k silnici
   function evCall(){const Wd=W(),lz=Wd.evac;if(!lz||EV.st!=='off')return;evBuild();evWorld();EV.lz=lz;EV.st='in';EV.t=0;EV.yaw=lz.yaw;
     const dx=Math.cos(lz.yaw),dz=-Math.sin(lz.yaw),sx=-dz,sz=dx;EV.P0=[lz.x-dx*1350+sx*260,lz.y+150,lz.z-dz*1350+sz*260];EV.P1=[lz.x-dx*150+sx*25,lz.y+40,lz.z-dz*150+sz*25];EV.P2=[lz.x,lz.y+24,lz.z];
     EV.p=EV.P0.slice();EV.M.g.visible=true;evSnd(true);
     say('Kurýre, tady Hnízdo. Evakuační vrtulník je na cestě, přistane za cílem. Najeď mu po rampě dovnitř.',{who:'HNÍZDO',pri:2,ttl:12});med('taxi',{pri:1,ttl:15})}
   const bez=(a,b,c,d,t)=>{const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d};
-  function evStep(dt){if(EV.st==='off'||!EV.M)return;EV.t+=dt;const M=EV.M,lz=EV.lz,t=EV.t;let rsT=1;
+  function evStep(dt){if(EV.st==='off'||!EV.M)return;EV.t+=dt;
+    if(EV.st==='in'&&EV.t>11.5&&evOcc()){EV.t=Math.max(11.5,EV.t-2*dt);if(Q.ms==='run')say('Kurýre, uhni z plochy, ať můžu sednout!',{who:'HNÍZDO',pri:2,key:'evOcc',cd:9,ttl:4})}   // stojíš na ploše: zpátky nahoru a čeká
+    const M=EV.M,lz=EV.lz,t=EV.t;let rsT=1;
     if(EV.st==='in'){const T1=8.5,T2=11.5,T3=15;const op=EV.p.slice();
       if(t<T1){const u=t/T1,e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;const P0=EV.P0,P1=EV.P1;for(let q=0;q<3;q++){const c1=P0[q]+(P1[q]-P0[q])*.45+(q===1?25:0),c2=P1[q]-(P1[q]-P0[q])*.15;EV.p[q]=bez(P0[q],c1,c2,P1[q],e)}}
       else if(t<T2){const u=(t-T1)/(T2-T1),e=u*u*(3-2*u);for(let q=0;q<3;q++)EV.p[q]=EV.P1[q]+(EV.P2[q]-EV.P1[q])*e}
@@ -7830,13 +7845,13 @@ var HELI=(function(){
       if(t<T2&&hs>3){const ty=Math.atan2(-EV.v[2],EV.v[0]);let d=ty-EV.yaw;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;EV.yaw+=d*Math.min(1,dt*1.5)}
       else{let d=lz.yaw-EV.yaw;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;EV.yaw+=d*Math.min(1,dt*1.2)}
       const acc=t<T1?(t<T1*.6?-.1:.05):t<T2?.18*(1-(t-T1)/(T2-T1)):0;EV.pit+=(-Math.min(.14,hs*.0016)+acc-EV.pit)*Math.min(1,dt*1.5);EV.rol*=Math.exp(-dt*2);
-      if(t>=T3){EV.st='ready';EV.t=0;EV.p[1]=lz.y;EV.yaw=lz.yaw;EV.pit=0;evBoxes();say('Jsme na zemi. Rampa jde dolů, najeď dovnitř.',{who:'HNÍZDO',pri:2,ttl:8})}}
-    else if(EV.st==='ready'){rsT=.62;EV.ramp=Math.min(1,EV.ramp+dt/2.4);EV.door=Math.min(1,EV.door+dt/2.0);evFloor(EV.ramp>.97);EV.pit*=Math.exp(-dt*3);
+      if(t>=T3){EV.st='ready';EV.t=0;EV.p[1]=lz.y;EV.yaw=lz.yaw;EV.pit=0;evBoxes();EV.solid=true;say('Jsme na zemi. Rampa jde dolů, najeď dovnitř.',{who:'HNÍZDO',pri:2,ttl:8})}}
+    else if(EV.st==='ready'){rsT=.62;EV.ramp=Math.min(1,EV.ramp+dt/2.4);EV.door=Math.min(1,EV.door+dt/2.0);if(EV.ramp>.97){evFloor(true);if(EV.fk<1){EV.fk=Math.min(1,EV.fk+dt/1.2);evGc()}}EV.pit*=Math.exp(-dt*3);
       // najel? střed auta za kloubem rampy, mezi stěnami, na podlaze
-      if(EV.floor&&R&&R.sim&&Q.ms==='run'){const ps=svcPose(R.sim),l=evL(ps.x,ps.z);let cy=0;for(const w of R.sim.wheels)cy+=R.sim.P[w.i*3+1];cy/=4;
+      if(EV.floor&&EV.fk>=1&&R&&R.sim&&Q.ms==='run'){const ps=svcPose(R.sim),l=evL(ps.x,ps.z);let cy=0;for(const w of R.sim.wheels)cy+=R.sim.P[w.i*3+1];cy/=4;
         if(l[0]>EVL.hinge+.6&&l[0]<EVL.front&&Math.abs(l[1])<EVL.half&&cy>lz.y+.55){EV.st='board';EV.t=0;Q.ms='evac';EV.frz=true;EV.cine=true;EV.shot=-1;evUi(true);
           try{R.sim.V.fill(0)}catch(e){}say('Máme tě na palubě. Zavírám rampu.',{who:'HNÍZDO',pri:3,ttl:6});med('aboard',{pri:2,ttl:8})}}}
-    else if(EV.st==='board'){rsT=.75;EV.ramp=Math.max(0,1-t/2.4);EV.door=Math.max(0,1-(t-.6)/2.2);if(EV.ramp<.9)evFloor(false);if(t>2.7){evCarHide(true);EV.st='cut';EV.t=0}}
+    else if(EV.st==='board'){rsT=.75;EV.ramp=Math.max(0,1-t/2.4);EV.door=Math.max(0,1-(t-.6)/2.2);if(EV.ramp<.9)evFloor(false);if(t>2.7){evCarHide(true);EV.solid=false;EV.st='cut';EV.t=0}}
     else if(EV.st==='cut'){rsT=1;const u=t;   // 0–3 s vzlet do 25 m, pak zrychlení vpřed, stoupání a zatáčka
       const dx=Math.cos(EV.yaw),dz=-Math.sin(EV.yaw);if(u<1)EV.p[1]=lz.y;else if(u<4){const e=(u-1)/3;EV.p[1]=lz.y+25*e*e*(3-2*e);EV.pit+=(.04-EV.pit)*dt*2}
       else{const a=Math.min(16,(u-4)*6);EV.vf=(EV.vf||0)+a*dt;EV.p[0]+=dx*EV.vf*dt;EV.p[2]+=dz*EV.vf*dt;EV.p[1]+=(4+EV.vf*.18)*dt;EV.pit+=(-.2-EV.pit)*dt*1.5;EV.rol+=(.28-EV.rol)*dt*.8;EV.yaw+=EV.rol*.09*dt}

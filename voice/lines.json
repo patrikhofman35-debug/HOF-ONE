@@ -304,6 +304,30 @@
 "t": "Evakuace. Říkal jsem, že to bude brnkačka."
 },
 {
+"w": "MEDVED",
+"t": "Taxík je na cestě. Dýško mu nedávej."
+},
+{
+"w": "MEDVED",
+"t": "Letí pro tebe velkej autobus. Nastup a nekecej."
+},
+{
+"w": "MEDVED",
+"t": "Jsi uvnitř? Tak padej domů. Já si dám pivo za tebe."
+},
+{
+"w": "MEDVED",
+"t": "Nastoupil jsi. Vzpomeň si na mě, až budeš chlastat."
+},
+{
+"w": "MEDVED",
+"t": "Komár je dole. Teď šlap do cíle, odvoz už letí."
+},
+{
+"w": "MEDVED",
+"t": "Sestřelenej. Ale ještě nejsi doma, kurýre, jeď!"
+},
+{
 "w": "VELITEL",
 "t": "Krokodýle jedna, tady Věž. Cíl je konvoj tří černých aut, žene se údolím k evakuaci na konci trasy."
 },
@@ -330,6 +354,26 @@
 {
 "w": "STRELEC",
 "t": "Hoří, zmrd jeden!"
+},
+{
+"w": "VELITEL",
+"t": "Kurýre, tady Hnízdo. Evakuační vrtulník je na cestě, přistane za cílem. Najeď mu po rampě dovnitř."
+},
+{
+"w": "VELITEL",
+"t": "Kurýre, uhni z plochy, ať můžu sednout!"
+},
+{
+"w": "VELITEL",
+"t": "Jsme na zemi. Rampa jde dolů, najeď dovnitř."
+},
+{
+"w": "VELITEL",
+"t": "Máme tě na palubě. Zavírám rampu."
+},
+{
+"w": "VELITEL",
+"t": "Vítej na palubě, kurýre. Letíme domů."
 },
 {
 "w": "VELITEL",
