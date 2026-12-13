@@ -1,7 +1,15 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.10';
+window.HOF_VERSION = '1.9.11';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.11', at: '2026-12-13T21:00:00+01:00', items: [
+      ['nove', 'Mise útěk končí evakuací. Když jeep vrtulník sestřelí, mise pokračuje a musíš dojet do cíle. Asi 700 m před cílem vyrazí pro tebe nákladní vrtulník a za 15 s přistane na nové rovné ploše 50 m za cílovou bránou, zádí k silnici, a spustí rampu. Mapa ho ukazuje žlutým H.'],
+      ['nove', 'Najedeš po rampě do nákladového prostoru (podlaha a rampa jsou pojízdné, stěny pevné) a hra přejde do střihu s černými pruhy. Rampa se zavře, vrtulník vzlétne, zvíří prach, nakloní se a odletí údolím. Na konci se obraz zatmí a ukáže se výsledek mise. Dokud nenastoupíš, bandita (pokud ještě létá) na tebe útočí dál.'],
+      ['nove', 'Doprovodný jeep zastaví u krajnice před cílem, aby nepřekážel cestě k vrtulníku.'],
+      ['zmeny', 'Nákladní vrtulník je zatím dočasný model, který hra skládá sama. Až přijde model od tebe, vyměním ho.']
+    ]
+  },
   {
     v: '1.9.10', at: '2026-12-13T19:50:00+01:00', items: [
       ['nove', 'Nová hláška „Sanchez tě přejede, kundo, jak Maserati!“: Medvěd ji občas zařve při dávce z kulometu v misi útěk, střelec při zásahu raketou v misi vrtulník.']
