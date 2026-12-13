@@ -61,6 +61,10 @@
 },
 {
 "w": "MEDVED",
+"t": "[shouts] Sanchez tě přejede, kundo, jak Maserati!"
+},
+{
+"w": "MEDVED",
 "t": "Cink! Přímo do plechu, ty debile."
 },
 {
@@ -570,6 +574,10 @@
 {
 "w": "STRELEC",
 "t": "Trefa! Ještě jednou."
+},
+{
+"w": "STRELEC",
+"t": "[shouts] Sanchez tě přejede, kundo, jak Maserati!"
 },
 {
 "w": "STRELEC",

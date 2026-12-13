@@ -1,7 +1,12 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.9';
+window.HOF_VERSION = '1.9.10';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.10', at: '2026-12-13T19:50:00+01:00', items: [
+      ['nove', 'Nová hláška „Sanchez tě přejede, kundo, jak Maserati!“: Medvěd ji občas zařve při dávce z kulometu v misi útěk, střelec při zásahu raketou v misi vrtulník.']
+    ]
+  },
   {
     v: '1.9.9', at: '2026-12-13T09:30:00+01:00', items: [
       ['nove', 'Vysílačka umí přehrávat nahrané hlasy ze serveru, takže na počítači i na telefonu bude znít stejně. Hlasy vyrábí ElevenLabs: Medvěd a střelec jsou drsný pětačtyřicetiletý frajer, Hnízdo a Věž klidný velitel. Server je vyrobí jednou a pak je jen posílá. Hlas jde přes filtr vysílačky. Dokud na serveru není klíč ElevenLabs, mluví hlas prohlížeče jako dřív.'],

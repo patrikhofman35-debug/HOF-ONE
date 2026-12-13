@@ -7598,7 +7598,7 @@ var HELI=(function(){
     up:['Komár vzlétl. Tak pojď, ty zkurvená plechovko.','Je ve vzduchu. [laughs] Konečně, už jsem myslel, že se ten srab posral strachy.','Vzlétl. Kafe počká, teď se jde na vrtulník.'],
     here:['Vidím ho. Hezkej vrtulník. Bude z něj hezkej šrot.','Je tady. Nech ho na mně, kurýre, tohle je moje práce.'],
     praha:['[shouts] Praha je moje, ty zmrde!'],
-    open:['[shouts] Tumáš, ty čuráku!','Úsměv, kreténe, fotíme.','[shouts] Ochutnej padesátku, ty hajzle!','Tancuj, ty zasranej komáre!','Pozdravuj mámu, sráči.','Tohle bude hlasitý. Zacpi si uši, kurýre.','[shouts] Praha je moje, ty zmrde!'],
+    open:['[shouts] Tumáš, ty čuráku!','Úsměv, kreténe, fotíme.','[shouts] Ochutnej padesátku, ty hajzle!','Tancuj, ty zasranej komáre!','Pozdravuj mámu, sráči.','Tohle bude hlasitý. Zacpi si uši, kurýre.','[shouts] Praha je moje, ty zmrde!','[shouts] Sanchez tě přejede, kundo, jak Maserati!'],
     hit:['Cink! Přímo do plechu, ty debile.','Trefa. To tě muselo bolet, co, zmrde?','[laughs] Do prdele, to byla krása.','Bum. Rovnou do břicha, ty kurvo.','Tohle si zapiš, pilote. Velkým písmem.'],
     smoke:['Kouří se z něj jak z grilu na zahradní párty. Ještě chvíli.','Už mu to kašle jak dědovi po dvaceti startkách.','Ten hajzl už je v půlce cesty do šrotu.'],
     low:['Ještě pár ran a bude z tebe plechová vločka, ty sráči.','Už se ve vzduchu drží jen ze zvyku a ze strachu.'],
@@ -8064,7 +8064,7 @@ var HELI=(function(){
     Q.mis=Q.mis.filter(m=>m.live)}
   function onHit(m,Tb){if(Q.mode==='escape'&&Tb&&Tb.cv){if(CONV.armor(Tb.cv)>0)med('jeepHit',{pri:2,key:'hit'});return}
     if(Q.mode==='escape'){const a=Math.round(armor()*100);if(!(Q.mhits>=3||a<=0))med('plHit',{pri:3,hot:true,key:'hit'})}
-    else{Q.mHit++;if(Tb&&Tb.cv){if(!Tb.cv.dead&&CONV.armor(Tb.cv)>0)say(pick(['Zásah! Ještě žije, šmejd.','Zásah, ale ten zmrd jede dál!','Trefa! Ještě jednou.']),{who:'STŘELEC',pri:2,key:'hit',ttl:3})}else say(Q.mhits>=2?'Přímý zásah, cíl hoří!':'Zásah!',{who:'STŘELEC',pri:2,key:'hit',ttl:3})}}
+    else{Q.mHit++;if(Tb&&Tb.cv){if(!Tb.cv.dead&&CONV.armor(Tb.cv)>0)say(pick(['Zásah! Ještě žije, šmejd.','Zásah, ale ten zmrd jede dál!','Trefa! Ještě jednou.','[shouts] Sanchez tě přejede, kundo, jak Maserati!']),{who:'STŘELEC',pri:2,key:'hit',ttl:3})}else say(Q.mhits>=2?'Přímý zásah, cíl hoří!':'Zásah!',{who:'STŘELEC',pri:2,key:'hit',ttl:3})}}
   function onMiss(m,dc){if(Q.ms!=='run')return;if(Q.mode==='escape'&&m.tc){return}if(Q.mode==='escape'){if(m.g&&dc<40)med('miss',{pri:2,key:'miss'})}
     else if(m.g&&dc<40)say(pick(['Minula, uhnul ten hajzl.','Vedle, kurva, uhnul na poslední chvíli.']),{who:'STŘELEC',pri:1,key:'miss',cd:4,ttl:3})}
   function blast(x,y,z,S,pw){try{for(let j=0;j<60;j++){const a=Math.random()*PI*2,sp=3+Math.random()*10;FIRE.emit(x+(Math.random()-.5),y+Math.random()*.5,z+(Math.random()-.5),Math.cos(a)*sp,2+Math.random()*8,Math.sin(a)*sp,.4+Math.random()*.6,.6+Math.random()*.6,.25,1,.45+Math.random()*.35,.08,.95,-.8)}
