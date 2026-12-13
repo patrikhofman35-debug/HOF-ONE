@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.8';
+window.HOF_VERSION = '1.9.9';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.9', at: '2026-12-13T09:30:00+01:00', items: [
+      ['nove', 'Vysílačka umí přehrávat nahrané hlasy ze serveru, takže na počítači i na telefonu bude znít stejně. Hlasy vyrábí ElevenLabs: Medvěd a střelec jsou drsný pětačtyřicetiletý frajer, Hnízdo a Věž klidný velitel. Server je vyrobí jednou a pak je jen posílá. Hlas jde přes filtr vysílačky. Dokud na serveru není klíč ElevenLabs, mluví hlas prohlížeče jako dřív.'],
+      ['nove', 'Nové hlášky: Medvěd i střelec ve vrtulníku teď sprostě nadávají nepříteli a občas prohodí sprostý vtip. Při první dávce Medvěd zařve „Praha je moje, ty zmrde!“ a zopakuje to, když vrtulník sestřelí. Střelec ve vrtulníku to zařve, když zničí první auto konvoje. Pravidelná hlášení polohy ve vrtulníku nahradily občasné poznámky.']
+    ]
+  },
   {
     v: '1.9.8', at: '2026-12-13T01:20:00+01:00', items: [
       ['nove', 'Nové zvuky zbraní. Kulomet .50 na jeepu má hluboký, tvrdý štěk s ozvěnou údolím, kanón vrtulníku je nižší a delší. Raketa při odpalu zahřmí a za letu hvízdá, a když letí k tobě, výška se mění. Výbuch má tlakovou vlnu a dlouhé dunění. Všechno se vzdáleností slábne, ztrácí výšky a zpožďuje se, jak dlouho k tobě zvuk letí.'],

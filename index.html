@@ -7288,29 +7288,52 @@ var RADIO=(function(){
   function chatter(dur){if(!can())return;try{const ac=AU.ac,t=ac.currentTime,s=ac.createBufferSource();s.buffer=AU.nb;s.loop=true;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1000;bp.Q.value=2.2;
       const g=ac.createGain();g.gain.setValueAtTime(0,t);let x=t+.03;while(x<t+dur){const L=.07+Math.random()*.13,a=.025+Math.random()*.03;g.gain.linearRampToValueAtTime(a,x+L*.3);g.gain.linearRampToValueAtTime(a*.15,x+L);bp.frequency.setValueAtTime(650+Math.random()*900,x);x+=L+(Math.random()<.2?.12:0)}
       g.gain.linearRampToValueAtTime(0,x+.05);s.connect(bp);bp.connect(g);g.connect(AU.mg);s.start(t);s.stop(x+.1)}catch(e){}}
+  // ---------- nahrané hlasy (server /api/voice: ElevenLabs, stejný hlas na počítači i telefonu); když nejsou, mluví hlas prohlížeče ----------
+  // věta smí obsahovat pokyny pro herce v hranatých závorkách ([shouts], [laughs]) – do titulků ani do hlasu prohlížeče nejdou
+  const VX={on:false,cfg:'',asked:false,cache:new Map(),miss:new Map()};
+  const clean=t=>String(t).replace(/\[[^\]]*\]\s*/g,'').replace(/\s{2,}/g,' ').trim();
+  const spkOf=w=>/MEDV/i.test(w)?'MEDVED':/STŘEL|STREL/i.test(w)?'STRELEC':'VELITEL';
+  function vid(w,t){const s=w+'|'+t;let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(36)+'_'+s.length.toString(36)}
+  function vxInit(){if(VX.asked)return;VX.asked=true;try{fetch('/api/voice/info',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.on){VX.on=true;VX.cfg=j.cfg||''}}).catch(()=>{})}catch(e){}}
+  vxInit();
+  function warm(m){if(!VX.on||!can()||Q.off)return;const w=spkOf(m.who),id=vid(w,m.raw);m.vid=id;if(VX.cache.has(id))return;const ms=VX.miss.get(id);if(ms&&performance.now()-ms<60000)return;
+    const e={st:'loading',buf:null};VX.cache.set(id,e);
+    fetch('/api/voice/a/'+id+'.mp3?w='+w+'&t='+encodeURIComponent(m.raw)+'&c='+VX.cfg).then(r=>{if(!r.ok)throw new Error('voice '+r.status);return r.arrayBuffer()})
+      .then(ab=>new Promise((ok,no)=>{try{const p=AU.ac.decodeAudioData(ab,ok,no);if(p&&p.catch)p.catch(no)}catch(x){no(x)}})).then(b=>{e.st='ok';e.buf=b})
+      .catch(()=>{VX.cache.delete(id);VX.miss.set(id,performance.now())})}
+  const vxState=m=>{const e=m.vid&&VX.cache.get(m.vid);return e?e.st:''};
+  // vysílačka: pásmo 280–3600 Hz, zvýrazněné středy, měkké přebuzení
+  let vxCurve=null;function vxPlay(m,e){const ac=AU.ac,src=ac.createBufferSource();src.buffer=e.buf;const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=280;
+    const pk=ac.createBiquadFilter();pk.type='peaking';pk.frequency.value=1900;pk.Q.value=.9;pk.gain.value=5;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3600;
+    if(!vxCurve){vxCurve=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;vxCurve[i]=Math.tanh(2.4*x)/Math.tanh(2.4)}}const ws=ac.createWaveShaper();ws.curve=vxCurve;
+    const g=ac.createGain();g.gain.value=1.35;src.connect(hp);hp.connect(pk);pk.connect(lp);lp.connect(ws);ws.connect(g);g.connect(AU.mg);const t0=ac.currentTime+.09;src.start(t0);m.src=src;
+    m.until=performance.now()/1000+.09+e.buf.duration+.2}
   // ---------- fronta ----------
   function say(text,o){o=o||{};const now=performance.now()/1000;if(o.cd&&o.key){const c=Q.cool[o.key];if(c&&now<c)return false;Q.cool[o.key]=now+o.cd}
-    const m={text,who:o.who||'',pri:o.pri||0,key:o.key||'',exp:now+(o.ttl||8),alt:!!o.alt,hot:!!o.hot,pitch:o.pitch,rate:o.rate};
+    const m={text:clean(text),raw:String(text),who:o.who||'',pri:o.pri||0,key:o.key||'',exp:now+(o.ttl||8),alt:!!o.alt,hot:!!o.hot,pitch:o.pitch,rate:o.rate,q:now};warm(m);
     if(m.key){for(let i=Q.q.length-1;i>=0;i--)if(Q.q[i].key===m.key)Q.q.splice(i,1)}
     if(m.pri>=3&&Q.cur&&Q.cur.pri<3){Q.q.unshift(m);stop(true);return true}
     let k=Q.q.length;while(k>0&&Q.q[k-1].pri<m.pri)k--;Q.q.splice(k,0,m);if(Q.q.length>6)Q.q.length=6;return true}
-  function stop(cut){if(!Q.cur)return;Q.cur=null;if(has)try{speechSynthesis.cancel()}catch(e){}bed(false);if(!cut)sqClose()}
+  function stop(cut){if(!Q.cur)return;const c=Q.cur;Q.cur=null;if(c.src)try{c.src.stop()}catch(e){}if(has)try{speechSynthesis.cancel()}catch(e){}bed(false);if(!cut)sqClose()}
   function start(m){Q.cur=m;const d=el(),now=performance.now()/1000;d.querySelector('b').textContent=m.who||'VYSÍLAČKA';d.querySelector('span').textContent=m.text;d.classList.add('on');d.classList.toggle('hot',m.hot);
     const est=.8+m.text.length*.062;m.until=now+est*1.8+1.2;
-    const voice=!Q.off&&can()&&has&&Q.ok;sqOpen();bed(true);
+    const e=VX.on&&!Q.off&&can()&&m.vid?VX.cache.get(m.vid):null;sqOpen();bed(true);
+    if(e&&e.st==='ok'){try{vxPlay(m,e);return}catch(x){}}
+    const voice=!Q.off&&can()&&has&&Q.ok;
     if(voice){try{const u=new SpeechSynthesisUtterance(m.text);u.lang='cs-CZ';const v=m.alt&&Q.vB?Q.vB:Q.vA;if(v)u.voice=v;u.rate=m.rate||(m.pri>=3?1.2:1.1);u.pitch=m.pitch||(m.alt&&!Q.vB?1.18:.95);u.volume=1;
         u.onend=u.onerror=()=>{if(Q.cur===m)m.until=Math.min(m.until,performance.now()/1000+.15)};
         setTimeout(()=>{if(Q.cur===m)try{speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}},90)}catch(e){}}
     else{m.until=now+est;chatter(Math.min(est,2.6))}}
   function tick(){const now=performance.now()/1000;
     if(Q.cur&&now>=Q.cur.until){Q.cur=null;bed(false);sqClose();Q.hideT=now+1.6}
-    if(!Q.cur){while(Q.q.length&&Q.q[0].exp<now)Q.q.shift();if(Q.q.length)start(Q.q.shift());else if(Q.el&&Q.hideT&&now>Q.hideT){Q.el.classList.remove('on');Q.hideT=0}}}
+    if(!Q.cur){while(Q.q.length&&Q.q[0].exp<now)Q.q.shift();if(Q.q.length&&vxState(Q.q[0])==='loading'&&now-Q.q[0].q<1.4)return;   // nahraný hlas se ještě stahuje – chvíli počkat
+      if(Q.q.length)start(Q.q.shift());else if(Q.el&&Q.hideT&&now>Q.hideT){Q.el.classList.remove('on');Q.hideT=0}}}
   function clear(){Q.q.length=0;stop(true);if(Q.el)Q.el.classList.remove('on');Q.hideT=0;Q.cool={}}
   // iOS / Safari: první hlas musí zaznít z kliknutí – volá se z tlačítka Start
   function prime(){if(!has||Q.primed)return;Q.primed=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
   function toggle(){Q.off=!Q.off;try{localStorage.setItem('hof.radio',Q.off?'0':'1')}catch(e){}if(Q.off)try{speechSynthesis.cancel()}catch(e){}if(typeof toast==='function')toast(Q.off?'Hlas vysílačky vypnut (titulky zůstávají)':'Hlas vysílačky zapnut');return!Q.off}
-  function hint(){if(Q.hint)return;Q.hint=true;setTimeout(()=>{if(!Q.ok&&typeof toast==='function')toast('Vysílačka: prohlížeč nemá český hlas – hlášení čti v titulcích (český hlas jde doinstalovat v nastavení systému)')},3000)}
-  return{say,tick,clear,prime,toggle,hint,Q,get busy(){return!!Q.cur||Q.q.length>0},get voice(){return Q.ok&&!Q.off}}})();
+  function hint(){if(Q.hint)return;Q.hint=true;setTimeout(()=>{if(!Q.ok&&!VX.on&&typeof toast==='function')toast('Vysílačka: prohlížeč nemá český hlas – hlášení čti v titulcích (český hlas jde doinstalovat v nastavení systému)')},3000)}
+  return{say,tick,clear,prime,toggle,hint,Q,VX,vid,clean,get busy(){return!!Q.cur||Q.q.length>0},get voice(){return(Q.ok||VX.on)&&!Q.off}}})();
 // ---- heli.js ----
 // ===== heli.js: mise Rallye Pursuit s bitevním vrtulníkem Mi-28 =====
 //  'escape' (Mise: útěk)     – hráč řídí rallye auto, AI vrtulník ho loví: drží se bokem, pak krátce zajede za auto, zaměří a odpálí, odpojí se, přeletí a znovu
@@ -7571,34 +7594,35 @@ var HELI=(function(){
   const radioBusy=()=>typeof RADIO!=='undefined'&&RADIO.busy;
   // ---------- MEDVĚD: kulometčík doprovodného jeepu – v misi útěk mluví hlavně on (v klidu, s nadhledem, občas vtip) ----------
   const MED={
-    intro:['Tady Medvěd, sedím za padesátkou. Ty řiď, já se postarám o toho komára.','Medvěd na příjmu. Mám plnou bednu nábojů a mizernou náladu. Jeď za mnou.','Tady Medvěd. Ty šlapeš na plyn, já mačkám spoušť. Férová dělba práce.'],
-    up:['Komár vzlétl. Tak pojď, zlatíčko.','Vzlétl. Konečně nějaká zábava.','Je ve vzduchu. Káva počká.'],
-    here:['Je tady. Nech ho na mně.','Vidím ho. Hezký vrtulník. Škoda ho.'],
-    open:['Tady máš dárek.','Úsměv, fotíme.','Tancuj, komáre.','Pozdravuj od padesátky.','Jdeme na to.','Mám ho na mušce.','Tohle bude hlasité.'],
-    hit:['Cink. Přímo do plechu.','Trefa.','To muselo bolet.','Bum. Do břicha.','A máš ho.','Tohle si zapiš, pilote.'],
-    smoke:['Kouří se z něj jak z grilu. Ještě chvíli.','Už mu to kašle.','Ten už je v půlce cesty do šrotu.'],
-    low:['Ještě pár ran a bude to plechová vločka.','Už se drží ve vzduchu jen ze zvyku.'],
-    tJeep:['Jde po mně. Konečně mě někdo bere vážně.','Vybral si mě. Má vkus.','Ke mně, zlato. Ke mně. Ty jeď, kurýre.'],
-    tPl:['Jde po tobě, kurýre. Kličkuj, já ho zatím ošoupu.','Teď si vybral tebe. Neboj, mám ho.'],
-    behind:['Jde ti za záda.','Leze ti na šest hodin. Připrav se.'],
-    misJeep:['Raketa na mě. No to je drzost.','Pálí na mě. Držte mi palce.'],
-    jeepHit:['Au. To štíplo.','Mám díru ve střeše. Teď je to kabriolet.','Žiju. Jeep vypadá hůř než já po sobotě.'],
-    jeepDead:['Tak a jsem pěšák. Jeep je na šrot, já žiju. Je tvůj, kurýre, šlápni na to!','Medvěd je venku a hoří mi bota. Jeď, kurýre, už tě nekryju!'],
-    misPl:['Raketa na tebe! Strhni to!','Pálí na tebe! Ostře zatoč!','Raketa! Uhni, ať nemusím sbírat šrot!'],
-    lock:['Zaměřuje tě. Kličkuj.','Má tě v hledáčku, uhýbej.'],
-    lock2:['Teď! Uhni!','Teď prudce!'],
-    lost:['Ztratil tě. Dobrý.','Setřásl jsi ho. Hezky.'],
-    miss:['Vedle. Řídíš jako ďábel.','Minula. Dobrá práce.','Netrefil. Pilot asi zapomněl brýle.'],
-    plHit:['Dostals to, ale jedeš. To se počítá.','Au. Ale pořád jedeš, dobrý.','Škrábnutí. Jeď dál.'],
-    plDead:['Kurýre? Kurýre! … Sakra.'],
-    gun:['Pálí po tobě kanónem!','Kanón! Drž se pod stromy!'],
-    forest:['Jsi v lese, tam tě nevidí.','Stromy tě kryjí. Drž se pod nimi.'],
-    quiet:['Klid. Komár se jen otáčí.','Tohle je lepší než dovolená v Chorvatsku.','Kdyby se někdo ptal, já tu nejsem.','Zajímalo by mě, jestli má ten pilot pojištění.','Dneska je hezky. Na sestřelování jako stvořený.'],
-    down:['A je dole. Pivo platíš ty, kurýre.','Sbohem, komáre. Kurýre, jeď domů.','Spadl. Zavolejte mu odtahovku.'],
-    fire:['Hoříš, kurýre! Jeď, dokud to jede!'],
-    k3:['Tři kilometry. V pohodě.'],k1:['Poslední kilometr. Neusni mi tam.'],k0:['Evakuace na dohled. Kryju ti záda.'],
-    bridge:['Most. Žádný úkryt, tak šlap.'],
-    win:['Dojel jsi. Pivo platíš ty.','Evakuace. Říkal jsem, že to bude brnkačka.']};
+    intro:['Tady Medvěd. Sedím za padesátkou a mám chuť někoho rozstřílet na sračky. Ty řiď, já se postarám o toho zmrda nahoře.','Medvěd na příjmu. Plná bedna nábojů, kocovina jak prase a nálada pod psa. Jeď za mnou a do ničeho se neser.','Tady Medvěd. Ty šlapeš na plyn, já mačkám spoušť. A jestli se ten hajzl ukáže, udělám mu z prdele cedník.'],
+    up:['Komár vzlétl. Tak pojď, ty zkurvená plechovko.','Je ve vzduchu. [laughs] Konečně, už jsem myslel, že se ten srab posral strachy.','Vzlétl. Kafe počká, teď se jde na vrtulník.'],
+    here:['Vidím ho. Hezkej vrtulník. Bude z něj hezkej šrot.','Je tady. Nech ho na mně, kurýre, tohle je moje práce.'],
+    praha:['[shouts] Praha je moje, ty zmrde!'],
+    open:['[shouts] Tumáš, ty čuráku!','Úsměv, kreténe, fotíme.','[shouts] Ochutnej padesátku, ty hajzle!','Tancuj, ty zasranej komáre!','Pozdravuj mámu, sráči.','Tohle bude hlasitý. Zacpi si uši, kurýre.','[shouts] Praha je moje, ty zmrde!'],
+    hit:['Cink! Přímo do plechu, ty debile.','Trefa. To tě muselo bolet, co, zmrde?','[laughs] Do prdele, to byla krása.','Bum. Rovnou do břicha, ty kurvo.','Tohle si zapiš, pilote. Velkým písmem.'],
+    smoke:['Kouří se z něj jak z grilu na zahradní párty. Ještě chvíli.','Už mu to kašle jak dědovi po dvaceti startkách.','Ten hajzl už je v půlce cesty do šrotu.'],
+    low:['Ještě pár ran a bude z tebe plechová vločka, ty sráči.','Už se ve vzduchu drží jen ze zvyku a ze strachu.'],
+    tJeep:['Jde po mně. Konečně mě někdo bere vážně. Pojď, ty zmrde!','Vybral si mě. Má vkus, ten parchant.','[shouts] Ke mně, ty čuráku! Ty jeď, kurýre!'],
+    tPl:['Jde po tobě, kurýre. Kličkuj, já mu zatím rozstřílím prdel.','Teď si vybral tebe. Neboj, mám ho na mušce.'],
+    behind:['Leze ti za zadek. Jak správnej úchyl.','Jde ti na šest hodin. Připrav se.'],
+    misJeep:['Raketa na mě. No to je drzost, ty hajzle.','Pálí na mě. Jestli to trefí, řekněte mojí ženě, že mám v garáži schovanou flašku.'],
+    jeepHit:['Au, do prdele! To štíplo.','Mám díru ve střeše. Teď je to kabriolet, ty zmrde.','Žiju. Jeep vypadá hůř než já po sobotě v hospodě.'],
+    jeepDead:['Tak a jsem pěšák. Jeep je v prdeli, já žiju. Je tvůj, kurýre, šlápni na to!','Medvěd je venku a hoří mi bota, kurva! Jeď, kurýre, už tě nekryju!'],
+    misPl:['Raketa na tebe! Strhni to, kurva!','Pálí na tebe! Ostře zatoč!','Raketa! Uhni, ať tě nemusím sbírat do sáčku!'],
+    lock:['Zaměřuje tě. Kličkuj jak opilej zajíc.','Má tě v hledáčku, uhýbej!'],
+    lock2:['Teď! Uhni, kurva!','Teď prudce!'],
+    lost:['Ztratil tě. Slepej debil.','Setřásl jsi ho. Hezky.'],
+    miss:['Vedle! [laughs] Řídíš jak ďábel.','Minula. Ten pilot asi zapomněl brejle doma.','Netrefil. Takhle se netrefí ani do mísy.'],
+    plHit:['Dostals to, ale jedeš. To se počítá.','Au. Ale pořád jedeš, dobrý.','Škrábnutí. Jizvy holky milujou.'],
+    plDead:['Kurýre? Kurýre! Do prdele...'],
+    gun:['Pálí po tobě kanónem! Drž se pod stromama!','Kanón! Ten zmrd po tobě kropí!'],
+    forest:['Jsi v lese, tam tě ten slepejš nevidí.','Stromy tě kryjou. Drž se pod nima.'],
+    quiet:['Klid. Komár se jen otáčí. Asi si šel vyčůrat.','Tohle je lepší než dovolená v Chorvatsku. A levnější.','Víš, proč pilot vrtulníku nemá holku? Protože neumí přistát. [laughs]','Moje žena říká, že moc střílím. Já říkám, že moc mluví.','Zajímalo by mě, jestli má ten pilot pojištění. Bude ho potřebovat.','Dneska je hezky. Na sestřelování jak stvořený.'],
+    down:['[shouts] Praha je moje, ty zmrde! [laughs] A je dole. Pivo platíš ty, kurýre.','Sbohem, ty zkurvenej komáre. Kurýre, jeď domů.','Spadl jak hovno z výšky. Zavolejte mu odtahovku.'],
+    fire:['Hoříš, kurýre! Jeď, dokud to jede, kurva!'],
+    k3:['Tři kilometry. V pohodě, stihneš ještě i cigaretu.'],k1:['Poslední kilometr. Neusni mi tam.'],k0:['Evakuace na dohled. Kryju ti prdel.'],
+    bridge:['Most. Žádnej úkryt, tak šlap na to.'],
+    win:['Dojel jsi. Pivo platíš ty, a pořádný.','Evakuace. Říkal jsem, že to bude brnkačka.']};
   const MEDL={};
   function med(k,o){const L=MED[k];if(!L||!L.length)return false;let i=Math.random()*L.length|0;if(L.length>1&&MEDL[k]===i)i=(i+1)%L.length;MEDL[k]=i;o=o||{};
     return say(L[i],Object.assign({who:'MEDVĚD · JEEP',pitch:.8,rate:o.pri>=3?1.14:1.02,ttl:4},o))}
@@ -7694,7 +7718,7 @@ var HELI=(function(){
     if(Q.ms!=='run')return;
     if(cvOn()){const al=CONV.alive().length;if(al===0)endRun(true,'dead');else if(Q.crash&&Q.crT>3.2)endRun(false,'crash');else if(CONV.finN>0)endRun(false,'fin');return}
     const a=svcAssess(S),H=S.hl||{};Q.dmg=a.tot;const fin=i>=T.M-4&&nd<25,dead=armor()<=0||a.tot>=.88||a.gone>=3||!!H.boom;   // požár sám misi nekončí – až výbuch (asi 18 s)
-    if(H.fire>0&&!Q.said.fire){Q.said.fire=1;if(Q.mode==='escape')med('fire',{pri:3,hot:true});else say('Cíl hoří!',{who:'STŘELEC',pri:2,ttl:3})}
+    if(H.fire>0&&!Q.said.fire){Q.said.fire=1;if(Q.mode==='escape')med('fire',{pri:3,hot:true});else say(pick(['Hoří! [laughs] Peče se jak buřt.','Hoří, zmrd jeden!']),{who:'STŘELEC',pri:2,ttl:3})}
     if(Q.mode==='escape'){if(fin)endRun(true,'fin');else if(dead)endRun(false,Q.mhits>=3?'hits':'dead')}
     else{if(dead)endRun(true,'dead');else if(Q.crash&&Q.crT>3.2)endRun(false,'crash');else if(fin)endRun(false,'fin')}}
   function endRun(win,why){if(Q.ms==='end')return;Q.ms='end';Q.win=win;Q.lock=0;Q.resT=0;const esc=Q.mode==='escape',t=Q.mt|0,ts=(t/60|0)+':'+('0'+t%60).slice(-2);let T,S;
@@ -7759,8 +7783,6 @@ var HELI=(function(){
     Q.lock=clamp(Q.lock+rate*dt,0,1);Q.misCool-=dt;Q.gunCool-=dt;
     if(Q.lock>=1&&Q.misCool<=0&&!Q.mis.some(m=>m.live)){fire(C,true);Q.lock=.1;Q.misCool=6.5;goAi('break')}
     if(atk&&can&&d<280&&Q.lock>.35&&Q.gunCool<=0&&Q.gunN<=0){Q.gunN=12;Q.gunT=0;Q.gunCool=4;Q.gtv=C.cv||null;if(!C.cv)med('gun',{pri:2,key:'gun',cd:18})}}
-  function rep(C,force){const hy=carYaw(C),c=clockOf(C.x,C.z,hy,Q.p[0],Q.p[2]),dh=Math.hypot(Q.p[0]-C.x,Q.p[2]-C.z);
-    say('Bandita '+clockW(c)+', '+distW(dh)+(Q.ai==='approach'?', rychle se blíží.':Q.p[1]-C.y>80?', vysoko.':'.'),{who:'OKO',pri:force?2:1,key:'pos',ttl:4})}
   // hlášení vysílačky: poloha vrtulníku, zámek, les, most, zbývající vzdálenost
   function escCalls(dt,C){
     if(Q.lock>.3&&!Q.said.l1){Q.said.l1=1;med('lock',{pri:2,key:'lock',hot:true,ttl:3})}
@@ -7824,7 +7846,7 @@ var HELI=(function(){
     else if(Q.land&&p[1]>h+.3)Q.land=false;
     if(!Q.land){const th=treeHit(p[0],p[1],p[2]);if(th){treeStrike(th);if(Q.crash)return}}
     Q.terr=0;if(!Q.land&&Math.hypot(v[0],v[2])>10){for(const k of[.6,1.2,1.8,2.6]){const x=p[0]+v[0]*k,z=p[2]+v[2]*k,y=p[1]+v[1]*k;if(y<surfY(x,z)+3){Q.terr=1;break}}
-      if(Q.terr)say(pick(['Terén! Táhni nahoru!','Pozor, terén!']),{who:'STŘELEC',pri:3,key:'terr',cd:6,ttl:2,hot:true})}
+      if(Q.terr)say(pick(['Terén! Táhni nahoru!','Terén, kurva! Nahoru!']),{who:'STŘELEC',pri:3,key:'terr',cd:6,ttl:2,hot:true})}
     const phC=clamp(-Math.atan(u*Q.yr/G),-.6,.6);Q.pit+=(-Q.th-Q.pit)*Math.min(1,dt*5);Q.rol+=((Q.phs+phC)-Q.rol)*Math.min(1,dt*4);
     animRot(dt);place()}
   // stromy: mřížka 16 m z výsadby scény (W.treeL); vrchol a koruna podle druhu a velikosti; rotor má poloměr ~8,7 m
@@ -7840,14 +7862,14 @@ var HELI=(function(){
     if(Q.wet){try{for(let j=0;j<40;j++)DUST.emit(Q.p[0]+(Math.random()-.5)*8,Q.p[1]+.3,Q.p[2]+(Math.random()-.5)*8,(Math.random()-.5)*6,3+Math.random()*7,(Math.random()-.5)*6,1.6,.5,2.4,.85,.9,.95,.8,-6,1.2,0)}catch(e){}}
     else{Q.boomed=1;blast(Q.p[0],Q.p[1]+2,Q.p[2],null,0);D.hull=1;dent(Q.p[0],Q.p[1]+.3,Q.p[2],0,1,0,3.2,.55);const nb=2+(Math.random()*2|0);for(let j=0;j<nb;j++)bladeHit(null,true);if(why!=='tree'||Math.random()<.5)tailBend(.22+Math.random()*.2,(Math.random()-.5)*.7)}
     if(why==='shot'){med('down',{pri:3,ttl:6});return}
-    say(why==='tree'?'Narazili jsme do stromů, padáme!':why==='water'?'Jsme ve vodě!':'Narazili jsme do terénu!',{who:'STŘELEC',pri:3,hot:true,ttl:3})}
+    say(why==='tree'?'Do prdele, stromy! Padáme!':why==='water'?'Jsme ve vodě, kurva!':'Do prdele, terén! Padáme!',{who:'STŘELEC',pri:3,hot:true,ttl:3})}
   // zásah z kulometu doprovodného jeepu (mise útěk): promáčklina v místě zásahu, trup a motor, občas rotor; úplně rozstřílený vrtulník padá = mise splněna
   function hitHeli(x,y,z,dx,dy,dz){if(!Q.on||Q.mode!=='escape'||Q.crash||Q.st!=='fly'||Q.ms!=='run')return;const D=Q.dm;Q.jh++;
     D.hull=Math.min(1,D.hull+.025);D.eng=Math.min(1,D.eng+.01+Math.random()*.014);if(Math.random()<.12)D.rot=Math.min(1,D.rot+.05);
     dent(x,y,z,dx,dy,dz,.55,.05+Math.random()*.05);try{for(let j=0;j<7;j++)FIRE.emit(x,y,z,(Math.random()-.5)*7,(Math.random()-.5)*5,(Math.random()-.5)*7,.25,.05,.03,1,.85,.5,1,9)}catch(e){}
     if(D.hull>.8&&!Q.said.jh8){Q.said.jh8=1;med('low',{pri:2,key:'jeep'})}else if(D.hull>.45&&!Q.said.jh5){Q.said.jh5=1;med('smoke',{pri:2,key:'jeep'})}else if(Q.jh===1||Math.random()<.12)med('hit',{pri:1,key:'jeep',cd:9})
     if(D.hull>=1||D.eng>=1){Q.down=true;crash('shot');endRun(true,'heli')}}
-  function onJeep(ev,d){if(ev==='open'&&Q.ms==='run'&&(!Q.said.jo||Math.random()<.3)){Q.said.jo=1;med('open',{pri:1,key:'jeep',cd:12,ttl:3})}}
+  function onJeep(ev,d){if(ev==='open'&&Q.ms==='run'){if(!Q.said.jo){Q.said.jo=1;med('praha',{pri:2,key:'jeep',cd:8,ttl:3})}else if(Math.random()<.3)med('open',{pri:1,key:'jeep',cd:12,ttl:3})}}
   function tracer(a,b,t,cb){Q.trc.push({a,b,t,T:t,mv:true,cb})}
   // ================= POŠKOZENÍ A DEFORMACE VRTULNÍKU (mise vrtulník) =================
   // Trup: promáčkliny přímo ve vrcholech modelu (bod nárazu převedený do souřadnic modelu, směr, poloměr, hloubka; zmačkání + ztmavnutí),
@@ -7904,16 +7926,16 @@ var HELI=(function(){
     if(Q.pit>.32)tailBend(.12+.1*e,(Math.random()-.5)*.2);
     v[1]=vn*.3;v[0]*=.55;v[2]*=.55;Q.yr+=(Math.random()-.5)*e*1.5;
     try{shake=Math.max(shake,.3+e*.6);sfxCrash(Math.min(1,.3+e*.6));for(let j=0;j<14;j++)DUST.emit(p[0]+(Math.random()-.5)*4,p[1]+.3,p[2]+(Math.random()-.5)*4,(Math.random()-.5)*6,1+Math.random()*3,(Math.random()-.5)*6,1.2,.6,2.2,.55,.5,.42,.6,-1,1.2,0)}catch(err){}
-    say(e>.6?'Tvrdý dopad, trup je poškozený!':'Dřeli jsme o zem, opatrně!',{who:'STŘELEC',pri:2,key:'hitg',cd:4,ttl:3,hot:e>.6})}
+    say(e>.6?'Au, kurva! Tvrdý dopad, trup je poškozený!':'Dřeli jsme o zem, opatrně, ty pilote.',{who:'STŘELEC',pri:2,key:'hitg',cd:4,ttl:3,hot:e>.6})}
   // strom: rotor (listy se ohnou / ulomí, rotor slábne) nebo trup (promáčklina z té strany); vrtulník od stromu odskočí
   function treeStrike(th){const t=th.t,p=Q.p,v=Q.v,D=Q.dm;if(t._hT!=null&&Q.t>=t._hT&&Q.t-t._hT<.8)return;t._hT=Q.t;
     const hs=Math.hypot(v[0],v[2]),dx=p[0]-t.x,dz=p[2]-t.z,dl=Math.hypot(dx,dz)||1,nx=dx/dl,nz=dz/dl,vn=v[0]*nx+v[2]*nz;
     if(vn<0){v[0]-=1.5*vn*nx;v[2]-=1.5*vn*nz}v[0]*=.65;v[2]*=.65;v[1]=Math.max(v[1],1);
     try{for(let j=0;j<18;j++)DUST.emit(t.x+(Math.random()-.5)*3,t.y+5+Math.random()*4,t.z+(Math.random()-.5)*3,(Math.random()-.5)*8,Math.random()*4,(Math.random()-.5)*8,1.6,.3,.7,.22,.42,.16,.85,-3,1.5,0)}catch(e){}
     if(th.rotor){D.rot=Math.min(1,D.rot+.14+clamp(hs/70,0,.3));bladeHit(null,Math.random()<.35+hs/90);Q.yr+=(Math.random()-.5)*2.2;try{sfxCrash(.35);shake=Math.max(shake,.5)}catch(e){}
-      say(D.rot>=1?'Rotor je na kusy, padáme!':'Rotor ve stromech! Nahoru!',{who:'STŘELEC',pri:3,key:'tree',cd:3,ttl:3,hot:true})}
+      say(D.rot>=1?'Rotor je na kusy, padáme, do prdele!':'Rotor ve stromech! Nahoru, kurva!',{who:'STŘELEC',pri:3,key:'tree',cd:3,ttl:3,hot:true})}
     if(th.body){const e=clamp(hs/28,.15,1.3);D.hull=Math.min(1,D.hull+e*.32);dent(p[0]-nx*1.6,p[1]+2.2,p[2]-nz*1.6,nx,0,nz,1.3+e*.8,.2+.35*e);try{sfxCrash(Math.min(1,.3+e*.5));shake=Math.max(shake,.4+e*.4)}catch(err){}
-      if(D.hull>=1){crash('tree');return}say('Narazili jsme do stromu!',{who:'STŘELEC',pri:2,key:'treeb',cd:3,ttl:3,hot:true})}}
+      if(D.hull>=1){crash('tree');return}say('Strom, kurva! Pozor!',{who:'STŘELEC',pri:2,key:'treeb',cd:3,ttl:3,hot:true})}}
   // vrak: každý další dopad promačká trup (spodek / bok podle náklonu), ulomí listy, ohne ocas; jednou vybuchne
   function wreckHit(vn,hs){const e=(vn+hs*.4)/10,p=Q.p,D=Q.dm,side=Math.abs(Q.rol)>.7,rx=Math.sin(Q.yaw),rz=Math.cos(Q.yaw),sg=Math.sign(Q.rol)||1;
     if(side)dent(p[0]+rx*sg*1.6,p[1]+1.6,p[2]+rz*sg*1.6,-rx*sg,.3,-rz*sg,1.6+e*.8,.25+.35*Math.min(1.5,e));else dent(p[0],p[1]+.3,p[2],0,1,0,2+e*.6,.2+.3*Math.min(1.5,e));
@@ -7924,9 +7946,9 @@ var HELI=(function(){
   // kouř a oheň z motoru, hlášení poškození
   function dmgTick(dt){const D=Q.dm,p=Q.p;if(Q.crash)return;
     if(D.eng>.4){Q.esm=(Q.esm||0)-dt;if(Q.esm<=0){Q.esm=D.eng>.75?.04:.09;try{const fx=Math.cos(Q.yaw),fz=-Math.sin(Q.yaw);SMOKE.emit(p[0]-fx*1.2,p[1]+4.3,p[2]-fz*1.2,(Math.random()-.5),1+Math.random(),(Math.random()-.5),2.4,.6,3,.12,.12,.12,.5,-.2);if(D.eng>.75)FIRE.emit(p[0]-fx*1.2,p[1]+4.2,p[2]-fz*1.2,0,1,0,.3,.7,.2,1,.55,.15,.9,-.3)}catch(e){}}}
-    if(Q.mode!=='hunt')return;const sd=D.sd;if(D.rot>.4&&!sd.r){sd.r=1;say('Rotor je poškozený, vrtulník slábne – opatrně!',{who:'STŘELEC',pri:2,ttl:4,hot:true})}
-    if(D.tr>.4&&!sd.t){sd.t=1;say(D.tr>=1?'Přišli jsme o ocasní rotor, točíme se!':'Ocasní rotor je poškozený, drž kurz!',{who:'STŘELEC',pri:3,ttl:4,hot:true})}
-    if(D.eng>.5&&!sd.e){sd.e=1;say(D.eng>.75?'Motor hoří!':'Motor kouří, ztrácíme výkon!',{who:'STŘELEC',pri:2,ttl:4,hot:true})}
+    if(Q.mode!=='hunt')return;const sd=D.sd;if(D.rot>.4&&!sd.r){sd.r=1;say('Rotor je poškozenej, slábneme. Opatrně, ať se neposereme.',{who:'STŘELEC',pri:2,ttl:4,hot:true})}
+    if(D.tr>.4&&!sd.t){sd.t=1;say(D.tr>=1?'Přišli jsme o ocasní rotor, točíme se jak káča, kurva!':'Ocasní rotor je poškozenej, drž kurz!',{who:'STŘELEC',pri:3,ttl:4,hot:true})}
+    if(D.eng>.5&&!sd.e){sd.e=1;say(D.eng>.75?'Motor hoří, do prdele!':'Motor kouří, ztrácíme výkon!',{who:'STŘELEC',pri:2,ttl:4,hot:true})}
     if(D.hull>.6&&!sd.h){sd.h=1;say('Trup je vážně poškozený – přistaň na heliportu, opravíme ho.',{who:'VĚŽ',pri:2,ttl:5})}}
   // konvoj: cíl = auto nejblíž ose nosu (a nejblíž vrtulníku); s rozpracovaným zámkem nebo řízenou raketou ve vzduchu se nepřepíná; T přepne ručně
   function pickTgt(dt){const L=CONV.alive();if(!L.length)return Q.tgv&&Q.tgv.c?Q.tgv:null;
@@ -7939,8 +7961,8 @@ var HELI=(function(){
     const n=L.length;toast('Cíl: '+(Q.tgv.sp.short)+' ('+(L.indexOf(Q.tgv)+1)+' / '+n+')')}
   function onKill(v){if(Q.mode==='escape'&&v&&v.sp&&v.sp.jeep){if(Q.ms==='run'){Q.at='p';Q.lockJ=0;med('jeepDead',{pri:3,hot:true,ttl:6})}return}
     if(!cvOn()||Q.ms==='end')return;Q.kills++;const n=CONV.alive().length;
-    if(n===2)say(pick(['Vozidlo zničeno! Zbývají dvě.','Jedno hoří! Další dvě ujíždějí.']),{who:'STŘELEC',pri:3,ttl:5,hot:true});
-    else if(n===1)say(pick(['Druhé vozidlo zničeno! Zbývá poslední!','Další hoří! Už jen poslední!']),{who:'STŘELEC',pri:3,ttl:5,hot:true})}
+    if(n===2)say(pick(['[shouts] Praha je moje, ty zmrde! Jedno hoří, zbývají dva.','Vozidlo zničeno! Další dva šmejdi ujíždějí.']),{who:'STŘELEC',pri:3,ttl:5,hot:true});
+    else if(n===1)say(pick(['Druhej je kaput! Zbývá poslední hajzl!','Další hoří! [laughs] Už jen poslední parchant!']),{who:'STŘELEC',pri:3,ttl:5,hot:true})}
   if(typeof CONV!=='undefined')CONV.onKill=onKill;
   // zaměřovač: cíl v kuželu před nosem (±20° do stran, od mírně nad obzorem po 65° dolů), do 1,6 km, viditelný; les zámek zpomalí
   function huntLock(dt,C){const dx=C.x-Q.p[0],dy=C.y-(Q.p[1]+1),dz=C.z-Q.p[2],dh=Math.hypot(dx,dz)||1,d=Math.hypot(dh,dy);Q.d=d;
@@ -7949,28 +7971,28 @@ var HELI=(function(){
     Q.cover+=(coverAt(C.x,C.z)-Q.cover)*Math.min(1,dt*2);
     const run=Q.ms==='run'&&!Q.crash,can=run&&Q.los&&az<.36&&dep>-.12&&dep<1.15&&d<1050&&d>60&&!Q.land&&Q.ammo.m>0;
     Q.lockOk=can;Q.lock=clamp(Q.lock+(can?.62*(1-.65*Q.cover)*clamp(1.45-d/1050,.45,1):-1.6)*dt,0,1);
-    if(Q.lock>=1&&!Q.said.lk){Q.said.lk=1;say(pick(['Zaměřeno! Odpal!','Mám ho, odpal!','Zámek, pal!']),{who:'STŘELEC',pri:2,key:'lock',cd:5,ttl:3})}if(Q.lock<.5)Q.said.lk=0;
+    if(Q.lock>=1&&!Q.said.lk){Q.said.lk=1;say(pick(['Zaměřeno! Pal!','Mám toho zmrda, pal!','Zámek, pal!']),{who:'STŘELEC',pri:2,key:'lock',cd:5,ttl:3})}if(Q.lock<.5)Q.said.lk=0;
     Q.gunCool-=dt;Q.gCool=(Q.gCool||0)-dt;
     // střelec: věž kanónu pod nosem (±100° do stran, dolů až 60°) střílí sama, když cíl vidí do 750 m
-    if(run&&!Q.land&&Q.ammo.g>0&&Q.los&&az<1.75&&dep>-.1&&dep<1.05&&d<650&&Q.gunCool<=0&&Q.gunN<=0){Q.gunN=Math.min(8,Q.ammo.g);Q.gunT=0;Q.gunCool=2.2+Math.random()*.8;say('Pálím!',{who:'STŘELEC',pri:0,key:'gun',cd:16,ttl:2})}
+    if(run&&!Q.land&&Q.ammo.g>0&&Q.los&&az<1.75&&dep>-.1&&dep<1.05&&d<650&&Q.gunCool<=0&&Q.gunN<=0){Q.gunN=Math.min(8,Q.ammo.g);Q.gunT=0;Q.gunCool=2.2+Math.random()*.8;say(pick(['Kropím!','Pálím, ty hajzle!']),{who:'STŘELEC',pri:0,key:'gun',cd:16,ttl:2})}
     if(Q.fireQ){Q.fireQ=false;pFire(C)}}
-  function pFire(C){if(Q.ms==='end'||Q.crash)return;if(Q.land){say('Nejdřív vzlétni.',{who:'STŘELEC',pri:1,key:'nolock',cd:4,ttl:2});return}
+  function pFire(C){if(Q.ms==='end'||Q.crash)return;if(Q.land){say('Nejdřív vzlétni, génie.',{who:'STŘELEC',pri:1,key:'nolock',cd:4,ttl:2});return}
     const guided=Q.lock>=1&&Q.ammo.m>0;if(guided&&Q.gCool>0){say('Moment, nabíjím další.',{who:'STŘELEC',pri:1,key:'nolock',cd:3,ttl:2});return}if(!guided&&Q.ammo.r<=0){say(Q.ammo.m>0?'Nejdřív zaměř cíl.':'Rakety došly – přistaň na heliportu.',{who:'STŘELEC',pri:1,key:'nolock',cd:4,ttl:2});return}
     if(Q.mis.filter(m=>m.live).length>=4)return;
     if(guided&&Q.mis.some(m=>m.live&&m.g&&!m.lost)){say('Počkej, první raketa ještě letí – drž ho v zaměřovači.',{who:'STŘELEC',pri:1,key:'nolock',cd:4,ttl:2});return}
-    if(guided){Q.ammo.m--;fire(C,true);Q.lock=0;Q.gCool=4;say(pick(['Raketa pryč.','Odpal!','Letí.']),{who:'STŘELEC',pri:1,key:'away',ttl:2})}else{Q.ammo.r--;fire(C,false)}}
+    if(guided){Q.ammo.m--;fire(C,true);Q.lock=0;Q.gCool=4;say(pick(['Raketa pryč.','Letí, ty sráči!','Dárek na cestě.']),{who:'STŘELEC',pri:1,key:'away',ttl:2})}else{Q.ammo.r--;fire(C,false)}}
   function rearm(dt){const D=Q.dm,pd=(W().pads||[]).find(p=>Math.hypot(p.x-Q.p[0],p.z-Q.p[2])<p.r+2),dmg=D.hull>.01||D.rot>.01||D.tr>.01||D.eng>.01||D.tail>0,need=Q.ammo.m<8||Q.ammo.r<38||Q.ammo.g<250||dmg;
     if(pd&&Q.land&&need&&Q.ms!=='end'&&!Q.crash){Q.armT+=dt;if(Q.armT>3){Q.armT=0;Q.ammo={m:8,r:38,g:250};if(dmg)dmgReset();say(dmg?'Opraveno a přezbrojeno. Zpátky do akce!':'Přezbrojeno, plné rakety i kanón. Zpátky do akce!',{who:'VĚŽ',pri:2,ttl:6});beep(880,.15,.15)}}else Q.armT=0}
   function huntCalls(dt,C){if(Q.ms!=='run'||Q.crash)return;const dh=Math.hypot(C.x-Q.p[0],C.z-Q.p[2]);
-    Q.repT-=dt;if(Q.repT<=0&&!radioBusy()){Q.repT=dh>600?8:11;if(Q.lock<.5)say('Cíl '+clockW(clockOf(Q.p[0],Q.p[2],Q.yaw,C.x,C.z))+', '+distW(dh)+'.',{who:'STŘELEC',pri:0,key:'pos',ttl:4})}
-    if(Q.cover>.55&&!Q.said.fo&&dh<1300){Q.said.fo=1;say(pick(['Cíl zajel do lesa, ztrácím ho.','Je pod stromy, nemám ho v zaměřovači.']),{who:'STŘELEC',pri:1,key:'fo',cd:20,ttl:4})}
-    else if(Q.cover<.2&&Q.said.fo){Q.said.fo=0;if(dh<1300)say('Cíl je zpátky na otevřeném.',{who:'STŘELEC',pri:1,key:'fo2',cd:20,ttl:3})}
-    const bi=W().brI;if(bi&&Q.ci>=bi[0]&&Q.ci<bi[1]&&!Q.said.br){Q.said.br=1;say('Cíl je na mostě, nemá kde se schovat. Teď!',{who:'STŘELEC',pri:2,ttl:4})}
+    Q.repT-=dt;if(Q.repT<=0&&!radioBusy()){Q.repT=40+Math.random()*25;if(Q.lock<.3&&Q.mt>30)say(pick(['Klid, ještě nám neutečou. Leda do pekla.','Víš, co je nejlepší na konvoji? Že se blbě schovává.','Moje tchyně jezdí rychlejc než tihle srabi.','Zatoč, ať je vidím. Mám chuť něco rozbít.']),{who:'STŘELEC',pri:0,key:'pos',ttl:4})}   // místo hlášení polohy jen občas poznámka
+    if(Q.cover>.55&&!Q.said.fo&&dh<1300){Q.said.fo=1;say(pick(['Zajel do lesa, ztrácím ho, srab.','Schovává se pod stromama, hajzl.']),{who:'STŘELEC',pri:1,key:'fo',cd:20,ttl:4})}
+    else if(Q.cover<.2&&Q.said.fo){Q.said.fo=0;if(dh<1300)say('Je zpátky na otevřeným. Teď.',{who:'STŘELEC',pri:1,key:'fo2',cd:20,ttl:3})}
+    const bi=W().brI;if(bi&&Q.ci>=bi[0]&&Q.ci<bi[1]&&!Q.said.br){Q.said.br=1;say('Je na mostě, nemá se kam schovat. Teď ho vyřiď!',{who:'STŘELEC',pri:2,ttl:4})}
     const L=Q.left;if(L<3000&&!Q.said.k3){Q.said.k3=1;say('Cíl má do evakuace tři kilometry.',{who:'VĚŽ',pri:1,ttl:8})}
     if(L<1000&&!Q.said.k1){Q.said.k1=1;say('Kilometr do evakuace! Zastav ho!',{who:'VĚŽ',pri:2,ttl:8})}
-    if(Q.ammo.m===0&&Q.ammo.r===0&&!Q.said.am){Q.said.am=1;say('Došly rakety. Přezbroj na heliportu, zbývá jen kanón.',{who:'STŘELEC',pri:2,ttl:6})}}
+    if(Q.ammo.m===0&&Q.ammo.r===0&&!Q.said.am){Q.said.am=1;say('Došly rakety. Přezbroj na heliportu, zbejvá jen kanón.',{who:'STŘELEC',pri:2,ttl:6})}}
   function huntFrame(dt,C){Q.g.visible=Q.camM!==1||Q.crash;
-    if(Q.ms==='brief'&&Q.t>9&&(!Q.park||cvOn())){Q.ms='run';Q.mt=0;say((cvOn()?'Konvoj se dal do pohybu. Je ':'Cíl se dal do pohybu. Je ')+distW(Math.hypot(C.x-Q.p[0],C.z-Q.p[2]))+' od tebe.',{who:'STŘELEC',pri:2,ttl:6})}
+    if(Q.ms==='brief'&&Q.t>9&&(!Q.park||cvOn())){Q.ms='run';Q.mt=0;say(cvOn()?'Konvoj se dal do pohybu. Jdeme lovit, ty hajzlové.':'Cíl se dal do pohybu. Jdeme lovit.',{who:'STŘELEC',pri:2,ttl:6})}
     pilotIn();pilotFly(dt);huntLock(dt,C);huntCalls(dt,C);rearm(dt);dmgTick(dt)}
 
   // ---------- AI řidič rallye auta (mise vrtulník): rychlostní profil z křivosti a povrchu, pure pursuit po ose, kličkování při zaměření, úhyb před raketou ----------
@@ -8042,9 +8064,9 @@ var HELI=(function(){
     Q.mis=Q.mis.filter(m=>m.live)}
   function onHit(m,Tb){if(Q.mode==='escape'&&Tb&&Tb.cv){if(CONV.armor(Tb.cv)>0)med('jeepHit',{pri:2,key:'hit'});return}
     if(Q.mode==='escape'){const a=Math.round(armor()*100);if(!(Q.mhits>=3||a<=0))med('plHit',{pri:3,hot:true,key:'hit'})}
-    else{Q.mHit++;if(Tb&&Tb.cv){if(!Tb.cv.dead&&CONV.armor(Tb.cv)>0)say(pick(['Zásah! Ještě žije.','Zásah, ale jede dál!','Trefa! Ještě jednou.']),{who:'STŘELEC',pri:2,key:'hit',ttl:3})}else say(Q.mhits>=2?'Přímý zásah, cíl hoří!':'Zásah!',{who:'STŘELEC',pri:2,key:'hit',ttl:3})}}
+    else{Q.mHit++;if(Tb&&Tb.cv){if(!Tb.cv.dead&&CONV.armor(Tb.cv)>0)say(pick(['Zásah! Ještě žije, šmejd.','Zásah, ale ten zmrd jede dál!','Trefa! Ještě jednou.']),{who:'STŘELEC',pri:2,key:'hit',ttl:3})}else say(Q.mhits>=2?'Přímý zásah, cíl hoří!':'Zásah!',{who:'STŘELEC',pri:2,key:'hit',ttl:3})}}
   function onMiss(m,dc){if(Q.ms!=='run')return;if(Q.mode==='escape'&&m.tc){return}if(Q.mode==='escape'){if(m.g&&dc<40)med('miss',{pri:2,key:'miss'})}
-    else if(m.g&&dc<40)say(pick(['Minula, uhnul.','Vedle, uhnul na poslední chvíli.']),{who:'STŘELEC',pri:1,key:'miss',cd:4,ttl:3})}
+    else if(m.g&&dc<40)say(pick(['Minula, uhnul ten hajzl.','Vedle, kurva, uhnul na poslední chvíli.']),{who:'STŘELEC',pri:1,key:'miss',cd:4,ttl:3})}
   function blast(x,y,z,S,pw){try{for(let j=0;j<60;j++){const a=Math.random()*PI*2,sp=3+Math.random()*10;FIRE.emit(x+(Math.random()-.5),y+Math.random()*.5,z+(Math.random()-.5),Math.cos(a)*sp,2+Math.random()*8,Math.sin(a)*sp,.4+Math.random()*.6,.6+Math.random()*.6,.25,1,.45+Math.random()*.35,.08,.95,-.8)}
       for(let j=0;j<24;j++)SMOKE.emit(x+(Math.random()-.5)*2,y+Math.random(),z+(Math.random()-.5)*2,(Math.random()-.5)*4,2+Math.random()*4,(Math.random()-.5)*4,2.5+Math.random()*2,.8,3.5,.1,.1,.1,.6,-.4);
       for(let j=0;j<16;j++)DUST.emit(x,y,z,(Math.random()-.5)*12,3+Math.random()*6,(Math.random()-.5)*12,1.6,.5,2.4,.5,.46,.4,.7,-1,1.2,0);

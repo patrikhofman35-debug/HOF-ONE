@@ -52,7 +52,7 @@ function sendFile(req, res, file) {
     h['content-encoding'] = 'gzip'; h['content-length'] = buf.length; h['vary'] = 'accept-encoding'; res.writeHead(200, h); res.end(buf);
   });
 }
-const BLOCK = /(^|\/)(\.|server\.js|mp\.js|Dockerfile|fly\.toml|FLY\.md|RAILWAY\.md|gitignore\.txt|data\/|tools\/|node_modules\/|README|package)/i;
+const BLOCK = /(^|\/)(\.|server\.js|mp\.js|voice\.js|Dockerfile|fly\.toml|FLY\.md|RAILWAY\.md|gitignore\.txt|data\/|tools\/|node_modules\/|README|package)/i;
 function serveStatic(req, res, urlPath) {
   let p = decodeURIComponent(urlPath.split('?')[0]);
   if (p === '/' || p === '' || p === '/editor' || p === '/editor/') p = '/index.html';   // /editor = hra v režimu editoru modelů
@@ -190,6 +190,7 @@ function openStream(req, res, onClose) {
 
 // ------------------------------------------------------------ multiplayer (přátelé, pozvánky, session)
 const MP = require('./mp.js')({ db, saveSoon, json, body, limited, userOf, slug, dataDir: path.dirname(DATA) });
+const VOICE = require('./voice.js')({ root: ROOT, dataDir: path.dirname(DATA), json, limited, ip: req => ipOf(req) });   // hlasy vysílačky (ElevenLabs)
 
 // ------------------------------------------------------------ komunitní auta z editoru modelů (/editor)
 // metadata v db.cars, samotný model (OKM1 v base64) jako soubor <data>/cars/<id>.txt; ukládá přihlášený hráč (max 5 aut), maže autor nebo admin
@@ -255,6 +256,7 @@ async function api(req, res, url) {
   if (parts[1] === 'auth' && req.method === 'POST') return auth(req, res, parts[2], ip);
   if (parts[1] === 'mp') return MP.handle(req, res, parts, url, ip, openStream, sse);
   if (parts[1] === 'cars') return cars(req, res, parts, ip);
+  if (parts[1] === 'voice') return VOICE.handle(req, res, parts, url);
   if (parts[1] === 'admin' && req.method === 'GET') { if (limited(ip + '/a', 10)) return json(res, 429, { error: 'rate' }); return json(res, 200, { admin: isAdmin(req), set: !!ADMIN_KEY }); }   // ověření admin klíče (hlavička x-hof-admin)
   if (parts[1] === 'db' && LIM[parts[2]]) {
     const c = parts[2];
