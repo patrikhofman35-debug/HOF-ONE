@@ -1,7 +1,15 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.12';
+window.HOF_VERSION = '1.9.13';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.13', at: '2026-12-15T09:00:00+01:00', items: [
+      ['nove', 'Mise útěk má nový průběh. Kulomet jeepu prvního banditu jen rozkouří. Před mostem střelec pustí kulomet, vytáhne protiletadlovou raketu, opře si ji o rameno a vrtulník jednou ranou sestřelí. Vrak zůstane ležet a hoří.'],
+      ['nove', 'Za mostem přiletí druhý bitevní vrtulník (tvůj nový model). Nejdřív se zaměří na jeep a salvou čtyř řízených raket ho rozstřílí na kusy. Pak jde po tobě.'],
+      ['nove', 'Na posledních asi 600 m před cílem se zezadu údolím přiřítí stíhačka (tvůj model F-22). Odpálí raketu, druhý vrtulník exploduje a spadne, stíhačka přelétne nad troskami, přitáhne a zmizí. Má vlastní hukot motorů s Dopplerem a na mapě ji ukazuje modrá šipka.'],
+      ['nove', 'Nové hlášky vysílačky: Medvěd k raketě a druhému vrtulníku, Hnízdo a pilot stíhačky Orel.']
+    ]
+  },
   {
     v: '1.9.12', at: '2026-12-13T21:45:00+01:00', items: [
       ['opravy', 'Oprava evakuace: auto u nákladního vrtulníku už nic „netahá“. Když se auto otřelo o bok vrtulníku, překrývaly se jeho neviditelné kolizní bloky. Vystrkovaly karoserii jeden do druhého, až ji roztáhly do výšky a auto se rozletělo. Kolize trupu jsou nově bez překryvů a sahají až k zemi, takže pod stěnu nepodjede ani kolo.'],
