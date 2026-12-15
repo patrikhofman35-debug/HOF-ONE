@@ -1,7 +1,18 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.13';
+window.HOF_VERSION = '1.9.14';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.14', at: '2026-12-15T19:00:00+01:00', items: [
+      ['nove', 'Déšť na rally: v nastavení trati (krok Trať) přibyla volba Počasí – Sucho / Déšť. Za deště se z prašné šotoliny stane bahenní polňačka s kolejemi a loužemi. Asfalt, štěrk i tráva víc kloužou. Prší, obloha se zatáhne, je slyšet déšť a listí ztmavne. Soupeř AI si jízdu přeplánuje. Časy v dešti mají vlastní žebříček (· déšť). V multiplayeru je vždy sucho.'],
+      ['nove', 'Kestrel K1 při řazení a po ubrání plynu blýská z výfuku fialovým zábleskem.'],
+      ['nove', 'Hypercar V12 při plném plynu ve vysokých otáčkách chrlí z bočních výfuků souvislý plamen, s otáčkami je delší a jasnější.'],
+      ['zmeny', 'Všechny mapy: na obloze jsou mraky, které se zvolna posouvají a mají barvu podle denní doby. V poledne je obloha modřejší.'],
+      ['zmeny', 'Terén a tráva: textury se už tolik neopakují, přibyly světlejší, tmavší a sušší skvrny. Kolem auta rostou trsy trávy, které se hýbou ve větru (na mobilu jich je méně).'],
+      ['zmeny', 'Stromy: na okruhu jsou místo kuželů skutečné smrky, listnáče a břízy. Stromy na všech mapách se pohupují ve větru a mají sytější zelenou. Krajina méně odráží oblohu, takže barvy nejsou vybledlé.'],
+      ['zmeny', 'Slabší barevné lemování na okrajích obrazu.']
+    ]
+  },
   {
     v: '1.9.13', at: '2026-12-15T09:00:00+01:00', items: [
       ['nove', 'Mise útěk má nový průběh. Kulomet jeepu prvního banditu jen rozkouří. Před mostem střelec pustí kulomet, vytáhne protiletadlovou raketu, opře si ji o rameno a vrtulník jednou ranou sestřelí. Vrak zůstane ležet a hoří.'],
