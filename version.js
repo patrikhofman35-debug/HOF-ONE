@@ -1,7 +1,12 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.14';
+window.HOF_VERSION = '1.9.15';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.15', at: '2026-12-15T22:00:00+01:00', items: [
+      ['opravy', 'Déšť se už nehýbe s kamerou. Kapky padají kolem auta a šikmé jsou jen podle rychlosti auta. Otáčení kamerou nebo přepnutí pohledu na ně nemá vliv.']
+    ]
+  },
   {
     v: '1.9.14', at: '2026-12-15T19:00:00+01:00', items: [
       ['nove', 'Déšť na rally: v nastavení trati (krok Trať) přibyla volba Počasí – Sucho / Déšť. Za deště se z prašné šotoliny stane bahenní polňačka s kolejemi a loužemi. Asfalt, štěrk i tráva víc kloužou. Prší, obloha se zatáhne, je slyšet déšť a listí ztmavne. Soupeř AI si jízdu přeplánuje. Časy v dešti mají vlastní žebříček (· déšť). V multiplayeru je vždy sucho.'],

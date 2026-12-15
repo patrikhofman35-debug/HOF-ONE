@@ -6406,9 +6406,9 @@ var WX=(()=>{const X={want:false,on:false,k:0,mesh:null,spl:null,snd:null,acc:0}
   function build(){if(X.mesh)return;const N=MOB?2200:6500,g=new THREE.BufferGeometry(),P=new Float32Array(N*6),E=new Float32Array(N*2);
     for(let i=0;i<N;i++){const x=Math.random(),y=Math.random(),z=Math.random();for(let k=0;k<2;k++){P[(i*2+k)*3]=x;P[(i*2+k)*3+1]=y;P[(i*2+k)*3+2]=z;E[i*2+k]=k}}
     g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('e',new THREE.BufferAttribute(E,1));
-    const m=new THREE.ShaderMaterial({uniforms:{t:{value:0},org:{value:new THREE.Vector3()},box:{value:new THREE.Vector3(56,26,56)},vel:{value:new THREE.Vector3(1.6,-11.5,.7)},cv:{value:new THREE.Vector3()},col:{value:new THREE.Color(0xc4ccd6)},op:{value:0}},
-      vertexShader:'attribute float e;uniform float t;uniform vec3 org,box,vel,cv;varying float vA;void main(){vec3 b=position*box+vel*t,lo=org-box*.5;vec3 w=lo+mod(b-lo,box);'+
-        'vec3 d=w-org;float r=length(d.xz)/(box.x*.5),fe=1.-smoothstep(.55,1.,r),fn=smoothstep(1.3,2.6,length(d));vec3 rv=vel-cv;w-=e*rv*.042;vA=fe*fn*(1.-e*.75);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
+    const m=new THREE.ShaderMaterial({uniforms:{t:{value:0},org:{value:new THREE.Vector3()},camP:{value:new THREE.Vector3()},box:{value:new THREE.Vector3(56,26,56)},vel:{value:new THREE.Vector3(1.6,-11.5,.7)},cv:{value:new THREE.Vector3()},col:{value:new THREE.Color(0xc4ccd6)},op:{value:0}},
+      vertexShader:'attribute float e;uniform float t;uniform vec3 org,box,vel,cv,camP;varying float vA;void main(){vec3 b=position*box+vel*t,lo=org-box*.5;vec3 w=lo+mod(b-lo,box);'+
+        'vec3 d=w-org;float r=length(d.xz)/(box.x*.5),fe=1.-smoothstep(.55,1.,r),fn=smoothstep(1.3,2.6,length(w-camP));vec3 rv=vel-cv;w-=e*rv*.042;vA=fe*fn*(1.-e*.75);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
       fragmentShader:'uniform vec3 col;uniform float op;varying float vA;void main(){gl_FragColor=vec4(col,op*vA);}',transparent:true,depthWrite:false});
     X.mesh=new THREE.LineSegments(g,m);X.mesh.frustumCulled=false;X.mesh.visible=false;X.mesh.renderOrder=5;sc.add(X.mesh);
     X.spl=makePS(MOB?260:600,false);X.spl.pts.renderOrder=4}
@@ -6470,11 +6470,13 @@ var WX=(()=>{const X={want:false,on:false,k:0,mesh:null,spl:null,snd:null,acc:0}
     if(on)build();X.k=on?1:0;if(X.mesh){X.mesh.visible=on}sound(on);setTOD(tod);try{grassUpd(true)}catch(e){}for(const m of TREEMATS)m.color.setScalar(on?.78:1);   // mokré listí je tmavší
     try{if(typeof RIV!=='undefined'&&RIV.Q&&RIV.Q.id==='rally'){RIV.Q.pre=null;RIV.newRun()}}catch(e){}
     try{if(typeof PL!=='undefined'&&PL&&PL.mapChanged)PL.mapChanged()}catch(e){}}
-  const _v=new THREE.Vector3(),_pc=new THREE.Vector3();let pcI=false;
-  function tick(dt){WINDU.value=(WINDU.value+dt)%6000;if(X.gim){try{grassUpd(false)}catch(e){}}if(X.cld){X.cld.position.copy(cam.position);X.cld.material.uniforms.t.value=(X.cld.material.uniforms.t.value+dt)%4000}if(!X.on||!X.mesh)return;const u=X.mesh.material.uniforms;u.t.value=(u.t.value+dt)%1000;u.org.value.copy(cam.position);u.op.value=.42*X.k*(1-.35*((TODS[tod]||{}).night||0));
-    if(pcI&&dt>0){_v.copy(cam.position).sub(_pc).multiplyScalar(1/dt);u.cv.value.lerp(_v,.3)}_pc.copy(cam.position);pcI=true;
+  const _v=new THREE.Vector3(),_pc=new THREE.Vector3();
+  function tick(dt){WINDU.value=(WINDU.value+dt)%6000;if(X.gim){try{grassUpd(false)}catch(e){}}if(X.cld){X.cld.position.copy(cam.position);X.cld.material.uniforms.t.value=(X.cld.material.uniforms.t.value+dt)%4000}if(!X.on||!X.mesh)return;const u=X.mesh.material.uniforms;u.t.value=(u.t.value+dt)%1000;u.camP.value.copy(cam.position);u.op.value=.42*X.k*(1-.35*((TODS[tod]||{}).night||0));
+    // kapky se řídí autem: krabice kolem auta, šikmé čáry podle rychlosti auta (otáčení kamerou na ně nemá vliv)
+    {let ok=false;try{if(R&&R.sim&&R.sim.wheels){const S=R.sim,P=S.P;let x=0,y=0,z=0;for(const w of S.wheels){x+=P[w.i*3];y+=P[w.i*3+1];z+=P[w.i*3+2]}_pc.set(x/4,y/4+4,z/4);const V=S.ctrl&&S.ctrl.vcm;if(V)_v.set(V[0],V[1]*.3,V[2]);else _v.set(0,0,0);ok=isFinite(_pc.x)}}catch(e){}
+     if(!ok){_pc.copy(cam.position);_v.set(0,0,0)}if(_v.lengthSq()>3600)_v.setLength(60);u.org.value.copy(_pc);u.cv.value.lerp(_v,Math.min(1,dt*8))}
     // odstřiky kapek na zemi kolem kamery
-    X.acc+=dt*(MOB?90:240);const W=WORLD;while(X.acc>=1){X.acc-=1;const a=Math.random()*6.283,r=1.5+Math.sqrt(Math.random())*20,x=cam.position.x+Math.cos(a)*r,z=cam.position.z+Math.sin(a)*r;let y=0;try{y=W.ground(x,z);if(W.water){const wd=W.water(x,z);if(wd>.02)y+=wd}}catch(e){}
+    X.acc+=dt*(MOB?90:240);const W=WORLD;while(X.acc>=1){X.acc-=1;const a=Math.random()*6.283,r=1.5+Math.sqrt(Math.random())*20,o=u.org.value,x=o.x+Math.cos(a)*r,z=o.z+Math.sin(a)*r;let y=0;try{y=W.ground(x,z);if(W.water){const wd=W.water(x,z);if(wd>.02)y+=wd}}catch(e){}
       X.spl.emit(x,y+.03,z,(Math.random()-.5)*.6,.9+Math.random()*.8,(Math.random()-.5)*.6,.16+Math.random()*.1,.05,.16,.78,.82,.88,.45,9)}
     X.spl.update(dt)}
   X.sync=sync;X.tick=tick;X.overcast=overcast;X.sound=sound;X.sky=sky;X.grassUpd=grassUpd;clouds();grass();return X})();
