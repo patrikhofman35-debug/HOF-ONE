@@ -1,7 +1,15 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.15';
+window.HOF_VERSION = '1.9.16';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.16', at: '2026-12-15T23:30:00+01:00', items: [
+      ['nove', 'Mise útěk: pro evakuaci teď přilétá nákladní vrtulník CH-47 s vlastním modelem podle dodané předlohy. Má hladký trup, kokpit s okny a boční nádrže, oba pylony, motory, podvozek i prostor pro náklad se sedačkami a světly. Servisní vůz se dovnitř vejde s rezervou.'],
+      ['nove', 'Zadní rampa CH-47 je jeden celistvý díl s protiskluzovými žebry a pojezdovými pásy. Po najetí auta se ve střihu zvedne a zavře záď.'],
+      ['nove', 'Rotory CH-47 jsou vymodelované nově: dva protiběžné tříčepelové rotory se střídajícími se listy. Hlavy mají závěsy, táhla, desku cykliky a tlumiče. Listy mají profil, kroucení a ochrannou lištu, za letu se zvednou a rozmažou do kotouče.'],
+      ['zmeny', 'Nový zvuk vrtulníků. Bitevní vrtulník (bandita i hráč) i nákladní CH-47 teď bouchají listy, šumí proud vzduchu a pískají turbíny. Jsou slyšet mnohem víc a i z dálky. Se vzdáleností ztrácejí výšky a CH-47 má typické těžké „cválání“ dvou rotorů.']
+    ]
+  },
   {
     v: '1.9.15', at: '2026-12-15T22:00:00+01:00', items: [
       ['opravy', 'Déšť se už nehýbe s kamerou. Kapky padají kolem auta a šikmé jsou jen podle rychlosti auta. Otáčení kamerou nebo přepnutí pohledu na ně nemá vliv.']

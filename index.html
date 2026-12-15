@@ -7389,6 +7389,30 @@ function placeMini(){const m=MM.c,t=$('top');if(!t)return;const y=Math.round(t.g
 // ===== GUNFX: syntetické zvuky zbraní misí – kulomet ráže .50 (jeep), kanón 30 mm (vrtulník), odpal a let raket, výbuch =====
 // každý výstřel: podzvukový „buch“ (sinus s padající výškou), tělo (šum přes dolní propust), třesk (šum přes horní propust) a ozvěna údolím;
 // se vzdáleností od kamery slábne, ztrácí výšky a přichází se zpožděním (zvuk 343 m/s)
+// zvuk rotoru vrtulníku: smyčka „plácání“ listů (tupý úder + ostrý mlask + krátký šum) podle počtu průchodů listů za sekundu, s kolísáním;
+// u tandemu (CH-47) se střídá přední a zadní rotor (nestejně silné údery = typické „cválání“); pod tím šum proudu vzduchu modulovaný průchody listů,
+// hučení převodovky a pískání turbín; vlastní kompresor (hlasitě bez přebuzení); se vzdáleností slábne pomaleji než motor auta a ztrácí výšky
+var ROTOR=(function(){
+  const B={};let bus=null;
+  function out(){if(bus&&bus.ac===AU.ac)return bus.n;const ac=AU.ac,c=ac.createDynamicsCompressor();c.threshold.value=-22;c.knee.value=10;c.ratio.value=4;c.attack.value=.003;c.release.value=.18;const g=ac.createGain();g.gain.value=2.1;c.connect(g);g.connect(AU.mg);bus={ac:AU.ac,n:c};return c}
+  function buf(fb,tan,f1){const ac=AU.ac,k=fb+'|'+tan+'|'+f1;if(B[k]&&B[k].ac===ac)return B[k].b;const sr=ac.sampleRate,N=Math.round(fb*2),n=sr*2,b=ac.createBuffer(1,n,sr),d=b.getChannelData(0);let sd=11;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647},W=2*Math.PI;
+    for(let i=0;i<N;i++){const odd=tan&&i%2,a0=(odd?.74:1)*(.84+.28*rn()),t0=Math.round((i+.05*(rn()-.5))/N*n),fq=f1*(odd?.87:1)*(.95+.1*rn()),sw=odd?.0011:.0008,m=Math.round(sr*.1);
+      for(let j=0;j<m;j++){const t=j/sr,e=Math.exp(-t/.024)*Math.min(1,t/.0018),th=(Math.sin(W*fq*t)+.5*Math.sin(W*fq*2.27*t)+.3*Math.sin(W*fq*4.1*t)*Math.exp(-t/.01))*e,g=(t-.0045)/sw,sl=-g*Math.exp(-g*g*.5),nz=(rn()*2-1)*Math.exp(-t/.006);d[(t0+j)%n]+=a0*(th*.75+sl*1.1+nz*.38)}}
+    let mx=0;for(let i=0;i<n;i++)mx=Math.max(mx,Math.abs(d[i]));for(let i=0;i<n;i++)d[i]/=mx*1.05;B[k]={ac,b};return b}
+  // o: fb = průchody listů za sekundu při plných otáčkách (×2 musí být celé číslo), tan = tandem, f1 = výška úderu, turb = turbína, gear = převodovka, near = vzdálenost poloviční hlasitosti
+  function voice(o){const ac=AU.ac,m=ac.createGain();m.gain.value=0;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=8000;lp.Q.value=.5;m.connect(lp);lp.connect(out());
+    const s=ac.createBufferSource();s.buffer=buf(o.fb,!!o.tan,o.f1);s.loop=true;s.connect(m);
+    const n=ac.createBufferSource();n.buffer=AU.nb;n.loop=true;const nf=ac.createBiquadFilter();nf.type='lowpass';nf.frequency.value=420;const na=ac.createGain();na.gain.value=.26;
+    const lfo=ac.createOscillator();lfo.frequency.value=o.fb;const ld=ac.createGain();ld.gain.value=.2;lfo.connect(ld);ld.connect(na.gain);n.connect(nf);nf.connect(na);na.connect(m);
+    const t1=ac.createOscillator(),t2=ac.createOscillator();t1.type='sawtooth';t2.type='triangle';t1.frequency.value=o.turb;t2.frequency.value=o.turb*2.03;const tb=ac.createBiquadFilter();tb.type='bandpass';tb.frequency.value=o.turb*1.6;tb.Q.value=1.1;const tg=ac.createGain();tg.gain.value=0;t1.connect(tb);t2.connect(tb);tb.connect(tg);tg.connect(m);
+    const gw=ac.createOscillator();gw.type='triangle';gw.frequency.value=o.gear;const gg=ac.createGain();gg.gain.value=.025;gw.connect(gg);gg.connect(m);
+    s.start(0,Math.random()*1.9);n.start(0,Math.random()*1.5);lfo.start();t1.start();t2.start();gw.start();
+    return{o,m,lp,s,lfo,t1,t2,tg,gw,stop(){const t=ac.currentTime;m.gain.setTargetAtTime(0,t,.3);setTimeout(()=>{try{s.stop();n.stop();lfo.stop();t1.stop();t2.stop();gw.stop()}catch(e){}},1600)}}}
+  // vol 0..1, rpm 0..1 (otáčky), d = vzdálenost od kamery v m
+  function set(v,vol,rpm,d){if(!v||!AU)return;const ac=AU.ac,t=ac.currentTime,r=.6+.4*rpm,o=v.o,dd=Math.max(0,d-12),dv=o.near/(o.near+dd);if(AU.muted)vol=0;
+    v.m.gain.setTargetAtTime(vol*dv,t,.12);v.lp.frequency.setTargetAtTime(Math.max(420,14000/(1+dd/80)),t,.2);v.s.playbackRate.setTargetAtTime(r,t,.3);v.lfo.frequency.setTargetAtTime(o.fb*r,t,.3);
+    v.t1.frequency.setTargetAtTime(o.turb*(.45+.55*rpm),t,.4);v.t2.frequency.setTargetAtTime(o.turb*2.03*(.45+.55*rpm),t,.4);v.tg.gain.setTargetAtTime(.05*Math.min(1,rpm*1.4)*Math.max(0,1-dd/450),t,.3);v.gw.frequency.setTargetAtTime(o.gear*r,t,.3)}
+  return{voice,set,out}})();
 var GUNFX=(function(){
   const ok=()=>typeof AU!=='undefined'&&AU&&AU.ac&&!AU.muted;
   let bus=null;function out(){if(bus&&bus.ac===AU.ac)return bus.n;const ac=AU.ac,c=ac.createDynamicsCompressor();c.threshold.value=-14;c.knee.value=8;c.ratio.value=5;c.attack.value=.002;c.release.value=.15;const g=ac.createGain();g.gain.value=1;c.connect(g);g.connect(AU.mg);bus={ac:AU.ac,n:c};return c}
@@ -7856,15 +7880,12 @@ var HELI=(function(){
     if(!on&&Q.end&&Q.end.classList.contains('on'))Q.end.classList.remove('on')}
 
   // ---------- zvuk: rotor (šum s tepem listů); útěk: pípání zaměřování a varování před raketou; vrtulník: tón zaměřovače a varování před terénem ----------
-  function sndInit(){if(Q.snd||!AU||!AU.ac)return;try{const ac=AU.ac,src=ac.createBufferSource();src.buffer=AU.nb;src.loop=true;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=420;
-      const am=ac.createGain();am.gain.value=.5;const lfo=ac.createOscillator();lfo.frequency.value=18;const lg=ac.createGain();lg.gain.value=.45;lfo.connect(lg);lg.connect(am.gain);
-      const thump=ac.createOscillator();thump.type='sine';thump.frequency.value=38;const tg=ac.createGain();tg.gain.value=.35;thump.connect(tg);lg.connect(tg.gain);
-      const out=ac.createGain();out.gain.value=0;src.connect(lp);lp.connect(am);am.connect(out);tg.connect(out);out.connect(AU.mg);
+  function sndInit(){if(Q.snd||!AU||!AU.ac)return;try{const ac=AU.ac,rv=ROTOR.voice({fb:19,f1:66,turb:2150,gear:560,near:140});
       const tone=ac.createOscillator();tone.type='square';tone.frequency.value=1250;const tgn=ac.createGain();tgn.gain.value=0;const tf=ac.createBiquadFilter();tf.type='lowpass';tf.frequency.value=2400;tone.connect(tf);tf.connect(tgn);tgn.connect(AU.mg);
-      src.start();lfo.start();thump.start();tone.start();Q.snd={out,lfo,thump,tgn,tone}}catch(e){console.warn('heli snd',e)}}
+      tone.start();Q.snd={rv,tgn,tone}}catch(e){console.warn('heli snd',e)}}
   function sndTick(dt){if(!Q.snd)sndInit();const S=Q.snd;if(!S)return;const ac=AU.ac,t=ac.currentTime,act=active()&&!(AU.muted)&&!paused,pil=Q.mode==='hunt';
-    let vol=0;if(act){if(pil)vol=Q.crash?0:(Q.camM===1?.5:.36)*(.3+.7*Q.spool);else vol=.42*Math.pow(clamp(1-Q.d/1100,0,1),1.6)*(.35+.65*Q.spool)}
-    S.out.gain.setTargetAtTime(vol,t,.15);S.lfo.frequency.setTargetAtTime(6+12*Q.spool+(pil?Math.abs(Q.inp.c)*1.5:0),t,.3);
+    let vol=0;if(act&&Q.st!=='off')vol=pil?(Q.crash?0:(Q.camM===1?.55:.75)*(.3+.7*Q.spool)):.95*(.35+.65*Q.spool);
+    const cd=Q.p?Math.hypot(Q.p[0]-cam.position.x,Q.p[1]-cam.position.y,Q.p[2]-cam.position.z):Q.d;ROTOR.set(S.rv,vol,clamp(Q.spool+(pil?Math.abs(Q.inp.c)*.08:0),0,1),pil&&Q.camM===1?0:cd);
     const solid=act&&Q.lock>=(pil?1:.92)&&!Q.res;S.tone.frequency.setTargetAtTime(pil?880:1250,t,.01);S.tgn.gain.setTargetAtTime(solid?(pil?.05:.07):0,t,.02);
     if(!act||Q.res)return;
     if(!pil){const inc=Q.mis.find(m=>m.live);if(inc){Q.warnT-=dt;if(Q.warnT<=0){const tg=inc.tgo||2,now=inc.fz||tg<2;Q.warnT=now?.06:clamp(tg*.1,.07,.22);Q.wt=(Q.wt||0)^1;beep(now?1700:Q.wt?1500:950,now?.05:.09,.16,'square')}}
@@ -7911,94 +7932,202 @@ var HELI=(function(){
     if(H.fire>0&&!Q.said.fire){Q.said.fire=1;if(Q.mode==='escape')med('fire',{pri:3,hot:true});else say(pick(['Hoří! [laughs] Peče se jak buřt.','Hoří, zmrd jeden!']),{who:'STŘELEC',pri:2,ttl:3})}
     if(Q.mode==='escape'){if(EV.st==='off'&&(Q.left<720||fin))evCall();if(dead)endRun(false,Q.mhits>=3?'hits':'dead')}
     else{if(dead)endRun(true,'dead');else if(Q.crash&&Q.crT>3.2)endRun(false,'crash');else if(fin)endRun(false,'fin')}}
-  // ---------- EVAKUACE (mise útěk): nákladní vrtulník (Mi-26) na ploše za cílem → najetí po rampě → střih a odlet ----------
+  // ---------- EVAKUACE (mise útěk): nákladní vrtulník (CH-47) na ploše za cílem → najetí po rampě → střih a odlet ----------
   // stavy: off → in (přílet, ~15 s) → ready (stojí, rampa dole, čeká) → board (najel: zavírá rampu) → cut (vzlet a odlet) → done
   const EV={st:'off',t:0,M:null,p:[0,0,0],yaw:0,pit:0,rol:0,v:[0,0,0],rot:0,trot:0,rs:0,ramp:0,door:0,snd:null,bi:null,bw:null,floor:false,fk:0,solid:false,frz:false,hid:false,lz:null,P0:null,P1:null,P2:null,cine:false,shot:-1,camA:null,said:{}};
-  const EVL={hinge:-6.5,rampL:3.6,floor:1.0,front:5.6,half:1.65};   // podlaha a rampa v souřadnicích vrtulníku (x vpřed, z vpravo)
-  // model: trup jako dutá „trubka“ (zaoblený obdélník s otvorem = nákladový prostor), příď lisovaná z průřezu s prosklením, ocasní nosník, kýl,
-  // ocasní rotor, motory s gondolami, převodovka, osmilistý nosný rotor, podvozek, nádrže, okénka, rampa a dvoukřídlá zadní vrata (otvírací)
-  function evBuild(){if(EV.M)return EV.M;const g=new THREE.Group();g.name='evHeli';
-    const cv=document.createElement('canvas');cv.width=512;cv.height=256;const cx=cv.getContext('2d');cx.fillStyle='#4d5539';cx.fillRect(0,0,512,256);
-    const cols=['#3b4230','#5f6646','#2f3427','#6b6a4c'];let sd=7;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
-    for(let k=0;k<70;k++){cx.fillStyle=cols[k%4];cx.beginPath();cx.ellipse(rn()*512,rn()*256,18+rn()*60,10+rn()*30,rn()*3,0,7);cx.fill()}
-    const camo=new THREE.CanvasTexture(cv);camo.wrapS=camo.wrapT=THREE.RepeatWrapping;camo.repeat.set(.09,.09);
-    const M=(o)=>new THREE.MeshStandardMaterial(o),mBody=M({map:camo,roughness:.78,metalness:.15}),mBelly=M({color:0x3a3f33,roughness:.85,metalness:.1}),mIn=M({color:0x25282a,roughness:.95,metalness:.05,side:THREE.DoubleSide}),
-      mGlass=M({color:0x1b2a33,roughness:.12,metalness:.85}),mMet=M({color:0x4a4d50,roughness:.5,metalness:.7}),mDark=M({color:0x121314,roughness:.7,metalness:.4}),mTire=M({color:0x111111,roughness:.95}),
-      mBlade=M({color:0x24272a,roughness:.6,metalness:.3}),mDisc=new THREE.MeshBasicMaterial({color:0x2a2c2e,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}),mLight=new THREE.MeshBasicMaterial({color:0xffc070});
-    const add=(p,geo,mat,x,y,z,rx,ry,rz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);m.rotation.set(rx||0,ry||0,rz||0);m.castShadow=true;m.receiveShadow=true;p.add(m);return m};
-    // průřez trupu (u = do strany, v = výška): vnější zaoblený obdélník, otvor = nákladový prostor
-    const rr=(sh,u0,u1,v0,v1,rb,rt)=>{sh.moveTo(u0+rb,v0);sh.lineTo(u1-rb,v0);sh.quadraticCurveTo(u1,v0,u1,v0+rb);sh.lineTo(u1,v1-rt);sh.quadraticCurveTo(u1,v1,u1-rt,v1);sh.lineTo(u0+rt,v1);sh.quadraticCurveTo(u0,v1,u0,v1-rt);sh.lineTo(u0,v0+rb);sh.quadraticCurveTo(u0,v0,u0+rb,v0)};
-    const outer=new THREE.Shape();rr(outer,-2.3,2.3,.55,4.6,.6,1.1);const hole=new THREE.Path();rr(hole,-1.72,1.72,EVL.floor,4.12,.08,.45);outer.holes.push(hole);
-    const hull=new THREE.ExtrudeGeometry(outer,{depth:12.6,bevelEnabled:false,curveSegments:6});hull.rotateY(Math.PI/2);hull.translate(EVL.hinge,0,0);
-    add(g,hull,[mBody,mBody]).material=[mBody,mIn];
-    // příď: průřez se zužuje k zaoblené špičce, horní přední část prosklená
-    {const ring=new THREE.Shape();rr(ring,-2.3,2.3,.55,4.6,.6,1.1);const pts=ring.getSpacedPoints(48).slice(0,48),v0=2.575,K=12,pos=[],idx=[],gi=[];
-      for(let k=0;k<=K;k++){const t=k/K,x=EVL.hinge+12.6+4.8*t,sx=Math.sqrt(Math.max(0,1-Math.pow(t,1.7))),sy=Math.sqrt(Math.max(0,1-Math.pow(t,2.3))),oy=.45*t*t;for(const p of pts)pos.push(x,v0+(p.y-v0)*sy+oy,-p.x*sx)}
-      for(let k=0;k<K;k++)for(let i=0;i<48;i++){const a=k*48+i,b=k*48+(i+1)%48,c=(k+1)*48+i,d=(k+1)*48+(i+1)%48,p=pts[i],t=(k+.5)/K,gl=t>.25&&t<.86&&p.y>3.0&&Math.abs(p.x)<2.2;(gl?gi:idx).push(a,c,b,b,c,d)}
-      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));const all=idx.concat(gi);geo.setIndex(all);geo.addGroup(0,idx.length,0);geo.addGroup(idx.length,gi.length,1);
-      const uv=[];for(let q=0;q<pos.length;q+=3)uv.push(pos[q]*1,pos[q+1]+pos[q+2]);geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.computeVertexNormals();
-      const m=add(g,geo,mBody);m.material=[mBody,mGlass]}
-    // okénka v nákladovém prostoru, svítilny uvnitř
-    for(let k=0;k<7;k++)for(const s of[-1,1]){const w=add(g,new THREE.CircleGeometry(.27,14),mGlass,-4.5+k*1.55,3.15,s*2.315,0,s>0?0:Math.PI,0)}
-    for(let k=0;k<4;k++)add(g,new THREE.BoxGeometry(.6,.05,.12),mLight,-4.5+k*3,4.08,0);
-    // nádrže / podvozkové gondoly, podvozek (přední dvojkolo, hlavní dvojkola)
-    for(const s of[-1,1]){add(g,new THREE.CylinderGeometry(.55,.55,6.2,14),mBody,-1.8,1.35,s*2.75,0,0,Math.PI/2);add(g,new THREE.SphereGeometry(.55,12,8),mBody,1.3,1.35,s*2.75);add(g,new THREE.SphereGeometry(.55,12,8),mBody,-4.9,1.35,s*2.75);
-      add(g,new THREE.CylinderGeometry(.09,.09,1.3,8),mMet,-2.6,.75,s*2.75);for(const dz of[-.32,.32])add(g,new THREE.CylinderGeometry(.6,.6,.36,18),mTire,-2.6,.6,s*2.75+dz,Math.PI/2,0,0)}
-    add(g,new THREE.CylinderGeometry(.08,.08,1.2,8),mMet,9.0,.9,0);for(const dz of[-.26,.26])add(g,new THREE.CylinderGeometry(.45,.45,.28,16),mTire,9.0,.45,dz,Math.PI/2,0,0);
-    // horní paluba: převodovka, dvě motorové gondoly se sáním a výfuky, stožár rotoru
-    add(g,new THREE.BoxGeometry(6.4,1.1,3.0),mBody,1.2,5.1,0);
-    for(const s of[-1,1]){add(g,new THREE.CylinderGeometry(.72,.78,5.8,16),mBody,2.2,5.35,s*1.2,0,0,Math.PI/2);add(g,new THREE.CylinderGeometry(.6,.6,.1,16),mDark,5.12,5.35,s*1.2,0,0,Math.PI/2);
-      add(g,new THREE.CylinderGeometry(.45,.55,.9,12),mDark,-.95,5.45,s*1.45,0,s*.4,Math.PI/2+.25)}
-    add(g,new THREE.CylinderGeometry(.35,.45,1.6,12),mMet,1.0,6.3,0);
-    // ocasní nosník, kýl, stabilizátor
-    {const b=new THREE.CylinderGeometry(.5,1.15,14.5,16);b.rotateZ(Math.PI/2);const m=add(g,b,mBody,-13.2,4.15,0);m.rotation.z=-.05}
-    add(g,new THREE.BoxGeometry(3.2,4.6,.32),mBody,-20.6,6.0,0,0,0,.32);add(g,new THREE.BoxGeometry(2.2,.14,4.6),mBody,-18.6,4.7,0);
-    add(g,new THREE.BoxGeometry(1.6,.5,1.0),mDark,-6.9,4.4,0);
-    // nosný rotor (8 listů) + kotouč rozmazání; ocasní rotor (5 listů) vpravo na kýlu
-    const rot=new THREE.Group();rot.position.set(1.0,7.15,0);g.add(rot);add(rot,new THREE.CylinderGeometry(.75,.75,.45,16),mMet,0,0,0);
-    const bl=[];for(let k=0;k<8;k++){const a=k*Math.PI/4,pg=new THREE.Group();pg.rotation.y=a;rot.add(pg);const b=add(pg,new THREE.BoxGeometry(15.4,.09,.82),mBlade,8.2,0,0);bl.push(b)}
-    const disc=new THREE.Mesh(new THREE.CircleGeometry(16,48),mDisc);disc.rotation.x=-Math.PI/2;disc.position.set(1.0,7.15,0);g.add(disc);
-    const tr=new THREE.Group();tr.position.set(-21.2,7.2,.45);g.add(tr);add(tr,new THREE.CylinderGeometry(.22,.22,.4,10),mMet,0,0,0,Math.PI/2,0,0);
-    for(let k=0;k<5;k++){const pg=new THREE.Group();pg.rotation.z=k*Math.PI*2/5;tr.add(pg);add(pg,new THREE.BoxGeometry(.32,3.7,.05),mBlade,0,1.9,.05)}
-    // rampa (kloub na zadní hraně podlahy) a zadní vrata (dvě křídla, kloub na bocích otvoru)
-    const ramp=new THREE.Group();ramp.position.set(EVL.hinge,EVL.floor,0);g.add(ramp);add(ramp,new THREE.BoxGeometry(EVL.rampL,.2,3.36),mBelly,-EVL.rampL/2,-.1,0);
-    for(let k=0;k<6;k++)add(ramp,new THREE.BoxGeometry(.06,.05,3.2),mDark,-.4-k*.55,.02,0);
-    for(const sg of[-1,1])add(ramp,new THREE.BoxGeometry(EVL.rampL,.35,.2),mDark,-EVL.rampL/2,.17,sg*1.78);   // boční zábradlí rampy (fyzicky obrubník po stranách)
-    const doors=[];for(const s of[-1,1]){const pv=new THREE.Group();pv.position.set(EVL.hinge,0,s*1.74);g.add(pv);
-      const sh=new THREE.CylinderGeometry(1.74,1.74,3.12,14,1,true,s<0?Math.PI:Math.PI*1.5,Math.PI/2);sh.translate(0,(EVL.floor+4.12)/2,-s*1.74);const m=add(pv,sh,mBody);m.material=mBody.clone();m.material.side=THREE.DoubleSide;doors.push({pv,s})}
-    // nápisy: číslo na přídi, HOF-ONE na nosníku
-    const decal=(txt,w,h,col,fs)=>{const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.clearRect(0,0,512,128);x.fillStyle=col;x.font='bold '+fs+'px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,256,66);
-      const t=new THREE.CanvasTexture(c);return new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false})};
-    const dN=decal('47',2,1,'#e8e2c8',110),dH=decal('HOF-ONE',2,1,'#e8e2c8',92);
-    for(const s of[-1,1]){add(g,new THREE.PlaneGeometry(2.4,.6),dN,8.0,2.9,s*2.12,0,s>0?0:Math.PI,0).castShadow=false;add(g,new THREE.PlaneGeometry(4.2,1.05),dH,-12.5,4.2,s*.98,0,s>0?0:Math.PI,0).castShadow=false}
-    g.visible=false;sc.add(g);EV.M={g,rot,bl,disc,tr,ramp,doors,mDisc};return EV.M}
+  const EVL={hinge:-6.72,rampL:6.27,floor:1.92,front:4.7,half:2.5,zc:0,fs:0,bin:3.2,k:1.35,tgy:2.9,occ:[-13.8,12.5,4.9],rcl:.9086,
+    box:[[-.91,3.45,-3.325,5.81,3.45,.575],[-.91,3.45,3.325,5.81,3.45,.575],[8.6,3.5,0,3.7,3.5,3.9],[-9.31,3,-3.4,2.59,3,.5],[-9.31,3,3.4,2.59,3,.5]]};   // podlaha a rampa v souřadnicích vrtulníku (x vpřed, z vpravo)
+  // kvádry [x, y, z, půl-délka, půl-výška, půl-šířka]: boční stěny prostoru, příď s kokpitem, boky zádě vedle rampy – nepřekrývají se, sahají k zemi
+  // sloučení statických dílů (jeden draw call na materiál)
+  function evMerge(L){let n=0;const G=L.map(q=>{const g=q[0].index?q[0].toNonIndexed():q[0];g.applyMatrix4(q[1]);n+=g.attributes.position.count;return g});
+    const P=new Float32Array(n*3),N=new Float32Array(n*3);let o=0;for(const g of G){P.set(g.attributes.position.array,o);N.set(g.attributes.normal.array,o);o+=g.attributes.position.count*3;g.dispose()}
+    const r=new THREE.BufferGeometry();r.setAttribute('position',new THREE.BufferAttribute(P,3));r.setAttribute('normal',new THREE.BufferAttribute(N,3));r.computeBoundingSphere();return r}
+  const evMx=(x,y,z,rx,ry,rz,s)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),s?new THREE.Vector3(s[0],s[1],s[2]):new THREE.Vector3(1,1,1));
+  const evAB=(a,b)=>{const A=new THREE.Vector3(a[0],a[1],a[2]),B=new THREE.Vector3(b[0],b[1],b[2]),d=B.clone().sub(A),l=d.length();return[l,new THREE.Matrix4().compose(A.clone().add(B).multiplyScalar(.5),new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()),new THREE.Vector3(1,1,1))]};
+  // list rotoru: profil NACA 0012 (+ mírné prohnutí), kořen se zužuje do kruhového krčku, kroucení 11° → 1°, zúžený a dozadu ubraný konec, světlá ochranná lišta náběžné hrany
+  // (osa x = poloměr od středu rotoru; náběžná hrana ve směru otáčení: −z u předního rotoru (d = 1), +z u zadního (d = −1))
+  function evBlade(R,d){const NU=10,M=2*NU,us=[];for(let i=0;i<=NU;i++)us.push((1-Math.cos(i/NU*Math.PI))/2);
+    const th=u=>5*(.2969*Math.sqrt(u)-.126*u-.3516*u*u+.2843*u*u*u-.1015*u*u*u*u),cm=1.18,ST=[[2.45,.44,.66,.19],[2.8,.76,.32,.185],[3.2,1.06,.17,.175],[3.65,cm,.12,.165]];
+    for(let k=1;k<=6;k++){const r=3.65+(R-.7-3.65)*k/6;ST.push([r,cm,.12,.165-.145*k/6])}
+    ST.push([R-.32,1.05,.11,.02],[R-.12,.8,.1,.02],[R,.44,.08,.02]);
+    const pos=[],col=[],idx=[],c0=[.019,.0205,.0225],cl=[.115,.12,.125],ct=[.011,.011,.012];
+    ST.forEach((st,k)=>{const r=st[0],c=st[1],t=st[2],p=st[3],off=r>R-.5?.75*(cm-c):0,cp=Math.cos(p),sp=Math.sin(p),tip=r>R-.33;
+      for(let i=0;i<M;i++){const up=i<=NU,u=up?us[i]:us[M-i],yy=(up?1:-1)*th(u)*t*c+(k>1?.012*c*Math.sin(Math.PI*u):0),zz=(u-.25)*c+off;
+        pos.push(r,yy*cp-zz*sp,(yy*sp+zz*cp)*d);const q=tip?ct:u<.085?cl:c0;col.push(q[0],q[1],q[2])}});
+    const S=ST.length;for(let k=0;k<S-1;k++)for(let i=0;i<M;i++){const a=k*M+i,b=k*M+(i+1)%M,c=a+M,e=b+M;idx.push(a,c,b,b,c,e)}
+    const r0=pos.length/3;pos.push(ST[0][0],0,0);col.push(c0[0],c0[1],c0[2]);const r1=r0+1,lt=ST[S-1];pos.push(lt[0]+.02,0,(.75*(cm-lt[1])+.25*lt[1])*d);col.push(ct[0],ct[1],ct[2]);
+    for(let i=0;i<M;i++){idx.push(r0,(i+1)%M,i);idx.push(r1,(S-1)*M+i,(S-1)*M+(i+1)%M)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();return g}
+  function evDiscTex(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),gr=x.createRadialGradient(128,128,0,128,128,128);
+    gr.addColorStop(0,'rgba(22,24,24,0)');gr.addColorStop(.16,'rgba(22,24,24,0)');gr.addColorStop(.22,'rgba(26,28,29,.6)');gr.addColorStop(.88,'rgba(32,34,35,.42)');gr.addColorStop(.955,'rgba(70,72,74,.55)');gr.addColorStop(.985,'rgba(14,15,16,.5)');gr.addColorStop(1,'rgba(14,15,16,0)');
+    x.fillStyle=gr;x.fillRect(0,0,256,256);x.globalAlpha=.07;x.strokeStyle='#9a9a9a';for(let r=30;r<122;r+=6){x.lineWidth=1+(r*7)%3;x.beginPath();x.arc(128,128,r,0,7);x.stroke()}return new THREE.CanvasTexture(c)}
+  // ---------- CH-47: vlastní model podle dodaného modelu (proporce a rozměry převzaté, měřítko: servisní vůz se vejde s rezervou) ----------
+  // trup ze superelipsových průřezů plynule interpolovaných po délce (příď → kokpit → nákladový prostor → záď), záď za kloubem rampy otevřená po šikmé
+  // hraně 35° (zavřená rampa na ni přesně doléhá); boční nádrže, přední a zadní pylon, hřbetní tunel hřídele, dva motory na bocích zadního pylonu,
+  // podvozek (vpředu dvojkola, vzadu jednoduchá), kulatá okna, dveře, antény, majáky; uvnitř podlaha s kolejnicemi, žebra, sedačky, světla, přepážka kokpitu
+  const EVYD=x=>1.92+(-6.72-x)*.7002;   // šikmá hrana otvoru v zádi (= paluba zavřené rampy)
+  function evInt(K,x,k){const n=K.length;if(x>=K[0][0])return K[0][k];if(x<=K[n-1][0])return K[n-1][k];let i=0;while(i<n-2&&x<K[i+1][0])i++;
+    const sl=j=>{if(j<=0||j>=n-1)return 0;const a=(K[j][k]-K[j-1][k])/(K[j-1][0]-K[j][0]),b=(K[j+1][k]-K[j][k])/(K[j][0]-K[j+1][0]);return a*b<=0?0:2*a*b/(a+b)};
+    const h=K[i][0]-K[i+1][0],t=(K[i][0]-x)/h,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*K[i][k]+(t3-2*t2+t)*sl(i)*h+(3*t2-2*t3)*K[i+1][k]+(t3-t2)*sl(i+1)*h}
+  const evSE=(t,n)=>{const c=Math.cos(t),s=Math.sin(t);return[Math.sign(c)*Math.pow(Math.abs(c),2/n),Math.sign(s)*Math.pow(Math.abs(s),2/n)]};
+  // průřez trupu v místě x: [x, yb (spodek), yt (střecha), w (půlšířka), nb, nt (exponent spodní/horní půlky)]
+  const EVKB=[[12.24,3.2,3.5,.22,2.2,2.2],[12.12,2.98,3.82,.9,2.3,2.3],[11.9,2.84,4.0,1.38,2.5,2.4],[11.55,2.7,4.14,1.76,2.8,2.5],[11.15,2.52,4.34,1.97,3.2,2.6],
+    [10.75,2.33,4.72,2.1,3.8,2.7],[10.35,2.14,5.45,2.2,4.5,2.8],[9.95,1.92,6.25,2.3,5.2,3],[9.45,1.58,6.78,2.45,6,3.2],[8.85,1.22,6.98,2.62,7,3.4],[8.15,1.06,7.02,2.76,8,3.5],
+    [7.3,1.0,7.02,2.8,8,3.5],[-6.72,1.0,6.98,2.8,8,3.5],[-8.6,1.05,6.75,2.82,8,3.4],[-10.4,1.1,6.4,2.8,8,3.2],[-11.3,1.15,6.18,2.74,8,3.0],[-11.95,1.2,5.98,2.66,8,2.8]];
+  function evBS(x){return{yb:evInt(EVKB,x,1),yt:evInt(EVKB,x,2),w:evInt(EVKB,x,3),nb:evInt(EVKB,x,4),nt:evInt(EVKB,x,5)}}
+  function evBP(S,t){const s=Math.sin(t),q=evSE(t,s>=0?S.nt:S.nb),ym=(S.yb+S.yt)/2,h=(S.yt-S.yb)/2;return[q[0]*S.w,ym+q[1]*h]}   // → [z, y]
+  function evBT(S,y){let a=-Math.PI/2,b=Math.PI/2;for(let k=0;k<40;k++){const m=(a+b)/2;if(evBP(S,m)[1]<y)a=m;else b=m}return(a+b)/2}   // úhel na pravém boku ve výšce y
+  // mřížka z řad bodů (řada = průřez) → geometrie; sel(x,y,z) vybírá materiál (0 trup, 1 sklo, 2 jiné); víčka = vějíř ze středu; normály ven podle těžiště
+  function evGrid(R,sel,caps,ua){const nI=R.length,nJ=R[0].length,P=[],uv=[],G=[[],[],[]];
+    for(let i=0;i<nI;i++){let s=0;for(let j=0;j<nJ;j++){const p=R[i][j];if(j){const q=R[i][j-1];s+=Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])}P.push(p[0],p[1],p[2]);uv.push(p[ua||0]/3.2,s/3.2)}}
+    for(let i=0;i<nI-1;i++)for(let j=0;j<nJ-1;j++){const a=i*nJ+j,b=a+1,c=a+nJ,d=c+1;let k=0;if(sel){const p=R[i][j],q=R[i+1][j+1];k=sel((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2)}G[k].push(a,b,c,b,d,c)}
+    const nr=(a,b,c,ref)=>{const A=a*3,B=b*3,C=c*3,ax=P[B]-P[A],ay=P[B+1]-P[A+1],az=P[B+2]-P[A+2],bx=P[C]-P[A],by=P[C+1]-P[A+1],bz=P[C+2]-P[A+2],mx=(P[A]+P[B]+P[C])/3-ref[0],my=(P[A+1]+P[B+1]+P[C+1])/3-ref[1],mz=(P[A+2]+P[B+2]+P[C+2])/3-ref[2];
+      return(ay*bz-az*by)*mx+(az*bx-ax*bz)*my+(ax*by-ay*bx)*mz};
+    const cen=[0,0,0],nv=P.length/3;for(let i=0;i<P.length;i+=3){cen[0]+=P[i]/nv;cen[1]+=P[i+1]/nv;cen[2]+=P[i+2]/nv}
+    const ti=(Math.floor(nI/2)*(nJ-1)+Math.floor(nJ/3))*6,tr=G[0].length>ti+3?G[0]:G[0].concat(G[1]);
+    if(nr(tr[ti],tr[ti+1],tr[ti+2],cen)<0)for(const g of G)for(let k=0;k<g.length;k+=3){const t=g[k+1];g[k+1]=g[k+2];g[k+2]=t}
+    for(const cp of caps||[]){const ci=P.length/3,i0=cp.i*nJ,F=[];P.push(cp.c[0],cp.c[1],cp.c[2]);uv.push(cp.c[ua||0]/3.2,0);for(let j=0;j<nJ-1;j++)F.push(i0+j,i0+j+1,ci);if(cp.close)F.push(i0+nJ-1,i0,ci);
+      if(nr(F[0],F[1],F[2],cp.in)<0)for(let k=0;k<F.length;k+=3){const t=F[k+1];F[k+1]=F[k+2];F[k+2]=t}G[cp.g||0].push(...F)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    g.setIndex(G[0].concat(G[1],G[2]));g.addGroup(0,G[0].length,0);g.addGroup(G[0].length,G[1].length,1);g.addGroup(G[0].length+G[1].length,G[2].length,2);g.computeVertexNormals();g.computeBoundingSphere();return g}
+  // vodorovné průřezy (pylony): [y, x přední hrany, x zadní hrany, půlšířka]; spodní řada sleduje střechu trupu (o 4 cm pod ní)
+  function evPyl(K,n,M){const R=[];K.forEach((k,i)=>{const r=[];for(let j=0;j<=M;j++){const q=evSE(j/M*2*Math.PI,n),x=(k[1]+k[2])/2+q[0]*(k[1]-k[2])/2,z=q[1]*k[3];r.push([x,i?k[0]:evBS(x).yt-.04,z])}R.push(r)});
+    const L=K[K.length-1];return evGrid(R,null,[{i:K.length-1,c:[(L[1]+L[2])/2,L[0],0],in:[(L[1]+L[2])/2,L[0]-1,0],close:true}],1)}
+  function evPanelTex(){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle='#5c5f49';x.fillRect(0,0,512,512);
+    x.strokeStyle='rgba(30,32,22,.22)';x.lineWidth=1.5;for(const k of[0,256]){x.beginPath();x.moveTo(k+.5,0);x.lineTo(k+.5,512);x.stroke();x.beginPath();x.moveTo(0,k+96.5);x.lineTo(512,k+96.5);x.stroke()}
+    x.fillStyle='rgba(28,30,20,.18)';for(const k of[0,256]){for(let y=6;y<512;y+=12)x.fillRect(k+5,y,1.5,1.5);for(let xx=6;xx<512;xx+=12)x.fillRect(xx,k+101,1.5,1.5)}
+    const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+  function evDecal(txt,col,fs){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle=col;x.font='bold '+fs+'px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,256,66);
+    const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return new THREE.MeshStandardMaterial({map:t,transparent:true,depthWrite:false,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2})}
+  function evBuild(){if(EV.M)return EV.M;const g=new THREE.Group();g.name='evHeli';const lin=h=>new THREE.Color(h).convertSRGBToLinear(),PI=Math.PI;
+    const tex=evPanelTex(),mBody=new THREE.MeshStandardMaterial({map:tex,roughness:.74,metalness:.12,envMapIntensity:.9}),mIn=new THREE.MeshStandardMaterial({color:lin(0x6e7266),roughness:.88,metalness:.05,side:THREE.BackSide}),
+      mGl=new THREE.MeshStandardMaterial({color:lin(0x18232b),roughness:.06,metalness:.9,envMapIntensity:1.5}),mOl=new THREE.MeshStandardMaterial({color:lin(0x585a46),roughness:.72,metalness:.14}),
+      mOlD=new THREE.MeshStandardMaterial({color:lin(0x4f5240),roughness:.75,metalness:.12,side:THREE.DoubleSide}),mDark=new THREE.MeshStandardMaterial({color:lin(0x1c1d1c),roughness:.6,metalness:.4}),
+      mHub=new THREE.MeshStandardMaterial({color:lin(0x2c2e2f),roughness:.42,metalness:.65}),mMet=new THREE.MeshStandardMaterial({color:lin(0x7a7d80),roughness:.32,metalness:.85}),
+      mTire=new THREE.MeshStandardMaterial({color:lin(0x161616),roughness:.92}),mRib=new THREE.MeshStandardMaterial({color:lin(0x4a4e46),roughness:.8,metalness:.2,side:THREE.DoubleSide}),
+      mSeat=new THREE.MeshStandardMaterial({color:lin(0x7c2b22),roughness:.9}),mLt=new THREE.MeshBasicMaterial({color:0xffe6b0}),
+      mBl=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.3,side:THREE.DoubleSide}),dTex=evDiscTex();
+    const mk=(geo,mat,par)=>{const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;(par||g).add(m);return m};
+    // trup před kloubem rampy (uzavřené průřezy) + okna kokpitu
+    {const X=[];for(let x=12.24;x>8.05;x-=.11)X.push(x);for(let x=8.0;x>-6.7;x-=.74)X.push(x);X.push(-6.72);const M=128,R=X.map(x=>{const S=evBS(x),r=[];for(let j=0;j<=M;j++){const t=-PI/2+j/M*2*PI,q=evBP(S,t);r.push([x,q[1],q[0]])}return r});
+      const geo=evGrid(R,null,[{i:0,c:[12.3,3.35,0],in:[11,3.4,0]}]);mk(geo,mBody);g.add(new THREE.Mesh(geo,mIn));
+      // okna kokpitu: hladké pláty 2,5 cm nad povrchem, hrany po liniích průřezů (čelní dvojice, boční okna, okna u nohou, okno v dveřích)
+      const W=[[10.02,10.9,.07,.95],[9.14,9.86,.12,.62],[8.42,9.02,.12,.62],[10.98,11.74,-1.38,-.62]],wn=[];
+      for(const q of W)for(const sg of[1,-1]){const R2=[];for(let i=0;i<=10;i++){const x=q[0]+(q[1]-q[0])*i/10,S=evBS(x),r=[];for(let j=0;j<=12;j++){let t=q[0]>10&&q[0]<10.1?PI/2-q[2]-(q[3]-q[2])*j/12:q[2]+(q[3]-q[2])*j/12;if(sg<0)t=PI-t;
+          const a=evBP(S,t),b=evBP(S,t+.01),dz=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dz,dy)||1;r.push([x,a[1]-dz/l*.025,a[0]+dy/l*.025])}R2.push(r)}wn.push(evGrid(R2))}
+      {const R2=[];for(let i=0;i<=4;i++){const x=6.55+.7*i/4,S=evBS(x),r=[];for(let j=0;j<=6;j++){const t=.06+.24*j/6,a=evBP(S,t);r.push([x,a[1],a[0]+.03])}R2.push(r)}wn.push(evGrid(R2))}
+      for(const q of wn)mk(q,mGl).castShadow=false}
+    // záď za kloubem: jen nad šikmou hranou; okraj otvoru jako lem; pod podlahou v kloubu přepážka; konec zádě zavřený
+    {const X=[];for(let x=-6.72;x>-11.94;x-=.29)X.push(x);X.push(-11.95);const M=96,R=X.map(x=>{const S=evBS(x),t0=evBT(S,EVYD(x)),r=[];for(let j=0;j<=M;j++){const t=t0+j/M*(PI-2*t0),q=evBP(S,t);r.push([x,q[1],q[0]])}return r});
+      const L=X.length-1,S=evBS(-11.95);const geo=evGrid(R,null,[{i:L,c:[-11.95,(EVYD(-11.95)+S.yt)/2,0],in:[-11,(EVYD(-11.95)+S.yt)/2,0],close:true}]);mk(geo,mBody);g.add(new THREE.Mesh(geo,mIn));
+      const lem=[];for(const sg of[0,M]){const r=[];R.forEach(row=>{const p=row[sg];r.push([[p[0],p[1],p[2]],[p[0],p[1]+.02,p[2]*.93]])});const rr=[r.map(q=>q[0]),r.map(q=>q[1])];lem.push(evGrid(rr[0].map((p,i)=>[p,rr[1][i]])))}
+      for(const q of lem)mk(q,mOlD);
+      const S0=evBS(-6.72),t0=evBT(S0,1.92),r=[];for(let j=0;j<=40;j++){const t=PI-t0+j/40*(PI+2*t0),q=evBP(S0,t);r.push([-6.72,Math.min(q[1],1.92),q[0]])}mk(evGrid([r,r.map(p=>[p[0]-.001,p[1],p[2]])],null,[{i:1,c:[-6.721,1.45,0],in:[-5,1.45,0],close:true}]),mOlD)}
+    // boční nádrže (otevřená skořepina přilepená k boku trupu)
+    const KS=[[8.05,.08,.25],[7.75,.5,.85],[7.25,.74,1.18],[6.6,.82,1.3],[-4.1,.82,1.3],[-4.75,.74,1.18],[-5.2,.5,.85],[-5.45,.08,.25]];
+    for(const sg of[-1,1]){const R=[];for(let x=8.05;x>-5.46;x-=x>6.6||x<-4.1?.12:.9){const w=evInt(KS,x,1),h=evInt(KS,x,2),r=[[x,2.0-h,sg*2.83]];for(let j=0;j<=28;j++){const t=-PI/2+j/28*PI,q=evSE(t,4);r.push([x,2.0+q[1]*h,sg*(2.95+q[0]*w)])}r.push([x,2.0+h,sg*2.83],[x,2.0-h,sg*2.83]);R.push(r)}
+      mk(evGrid(R,null,[{i:0,c:[8.06,2.0,sg*2.9],in:[7,2,sg*3.2]},{i:R.length-1,c:[-5.46,2.0,sg*2.9],in:[-4,2,sg*3.2]}]),mBody)}
+    // přední a zadní pylon, hřbetní tunel hřídele (horní půlka elipsy na střeše)
+    mk(evPyl([[0,10.0,5.3,1.35],[7.35,9.75,5.8,1.3],[7.78,9.5,6.15,1.2],[8.02,9.22,6.45,1.07],[8.12,8.95,6.85,.9]],2.7,40),mBody);
+    mk(evPyl([[0,-3.7,-11.75,1.05],[7.3,-4.1,-11.62,1.02],[8.6,-4.45,-11.52,.97],[10.3,-4.6,-11.48,.9],[11.0,-4.95,-11.48,.86],[11.5,-5.6,-11.45,.82],[11.82,-6.35,-11.3,.77],[12.0,-7.1,-11.0,.68]],3,48),mBody);
+    {const R=[];for(let x=5.8;x>-4.05;x-=.6){const yb=evBS(x).yt-.04,r=[];for(let j=0;j<=16;j++){const q=evSE(j/16*PI,2.6);r.push([x,yb+q[1]*.38,q[0]*.62])}R.push(r)}mk(evGrid(R),mBody)}
+    // motory: gondoly (rotační profil), sání s mřížkou a kuželem, výstup, nosníky k pylonu
+    {const pr=[[.6,2.18],[.7,2.42],[.8,2.46],[.86,2.25],[.89,1.7],[.88,.2],[.86,-1.3],[.78,-2.0],[.66,-2.35],[.58,-2.48],[.5,-2.45]].reverse().map(p=>new THREE.Vector2(p[0],p[1]));
+      const ng=new THREE.LatheGeometry(pr,32);ng.rotateZ(-PI/2);const parts=[],dk=[];for(const sg of[-1,1]){const cx=-6.8,cy=7.38,cz=sg*3.02;parts.push([ng.clone(),evMx(cx,cy,cz)]);
+        dk.push([new THREE.CircleGeometry(.62,28),evMx(cx+2.2,cy,cz,0,PI/2,0)],[new THREE.ConeGeometry(.22,.5,16),evMx(cx+2.32,cy,cz,0,0,-PI/2)],[new THREE.CylinderGeometry(.5,.5,.3,24,1,true),evMx(cx-2.42,cy,cz,0,0,PI/2)],[new THREE.CircleGeometry(.5,24),evMx(cx-2.3,cy,cz,0,-PI/2,0)]);
+        parts.push([new THREE.BoxGeometry(2.6,.62,1.6),evMx(-6.9,7.25,sg*1.75)])}
+      mk(evMerge(parts),mBody);mk(evMerge(dk),mDark)}
+    // podvozek: přední dvojkola pod nádržemi, zadní jednoduchá na vzpěře z boku
+    {const tg=[],mt=[],wh=(x,z)=>{tg.push([new THREE.TorusGeometry(.58,.27,12,28),evMx(x,.85,z)]);mt.push([new THREE.CylinderGeometry(.42,.42,.36,20),evMx(x,.85,z,PI/2)])};
+      for(const sg of[-1,1]){wh(5.0,sg*2.74);wh(5.0,sg*3.48);mt.push([new THREE.CylinderGeometry(.1,.1,1.0,10),evMx(5.0,.85,sg*3.11,PI/2)],[new THREE.CylinderGeometry(.16,.13,.6,12),evMx(5.0,1.05,sg*3.11)]);
+        wh(-6.3,sg*3.46);const[l,Mx]=evAB([-6.0,2.3,sg*2.8],[-6.3,.95,sg*3.2]);mt.push([new THREE.CylinderGeometry(.17,.13,l,12),Mx]);{const[l2,M2]=evAB([-5.0,1.7,sg*2.8],[-6.25,.9,sg*3.15]);mt.push([new THREE.CylinderGeometry(.12,.12,l2,10),M2])}
+        mt.push([new THREE.CylinderGeometry(.09,.09,.5,10),evMx(-6.3,.85,sg*3.25,PI/2)])}
+      mk(evMerge(tg),mTire);mk(evMerge(mt),mMet)}
+    // kulatá okna, dveře (pravý bok vpředu), antény, pitotky, majáky a poziční světla
+    {const gl=[],fr=[],dk=[];for(const sg of[-1,1])for(const x of[3.9,2.4,.9,-.6,-2.1,-3.6,-5.1]){gl.push([new THREE.CircleGeometry(.36,24),evMx(x,4.75,sg*2.815,0,sg>0?0:PI,0)]);fr.push([new THREE.TorusGeometry(.39,.035,6,24),evMx(x,4.75,sg*2.86,0,sg>0?0:PI,0)])}
+      for(const q of[[6.4,1.85,7.4,1.85],[6.4,5.25,7.4,5.25]])fr.push([new THREE.BoxGeometry(1.06,.06,.05),evMx((q[0]+q[2])/2,q[1],2.81)]);for(const x of[6.37,7.43])fr.push([new THREE.BoxGeometry(.06,3.46,.05),evMx(x,3.55,2.81)]);
+      dk.push([new THREE.BoxGeometry(.2,.05,.06),evMx(7.25,3.5,2.83)]);
+      for(const q of[[3.0,.5],[-1.6,.42]])dk.push([new THREE.BoxGeometry(.32,q[1],.05),evMx(q[0],7.32+q[1]/2,0,0,0,-.4)]);dk.push([new THREE.CylinderGeometry(.025,.025,1.6,6),evMx(.5,.25,1.0,0,0,.3)]);
+      for(const sg of[-1,1]){const[l,Mx]=evAB([11.4,4.0,sg*1.0],[12.7,4.15,sg*1.15]);dk.push([new THREE.CylinderGeometry(.04,.03,l,8),Mx])}
+      mk(evMerge(gl),mGl);mk(evMerge(fr),mOl);mk(evMerge(dk),mDark);
+      const bc=[];for(const q of[[-10.95,12.08,0],[1.5,.97,0]]){const b=new THREE.Mesh(new THREE.SphereGeometry(.14,10,8),new THREE.MeshBasicMaterial({color:0xff2a1a}));b.position.set(q[0],q[1],q[2]);g.add(b);bc.push(b)}
+      for(const sg of[-1,1]){const b=new THREE.Mesh(new THREE.SphereGeometry(.1,8,6),new THREE.MeshBasicMaterial({color:sg>0?0x20ff60:0xff2020}));b.position.set(7.4,2.4,sg*3.62);g.add(b)}
+      g.userData.bc=bc;
+      const dH=evDecal('HOF-ONE','#e6e0c2',96);for(const sg of[-1,1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(4.4,1.1),dH);p.position.set(-8.3,9.4,sg*.965);p.rotation.y=sg>0?0:PI;g.add(p)}}
+    // nákladový prostor: podlaha s kolejnicemi, žebra, sedačky, světla, přepážka kokpitu s dveřmi
+    {const fl=[],rl=[],ri=[],st=[];fl.push([new THREE.BoxGeometry(11.62,.12,5.56),evMx(-.91,1.86,0)]);for(const z of[-1.9,-.65,.65,1.9])rl.push([new THREE.BoxGeometry(11.5,.03,.12),evMx(-.91,1.935,z)]);
+      for(let x=4.1;x>-6.4;x-=1.3){const S=evBS(x),t0=evBT(S,1.95),r0=[],r1=[];for(let j=0;j<=36;j++){const t=t0+j/36*(PI-2*t0),q=evBP(S,t),k=(S.w-.2)/S.w;r0.push([x+.07,4+(q[1]-4)*.94,q[0]*k]);r1.push([x-.07,4+(q[1]-4)*.94,q[0]*k])}ri.push(evGrid([r0,r1]))}
+      for(const sg of[-1,1]){st.push([new THREE.BoxGeometry(9.6,.07,.42),evMx(-.6,2.45,sg*2.36)],[new THREE.BoxGeometry(9.6,.85,.05),evMx(-.6,3.1,sg*2.58)]);for(let x=4.0;x>-5.5;x-=1.2)st.push([new THREE.BoxGeometry(.05,.5,.05),evMx(x,2.2,sg*2.46)])}
+      // drobnosti uvnitř jen zblízka (do 32 m; zdálky by kvůli přesnosti hloubky – 16bitová na některých mobilech – prosvítaly stěnou)
+      const ig=new THREE.Group();g.add(ig);g.userData.ig=ig;
+      mk(evMerge(fl),mRib).material=new THREE.MeshStandardMaterial({color:lin(0x3d403b),roughness:.85,metalness:.25});mk(evMerge(rl),mMet,ig);for(const q of ri)mk(q,mRib,ig);mk(evMerge(st),mSeat,ig);
+      const lt=[];for(const x of[3.2,.4,-2.4,-5.2])lt.push([new THREE.BoxGeometry(.6,.05,.22),evMx(x,6.75,0)]);mk(evMerge(lt),mLt,ig).castShadow=false;
+      const S=evBS(4.9),t0=evBT(S,1.92),r=[];for(let j=0;j<=48;j++){const t=t0+j/48*(PI-2*t0),q=evBP(S,t);r.push([4.9,q[1],q[0]*.995])}mk(evGrid([r,r.map(p=>[4.899,p[1],p[2]])],null,[{i:1,c:[4.899,4.4,0],in:[6,4.4,0],close:true}]),mRib);
+      mk(new THREE.BoxGeometry(.04,2.1,1.0),mDark).position.set(4.87,2.98,0)}
+    // rampa (kloub na konci podlahy): paluba s protiskluzovými žebry a dvěma pojezdovými pásy, boční lišty, olivový spodní plášť (zavřená = šikmá záď),
+    // závěsy, dvě nájezdové patky; otevřená leží 17° dolů ke špičce u země, zavřená stojí 35° nahoru a doléhá na šikmou hranu zádě; ke konci se mírně zužuje
+    const ramp=new THREE.Group();ramp.position.set(-6.72,1.92,0);g.add(ramp);{const RL=6.27,RW=5.56,rg=new THREE.Group();rg.rotation.z=.2977;ramp.add(rg);
+      const mDk=new THREE.MeshStandardMaterial({color:lin(0x4d504b),roughness:.78,metalness:.3}),dk=[],ol=[],ri=[],toe=[];
+      dk.push([new THREE.BoxGeometry(RL,.1,RW,24,1,1),evMx(-RL/2,-.05,0)]);
+      const sh=new THREE.Shape();sh.moveTo(0,-.09);sh.lineTo(0,-.46);sh.lineTo(-.3,-.6);sh.lineTo(-RL*.55,-.42);sh.lineTo(-RL,-.15);sh.lineTo(-RL+.04,-.09);sh.lineTo(0,-.09);
+      const ug=new THREE.ExtrudeGeometry(sh,{depth:RW-.06,bevelEnabled:false,curveSegments:1,steps:1});ug.translate(0,0,-(RW-.06)/2);ol.push([ug,new THREE.Matrix4()]);
+      for(let x=-.4;x>-RL+.25;x-=.42)ri.push([new THREE.BoxGeometry(.07,.045,RW-.5),evMx(x,.02,0)]);
+      for(const sg of[-1,1]){dk.push([new THREE.BoxGeometry(RL-.25,.05,1.0),evMx(-RL/2-.05,.03,sg*1.25)]);ol.push([new THREE.BoxGeometry(RL,.24,.16,24,1,1),evMx(-RL/2,.08,sg*(RW/2-.08))]);
+        toe.push([new THREE.BoxGeometry(1.0,.05,1.1),evMx(-RL-.45,-.02,sg*1.25,0,0,-.3)])}
+      for(let k=0;k<6;k++)ri.push([new THREE.CylinderGeometry(.16,.16,.5,12),evMx(-.06,-.2,-2.3+k*.92,PI/2)]);
+      const tap=q=>{const P=q.attributes.position.array;for(let i=0;i<P.length;i+=3)P[i+2]*=1-.05*Math.min(1,Math.max(0,-P[i]/RL));q.computeBoundingSphere();return q};
+      mk(tap(evMerge(dk)),mDk,rg);mk(tap(evMerge(ol)),mOl,rg);mk(tap(evMerge(ri)),mDark,rg);g.userData.toe=mk(tap(evMerge(toe)),mDk,rg)}
+    // rotorové hlavy: kapotáž na pylonu, servoválce, nepohyblivá a otočná deska cykliky, táhla, hřídel, hlava se třemi rameny, mávací a odklonné závěsy, tlumič,
+    // pouzdro nastavení úhlu s pákou, objímka listu; přední rotor se točí doleva, zadní doprava, listy se střídají po 60°
+    const R=12.3,HY=.95,rots=[],bl=[],fl=[],discs=[];
+    [[8.1,8.1,0],[-7.9,11.98,0]].forEach((h,ri)=>{const d=ri?-1:1,o=new THREE.Group();o.position.set(h[0],h[1],h[2]);if(!ri)o.rotation.z=-.05;g.add(o);
+      const sO=[],sM=[],A3=[0,1,2].map(k=>k*2.0944);
+      sO.push([new THREE.CylinderGeometry(1.02,1.3,.34,28),evMx(0,.17,0)],[new THREE.CylinderGeometry(.58,.7,.3,20),evMx(0,.46,0)]);
+      sM.push([new THREE.CylinderGeometry(.98,.98,.11,28),evMx(0,.55,0)],[new THREE.TorusGeometry(.95,.05,6,28),evMx(0,.55,0,PI/2)]);
+      for(const a of A3){const ca=Math.cos(a+.52),sa=Math.sin(a+.52),[l,Mx]=evAB([.8*ca,.3,-.8*sa],[.86*ca,.52,-.86*sa]);sM.push([new THREE.CylinderGeometry(.06,.06,l,8),Mx]);sO.push([new THREE.CylinderGeometry(.14,.14,.26,10),evMx(.8*ca,.3,-.8*sa)])}
+      mk(evMerge(sO),mOl,o);mk(evMerge(sM),mMet,o);
+      const s=new THREE.Group();o.add(s);rots.push(s);const hH=[],hM=[];
+      hM.push([new THREE.CylinderGeometry(.27,.3,1.15,14),evMx(0,.85,0)],[new THREE.CylinderGeometry(.84,.84,.09,28),evMx(0,.66,0)]);
+      hH.push([new THREE.CylinderGeometry(.6,.66,.5,22),evMx(0,HY,0)],[new THREE.SphereGeometry(.52,20,10,0,6.2832,0,1.5708),evMx(0,HY+.24,0,0,0,0,[1,.42,1])],[new THREE.CylinderGeometry(.13,.16,.18,12),evMx(0,HY+.5,0)]);
+      for(const a of A3){const ca=Math.cos(a),sa=Math.sin(a),hx=1.15*ca,hz=-1.15*sa;
+        hH.push([new THREE.BoxGeometry(.72,.36,.46),evMx(.78*ca,HY,-.78*sa,0,a,0)]);
+        {const[l,Mx]=evAB([hx-.33*sa,HY,hz-.33*ca],[hx+.33*sa,HY,hz+.33*ca]);hH.push([new THREE.CylinderGeometry(.19,.19,l,14),Mx])}
+        const px=1.65*ca+.3*d*sa,pz=-1.65*sa+.3*d*ca,lr=.82/Math.hypot(px,pz),[l,Mx]=evAB([px*lr,.7,pz*lr],[px,HY-.14,pz]);hM.push([new THREE.CylinderGeometry(.045,.045,l,8),Mx]);
+        hM.push([new THREE.BoxGeometry(.2,.16,.12),evMx(px*lr,.68,pz*lr,0,a,0)])}
+      mk(evMerge(hH),mHub,s);mk(evMerge(hM),mMet,s);
+      const fH=[],fM=[];fH.push([new THREE.CylinderGeometry(.17,.17,.52,14),evMx(.28,0,0)]);
+      {const[l,Mx]=evAB([.12,0,-.42*d],[1.05,0,-.3*d]);fH.push([new THREE.CylinderGeometry(.1,.085,l,10),Mx])}
+      {const[l,Mx]=evAB([.45,0,0],[1.45,0,0]);fH.push([new THREE.CylinderGeometry(.21,.27,l,18),Mx])}
+      fH.push([new THREE.BoxGeometry(.42,.3,.58),evMx(1.55,0,0)]);fM.push([new THREE.BoxGeometry(.18,.1,.42),evMx(.5,-.08,.3*d)],[new THREE.CylinderGeometry(.07,.07,.62,10),evMx(1.55,0,0,PI/2)]);
+      const gH=evMerge(fH),gM=evMerge(fM),gB=evBlade(R,d);
+      for(const a of A3){const az=new THREE.Group();az.rotation.y=a;s.add(az);const F=new THREE.Group();F.position.set(1.15,HY,0);az.add(F);fl.push(F);mk(gH,mHub,F);mk(gM,mMet,F);const b=mk(gB,mBl,F);b.position.x=-1.15;b.receiveShadow=false;bl.push(b)}
+      const dm=new THREE.Mesh(new THREE.CircleGeometry(R,64),new THREE.MeshBasicMaterial({map:dTex,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));dm.rotation.x=-PI/2;dm.position.y=HY+.3;dm.renderOrder=2;o.add(dm);discs.push(dm)});
+    g.visible=false;sc.add(g);EV.M={g,rots,bl,fl,discs,ramp,bc:g.userData.bc,toe:g.userData.toe,ig:g.userData.ig};return EV.M}
   // zvuk: hluboké „bušení“ osmi listů (šum přes dolní propust, modulovaný), turbíny (dva tóny)
-  function evSnd(on){try{if(!on){if(EV.snd){const t=AU.ac.currentTime;EV.snd.m.gain.setTargetAtTime(0,t,.3);const s=EV.snd;setTimeout(()=>{try{s.n.stop();s.o1.stop();s.o2.stop();s.l.stop()}catch(e){}},1500);EV.snd=null}return}
-      if(EV.snd||typeof AU==='undefined'||!AU||!AU.ac||AU.muted)return;const ac=AU.ac,n=ac.createBufferSource();n.buffer=AU.nb;n.loop=true;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=240;
-      const am=ac.createGain();am.gain.value=.55;const l=ac.createOscillator();l.frequency.value=5.4;const ld=ac.createGain();ld.gain.value=.45;l.connect(ld);ld.connect(am.gain);
-      const o1=ac.createOscillator(),o2=ac.createOscillator();o1.frequency.value=1650;o2.frequency.value=3310;const tg=ac.createGain();tg.gain.value=.018;o1.connect(tg);o2.connect(tg);
-      const m=ac.createGain();m.gain.value=0;n.connect(lp);lp.connect(am);am.connect(m);tg.connect(m);m.connect(AU.mg);n.start(0,Math.random()*1.5);l.start();o1.start();o2.start();EV.snd={n,l,o1,o2,m,lp}}catch(e){}}
+  // zvuk: tandem CH-47 – dva tříčepelové rotory, údery se střídají (těžké „cválání“), turbíny a převodovka
+  function evSnd(on){try{if(!on){if(EV.snd){EV.snd.stop();EV.snd=null}return}
+      if(EV.snd||typeof AU==='undefined'||!AU||!AU.ac)return;EV.snd=ROTOR.voice({fb:22,tan:1,f1:47,turb:1550,gear:300,near:190})}catch(e){}}
   function evW(lx,lz,ly,o){const c=Math.cos(EV.yaw),s=Math.sin(EV.yaw);o[0]=EV.p[0]+lx*c+lz*s;o[1]=EV.p[1]+(ly||0);o[2]=EV.p[2]-lx*s+lz*c;return o}
   function evL(x,z){const dx=x-EV.p[0],dz=z-EV.p[2],c=Math.cos(EV.yaw),s=Math.sin(EV.yaw);return[dx*c-dz*s,dx*s+dz*c]}
   // podlaha a rampa pro fyziku auta (obal W.ground), stěny trupu jako kvádry (obal W.cell)
   function evWorld(){const Wd=W();if(Wd._evw)return;Wd._evw=1;const g0=Wd.ground,c0=Wd.cell,tmp=[];
-    Wd.ground=function(x,z){const h=g0.call(Wd,x,z);if(!EV.floor||EV.bw!==Wd)return h;const l=evL(x,z),lx=l[0],lz=l[1];if(Math.abs(lz)>EVL.half||lx>EVL.front+.4||lx<EVL.hinge-EVL.rampL*Math.cos(Math.asin(EVL.floor/EVL.rampL)))return h;
-      const rl=EVL.rampL*Math.cos(Math.asin(EVL.floor/EVL.rampL)),f=lx>=EVL.hinge?EVL.floor:EVL.floor*(1-(EVL.hinge-lx)/rl),y=EV.p[1]+f*EV.ramp*EV.fk;if(y<=h)return h;
-      const sl=lx>=EVL.hinge?0:EVL.floor/rl*EV.ramp*EV.fk;Wd.gx=sl*Math.cos(EV.yaw);Wd.gz=-sl*Math.sin(EV.yaw);return y};
+    Wd.ground=function(x,z){const h=g0.call(Wd,x,z);if(!EV.floor||EV.bw!==Wd)return h;const l=evL(x,z),lx=l[0],lz=l[1]-EVL.zc,rl=EVL.rampL*Math.cos(Math.asin(EVL.floor/EVL.rampL));if(Math.abs(lz)>EVL.half||lx>EVL.front+.4||lx<EVL.hinge-rl)return h;
+      const f=lx>=EVL.hinge?EVL.floor+(lx-EVL.hinge)*EVL.fs:EVL.floor*(1-(EVL.hinge-lx)/rl),y=EV.p[1]+f*EV.ramp*EV.fk;if(y<=h)return h;
+      const sl=(lx>=EVL.hinge?EVL.fs:EVL.floor/rl)*EV.ramp*EV.fk;Wd.gx=sl*Math.cos(EV.yaw);Wd.gz=-sl*Math.sin(EV.yaw);return y};
     Wd.cell=function(x,z){const l=c0.call(Wd,x,z);if(!EV.bi||!EV.solid||EV.bw!==Wd)return l;const dx=x-EV.p[0],dz=z-EV.p[2];if(dx*dx+dz*dz>34*34)return l;if(!l)return EV.bi;
       let n=0;for(let i=0;i<l.length;i++)tmp[n++]=l[i];for(let i=0;i<EV.bi.length;i++)tmp[n++]=EV.bi[i];tmp.length=n;return tmp}}   // (žádná cache podle seznamu: SOFT vrací pořád stejné pole s jiným obsahem)
   // stěny, příď a nádrže sahají až k zemi (kolo nesmí podjet pod stěnu na podlahu – skok o metr = rozkmitaná fyzika); po stranách rampy obrubníky
   function evBoxes(){const Wd=W(),c=Math.cos(EV.yaw),s=Math.sin(EV.yaw),o=[0,0,0],rl=EVL.rampL*Math.cos(Math.asin(EVL.floor/EVL.rampL)),
-      L=[[0,2.3,-2.17,6.4,2.6,.45],[0,2.3,2.17,6.4,2.6,.45],[EVL.front+.55,2.3,0,.5,2.6,1.72],[8.775,2.1,0,2.125,2.3,2.0],[-1.8,1.0,-2.985,3.2,1.05,.365],[-1.8,1.0,2.985,3.2,1.05,.365]];
+      L=EVL.box?EVL.box.slice():[[0,2.3,-2.17,6.4,2.6,.45],[0,2.3,2.17,6.4,2.6,.45],[EVL.front+.55,2.3,0,.5,2.6,1.72],[8.775,2.1,0,2.125,2.3,2.0],[-1.8,1.0,-2.985,3.2,1.05,.365],[-1.8,1.0,2.985,3.2,1.05,.365]];
     // (kvádry se nesmí překrývat: uzel v průniku dvou kvádrů každý krok vystrčí jeden do druhého a mřížku auta to „napumpuje“ do výšky)
-    for(let k=0;k<3;k++){const h=(k+1)/3*EVL.floor+.35,x=EVL.hinge-rl+(k+.5)*rl/3;for(const sg of[-1,1])L.push([x,h/2-.05,sg*(EVL.half+.17),rl/6,h/2+.05,.14])}   // boky rampy: zábradlí 35 cm nad rampou až k zemi (kolo nepodjede pod rampu ani nevyleze na hranu)
-    if(!EV.bi||EV.bw!==Wd){EV.bw=Wd;EV.bi=[];EV.bx=[];for(const q of L){const b={cx:0,cy:0,cz:0,hx:q[3],hy:q[4],hz:q[5],c,s,ev:1};Wd.boxes.push(b);EV.bi.push(Wd.boxes.length-1);EV.bx.push(b)}}
+    for(let k=0;k<3;k++){const h=(k+1)/3*EVL.floor+.35,x=EVL.hinge-rl+(k+.5)*rl/3;for(const sg of[-1,1])L.push([x,h/2-.05,EVL.zc+sg*(EVL.half+.17),rl/6,h/2+.05,.14])}   // boky rampy: zábradlí 35 cm nad rampou až k zemi (kolo nepodjede pod rampu ani nevyleze na hranu)
+    if(!EV.bi||EV.bw!==Wd||EV.bx.length!==L.length){if(EV.bx&&EV.bw===Wd)for(const b of EV.bx)b.cy=-1e4;EV.bw=Wd;EV.bi=[];EV.bx=[];for(const q of L){const b={cx:0,cy:0,cz:0,hx:q[3],hy:q[4],hz:q[5],c,s,ev:1};Wd.boxes.push(b);EV.bi.push(Wd.boxes.length-1);EV.bx.push(b)}}
     EV.bx.forEach((b,k)=>{const q=L[k];evW(q[0],q[2],q[1],o);b.cx=o[0];b.cy=o[1];b.cz=o[2];b.c=c;b.s=s})}
   function evGc(){try{if(R&&R.sim)R.sim._gc=null;if(typeof CONV!=='undefined'&&CONV.jeep)CONV.jeep.car.S._gc=null}catch(e){}}
   function evFloor(on){if(EV.floor===on)return;EV.floor=on;if(!on)EV.fk=0;evGc()}
   // je hráčovo auto v místě, kam vrtulník dosedne (trup, nádrže, příď, rampa + rezerva)? → nepřistane, počká ve vzduchu
   function evOcc(){if(!R||!R.sim||!EV.lz)return false;const S=R.sim,P=S.P,lz=EV.lz,c=Math.cos(lz.yaw),s=Math.sin(lz.yaw);
-    for(let i=0;i<S.n;i+=3){const dx=P[i*3]-lz.x,dz=P[i*3+2]-lz.z,lx=dx*c-dz*s,q=dx*s+dz*c;if(lx>-11.2&&lx<11.6&&Math.abs(q)<3.8)return true}return false}
+    for(let i=0;i<S.n;i+=3){const dx=P[i*3]-lz.x,dz=P[i*3+2]-lz.z,lx=dx*c-dz*s,q=dx*s+dz*c;if(lx>EVL.occ[0]&&lx<EVL.occ[1]&&Math.abs(q)<EVL.occ[2])return true}return false}
   function evCarHide(h){if(EV.hid===h||!R)return;EV.hid=h;try{if(R.mesh)R.mesh.visible=!h;if(R.wm)for(const w of R.wm)w.visible=!h}catch(e){}}
   function evUi(on){try{rd.domElement.classList.add('glc')}catch(e){}document.body.classList.toggle('cine',on);let b=document.getElementById('evbars');if(on&&!b){b=document.createElement('div');b.id='evbars';b.innerHTML='<i></i><i></i>';document.body.appendChild(b)}
     let f=document.getElementById('evfade');if(!f){f=document.createElement('div');f.id='evfade';document.body.appendChild(f)}if(!on)f.style.opacity=0}
@@ -8025,7 +8154,7 @@ var HELI=(function(){
     else if(EV.st==='ready'){rsT=.62;EV.ramp=Math.min(1,EV.ramp+dt/2.4);EV.door=Math.min(1,EV.door+dt/2.0);if(EV.ramp>.97){evFloor(true);if(EV.fk<1){EV.fk=Math.min(1,EV.fk+dt/1.2);evGc()}}EV.pit*=Math.exp(-dt*3);
       // najel? střed auta za kloubem rampy, mezi stěnami, na podlaze
       if(EV.floor&&EV.fk>=1&&R&&R.sim&&Q.ms==='run'){const ps=svcPose(R.sim),l=evL(ps.x,ps.z);let cy=0;for(const w of R.sim.wheels)cy+=R.sim.P[w.i*3+1];cy/=4;
-        if(l[0]>EVL.hinge+.6&&l[0]<EVL.front&&Math.abs(l[1])<EVL.half&&cy>lz.y+.55){EV.st='board';EV.t=0;Q.ms='evac';EV.frz=true;EV.cine=true;EV.shot=-1;evUi(true);
+        if(l[0]>EVL.hinge+EVL.bin&&l[0]<EVL.front&&Math.abs(l[1]-EVL.zc)<EVL.half&&cy>lz.y+EVL.floor*.55){EV.st='board';EV.t=0;Q.ms='evac';EV.frz=true;EV.cine=true;EV.shot=-1;evUi(true);
           try{R.sim.V.fill(0)}catch(e){}say('Máme tě na palubě. Zavírám rampu.',{who:'HNÍZDO',pri:3,ttl:6});med('aboard',{pri:2,ttl:8})}}}
     else if(EV.st==='board'){rsT=.75;EV.ramp=Math.max(0,1-t/2.4);EV.door=Math.max(0,1-(t-.6)/2.2);if(EV.ramp<.9)evFloor(false);if(t>2.7){evCarHide(true);EV.solid=false;EV.st='cut';EV.t=0}}
     else if(EV.st==='cut'){rsT=1;const u=t;   // 0–3 s vzlet do 25 m, pak zrychlení vpřed, stoupání a zatáčka
@@ -8034,20 +8163,20 @@ var HELI=(function(){
       if(u>10.6&&Q.ms!=='end')evFade(Math.min(1,(u-10.6)/1.1));if(u>11.9&&Q.ms!=='end'){endRun(true,'evac');evFade(0);evUi(false)}if(u>34&&M.g.visible){M.g.visible=false;evSnd(false)}}
     EV.rs+=(rsT-EV.rs)*Math.min(1,dt*.8);EV.rot+=EV.rs*13*dt;EV.trot+=EV.rs*60*dt;
     // poloha a natočení modelu
-    const g=M.g;g.position.set(EV.p[0],EV.p[1],EV.p[2]);g.rotation.set(EV.rol,EV.yaw,EV.pit,'YZX');M.rot.rotation.y=EV.rot;M.tr.rotation.z=EV.trot;
-    const bl=EV.rs>.7;for(const b of M.bl)b.visible=!bl||EV.rs<.86;M.mDisc.opacity=clamp((EV.rs-.6)*.8,0,.2);
-    M.ramp.rotation.z=-1.25+(1.25+Math.asin(EVL.floor/EVL.rampL))*EV.ramp;for(const d of M.doors)d.pv.rotation.y=-d.s*1.85*EV.door;
+    const g=M.g;g.position.set(EV.p[0],EV.p[1],EV.p[2]);g.rotation.set(EV.rol,EV.yaw,EV.pit,'YZX');M.rots[0].rotation.y=EV.rot;M.rots[1].rotation.y=1.0472-EV.rot;const fa=-.035+.085*clamp(EV.rs,0,1),hb=EV.rs>.86,op=clamp((EV.rs-.5)*1.7,0,.62);for(const f of M.fl)f.rotation.z=fa;for(const b of M.bl)b.visible=!hb;for(const d of M.discs){d.material.opacity=op;d.visible=op>0}
+    M.ramp.rotation.z=-EVL.rcl*(1-EV.ramp);M.toe.visible=EV.ramp>.6;M.ig.visible=cam.position.distanceTo(M.g.position)<32;const bo=(performance.now()/900)%1<.13;for(const b of M.bc)b.visible=bo;
     // zvíření prachu u země, zvuk
-    const agl=EV.p[1]-gnd(EV.p[0],EV.p[2]);if(agl<20&&EV.rs>.5&&typeof DUST!=='undefined'){const k=Math.round(6*(1-agl/20)*EV.rs);for(let i=0;i<k;i++){const a=Math.random()*6.283,r=6+Math.random()*12,x=EV.p[0]+Math.cos(a)*r,z=EV.p[2]+Math.sin(a)*r,y=gnd(x,z);
+    const agl=EV.p[1]-gnd(EV.p[0],EV.p[2]);if(agl<20&&EV.rs>.5&&typeof DUST!=='undefined'){const k=Math.round(6*EVL.k*(1-agl/20)*EV.rs);for(let i=0;i<k;i++){const a=Math.random()*6.283,r=(6+Math.random()*12)*EVL.k,x=EV.p[0]+Math.cos(a)*r,z=EV.p[2]+Math.sin(a)*r,y=gnd(x,z);
       DUST.emit(x,y+.2,z,Math.cos(a)*(6+Math.random()*8),.6+Math.random()*1.6,Math.sin(a)*(6+Math.random()*8),1.6+Math.random()*1.8,.35,1.6+Math.random(),.52,.46,.36,.3,1.5,1.6)}}
-    if(EV.snd)try{const d=cam.position.distanceTo(g.position),v=clamp(70/(d+70),0,1)*(.25+.75*EV.rs)*(EV.st==='cut'?1.25:1);EV.snd.m.gain.setTargetAtTime(v*.9,AU.ac.currentTime,.15);EV.snd.lp.frequency.setTargetAtTime(160+120*EV.rs,AU.ac.currentTime,.2)}catch(e){}}
+    if(!EV.snd&&M.g.visible)evSnd(true);
+    if(EV.snd)try{ROTOR.set(EV.snd,(.45+.55*EV.rs)*(EV.st==='cut'?1.1:1),EV.rs,cam.position.distanceTo(g.position))}catch(e){}}
   // střih: A – za vrtulníkem u rampy (auto uvnitř, rampa se zavírá), B – z boku ze země (vzlet), C – sledovací záběr (odlet do údolí), pak záběr odlétajícího vrtulníku
   function evCam(dt,v){const o=[0,0,0],tg=[0,0,0],t=EV.t,st=EV.st;let sh=0;if(st==='board')sh=0;else if(st==='cut')sh=t<4.2?1:t<8.5?2:3;
     if(sh!==EV.shot){EV.shot=sh;EV.cs=null}
-    if(sh===0){evW(EVL.hinge-12.5,-2.2,1.5,o);o[1]=Math.max(o[1],gnd(o[0],o[2])+1.1);evW(-1.5,0,1.9,tg);cam.fov=42}
-    else if(sh===1){evW(14,-30,1.6,o);o[1]=Math.max(o[1],gnd(o[0],o[2])+1.6);evW(-2,0,3+Math.min(6,t*1.2),tg);cam.fov=50}
-    else if(sh===2){if(!EV.cs){evW(-10,26,6,o);EV.cs=o.slice()}o[0]=EV.cs[0];o[1]=EV.cs[1];o[2]=EV.cs[2];const k=Math.min(1,(t-4.2)/4.3);evW(0,0,3,tg);o[1]+=k*14;cam.fov=50-k*12}
-    else{if(!EV.cs){evW(-60,30,8,o);EV.cs=o.slice()}o[0]=EV.cs[0];o[1]=EV.cs[1];o[2]=EV.cs[2];evW(0,0,2,tg);cam.fov=34}
+    const K=EVL.k;if(sh===0){evW(EVL.hinge-12.5*K,-2.2*K,1.5*K,o);o[1]=Math.max(o[1],gnd(o[0],o[2])+1.1);evW(-1.5,EVL.zc,EVL.tgy,tg);cam.fov=42}
+    else if(sh===1){evW(14*K,-30*K,1.6,o);o[1]=Math.max(o[1],gnd(o[0],o[2])+1.6);evW(-2,0,(3+Math.min(6,t*1.2))*K,tg);cam.fov=50}
+    else if(sh===2){if(!EV.cs){evW(-10*K,26*K,6*K,o);EV.cs=o.slice()}o[0]=EV.cs[0];o[1]=EV.cs[1];o[2]=EV.cs[2];const k=Math.min(1,(t-4.2)/4.3);evW(0,0,3,tg);o[1]+=k*14;cam.fov=50-k*12}
+    else{if(!EV.cs){evW(-60*K,30*K,8*K,o);EV.cs=o.slice()}o[0]=EV.cs[0];o[1]=EV.cs[1];o[2]=EV.cs[2];evW(0,0,2,tg);cam.fov=34}
     camP.set(o[0],o[1],o[2]);camT.set(tg[0],tg[1],tg[2]);v.set(EV.p[0],EV.p[1],EV.p[2]);return true}
   function endRun(win,why){if(Q.ms==='end')return;Q.ms='end';Q.win=win;Q.lock=0;Q.resT=0;const esc=Q.mode==='escape',t=Q.mt|0,ts=(t/60|0)+':'+('0'+t%60).slice(-2);let T,S;
     if(esc&&win&&why==='evac'){T='MISE SPLNĚNA';S=Q.sc==='done'?'Oba bandité jsou dole – prvního sundal Medvěd raketou, druhého stíhačka. Jsi evakuován.':Q.down?'Bandita sestřelen a ty jsi evakuován. Čistá práce.':'Evakuován – nákladní vrtulník tě odvezl z údolí.';say('Vítej na palubě, kurýre. Letíme domů.',{who:'HNÍZDO',pri:3,ttl:30});med('win',{pri:1,ttl:30})}
@@ -8643,7 +8772,7 @@ var HELI=(function(){
     else{g.fillStyle=Q.lock>.5?'#ff3030':'#ffcc33';g.beginPath();g.arc(x,z,4,0,7);g.fill();g.strokeStyle='#111';g.lineWidth=1.2;g.stroke()}
     g.fillStyle='#fff';for(const m of Q.mis)g.fillRect(m.p[0]*MM.s+MM.ox-1.5,m.p[2]*MM.s+MM.oz-1.5,3,3);for(const m of SC.aa)g.fillRect(m.p[0]*MM.s+MM.ox-1.5,m.p[2]*MM.s+MM.oz-1.5,3,3);
     if(SC.J){const J=SC.J,x=J.p[0]*MM.s+MM.ox,z=J.p[2]*MM.s+MM.oz;g.save();g.translate(x,z);g.rotate(Math.atan2(J.v[2],J.v[0]));g.fillStyle='#bfe3ff';g.beginPath();g.moveTo(8,0);g.lineTo(-6,5.5);g.lineTo(-3,0);g.lineTo(-6,-5.5);g.closePath();g.fill();g.strokeStyle='#111';g.lineWidth=1.2;g.stroke();g.restore()}}
-  return{Q,set,newRun,step,render,mini,setModel,drive,_drv:dt=>drive(dt,true),_D:DRV,_deb:()=>DEB.length,_bl:(k,b)=>bladeHit(k,b),camSet,key,carVol,topUi,topHud,hitHeli,tracer,onJeep,get parked(){return(pilot()&&!!Q.park)||EV.frz},get cine(){return EV.cine&&Q.on},EV,_evCall:()=>evCall(),get on(){return Q.on},get pilot(){return pilot()},get mission(){return active()?Q.mode:''},_sc:SC}})();
+  return{Q,set,newRun,step,render,mini,setModel,drive,_drv:dt=>drive(dt,true),_D:DRV,_evBuild:()=>evBuild(),_deb:()=>DEB.length,_bl:(k,b)=>bladeHit(k,b),camSet,key,carVol,topUi,topHud,hitHeli,tracer,onJeep,get parked(){return(pilot()&&!!Q.park)||EV.frz},get cine(){return EV.cine&&Q.on},EV,_evCall:()=>evCall(),get on(){return Q.on},get pilot(){return pilot()},get mission(){return active()?Q.mode:''},_sc:SC}})();
 
 // pojistka fyziky: když se síť auta numericky rozkmitá (uzly rychleji než 150 m/s nebo NaN – třeba zdemolované auto po opakovaném „zpět na trať“),
 // auto se hned opraví na posledním dobrém místě trati, místo aby odletělo do nebe a pokazilo měření / honičku
