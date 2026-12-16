@@ -1,7 +1,16 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.17';
+window.HOF_VERSION = '1.9.18';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.18', at: '2026-12-16T18:00:00+01:00', items: [
+      ['nove', 'Mise převoz: za Medvědem jede nepřátelský jeep s kulometem a střílí po něm. Klávesou G nebo F (na mobilu ruční brzdou) za letu otevřeš rampu. Na ní klečí voják s kulometem .50 a na nepřítele střílí sám, jakmile k němu natočíš záď. Dokud nepřítel žije, Medvěd do vrtulníku nenajede. Když Medvěda rozstřílí, mise selže.'],
+      ['nove', 'Vrtulník a auta do sebe narážejí oběma směry: odrazí se, auto se promáčkne a vrtulník se poškodí. Platí pro Mi-28 i CH-47.'],
+      ['nove', 'CH-47 se při havárii rozlomí na dvě části, listy rotorů odletí a trosky hoří a kouří.'],
+      ['nove', 'Na loukách v Rallye Pursuit, na hoře i na rally jsou kravičky, černostrakaté i červenostrakaté. Pasou se, chodí a rozhlížejí, před vrtulníkem a autem utečou a občas zabučí.'],
+      ['opravy', 'Evakuace: když se auto zasekne o hranu rampy a dáváš plyn, vytáhne ho naviják.']
+    ]
+  },
   {
     v: '1.9.17', at: '2026-12-16T12:00:00+01:00', items: [
       ['nove', 'Nová mise „🚁 Mise: převoz“ v Rallye Pursuit. Pilotuješ nákladní CH-47 z letiště za řekou. Medvěd s jeepem vyjede ze startu, projede koridorem a zastaví na kopci za ním. Tam ho vyzvedneš a dopravíš na letiště do Globemasteru.'],

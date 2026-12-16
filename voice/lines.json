@@ -429,6 +429,14 @@
 },
 {
 "w": "MEDVED",
+"t": "Nejdřív sundej toho hajzla za mnou, Čápe! Na zemi by nás oba rozstřílel."
+},
+{
+"w": "MEDVED",
+"t": "Ne, dokud tu ten zmrd je! Vzlítni a otevři rampu, ať ho střelec rozseká."
+},
+{
+"w": "MEDVED",
 "t": "Vidím tě. Spusť rampu, najíždím."
 },
 {
@@ -473,11 +481,35 @@
 },
 {
 "w": "MEDVED",
-"t": "Medvěd vyjíždí. Jedu na kopec za koridorem, tam zastavím."
+"t": "[shouts] Čápe! Mám za prdelí nepřátelskej jeep s kulometem! Otevři rampu a nech svýho střelce, ať ho rozseká!"
+},
+{
+"w": "STRELEC",
+"t": "Čápe, rampu otevřeš klávesou G nebo F. Natoč záď k nepříteli, střelec ho vezme sám."
+},
+{
+"w": "STRELEC",
+"t": "Dobrá práce. Zavírám rampu."
+},
+{
+"w": "VELITEL",
+"t": "Cesta je čistá, Čápe."
+},
+{
+"w": "VELITEL",
+"t": "Cesta je čistá. Medvěde, jeď na kopec za koridorem, Čáp tě vyzvedne."
+},
+{
+"w": "STRELEC",
+"t": "Rampu teď neotvírej, vezeme jeep! Vypadl by."
+},
+{
+"w": "STRELEC",
+"t": "Zavírám rampu."
 },
 {
 "w": "MEDVED",
-"t": "Viděl jsem to, most je pryč. Jedu dál na kopec, vyzvedni mě tam."
+"t": "Medvěd vyjíždí. Jedu na kopec za koridorem, tam zastavím."
 },
 {
 "w": "MEDVED",
@@ -486,10 +518,6 @@
 {
 "w": "MEDVED",
 "t": "Tady ne, Čápe. Zastavím až na kopci za koridorem."
-},
-{
-"w": "MEDVED",
-"t": "Jsem na kopci. Vidím tě, Čápe."
 },
 {
 "w": "MEDVED",
@@ -525,7 +553,7 @@
 },
 {
 "w": "VELITEL",
-"t": "Čáp jedna ve vzduchu. Kurz na mýtinu, Medvěd čeká u silnice před mostem."
+"t": "Čáp jedna ve vzduchu. Kurz na kopec za koridorem, Medvěd tam jede ze startu."
 },
 {
 "w": "VELITEL",
@@ -538,6 +566,10 @@
 {
 "w": "VELITEL",
 "t": "Jsi v bezpečí, bandita se stahuje. Výborná práce, kurýre."
+},
+{
+"w": "VELITEL",
+"t": "Medvěd je ztracen. Čápe, vrať se na základnu."
 },
 {
 "w": "VELITEL",
@@ -658,6 +690,10 @@
 {
 "w": "VELITEL",
 "t": "Trup je vážně poškozený – přistaň na heliportu, opravíme ho."
+},
+{
+"w": "MEDVED",
+"t": "[shouts] Kurva, dostali mě! Hořím, Čápe!"
 },
 {
 "w": "VELITEL",
