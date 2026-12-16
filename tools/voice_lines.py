@@ -6,7 +6,7 @@ root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src=open(os.path.join(root,'index.html'),encoding='utf-8').read()
 H0=src.index('var HELI=(function(){')
 lit=re.compile(r"'((?:[^'\\\n]|\\.)*)'")
-def spk(w): return 'MEDVED' if 'MEDV' in w else 'STRELEC' if ('STŘEL' in w or 'STREL' in w) else 'VELITEL'
+def spk(w): return 'MEDVED' if 'MEDV' in w else 'STRELEC' if ('STŘEL' in w or 'STREL' in w or 'TECHNIK' in w) else 'VELITEL'
 def ok(t): return len(t)>=4 and (' ' in t or t[-1:] in '!.?…') and not re.search(r"[<>{}]",t)
 out=[];seen=set()
 def add(w,t):

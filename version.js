@@ -1,7 +1,16 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.16';
+window.HOF_VERSION = '1.9.17';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.17', at: '2026-12-16T12:00:00+01:00', items: [
+      ['nove', 'Nová mise „🚁 Mise: převoz“ v Rallye Pursuit. Pilotuješ nákladní CH-47 z letiště za řekou. Medvěd s jeepem vyjede ze startu, projede koridorem a zastaví na kopci za ním. Tam ho vyzvedneš a dopravíš na letiště do Globemasteru.'],
+      ['nove', 'Když se k řece blížíš, nepřátelská stíhačka rozbije most raketou. Prostředek mostu se zřítí do vody, takže jeep se přes řeku dostane jen vrtulníkem.'],
+      ['nove', 'Po přistání u jeepu se sama spustí rampa. Jeep objede vrtulník, srovná se za ocasem a vyjede po rampě dovnitř, naviják mu pomůže přes hranu. Když není rovně, couvne a zkusí to znovu.'],
+      ['nove', 'Za řekou je nové letiště: dráha s osvětlením a značením, odstavná plocha, heliport, věž a větrný rukáv. Na ploše čeká C-17 Globemaster s otevřenou zadní rampou, nový vlastní model. Jeep z CH-47 vycouvá a najede do Globemastera, ten zavře rampu a odstartuje.'],
+      ['zmeny', 'CH-47 s jeepem na palubě stoupá pomaleji a je těžší na řízení než bitevní vrtulník. Most v Rallye Pursuit je nově složený z dílů a mapka ukazuje letiště i místo vyzvednutí.']
+    ]
+  },
   {
     v: '1.9.16', at: '2026-12-15T23:30:00+01:00', items: [
       ['nove', 'Mise útěk: pro evakuaci teď přilétá nákladní vrtulník CH-47 s vlastním modelem podle dodané předlohy. Má hladký trup, kokpit s okny a boční nádrže, oba pylony, motory, podvozek i prostor pro náklad se sedačkami a světly. Servisní vůz se dovnitř vejde s rezervou.'],

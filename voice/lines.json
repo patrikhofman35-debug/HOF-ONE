@@ -373,6 +373,14 @@
 },
 {
 "w": "VELITEL",
+"t": "Čápe jedna, tady Věž. Medvěd vyjíždí s jeepem ze startu, projede koridorem a zastaví na kopci za ním. Nad řekou se pohybuje nepřátelská stíhačka."
+},
+{
+"w": "VELITEL",
+"t": "Vyzvedni ho na tom kopci a dopravíš ho sem ke Globemasteru. Roztoč rotor, mezerník je vzlet."
+},
+{
+"w": "VELITEL",
 "t": "Krokodýle jedna, tady Věž. Cíl je konvoj tří černých aut, žene se údolím k evakuaci na konci trasy."
 },
 {
@@ -416,6 +424,110 @@
 "t": "Máme tě na palubě. Zavírám rampu."
 },
 {
+"w": "MEDVED",
+"t": "Kurva, Čápe, přistáls mi skoro na střeše! Popoleť kousek."
+},
+{
+"w": "MEDVED",
+"t": "Vidím tě. Spusť rampu, najíždím."
+},
+{
+"w": "MEDVED",
+"t": "Tady je to z kopce, sedni na rovinu."
+},
+{
+"w": "MEDVED",
+"t": "Sedni blíž, ať k tobě dojedu. Jsem na mýtině u silnice."
+},
+{
+"w": "MEDVED",
+"t": "Jsem uvnitř, zavřeno. Leť, Čápe!"
+},
+{
+"w": "MEDVED",
+"t": "Kam letíš? Ještě nejsem uvnitř!"
+},
+{
+"w": "VELITEL",
+"t": "Výborně. Leť na letiště za řekou, Globemaster má otevřenou rampu."
+},
+{
+"w": "VELITEL",
+"t": "Na zemi. Spouštím rampu, jeep vyjíždí."
+},
+{
+"w": "VELITEL",
+"t": "Tady to nejde, sedni na rovnou plochu."
+},
+{
+"w": "VELITEL",
+"t": "Tady ne, sedni k Globemasteru na letišti."
+},
+{
+"w": "MEDVED",
+"t": "Couvám ven."
+},
+{
+"w": "MEDVED",
+"t": "Najíždím do Globemastera."
+},
+{
+"w": "MEDVED",
+"t": "Medvěd vyjíždí. Jedu na kopec za koridorem, tam zastavím."
+},
+{
+"w": "MEDVED",
+"t": "Viděl jsem to, most je pryč. Jedu dál na kopec, vyzvedni mě tam."
+},
+{
+"w": "MEDVED",
+"t": "Projíždím koridor, za ním je kopec."
+},
+{
+"w": "MEDVED",
+"t": "Tady ne, Čápe. Zastavím až na kopci za koridorem."
+},
+{
+"w": "MEDVED",
+"t": "Jsem na kopci. Vidím tě, Čápe."
+},
+{
+"w": "MEDVED",
+"t": "Jsem na kopci za koridorem, zajíždím na mýtinu u silnice. Čekám na tebe."
+},
+{
+"w": "VELITEL",
+"t": "Pozor, nepřátelská stíhačka nízko nad řekou!"
+},
+{
+"w": "MEDVED",
+"t": "[shouts] Kurva, most je v prdeli! Bez tebe se přes řeku nedostanu, Čápe."
+},
+{
+"w": "VELITEL",
+"t": "Most je zničený. Vyzvedni Medvěda na kopci za koridorem, jinak se přes řeku nedostane."
+},
+{
+"w": "VELITEL",
+"t": "Jeep na palubě, zavíráme. Díky, Čápe, odlétáme."
+},
+{
+"w": "MEDVED",
+"t": "Vidím tě, Čápe. Sedni na mýtinu u zelenýho kouře."
+},
+{
+"w": "VELITEL",
+"t": "Čápe, tady Globemaster. Sedni za mě na stojánku, rampu máme dole."
+},
+{
+"w": "STRELEC",
+"t": "Jeep je těžkej, stoupáme pomaleji. Opatrně na přistání."
+},
+{
+"w": "VELITEL",
+"t": "Čáp jedna ve vzduchu. Kurz na mýtinu, Medvěd čeká u silnice před mostem."
+},
+{
 "w": "VELITEL",
 "t": "Vítej na palubě, kurýre. Letíme domů."
 },
@@ -426,6 +538,14 @@
 {
 "w": "VELITEL",
 "t": "Jsi v bezpečí, bandita se stahuje. Výborná práce, kurýre."
+},
+{
+"w": "VELITEL",
+"t": "Globemaster je ve vzduchu. Mise splněna, pěkná práce, Čápe jedna."
+},
+{
+"w": "VELITEL",
+"t": "Čápe jedna, hlas se! … Čápe!"
 },
 {
 "w": "VELITEL",

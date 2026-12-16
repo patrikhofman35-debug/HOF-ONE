@@ -374,7 +374,7 @@ body.touch #tb button{padding:6px 10px;min-height:40px;font-size:13.5px}body.tou
 body.touch .vrow{grid-template-columns:84px 1fr auto auto}body.touch .vrow.vgrid{grid-template-columns:1fr 1fr 1fr 1fr}
 body.touch #dmg{display:none}
 /* tlačítka misí na úvodní obrazovce */
-.hbmis{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}.hbb.mis{background:#33452a;border-color:#000;color:#eef6e2}.hbb.mis b{font-size:19px}.hbb.mis small{opacity:.85}
+.hbmis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;width:100%}.hbb.mis{background:#33452a;border-color:#000;color:#eef6e2}.hbb.mis b{font-size:19px}.hbb.mis small{opacity:.85}
 /* ---- mise Rallye Pursuit (heli.js): vysílačka, varovný radar, přístroje a zaměřovač vrtulníku, konec mise ---- */
 #heliHud{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:6;min-width:260px;padding:7px 30px 7px 14px;border-radius:10px;background:rgba(10,14,18,.72);color:#e8eef4;font:600 13px system-ui,sans-serif;text-align:center;display:none;pointer-events:none;box-shadow:0 2px 14px rgba(0,0,0,.4)}
 body.mission #heliHud{display:block}
@@ -404,6 +404,7 @@ body.cine > *:not(.glc):not(#radio):not(#evbars):not(#evfade):not(#mend):not(scr
 #hret{position:fixed;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;z-index:3;display:none;pointer-events:none;border:1.5px solid rgba(160,255,160,.75);border-radius:50%}
 #hret::after{content:"";position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;background:rgba(160,255,160,.95);border-radius:50%}
 body:not(.helimode) #htgt,body:not(.helimode) #harr,body:not(.helimode) #hret{display:none!important}
+body.liftmode #hret,body.liftmode #hpil>div:nth-child(n+5){display:none!important}
 #hhelp{position:fixed;left:12px;bottom:166px;color:var(--dim);font-size:11.5px;max-width:330px;line-height:1.7;z-index:2;display:none}body.helimode #hhelp{display:block}@media(max-width:1100px){#hhelp{display:none!important}}
 body.helimode #spw,body.helimode #tb,body.helimode #dmg,body.helimode #help,body.helimode #tele,body.helimode #tVeh,body.helimode #tRes,body.helimode #plh{display:none!important}
 #mend{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.32);pointer-events:none}
@@ -470,7 +471,7 @@ setTimeout(function(){if(L.on&&!L.fin){L.msg("Načítání trvá neobvykle dlouh
 <div id="mmWho" class="hbwho"></div>
 <div class="hbbtns">
 <button id="mmPlay" class="hbb red"><b id="mmPlayT">Hrát</b><small id="mmPlaySub"></small></button>
-<div class="hbmis" id="mmMis"><button id="mmMisE" class="hbb mis"><b>🚁 Mise: útěk</b><small>v rallye autě před vrtulníkem</small></button><button id="mmMisH" class="hbb mis"><b>🚁 Mise: vrtulník</b><small>pilotuješ Mi-28 a lovíš auto</small></button></div>
+<div class="hbmis" id="mmMis"><button id="mmMisE" class="hbb mis"><b>🚁 Mise: útěk</b><small>v rallye autě před vrtulníkem</small></button><button id="mmMisH" class="hbb mis"><b>🚁 Mise: vrtulník</b><small>pilotuješ Mi-28 a lovíš auto</small></button><button id="mmMisL" class="hbb mis"><b>🚁 Mise: převoz</b><small>CH-47 přenese jeep přes řeku</small></button></div>
 <button id="mmMp" class="hbb yel mpbtn"><b>Multiplayer <span id="mmMpN" class="mpn" style="display:none"></span></b><small id="mmMpSub">Závod až pro 4 hráče · kolize · přátelé · pozvánky</small></button>
 <button id="mmCarBtn" class="hbb yel"><b>Trasa a auto</b><small id="mmCarSum">…</small></button>
 <button id="mmPl2" class="hbb yel"><b>Hráči a časy</b></button>
@@ -3203,13 +3204,13 @@ function buildHillScene(kind){
       TL.push({x,y:gy,z,s,ty,tn,sh,cr})};
     for(const t of T.trees)addTree(t[0],t[1],t[2]);
     for(let k=0;k<(PU?ND*5:12000)&&TL.length<TOT;k++){const x=rnd(x0+12,x0+NX*RC-12),z=rnd(z0+12,z0+NZ*RC-12),n=T.nearest(x,z);if(n<0||T.nd<(PU?14:18))continue;const q=nodeAt(x,z);if(q<0||RS[q]!==3)continue;const y=H[q];if(y>ySnow-14)continue;
-      if(Math.abs(H[q+1]-H[q-1])+Math.abs(H[q+NW]-H[q-NW])>RC*1.3)continue;const f=n/M;if(PU){if(W.pads.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+8)||(W.evac&&(Math.hypot(x-W.evac.x,z-W.evac.z)<W.evac.r+18||(()=>{const e=W.evac,dx=x-e.x,dz=z-e.z,lx=dx*Math.cos(e.yaw)-dz*Math.sin(e.yaw),lz=dx*Math.sin(e.yaw)+dz*Math.cos(e.yaw);return lx<0&&lx>-(e.d||52)-6&&Math.abs(lz)<16})())))continue;if(T.nd>260&&Math.random()<.45)continue}else if(!(f<.5)&&Math.random()<.6)continue;addTree(x,z,rnd(.8,1.7)*(y>yRock0?.8:1))}
+      if(Math.abs(H[q+1]-H[q-1])+Math.abs(H[q+NW]-H[q-NW])>RC*1.3)continue;const f=n/M;if(PU){if((W.noTree&&W.noTree(x,z))||W.pads.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+8)||(W.evac&&(Math.hypot(x-W.evac.x,z-W.evac.z)<W.evac.r+18||(()=>{const e=W.evac,dx=x-e.x,dz=z-e.z,lx=dx*Math.cos(e.yaw)-dz*Math.sin(e.yaw),lz=dx*Math.sin(e.yaw)+dz*Math.cos(e.yaw);return lx<0&&lx>-(e.d||52)-6&&Math.abs(lz)<16})())))continue;if(T.nd>260&&Math.random()<.45)continue}else if(!(f<.5)&&Math.random()<.6)continue;addTree(x,z,rnd(.8,1.7)*(y>yRock0?.8:1))}
     TSET=PU?scTreeSetChunked(G,TL,400,1100):scTreeSet(G,TL);if(PU)W.treeL=TL}catch(e){console.warn('trees',e)}   // (W.treeL: srážky rotoru se stromy v misi vrtulník)
   // ---- stones in the road (the bumps of the physics), boulders beside / in it, scattered rocks ----
   try{const st=RA.stones.filter(q=>q.length<5),SL=st.map((s,i)=>{const gy=gAt(s[0],s[1])-s[3],r=s[2]*.92;return{x:s[0],y:gy+s[3]*.35,z:s[1],sx:r*.95,sy:s[3]*1.69+.05,sz:r*(.8+.3*hsHash(i,5)),yaw:hsHash(i,3)*6.28,col:[.55,.53,.48],k:i}});scRockSet(G,SL,{det:1})}catch(e){console.warn('stones',e)}
   try{const nT=T.trees.length,rk=T.rocks,BL=[];rk.forEach((r,i)=>{const b=W.boxes[nT+i];if(!b)return;BL.push({x:b.cx,y:b.cy-.1*b.hy,z:b.cz,sx:b.hx*1.15,sy:b.hy*1.55,sz:b.hz*1.15,yaw:Math.atan2(b.s,b.c),col:[.5,.48,.43],k:i})});scRockSet(G,BL,{det:2})}catch(e){console.warn('boulders',e)}
   try{const NR=TR?(MOB?420:1000):MOB?260:700,RL=[],i0=Math.round((TR?.03:.36)*(M-1)),i1=Math.round((TR?.98:.8)*(M-1));
-    for(let k=0;k<NR*5&&RL.length<NR;k++){const i=i0+(Math.random()*(i1-i0)|0),sd=Math.random()<.5?-1:1,yw=T.yaw[i],off=HW+rnd(.8,14),x=T.x[i]+Math.sin(yw)*off*sd,z=T.z[i]+Math.cos(yw)*off*sd,q=nodeAt(x,z);if(q<0||RS[q]===7)continue;
+    for(let k=0;k<NR*5&&RL.length<NR;k++){const i=i0+(Math.random()*(i1-i0)|0),sd=Math.random()<.5?-1:1,yw=T.yaw[i],off=HW+rnd(.8,14),x=T.x[i]+Math.sin(yw)*off*sd,z=T.z[i]+Math.cos(yw)*off*sd,q=nodeAt(x,z);if(q<0||RS[q]===7||(W.noTree&&W.noTree(x,z)))continue;
       const s=rnd(.15,.7),tn=Math.random();RL.push({x,y:H[q]+s*.26,z,sx:s*rnd(.9,1.5),sy:s*.75,sz:s*rnd(.9,1.4),yaw:rnd(0,6.28),col:[(.34+.16*tn)*1.12,(.32+.15*tn)*1.12,(.29+.12*tn)*1.12]})}
     scRockSet(G,RL,{det:1,cast:false})}catch(e){console.warn('scatter rocks',e)}
   // ---- the fords, the rocks you can drive over, the potholes ----
@@ -3500,6 +3501,18 @@ function buildPursuit(){
   // od konce silnice k evakuační ploše rovná cesta (~16 m široká, okraje se svažují 9 m) ve výšce plochy
   {const p=EVP,c=Math.cos(p.yaw),s=Math.sin(p.yaw);for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const k=j*NW+i;if(fix[k]===1)continue;const dx=x0+i*RC-p.x,dz=z0+j*RC-p.z,lx=dx*c-dz*s,lz=Math.abs(dx*s+dz*c);
     if(lx>-p.r+4||lx<-p.d-10||lz>17)continue;const w=(1-sm((lz-8)/9))*(1-sm((-p.d-2-lx)/8));if(w>0)H[k]+=(p.y-H[k])*w}}
+  // letiště na plošině za řekou (mise převoz): ranvej 430 × 32 m v ose u (75°), na severním konci stojánka s heliportem (+t = k řece); terén srovnaný do roviny
+  const AF={x:2220,z:-1940,ux:Math.cos(1.309),uz:Math.sin(1.309),y:0,bl:34,RR:[[-232,232,-24,24],[-232,-96,16,62]]};AF.vx=-AF.uz;AF.vz=AF.ux;
+  AF.st=(x,z)=>{const dx=x-AF.x,dz=z-AF.z;return[dx*AF.ux+dz*AF.uz,dx*AF.vx+dz*AF.vz]};AF.w=(s,t)=>[AF.x+AF.ux*s+AF.vx*t,AF.z+AF.uz*s+AF.vz*t];
+  AF.out=(x,z)=>{const q=AF.st(x,z);let d=1e9;for(const R of AF.RR)d=Math.min(d,Math.hypot(Math.max(R[0]-q[0],0,q[0]-R[1]),Math.max(R[2]-q[1],0,q[1]-R[3])));return d};   // vzdálenost od srovnané plochy (0 uvnitř)
+  {let s2=0,n=0;for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){if(AF.out(x0+i*RC,z0+j*RC)===0){s2+=H[j*NW+i];n++}}AF.y=n?s2/n:plane(AF.x,AF.z);
+    for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const k=j*NW+i;if(fix[k]===1)continue;const d=AF.out(x0+i*RC,z0+j*RC);if(d<AF.bl)H[k]+=(AF.y-H[k])*(1-sm(d/AF.bl))}}
+  AF.pad=(()=>{const c=AF.w(-190,40);return{x:c[0],z:c[1],y:AF.y,r:15}})();AF.c17=(()=>{const c=AF.w(-120,0);return{x:c[0],z:c[1],y:AF.y,yaw:Math.atan2(-AF.uz,AF.ux)}})();
+  AF.park=(()=>{const c=AF.w(-112,52);return{x:c[0],z:c[1],yaw:Math.atan2(-AF.uz,AF.ux)}})();
+  // mýtina u silnice ~530 m před mostem (jeep tu čeká na vyzvednutí): rovný kruh ve výšce silnice + rovná spojka k silnici
+  const JLZ=(()=>{const i=iB0-265,yw=T.yaw[i],sd=-1,nx=Math.sin(yw)*sd,nz=Math.cos(yw)*sd,d=38;return{i,x:T.x[i]+nx*d,z:T.z[i]+nz*d,y:T.y[i],r:30,bl:18,nx:-nx,nz:-nz,d}})();   // (nx, nz: od středu k silnici)
+  for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const k=j*NW+i;if(fix[k]===1)continue;const x=x0+i*RC,z=z0+j*RC,dx=x-JLZ.x,dz=z-JLZ.z,dc=Math.hypot(dx,dz),la=dx*JLZ.nx+dz*JLZ.nz,lt=Math.abs(-dx*JLZ.nz+dz*JLZ.nx);
+    let w=dc<JLZ.r+JLZ.bl?1-sm((dc-JLZ.r)/JLZ.bl):0;if(la>0&&la<JLZ.d+2)w=Math.max(w,1-sm((lt-7)/7));if(w>0)H[k]+=(JLZ.y-H[k])*w}
   // surfaces off the road: grass (forest floor), rock on the steep parts of the massif, gravel beaches, lake bed
   const yRock0=170,ySnow=1e9;
   for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const k=j*NW+i,x=x0+i*RC,z=z0+j*RC,d=RD[k];let c;
@@ -3507,18 +3520,19 @@ function buildPursuit(){
     else if(LAKE[k])c=4;
     else{const il=Math.max(0,i-1),ir=Math.min(NX,i+1),jl=Math.max(0,j-1),jr=Math.min(NZ,j+1),sl=Math.hypot((H[j*NW+ir]-H[j*NW+il])/((ir-il)*RC),(H[jr*NW+i]-H[jl*NW+i])/((jr-jl)*RC));
       c=lakeE(x,z)<1.12?2:(sl>.55||(H[k]>yRock0&&vn(x*.03+5,z*.03)>.42))?6:3}
+    if(c!==0&&AF.out(x,z)===0){const q=AF.st(x,z);if(Math.abs(q[1])<=16.5||(q[0]<-100&&q[1]<=60))c=0}   // ranvej a stojánka = asfalt
     RS[k]=c}
   const RM=new Float32Array(NN),RK=new Uint8Array(NN),RB=new Float32Array(NN);
   // ---- 5) obstacles: forest trunks beside the road (the physics knows these), boulders, the bridge rails, village houses ----
   const boxes=[],hGround=(x,z)=>{const u=(x-x0)/RC,v=(z-z0)/RC;if(u<0||v<0||u>=NX||v>=NZ)return plane(x,z);const i=u|0,j=v|0,fu=u-i,fv=v-j,k=j*NW+i;return H[k]*(1-fu)*(1-fv)+H[k+1]*fu*(1-fv)+H[k+NW]*(1-fu)*fv+H[k+NW+1]*fu*fv};
   const addBox=(cx,cz,hx,hy,hz,yaw,sink)=>{const g=hGround(cx,cz);boxes.push({cx,cy:g+hy-(sink||0),cz,hx,hy,hz,yaw,c:Math.cos(yaw),s:Math.sin(yaw)})};
-  const nearPad=(x,z,m)=>PADS.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+m);
+  const nearPad=(x,z,m)=>PADS.some(p=>Math.hypot(x-p.x,z-p.z)<p.r+m)||Math.hypot(x-JLZ.x,z-JLZ.z)<JLZ.r+m+20||AF.out(x,z)<m+20;
   T.trees=[];T.rocks=[];
   for(let i=30;i<M-20;i+=2){const f=i/(M-1),k=secOf(f),dens=[.32,.22,.12,.3,.62,.42,.28][k];if(onBridge(i)||Math.abs(i-iB0)<14||Math.abs(i-iB1)<14)continue;
     for(const s of[-1,1]){if(rnd()>dens)continue;const off=HALF+3.2+rnd()*10,yw=T.yaw[i],x=T.x[i]+Math.sin(yw)*off*s+(rnd()-.5)*3,z=T.z[i]+Math.cos(yw)*off*s+(rnd()-.5)*3;
       const n=T.nearest(x,z);if(n<0||T.nd<HALF+3)continue;if(lakeE(x,z)<1.15||nearPad(x,z,6))continue;const sz=.8+rnd()*.75;T.trees.push([x,z,sz,k===2?1:0]);addBox(x,z,.36*sz,3,.36*sz,0,.3)}}
   for(let i=40;i<M-30;i+=6){if(rnd()>.18||onBridge(i))continue;const s=rnd()<.5?-1:1,off=HALF+1.6+rnd()*6,yw=T.yaw[i],x=T.x[i]+Math.sin(yw)*off*s,z=T.z[i]+Math.cos(yw)*off*s;
-    const n=T.nearest(x,z);if(n<0||T.nd<HALF+1.4||lakeE(x,z)<1.1)continue;const sz=.6+rnd()*(secOf(i/(M-1))===2?1.8:1.1);T.rocks.push([x,z,sz,rnd()*6.28,0]);addBox(x,z,sz*.95,sz*.7,sz*.85,rnd()*6.28,sz*.15)}
+    const n=T.nearest(x,z);if(n<0||T.nd<HALF+1.4||lakeE(x,z)<1.1||nearPad(x,z,2))continue;const sz=.6+rnd()*(secOf(i/(M-1))===2?1.8:1.1);T.rocks.push([x,z,sz,rnd()*6.28,0]);addBox(x,z,sz*.95,sz*.7,sz*.85,rnd()*6.28,sz*.15)}
   // bridge: deck + rails (solid), piers are decoration
   const DW=HALF+.9,RAILH=.55;T.bridge={a:bA,b:bB,L:BL,cs:bcs,sn:bsn,DW,y:YB,WY};
   {const n=Math.ceil(BL/4),len=BL/n;for(let q=0;q<n;q++){const t=(q+.5)*len,cx=bA[0]+bcs*t,cz=bA[1]+bsn*t,yaw=Math.atan2(-bsn,bcs);
@@ -3534,7 +3548,8 @@ function buildPursuit(){
   // ---- 6) the world object ----
   const nodeAt=(x,z)=>{const i=Math.round((x-x0)/RC),j=Math.round((z-z0)/RC);return i<0||j<0||i>NX||j>NZ?-1:j*NW+i};
   // bridge deck: |lateral| < DW and along the deck → the deck height (flat), a 0.5 m skirt blends into the raster (the lake bed under it)
-  const deckW=(x,z)=>{const dx=x-bA[0],dz=z-bA[1],a=dx*bcs+dz*bsn,l=Math.abs(-dx*bsn+dz*bcs);if(a<-6||a>BL+6||l>DW+.5)return 0;return sm((DW+.5-l)/.5)*sm((a+6)/4)*sm((BL+6-a)/4)};
+  let BRK=null;   // zničený úsek mostu [od, do] v metrech od začátku paluby (mise převoz)
+  const deckW=(x,z)=>{const dx=x-bA[0],dz=z-bA[1],a=dx*bcs+dz*bsn,l=Math.abs(-dx*bsn+dz*bcs);if(a<-6||a>BL+6||l>DW+.5)return 0;if(BRK&&a>BRK[0]&&a<BRK[1])return 0;return sm((DW+.5-l)/.5)*sm((a+6)/4)*sm((BL+6-a)/4)};
   const waterAt=(x,z)=>{if(lakeE(x,z)>1.02)return 0;if(deckW(x,z)>.5)return 0;const g=hGround(x,z),d=WY-g;return d>0?d:0};
   const W={id:'pursuit',gx:0,gz:0,boxes,track:T,sm,rampsOn:false,setRamps(){},bog:null,pit:null,hill:true,pursuit:true,
     surface(x,z){if(deckW(x,z)>.5)return SB[0]*.97;const wd=waterAt(x,z);if(wd>.03)return SB[5];const k=nodeAt(x,z);if(k<0)return SB[3]*.8;return SB[RS[k]]*(1-.2*sm((RD[k]-HALF-.6)/1.6))},
@@ -3555,11 +3570,12 @@ function buildPursuit(){
   W.surfName=c=>['asfalt','šotolina','štěrk','tráva','bahno','voda','skála','sníh','led'][c]||'';
   W.alt=(x,z)=>{const h=hGround(x,z),w=deckW(x,z);return w>0?h+w*(YB-h):h};
   W.plane=plane;W.ySnow=ySnow;W.yRock0=yRock0;W.yRock1=1e4;W.snowF=9;W.lakeE=lakeE;W.deckW=deckW;W.pads=PADS;W.evac=EVP;W.LE=LE;W.sectors=T.sectors;W.brI=[iB0,iB1];
+  W.air=AF;W.jlz=JLZ;W.brk=r=>{BRK=r};W.noTree=(x,z)=>AF.out(x,z)<30||Math.hypot(x-JLZ.x,z-JLZ.z)<JLZ.r+26;T.gap=[iB0,iB1];   // (silnice na mostě: kreslí ji puDecor po úsecích, aby šla zbořit)
   T.rg=new Float32Array(M);
   // minimap: tinted terrain, the lake, the road by surface, sectors, helipads, start and finish
-  W.miniBox=[xa-60,xb+70,za-45,zb+45];
+  const xbM=Math.max(xb+70,2335);W.miniBox=[xa-60,xbM,za-45,zb+45];   // (letiště na východě)
   W.drawMini=function(g,s,ox,oz){const X=x=>x*s+ox,Z=z=>z*s+oz,st=16,hy=Math.max(1,T.gain);
-    for(let j=0;j<NZ;j+=st/RC)for(let i=0;i<NX;i+=st/RC){const k=j*NW+i,x=x0+i*RC,z=z0+j*RC;if(x<xa-70||x>xb+80||z<za-55||z>zb+55)continue;const c=RS[k],t=Math.max(0,Math.min(1,(H[k]-T.y[0])/hy));
+    for(let j=0;j<NZ;j+=st/RC)for(let i=0;i<NX;i+=st/RC){const k=j*NW+i,x=x0+i*RC,z=z0+j*RC;if(x<xa-70||x>xbM+10||z<za-55||z>zb+55)continue;const c=RS[k],t=Math.max(0,Math.min(1,(H[k]-T.y[0])/hy));
       g.fillStyle=LAKE[k]&&H[k]<WY?'rgba(44,96,138,.9)':c===6?'rgba(140,136,128,.8)':'rgba('+(46+t*40|0)+','+(84+t*24|0)+','+(52+t*16|0)+',.85)';g.fillRect(X(x),Z(z),st*s+1,st*s+1)}
     g.lineJoin='round';g.lineCap='round';const col={0:'#d9dde3',1:'#d2b384',2:'#b4b2ae',6:'#8f8a80'};
     g.lineWidth=Math.max(3,2*HALF*s*1.3);g.strokeStyle='rgba(20,24,30,.6)';g.beginPath();for(let i=0;i<M;i+=3)g[i?'lineTo':'moveTo'](X(T.x[i]),Z(T.z[i]));g.stroke();
@@ -3567,6 +3583,9 @@ function buildPursuit(){
     g.fillStyle='#ffd23a';for(const q of T.sectors){g.beginPath();g.arc(X(T.x[q.i]),Z(T.z[q.i]),2.6,0,6.3);g.fill()}
     for(const p of PADS){g.strokeStyle='#3fa9ff';g.lineWidth=1.4;g.beginPath();g.arc(X(p.x),Z(p.z),4,0,6.3);g.stroke()}
     g.strokeStyle='#ffd23a';g.lineWidth=1.6;g.beginPath();g.arc(X(EVP.x),Z(EVP.z),5,0,6.3);g.stroke();g.fillStyle='#ffd23a';g.font='bold 7px sans-serif';g.textAlign='center';g.fillText('H',X(EVP.x),Z(EVP.z)+2.5);
+    {const a=AF.w(-215,0),b=AF.w(215,0),p=AF.w(-164,38);g.strokeStyle='#9ea3a8';g.lineWidth=Math.max(3,32*s);g.lineCap='butt';g.beginPath();g.moveTo(X(a[0]),Z(a[1]));g.lineTo(X(b[0]),Z(b[1]));g.stroke();
+      g.lineWidth=Math.max(2,44*s);g.strokeStyle='#b8b6b0';const c0=AF.w(-228,38),c1=AF.w(-100,38);g.beginPath();g.moveTo(X(c0[0]),Z(c0[1]));g.lineTo(X(c1[0]),Z(c1[1]));g.stroke();g.lineCap='round';
+      g.strokeStyle='#5fe07a';g.lineWidth=1.6;g.beginPath();g.arc(X(JLZ.x),Z(JLZ.z),4,0,6.3);g.stroke()}
     g.fillStyle='#27e0d0';g.fillRect(X(T.x[0])-4,Z(T.z[0])-1.5,8,3);g.fillStyle='#ff8a2b';g.fillRect(X(T.x[M-1])-3,Z(T.z[M-1])-3,6,6)};
   return W}
 
@@ -3691,16 +3710,21 @@ function puDecor(S){
     const wm=new THREE.Mesh(g,new THREE.MeshPhysicalMaterial({color:0x24506a,roughness:.06,metalness:.1,normalMap:nT,normalScale:new THREE.Vector2(.22,.22),transparent:true,opacity:.88,envMapIntensity:1.3,clearcoat:.6,clearcoatRoughness:.1}));
     wm.receiveShadow=true;G.add(wm);
     const a0=W.anim;W.anim=function(dt){if(a0)a0(dt);nT.offset.x+=dt*.006;nT.offset.y+=dt*.004}}
-  // ---- the bridge: deck slab, steel side girders, posts and two rails each side, concrete piers down into the lake ----
-  {const yaw=Math.atan2(-B.sn,B.cs),L=B.L+12,cx=(B.a[0]+B.b[0])/2,cz=(B.a[1]+B.b[1])/2,D=B.DW,nxp=-B.sn,nzp=B.cs;
-    boxMesh([[cx,B.y-.45,cz,L,.86,D*2+.4,0,yaw]],0x8a8780,.9);                                     // deck slab (the asphalt strip of the road lies on it)
-    const gird=[],posts=[],rails=[],piers=[],caps=[];
-    for(const sg of[-1,1]){gird.push([cx+nxp*sg*(D+.05),B.y-1.35,cz+nzp*sg*(D+.05),L,1.1,.32,0,yaw]);
-      for(const h of[.62,1.02])rails.push([cx+nxp*sg*(D-.1),B.y+h,cz+nzp*sg*(D-.1),B.L,.09,.07,0,yaw])}
-    for(let t=0;t<=B.L;t+=2.5)for(const sg of[-1,1]){const x=B.a[0]+B.cs*t+nxp*sg*(D-.1),z=B.a[1]+B.sn*t+nzp*sg*(D-.1);posts.push([x,B.y+.55,z,.09,1.1,.09,0,yaw])}
-    for(let t=20;t<B.L-10;t+=32){const x=B.a[0]+B.cs*t,z=B.a[1]+B.sn*t,bed=Math.min(W.WY-1,gAt(x+nxp*(D+2),z+nzp*(D+2))),h=B.y-1.9-bed+1;
-      piers.push([x,bed-1+h/2,z,2.2,h,D*2-1,0,yaw]);caps.push([x,B.y-1.95,z,2.8,.5,D*2+.8,0,yaw])}
-    boxMesh(gird,0x55606a,.5,.5);boxMesh(rails,0xc9cdd2,.35,.7);boxMesh(posts,0x9aa1a8,.45,.6);boxMesh(piers,0xa6a196,.95);boxMesh(caps,0x8e8a82,.9)}
+  // ---- the bridge: po 12 úsecích (mise převoz ho umí uprostřed zbořit): deska, asfalt s čarami, boční nosníky, zábradlí, sloupky; pilíře zůstávají ----
+  {const yaw=Math.atan2(-B.sn,B.cs),cs=B.cs,sn=B.sn,D=B.DW,nxp=-sn,nzp=cs,NS=12,T0=-6,SL=(B.L+12)/NS,segOf=t=>Math.max(0,Math.min(NS-1,Math.floor((t-T0)/SL)));
+    const bm=(arr,o)=>{const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mat(o),arr.length),eu=new THREE.Euler();arr.forEach((b,i)=>{eu.set(0,b[7]||0,0,'YXZ');q4.setFromEuler(eu);m4.compose(pv.set(b[0],b[1],b[2]),q4,sv.set(b[3],b[4],b[5]));im.setMatrixAt(i,m4)});
+      im.frustumCulled=false;im.castShadow=im.receiveShadow=true;im.userData.chunked=1;G.add(im);return im};
+    const deck=[],asp=[],gird=[],rails=[],posts=[],piers=[],caps=[],sg={deck:[],asp:[],gird:[],rails:[],posts:[]};
+    for(let k=0;k<NS;k++){const tm=T0+(k+.5)*SL,x=B.a[0]+cs*tm,z=B.a[1]+sn*tm;deck.push([x,B.y-.45,z,SL+.03,.86,D*2+.4,0,yaw]);sg.deck.push(k);asp.push([x,B.y-.004,z,SL+.03,.03,D*2-.3,0,yaw]);sg.asp.push(k);
+      for(const s of[-1,1]){gird.push([x+nxp*s*(D+.05),B.y-1.35,z+nzp*s*(D+.05),SL+.03,1.1,.32,0,yaw]);sg.gird.push(k);const r0=Math.max(tm-SL/2,0),r1=Math.min(tm+SL/2,B.L);
+        if(r1>r0)for(const h of[.62,1.02]){const rm=(r0+r1)/2;rails.push([B.a[0]+cs*rm+nxp*s*(D-.1),B.y+h,B.a[1]+sn*rm+nzp*s*(D-.1),r1-r0,.09,.07,0,yaw]);sg.rails.push(k)}}}
+    for(let t=0;t<=B.L;t+=2.5)for(const s of[-1,1]){posts.push([B.a[0]+cs*t+nxp*s*(D-.1),B.y+.55,B.a[1]+sn*t+nzp*s*(D-.1),.09,1.1,.09,0,yaw]);sg.posts.push(segOf(t))}
+    for(let t=20;t<B.L-10;t+=32){const x=B.a[0]+cs*t,z=B.a[1]+sn*t,bed=Math.min(W.WY-1,gAt(x+nxp*(D+2),z+nzp*(D+2))),h=B.y-1.9-bed+1;piers.push([x,bed-1+h/2,z,2.2,h,D*2-1,0,yaw]);caps.push([x,B.y-1.95,z,2.8,.5,D*2+.8,0,yaw])}
+    const aT=tx(cvs(256,64,(c,w,h)=>{c.fillStyle='#46474a';c.fillRect(0,0,w,h);for(let i=0;i<1400;i++){const v=55+Math.random()*40|0;c.fillStyle='rgba('+v+','+v+','+(v+2)+',.5)';c.fillRect(Math.random()*w,Math.random()*h,1.5,1.5)}
+      c.fillStyle='#e6e2d2';c.fillRect(0,4,w,3);c.fillRect(0,h-7,w,3);c.fillRect(w*.08,h/2-1.5,w*.34,3);c.fillRect(w*.58,h/2-1.5,w*.34,3)}),1,1);
+    const ims={deck:bm(deck,{color:0x8a8780,roughness:.9}),asp:bm(asp,{map:aT,roughness:.86}),gird:bm(gird,{color:0x55606a,roughness:.5,metalness:.5}),rails:bm(rails,{color:0xc9cdd2,roughness:.35,metalness:.7}),posts:bm(posts,{color:0x9aa1a8,roughness:.45,metalness:.6})};
+    boxMesh(piers,0xa6a196,.95);boxMesh(caps,0x8e8a82,.9);
+    W.brV={NS,SL,T0,yaw,D,y:B.y,a:B.a,cs,sn,parts:Object.keys(ims).map(k=>({k,im:ims[k],sg:sg[k],m0:ims[k].instanceMatrix.array.slice()}))}}
   // ---- helipads: concrete disc with a white H in a circle, edge lights, a windsock ----
   {const hT=tx(cvs(256,256,(c,w,h)=>{c.fillStyle='#6f6d68';c.fillRect(0,0,w,h);for(let i=0;i<900;i++){const v=90+Math.random()*40|0;c.fillStyle='rgba('+v+','+v+','+(v-4)+',.35)';c.fillRect(Math.random()*w,Math.random()*h,2,2)}
       c.strokeStyle='#f2f2ee';c.lineWidth=12;c.beginPath();c.arc(w/2,h/2,w*.4,0,6.3);c.stroke();c.fillStyle='#f2f2ee';c.fillRect(w*.33,h*.27,w*.09,h*.46);c.fillRect(w*.58,h*.27,w*.09,h*.46);c.fillRect(w*.33,h*.46,w*.34,h*.08)}),1,1);
@@ -3712,6 +3736,31 @@ function puDecor(S){
   {const wl=[],rf=[],dr=[];for(const h of T.houses||[]){const[x,z,w,d,hh,yaw,y0]=h,sy=Math.sin(yaw),cy2=Math.cos(yaw);wl.push([x,y0+hh/2-.6,z,w,hh+1.2,d,0,yaw,0]);
       for(const sg of[-1,1])rf.push([x+sy*sg*d*.25,y0+hh+.42,z+cy2*sg*d*.25,w+.6,.1,d*.58,0,yaw,sg*.36]);dr.push([x+sy*(d/2+.02),y0+.95,z+cy2*(d/2+.02),.9,1.8,.06,0,yaw,0])}
     boxMesh(wl,0xe2dccd,.95);boxMesh(rf,0x5c4a3e,.8);boxMesh(dr,0x3b2a1e,.9)}
+  // ---- letiště za řekou (mise převoz): ranvej 17/35 s označením, stojánka s heliportem, okrajová světla, větrný rukáv, řídicí věž ----
+  if(W.air){const A=W.air,yaw=Math.atan2(-A.uz,A.ux),Y=A.y,at=(s,t,y,o)=>{const c=A.w(s,t);o.position.set(c[0],y,c[1]);o.rotation.y=yaw;G.add(o);return o};
+    const rT=tx(cvs(2048,256,(c,w,h)=>{c.fillStyle='#3c3d40';c.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const v=48+Math.random()*34|0;c.fillStyle='rgba('+v+','+v+','+(v+2)+',.45)';c.fillRect(Math.random()*w,Math.random()*h,2,2)}
+        for(const u0 of[.06,.8])for(let i=0;i<70;i++){c.strokeStyle='rgba(18,18,18,'+(.15+Math.random()*.25)+')';c.lineWidth=2+Math.random()*3;const y=h*(.3+Math.random()*.4),x=w*(u0+Math.random()*.14);c.beginPath();c.moveTo(x,y);c.lineTo(x+40+Math.random()*120,y+(Math.random()-.5)*6);c.stroke()}
+        c.fillStyle='#ecebe4';c.fillRect(0,6,w,4);c.fillRect(0,h-10,w,4);for(let u=.1;u<.9;u+=50/430)c.fillRect(w*u,h/2-3,w*30/430,6);
+        for(const u of[.012,.954])for(let k=0;k<8;k++)c.fillRect(w*u,h*(.1+k*.1),w*.034,h*.06);for(const u of[.14,.81])for(const v of[.24,.66])c.fillRect(w*u,h*v,w*.05,h*.1);
+        c.font='bold 92px Arial';c.textAlign='center';c.textBaseline='middle';for(const[u,r,t]of[[.072,Math.PI/2,'17'],[.928,-Math.PI/2,'35']]){c.save();c.translate(w*u,h/2);c.rotate(r);c.fillText(t,0,0);c.restore()}}),1,1);
+    const rw=new THREE.Mesh(new THREE.PlaneGeometry(430,32),mat({map:rT,roughness:.88,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));rw.geometry.rotateX(-Math.PI/2);rw.receiveShadow=true;at(0,0,Y+.04,rw);
+    const cT=tx(cvs(512,192,(c,w,h)=>{c.fillStyle='#8c8b86';c.fillRect(0,0,w,h);for(let i=0;i<5000;i++){const v=120+Math.random()*40|0;c.fillStyle='rgba('+v+','+v+','+(v-3)+',.4)';c.fillRect(Math.random()*w,Math.random()*h,2,2)}
+        c.strokeStyle='rgba(60,60,58,.55)';c.lineWidth=1.5;for(let x=0;x<w;x+=w/26){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}for(let y=0;y<h;y+=h/9){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke()}
+        c.fillStyle='#e8c22a';c.fillRect(w*.62,h*.52,w*.36,5);c.fillRect(w*.97,0,5,h*.55)}),1,1);
+    const ap=new THREE.Mesh(new THREE.PlaneGeometry(128,44),mat({map:cT,roughness:.92,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));ap.geometry.rotateX(-Math.PI/2);ap.receiveShadow=true;at(-164,38.5,Y+.03,ap);
+    const hT=tx(cvs(256,256,(c,w,h)=>{c.fillStyle='#77756f';c.fillRect(0,0,w,h);c.strokeStyle='#f2f2ee';c.lineWidth=12;c.beginPath();c.arc(w/2,h/2,w*.42,0,6.3);c.stroke();c.fillStyle='#f2f2ee';c.fillRect(w*.33,h*.27,w*.09,h*.46);c.fillRect(w*.58,h*.27,w*.09,h*.46);c.fillRect(w*.33,h*.46,w*.34,h*.08)}),1,1);
+    {const p=A.pad,d=new THREE.Mesh(new THREE.CylinderGeometry(p.r,p.r+.3,.3,40),[mat({color:0x77756f,roughness:.95}),mat({map:hT,roughness:.9}),mat({color:0x77756f,roughness:.95})]);d.position.set(p.x,Y+.1,p.z);d.rotation.y=yaw;d.receiveShadow=true;G.add(d)}
+    const L=[],L2=[],L3=[];for(let s=-210;s<=210;s+=30)for(const t of[-17,17]){const c=A.w(s,t);L.push([c[0],Y+.25,c[1],.3,.3,.3,0,yaw])}for(let t=-15;t<=15;t+=3){const a=A.w(-217,t),b=A.w(217,t);L2.push([a[0],Y+.2,a[1],.3,.25,.3,0,yaw]);L3.push([b[0],Y+.2,b[1],.3,.25,.3,0,yaw])}
+    for(const[q,c,e]of[[L,0xfff2c8,0xffe090],[L2,0x60ff80,0x30ff60],[L3,0xff6050,0xff3020]]){const m=boxMesh(q,c,.4);if(m){m.material.emissive=new THREE.Color(e);m.material.emissiveIntensity=1}}
+    {const c=A.w(-200,66),gy=gAt(c[0],c[1]),pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,7,6),mat({color:0xdddddd,roughness:.5}));pole.position.set(c[0],gy+3.5,c[1]);G.add(pole);
+      const sock=new THREE.Mesh(new THREE.ConeGeometry(.5,2.6,10,1,true),mat({color:0xff6a10,roughness:.8,side:THREE.DoubleSide}));sock.rotation.z=Math.PI/2+.25;sock.position.set(c[0]+1.3,gy+6.6,c[1]);G.add(sock)}
+    {const c=A.w(-150,70),gy=gAt(c[0],c[1]);const tw=new THREE.Group();tw.position.set(c[0],gy,c[1]);tw.rotation.y=yaw;G.add(tw);const add=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;tw.add(o)};
+      const mw=mat({color:0xd9d6cc,roughness:.9}),mg=mat({color:0x22323c,roughness:.1,metalness:.8}),md=mat({color:0x4a4c4e,roughness:.7});add(new THREE.BoxGeometry(5,12,5),mw,0,6,0);add(new THREE.BoxGeometry(6.4,2.6,6.4),mg,0,13.3,0);add(new THREE.BoxGeometry(7,.4,7),md,0,14.8,0);
+      add(new THREE.BoxGeometry(14,4,9),mw,8,2,4);add(new THREE.CylinderGeometry(.06,.06,4,6),md,0,17,0)}}
+  // ---- mýtina pro vyzvednutí jeepu: oranžové kužely po obvodu, udusaný štěrk uprostřed ----
+  if(W.jlz){const J=W.jlz,cm=mat({color:0xff6a10,roughness:.7}),cg=new THREE.ConeGeometry(.35,.9,10);for(let k=0;k<8;k++){const a=k/8*Math.PI*2,x=J.x+Math.cos(a)*(J.r-1),z=J.z+Math.sin(a)*(J.r-1),o=new THREE.Mesh(cg,cm);o.position.set(x,gAt(x,z)+.45,z);o.castShadow=true;G.add(o)}
+    const gT=tx(cvs(128,128,(c,w,h)=>{const g=c.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2);g.addColorStop(0,'rgba(150,138,112,.85)');g.addColorStop(.7,'rgba(140,128,100,.6)');g.addColorStop(1,'rgba(140,128,100,0)');c.fillStyle=g;c.fillRect(0,0,w,h)}),1,1);
+    const gd=new THREE.Mesh(new THREE.CircleGeometry(J.r*.9,32),mat({map:gT,transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));gd.rotation.x=-Math.PI/2;gd.position.set(J.x,J.y+.04,J.z);G.add(gd)}
 }
 
 // ---- gen.js ----
@@ -7473,7 +7522,7 @@ var RADIO=(function(){
   // věta smí obsahovat pokyny pro herce v hranatých závorkách ([shouts], [laughs]) – do titulků ani do hlasu prohlížeče nejdou
   const VX={on:false,cfg:'',asked:false,cache:new Map(),miss:new Map()};
   const clean=t=>String(t).replace(/\[[^\]]*\]\s*/g,'').replace(/\s{2,}/g,' ').trim();
-  const spkOf=w=>/MEDV/i.test(w)?'MEDVED':/STŘEL|STREL/i.test(w)?'STRELEC':'VELITEL';
+  const spkOf=w=>/MEDV/i.test(w)?'MEDVED':/STŘEL|STREL|TECHNIK/i.test(w)?'STRELEC':'VELITEL';   // technik v CH-47 má hlas střelce (posádka), věž hlas velitele
   function vid(w,t){const s=w+'|'+t;let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(36)+'_'+s.length.toString(36)}
   function vxInit(){if(VX.asked)return;VX.asked=true;try{fetch('/api/voice/info',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.on){VX.on=true;VX.cfg=j.cfg||''}}).catch(()=>{})}catch(e){}}
   vxInit();
@@ -7527,7 +7576,8 @@ var RADIO=(function(){
 var CONV=(function(){
   const PI=Math.PI,clamp=(v,a,b)=>v<a?a:v>b?b:v,BLACK=0x0b0b0c;
   const SP={hunt:[{key:'bizonbaja',name:'Bizon Baja 4x4',short:'Baja',id:'cv1',hp:2,drift:1,kk:1},{key:'tatran',name:'Tatran 603',short:'Tatra',id:'cv2',hp:2,drift:1,kk:.8},{key:'bizonbaja',name:'Bizon Baja 4x4',short:'Baja',id:'cv3',hp:2,drift:1,kk:1}],
-    escape:[{key:'armyjeep',name:'Armádní Jeep XJ',short:'Jeep',id:'cvj',jeep:true,hp:2,ghp:90,drift:1,kk:1}]};   // ghp: zásahů kanónem na vyřazení
+    escape:[{key:'armyjeep',name:'Armádní Jeep XJ',short:'Jeep',id:'cvj',jeep:true,hp:2,ghp:90,drift:1,kk:1}],
+    lift:[{key:'armyjeep',name:'Armádní Jeep XJ',short:'Jeep',id:'cvj',jeep:true,hp:2,ghp:90,drift:1,kk:1}]};   // ghp: zásahů kanónem na vyřazení
   const DF={g:.95,pk:1};                                                   // podíl přilnavosti a výkonu v plánu (soupeř v závodě „těžká“: 81 % / 100 %)
   const DRP={k0:.004,k1:.015,vmin:11,vw:6,fk:.01,hbv:11,hbvm:26,sc:.9};     // smyky (na křivosti ideální stopy): od poloměru ~200 m, naplno pod ~70 m (cílový úhel ~18°), přechod ručkou v ostrých do 95 km/h
   const C={mode:'',cars:[],busy:false,err:'',ready:false,placed:false,act:false,W:null,gen:0,plans:{},finN:0,onKill:null,jeep:null,pAbs:-1e9,pLat:0,pvf:0};
@@ -7535,7 +7585,7 @@ var CONV=(function(){
   const nodes=m=>Math.min(QUAL.maxNodes||900,m==='hunt'?480:640);
 
   // ---------- stavba (asynchronně, při výběru mise) ----------
-  function setup(mode){mode=mode==='hunt'||mode==='escape'?mode:'';if(!mode){off();C.mode='';return}
+  function setup(mode){mode=mode==='hunt'||mode==='escape'||mode==='lift'?mode:'';if(!mode){off();C.mode='';return}
     if(C.mode===mode&&(C.ready||C.busy||C.err)){if(C.ready)place();return}   // (nepovedená stavba se v té misi už neopakuje: vrtulník pak honí hráčovo auto jako dřív)
     off();C.mode=mode;C.ready=false;C.placed=false;C.err='';C.cars=[];const gen=++C.gen;C.busy=true;
     (async()=>{try{const L=[];for(const sp of SP[mode]){const car=await SOFT.build(sp.key,{paint:BLACK,name:sp.name,maxNodes:nodes(mode),id:sp.id});if(gen!==C.gen)return;car.own='conv';L.push({sp,car,c:null,mh:0,gh:0,dead:false,fin:false,why:''})}
@@ -7545,6 +7595,10 @@ var CONV=(function(){
 
   // ---------- rozestavení na start ----------
   function place(){if(!C.ready||typeof MAPID==='undefined'||MAPID!=='pursuit')return;const W=WORLD,T=W.track;if(!T||!T.M)return;C.W=W;C.finN=0;
+    if(C.mode==='lift'){const J=W.jlz,v=C.jeep;if(!J||!v)return;const car=v.car,j=Math.round(40/T.ds);car.S.world=W;SOFT.attach(car,W);SOFT.place(car,T.x[j],T.z[j],T.yaw[j]);SOFT.setOn(car,true);SOFT.show(car,true);
+      v.mh=0;v.gh=0;v.dead=false;v.fin=false;v.why='';v.k=0;const c=RIV.ext.mk(car,v.sp,W),pk=v.sp.key+'|'+T.M;if(!C.plans[pk]||C.plans[pk].W!==W)C.plans[pk]=RIV.ext.plan(W,c,DF,T.half-1.5);c.pre=C.plans[pk];
+      const i=J.i,yw=T.yaw[i];C.ls={i,sd:-((J.x-T.x[i])*Math.sin(yw)+(J.z-T.z[i])*Math.cos(yw))>=0?1:-1};   // kde zastavit (index trati u mýtiny) a na kterou stranu silnice
+      c.drp=DRP;c.dif=2;c.j=j;c.ext={hold:()=>liftHold(v),avoid:(cc,dt)=>liftAvoid(v,dt),rescue:()=>false,fin:()=>{}};RIV.ext.locate(c);c.bestAbs=c.abs;c.placed=true;v.c=c;car.drive=(cr,dt)=>{if(C.drv)C.drv(cr,dt)};car.S.ctrl.tc=1;car.S.ctrl.noAsst=false;try{if(car.S.hl){car.S.hl.fire=0;car.S.hl.boom=0;car.S.hl.boomEv=0}}catch(e){}C.placed=true;refresh();return}
     let j0=Math.round(40/T.ds);if(C.mode==='escape'){let i=-1;try{if(R){const p=svcPose(R.sim);i=T.nearest(p.x,p.z)}}catch(e){}j0=Math.max(0,i)+Math.round(26/T.ds)}
     C.cars.forEach((v,k)=>{const j=clamp(j0-k*Math.round(15/T.ds),2,T.M-10),car=v.car;car.S.world=W;SOFT.attach(car,W);
       SOFT.place(car,T.x[j],T.z[j],T.yaw[j]);SOFT.setOn(car,true);SOFT.show(car,true);v.mh=0;v.gh=0;v.dead=false;v.fin=false;v.why='';v.k=k;
@@ -7557,6 +7611,11 @@ var CONV=(function(){
   // ---------- jezdec: háky do RIV ----------
   function hold(v){const h=H();return v.dead||!h||h.ms==='brief'||h.ms==='off'||(v.sp.jeep&&v.c&&v.c.pre&&v.c.j>=v.c.pre.M-30&&Math.abs(v.c.lat-v.c.off)<.8)}   // jeep zastaví u krajnice ~60 m před cílem (nepřekáží cestě k evakuaci)
   const alive=()=>C.cars.filter(v=>!v.dead&&v.c);
+  // mise převoz: jeep jede po trati a u mýtiny na kopci za koridorem zajede ke krajnici a zastaví
+  function liftHold(v){const h=H();if(!h||h.ms==='off'||h.ms==='end')return true;const c=v.c;return!!(c&&C.ls&&c.j>=C.ls.i-2)}
+  function liftAvoid(v,dt){const c=v.c,pre=c.pre,M=pre.M,room=pre.half-1.4,vf=Math.max(c.vf,0);let off=pre.line[Math.min(M-1,c.j+Math.round(vf*.3/pre.ds))],vcap=1e9;const L=C.ls;
+    if(L&&c.j>L.i-70){off=L.sd*room*.9;vcap=Math.max(2.5,Math.sqrt(2*3.5*Math.max(0,(L.i-2-c.j)*pre.ds)))}return{vcap,off}}
+  function liftBrain(cr,dt){const v=C.jeep;if(v&&v.c&&v.c.pre&&v.c.car===cr)RIV.ext.brain(v.c,dt)}
   // auta před námi (spolujezdci konvoje, vraky, v misi útěk hráčovo auto): odstup, předjetí pomalého / zničeného druhou stranou, vedoucí čeká na zbytek
   function avoid(v,dt){const c=v.c,pre=c.pre,M=pre.M,half=pre.half,room=half-1.4,vf=Math.max(c.vf,0);
     let off=pre.line[Math.min(M-1,c.j+Math.round(vf*.3/pre.ds))],vcap=1e9;
@@ -7582,6 +7641,7 @@ var CONV=(function(){
   // každý fyzikální krok (z HELI.step): poloha hráče pro doprovod, kontrola zničení
   function step(dt){if(!C.ready)return;refresh();if(!C.act)return;
     try{if(R&&C.mode==='escape'){const p=SOFT.bindPlayer(R.sim,R,WORLD);if(p)SOFT.setOn(p,true);const T=WORLD.track,ps=svcPose(R.sim),j=T.nearest(ps.x,ps.z);if(j>=0){const yw=T.yaw[j],V=R.sim.ctrl.vcm||[0,0,0];C.pAbs=j*T.ds;C.pLat=-((ps.x-T.x[j])*Math.sin(yw)+(ps.z-T.z[j])*Math.cos(yw));C.pvf=V[0]*Math.cos(yw)-V[2]*Math.sin(yw)}}}catch(e){}
+    if(C.mode==='lift'){const v=C.jeep;if(v&&v.car.S.hl){const hl=v.car.S.hl;if(hl.fire)hl.fire=0;if(hl.boom)hl.boom=0;if(hl.temp>.7)hl.temp=.7}return}
     if(C.mode!=='hunt'){const v=C.jeep;if(v&&!v.dead&&v.c){const hl=v.car.S.hl||{};if(v.mh<.3&&hl.temp>.7)hl.temp=.7;
       if(C.inv){v.mh=Math.min(v.mh,1.3);v.gh=Math.min(v.gh,(v.sp.ghp||60)*.6);if(hl.fire)hl.fire=0;if(hl.boom)hl.boom=0;if(hl.temp>.7)hl.temp=.7}   // scénář útěku: jeep musí vydržet až do salvy druhého vrtulníku
       else if(armor(v)<=0||hl.boom)kill(v,'armor')}return}
@@ -7727,7 +7787,7 @@ var CONV=(function(){
   function mini(g,MM){if(!C.act)return;for(const v of C.cars){if(!v.c)continue;const x=v.c.x*MM.s+MM.ox,z=v.c.z*MM.s+MM.oz;
       if(v.dead){g.strokeStyle='#ff7a3a';g.lineWidth=2;g.beginPath();g.moveTo(x-3.5,z-3.5);g.lineTo(x+3.5,z+3.5);g.moveTo(x+3.5,z-3.5);g.lineTo(x-3.5,z+3.5);g.stroke();continue}
       g.fillStyle=v.sp.jeep?'#3d4a2e':'#111';g.beginPath();g.arc(x,z,4.2,0,7);g.fill();g.strokeStyle=v.sp.jeep?'#c9f27a':'#ff4040';g.lineWidth=1.6;g.stroke()}}
-  return{C,setup,off,place,refresh,step,pose,lead,armor,kill,turretTick,nearest,mini,SP,DF,DRP,rpg,rpgDrop,rpgReset,rpgMuzzle,_gp:t=>gunnerPose(t,true),
+  return{C,setup,off,place,refresh,step,pose,lead,armor,kill,turretTick,nearest,mini,SP,DF,DRP,rpg,rpgDrop,rpgReset,rpgMuzzle,liftBrain,_gp:t=>gunnerPose(t,true),
     get act(){return C.act},get ready(){return C.ready&&C.placed},get failed(){return!!C.err},alive,get cars(){return C.cars},get finN(){return C.finN},get jeep(){return C.jeep},set onKill(f){C.onKill=f}}})();
 
 var HELI=(function(){
@@ -7840,7 +7900,7 @@ var HELI=(function(){
   const MEDL={};
   function med(k,o){const L=MED[k];if(!L||!L.length)return false;let i=Math.random()*L.length|0;if(L.length>1&&MEDL[k]===i)i=(i+1)%L.length;MEDL[k]=i;o=o||{};
     return say(L[i],Object.assign({who:'MEDVĚD · JEEP',pitch:.8,rate:o.pri>=3?1.14:1.02,ttl:4},o))}
-  const pilot=()=>Q.on&&Q.mode==='hunt'&&MAPID==='pursuit'&&Q.st!=='off';
+  const pilot=()=>Q.on&&(Q.mode==='hunt'||Q.mode==='lift')&&MAPID==='pursuit'&&Q.st!=='off';
   const active=()=>Q.on&&MAPID==='pursuit'&&Q.st!=='off';
   const prog=()=>TRK&&TRK.M?clamp(Q.ci/(TRK.M-1),0,1):0;
   const cvOn=()=>Q.mode==='hunt'&&Q.park&&typeof CONV!=='undefined'&&CONV.ready;
@@ -7858,6 +7918,7 @@ var HELI=(function(){
   function armor(){if(cvOn())return CONV.armor(Q.tgv);return clamp(1-(Q.mhits/(Q.mode==='hunt'?4:3)+Q.hits/100+Q.dmg*.3),0,1)}   // útěk: 3 zásahy raketou; vrtulník: cíl vydrží 4
 
   // ---------- HUD: horní panel, varovný radar (útěk), přístroje + zaměřovač (vrtulník), konec mise ----------
+  const HHELP='<kbd>W</kbd><kbd>S</kbd> vpřed / vzad · <kbd>A</kbd><kbd>D</kbd> otáčení · <kbd>Q</kbd><kbd>E</kbd> úkrok · <kbd>Mezerník</kbd> stoupat · <kbd>Shift</kbd> klesat · <kbd>F</kbd> raketa (zaměřený cíl = řízená, jinak neřízená kam míří nos) · cíl z konvoje vybereš nosem, <kbd>T</kbd> ho přepne · kanón obsluhuje střelec · <kbd>V</kbd> kamera · <kbd>R</kbd> hlas vysílačky · přistání na heliportu = nová munice · <kbd>Enter</kbd> znovu';
   function hudBuild(){if(Q.hud)return;const mk=(tag,id,html)=>{const e=document.createElement(tag);e.id=id;if(html)e.innerHTML=html;document.body.appendChild(e);return e};
     Q.hud=mk('div','heliHud','<div id="hhT">🚁</div><div class="hhbar"><div id="hhB"></div></div><div id="hhS"></div><button id="hhV" title="Hlas vysílačky zap / vyp">🔊</button>');
     $('hhV').onclick=e=>{e.stopPropagation();if(typeof RADIO!=='undefined'){RADIO.toggle();syncV()}};
@@ -7866,7 +7927,7 @@ var HELI=(function(){
     Q.tgt=mk('div','htgt','<i></i><span></span>');Q.arr=mk('div','harr','▲');Q.ret=mk('div','hret','');
     Q.end=mk('div','mend','<div class="mebox"><h2 id="meT"></h2><p id="meS"></p><div id="meX"></div><div class="mebtn"><button id="meR" class="pri">Znovu ▶</button><button id="meM">☰ Menu</button></div><small>Enter = znovu · Esc = menu</small></div>');
     $('meR').onclick=()=>{try{if(R)placeStart(R);resetRun()}catch(e){}};$('meM').onclick=()=>{try{if(window.WM)WM.toggle()}catch(e){}};
-    mk('div','hhelp','<kbd>W</kbd><kbd>S</kbd> vpřed / vzad · <kbd>A</kbd><kbd>D</kbd> otáčení · <kbd>Q</kbd><kbd>E</kbd> úkrok · <kbd>Mezerník</kbd> stoupat · <kbd>Shift</kbd> klesat · <kbd>F</kbd> raketa (zaměřený cíl = řízená, jinak neřízená kam míří nos) · cíl z konvoje vybereš nosem, <kbd>T</kbd> ho přepne · kanón obsluhuje střelec · <kbd>V</kbd> kamera · <kbd>R</kbd> hlas vysílačky · přistání na heliportu = nová munice · <kbd>Enter</kbd> znovu');
+    mk('div','hhelp',HHELP);
     syncV()}
   function syncV(){const b=$('hhV');if(b)b.textContent=typeof RADIO!=='undefined'&&RADIO.Q.off?'🔇':'🔊'}
   // třídy na body řídí, co je vidět (CSS): mission = obě mise, misesc = útěk, helimode = pilot vrtulníku (skryje přístroje auta)
@@ -7874,7 +7935,8 @@ var HELI=(function(){
   function touchLabels(h){const L={tGas:'VPŘED<small>nos dolů</small>',tBrk:'VZAD<small>brzdí</small>',tHB:'🚀 RAKETA',tUp:'▲<small>stoupat</small>',tDn:'▼<small>klesat</small>'};
     for(const id in L){const e=document.getElementById(id);if(!e)continue;if(TL0[id]==null)TL0[id]=e.innerHTML;e.innerHTML=h?L[id]:TL0[id]}
     const sp=document.querySelector('#tsk span');if(sp){if(TL0.sp==null)TL0.sp=sp.textContent;sp.textContent=h?'◀ otáčení ▶':TL0.sp}}
-  function uiSync(){const on=active(),cl=document.body.classList,h=on&&Q.mode==='hunt',e=on&&Q.mode==='escape';
+  function uiSync(){const on=active(),cl=document.body.classList,lf=on&&Q.mode==='lift',h=on&&(Q.mode==='hunt'||lf),e=on&&Q.mode==='escape';
+    if(cl.contains('liftmode')!==lf){cl.toggle('liftmode',lf);const hp=$('hhelp');if(hp)hp.innerHTML=lf?'<kbd>W</kbd><kbd>S</kbd> vpřed / vzad · <kbd>A</kbd><kbd>D</kbd> otáčení · <kbd>Q</kbd><kbd>E</kbd> úkrok · <kbd>Mezerník</kbd> stoupat · <kbd>Shift</kbd> klesat · jeep jede ze startu na kopec za koridorem, přistaň u něj (zelený kouř), rampa jde dolů sama · jeep dovez ke Globemasteru na letišti · <kbd>V</kbd> kamera · <kbd>R</kbd> hlas vysílačky · <kbd>Enter</kbd> znovu':HHELP}
     if(cl.contains('helimode')!==h){cl.toggle('helimode',h);touchLabels(h);if(h&&typeof camMode!=='undefined')camMode=0}
     if(cl.contains('misesc')!==e)cl.toggle('misesc',e);if(cl.contains('mission')!==on)cl.toggle('mission',on);
     if(!on&&Q.end&&Q.end.classList.contains('on'))Q.end.classList.remove('on')}
@@ -7883,10 +7945,12 @@ var HELI=(function(){
   function sndInit(){if(Q.snd||!AU||!AU.ac)return;try{const ac=AU.ac,rv=ROTOR.voice({fb:19,f1:66,turb:2150,gear:560,near:140});
       const tone=ac.createOscillator();tone.type='square';tone.frequency.value=1250;const tgn=ac.createGain();tgn.gain.value=0;const tf=ac.createBiquadFilter();tf.type='lowpass';tf.frequency.value=2400;tone.connect(tf);tf.connect(tgn);tgn.connect(AU.mg);
       tone.start();Q.snd={rv,tgn,tone}}catch(e){console.warn('heli snd',e)}}
-  function sndTick(dt){if(!Q.snd)sndInit();const S=Q.snd;if(!S)return;const ac=AU.ac,t=ac.currentTime,act=active()&&!(AU.muted)&&!paused,pil=Q.mode==='hunt';
+  function sndTick(dt){if(!Q.snd)sndInit();const S=Q.snd;if(!S)return;const ac=AU.ac,t=ac.currentTime,act=active()&&!(AU.muted)&&!paused,lf=Q.mode==='lift',pil=Q.mode==='hunt'||lf;
     let vol=0;if(act&&Q.st!=='off')vol=pil?(Q.crash?0:(Q.camM===1?.55:.75)*(.3+.7*Q.spool)):.95*(.35+.65*Q.spool);
-    const cd=Q.p?Math.hypot(Q.p[0]-cam.position.x,Q.p[1]-cam.position.y,Q.p[2]-cam.position.z):Q.d;ROTOR.set(S.rv,vol,clamp(Q.spool+(pil?Math.abs(Q.inp.c)*.08:0),0,1),pil&&Q.camM===1?0:cd);
-    const solid=act&&Q.lock>=(pil?1:.92)&&!Q.res;S.tone.frequency.setTargetAtTime(pil?880:1250,t,.01);S.tgn.gain.setTargetAtTime(solid?(pil?.05:.07):0,t,.02);
+    const cd=Q.p?Math.hypot(Q.p[0]-cam.position.x,Q.p[1]-cam.position.y,Q.p[2]-cam.position.z):Q.d,rp=clamp(Q.spool+(pil?Math.abs(Q.inp.c)*.08:0),0,1),dd=pil&&Q.camM===1?0:cd;
+    if(lf&&!S.rvL)try{S.rvL=ROTOR.voice({fb:22,tan:1,f1:47,turb:1550,gear:300,near:190})}catch(e){}
+    ROTOR.set(S.rv,lf?0:vol,rp,dd);if(S.rvL)ROTOR.set(S.rvL,lf?vol*1.1:0,rp,dd);
+    const solid=act&&!lf&&Q.lock>=(pil?1:.92)&&!Q.res;S.tone.frequency.setTargetAtTime(pil?880:1250,t,.01);S.tgn.gain.setTargetAtTime(solid?(pil?.05:.07):0,t,.02);
     if(!act||Q.res)return;
     if(!pil){const inc=Q.mis.find(m=>m.live);if(inc){Q.warnT-=dt;if(Q.warnT<=0){const tg=inc.tgo||2,now=inc.fz||tg<2;Q.warnT=now?.06:clamp(tg*.1,.07,.22);Q.wt=(Q.wt||0)^1;beep(now?1700:Q.wt?1500:950,now?.05:.09,.16,'square')}}
       else if(Q.lock>.05&&!solid){Q.beepT-=dt;if(Q.beepT<=0){Q.beepT=lerp(.62,.075,Q.lock);beep(1050,.05,.13,'square')}}}
@@ -7894,21 +7958,22 @@ var HELI=(function(){
       if(Q.terr&&!Q.crash){Q.warnT-=dt;if(Q.warnT<=0){Q.warnT=.32;beep(620,.12,.12,'sawtooth')}}}}
 
   // ---------- zapnutí mise / nový pokus ----------
-  function set(m){if(m===true)m='escape';m=(m==='hunt'||m==='escape')?m:'';Q.mode=m;Q.on=!!m;
+  function set(m){if(m===true)m='escape';m=(m==='hunt'||m==='escape'||m==='lift')?m:'';Q.mode=m;Q.on=!!m;if(m!=='lift')try{lfOff()}catch(e){}
     if(!m){try{evReset()}catch(e){}try{scReset()}catch(e){}Q.st='off';Q.ms='off';Q.park=false;if(Q.g)Q.g.visible=false;clearMis();dmgReset();try{CONV.setup('')}catch(e){}if(typeof RADIO!=='undefined')RADIO.clear();uiSync();try{modeUi()}catch(e){}return}
     build();newRun();uiSync();try{modeUi()}catch(e){}if(typeof RADIO!=='undefined')RADIO.hint()}
   function clearMis(){for(const m of Q.mis){if(m.mesh)sc.remove(m.mesh);if(m.snd){try{GUNFX.hissEnd(m.snd)}catch(e){}m.snd=null}}Q.mis.length=0;Q.trc.length=0}
   function newRun(){if(!Q.on)return;build();clearMis();if(typeof RADIO!=='undefined')RADIO.clear();
-    const pu=MAPID==='pursuit',P=W().pads||[],T=TRK,pad=P.length?P[P.length-1]:{x:200,z:-200,y:gnd(200,-200),r:13};Q.pad=pad;
-    Q.p=[pad.x,pad.y+.05,pad.z];Q.v=[0,0,0];Q.yaw=pu&&T&&T.M?Math.atan2(-(T.z[0]-pad.z),T.x[0]-pad.x):0;Q.cyaw=null;
+    const pu=MAPID==='pursuit',P=W().pads||[],T=TRK,lf=Q.mode==='lift'&&pu&&!!W().air,pad=lf?W().air.pad:P.length?P[P.length-1]:{x:200,z:-200,y:gnd(200,-200),r:13};Q.pad=pad;if(!lf)try{lfOff()}catch(e){}
+    Q.p=[pad.x,pad.y+.05,pad.z];Q.v=[0,0,0];Q.yaw=lf?Math.atan2(-(W().jlz.z-pad.z),W().jlz.x-pad.x):pu&&T&&T.M?Math.atan2(-(T.z[0]-pad.z),T.x[0]-pad.x):0;Q.cyaw=null;
     Q.pit=Q.rol=Q.th=Q.phs=Q.yr=0;Q.lock=0;Q.lockOk=false;Q.st=pu?'pad':'off';Q.t=0;Q.spool=Q.mode==='hunt'?.12:.2;Q.land=true;Q.crash=false;Q.crT=0;Q.terr=0;
     Q.hits=0;Q.mhits=0;Q.dmg=0;Q.res='';Q.resS='';Q.resT=0;Q.win=false;Q.gunCool=6;Q.misCool=10;Q.gunN=0;Q.lastV=null;Q.lastB=null;Q.man=0;Q.d=999;Q.cover=0;Q.offT=0;Q.C=null;
     Q.ms=pu?'brief':'off';Q.mt=0;Q.ai='pad';Q.aiT=0;Q.aiN=0;Q.side=Math.random()<.5?-1:1;Q.ci=0;Q.left=T&&T.M?(T.M-1)*T.ds:7000;Q.said={};Q.repT=4;Q.mFired=0;Q.mHit=0;
     Q.ammo={m:8,r:38,g:250};Q.armT=0;Q.fireQ=false;scReset();dmgReset();try{evReset()}catch(e){}Q.at='p';Q.lockJ=0;Q.gtv=null;Q.tgv=null;Q.tgT=0;Q.tgM=0;Q.kills=0;Q.jh=0;Q.down=false;Q.sc=Q.mode==='escape'&&pu?'h1':'';Q.scT=0;if(Q.sc){loadB();loadJet()}
-    if(pu&&typeof CONV!=='undefined'){try{CONV.setup(Q.mode)}catch(e){console.warn('conv',e)}Q.park=Q.mode==='hunt'&&!CONV.failed;if(Q.park)parkR()}else Q.park=false;
+    if(pu&&typeof CONV!=='undefined'){try{CONV.setup(Q.mode)}catch(e){console.warn('conv',e)}Q.park=(Q.mode==='hunt'&&!CONV.failed)||lf;if(lf)lfInit();else if(Q.park)parkR()}else Q.park=false;
     DRV.vp=null;if(Q.g)Q.g.visible=Q.st!=='off';if(Q.end)Q.end.classList.remove('on');
     if(Q.mode==='hunt'&&typeof GBMAN!=='undefined'&&GBMAN&&R){GBMAN=false;try{gbSetManual(R.sim,false);$('gmode').textContent='AUTO'}catch(e){}}   // auto řídí AI – vždy automat
-    if(pu){if(Q.mode==='hunt'){if(Q.park){say('Krokodýle jedna, tady Věž. Cíl je konvoj tří černých aut, žene se údolím k evakuaci na konci trasy.',{who:'VĚŽ',pri:1,ttl:20});say('Nesmí tam dojet ani jedno. Roztoč rotor, vzlétni a znič je. Cíl vybereš nosem, klávesa T ho přepne.',{who:'VĚŽ',pri:1,ttl:25})}
+    if(lf){say('Čápe jedna, tady Věž. Medvěd vyjíždí s jeepem ze startu, projede koridorem a zastaví na kopci za ním. Nad řekou se pohybuje nepřátelská stíhačka.',{who:'VĚŽ',pri:1,ttl:20});say('Vyzvedni ho na tom kopci a dopravíš ho sem ke Globemasteru. Roztoč rotor, mezerník je vzlet.',{who:'VĚŽ',pri:1,ttl:25})}
+    else if(pu){if(Q.mode==='hunt'){if(Q.park){say('Krokodýle jedna, tady Věž. Cíl je konvoj tří černých aut, žene se údolím k evakuaci na konci trasy.',{who:'VĚŽ',pri:1,ttl:20});say('Nesmí tam dojet ani jedno. Roztoč rotor, vzlétni a znič je. Cíl vybereš nosem, klávesa T ho přepne.',{who:'VĚŽ',pri:1,ttl:25})}
         else{say('Krokodýle jedna, tady Věž. Cíl je rallye vůz, ujíždí údolím k evakuaci na konci trasy.',{who:'VĚŽ',pri:1,ttl:20});say('Nesmí tam dojet. Roztoč rotor, vzlétni a znič ho.',{who:'VĚŽ',pri:1,ttl:25})}}
       else{say('Kurýre, tady Hnízdo. Nad údolím loví bitevní vrtulník. Dojeď k evakuaci, sedm kilometrů.',{who:'HNÍZDO',pri:1,ttl:20});med('intro',{pri:1,ttl:25})}}}
   // mise vrtulník s konvojem: hráčovo auto zaparkuje vedle heliportu (fyzika auta se pak nekrokuje – stojí)
@@ -7919,6 +7984,7 @@ var HELI=(function(){
     if(Q.st==='off'){newRun();if(Q.st==='off')return}
     Q.S=S;let C;
     if(typeof CONV!=='undefined'&&(CONV.ready||Q.park)){try{CONV.step(dt)}catch(e){if(!window._cve){window._cve=1;console.warn('conv',e)}}}
+    if(Q.mode==='lift'){try{lfStep(dt)}catch(e){if(!window._lfe){window._lfe=1;console.warn('lift',e)}}return}
     if(Q.park&&CONV.failed){Q.park=false;try{placeStart(R);resetRun()}catch(e){}return}
     if(cvOn()){const tv=pickTgt(dt);if(tv){C=CONV.pose(tv);Q.S=tv.car.S}else C=Q.C||carPose(S)}else C=carPose(S);
     Q.C=C;Q.cx=C.x;Q.cy=C.y;Q.cz=C.z;
@@ -7993,7 +8059,7 @@ var HELI=(function(){
   // vodorovné průřezy (pylony): [y, x přední hrany, x zadní hrany, půlšířka]; spodní řada sleduje střechu trupu (o 4 cm pod ní)
   function evPyl(K,n,M){const R=[];K.forEach((k,i)=>{const r=[];for(let j=0;j<=M;j++){const q=evSE(j/M*2*Math.PI,n),x=(k[1]+k[2])/2+q[0]*(k[1]-k[2])/2,z=q[1]*k[3];r.push([x,i?k[0]:evBS(x).yt-.04,z])}R.push(r)});
     const L=K[K.length-1];return evGrid(R,null,[{i:K.length-1,c:[(L[1]+L[2])/2,L[0],0],in:[(L[1]+L[2])/2,L[0]-1,0],close:true}],1)}
-  function evPanelTex(){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle='#5c5f49';x.fillRect(0,0,512,512);
+  function evPanelTex(col){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle=col||'#5c5f49';x.fillRect(0,0,512,512);
     x.strokeStyle='rgba(30,32,22,.22)';x.lineWidth=1.5;for(const k of[0,256]){x.beginPath();x.moveTo(k+.5,0);x.lineTo(k+.5,512);x.stroke();x.beginPath();x.moveTo(0,k+96.5);x.lineTo(512,k+96.5);x.stroke()}
     x.fillStyle='rgba(28,30,20,.18)';for(const k of[0,256]){for(let y=6;y<512;y+=12)x.fillRect(k+5,y,1.5,1.5);for(let xx=6;xx<512;xx+=12)x.fillRect(xx,k+101,1.5,1.5)}
     const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
@@ -8105,17 +8171,20 @@ var HELI=(function(){
     g.visible=false;sc.add(g);EV.M={g,rots,bl,fl,discs,ramp,bc:g.userData.bc,toe:g.userData.toe,ig:g.userData.ig};return EV.M}
   // zvuk: hluboké „bušení“ osmi listů (šum přes dolní propust, modulovaný), turbíny (dva tóny)
   // zvuk: tandem CH-47 – dva tříčepelové rotory, údery se střídají (těžké „cválání“), turbíny a převodovka
+  function evPose(M){M.rots[0].rotation.y=EV.rot;M.rots[1].rotation.y=1.0472-EV.rot;const fa=-.035+.085*clamp(EV.rs,0,1),hb=EV.rs>.86,op=clamp((EV.rs-.5)*1.7,0,.62);for(const f of M.fl)f.rotation.z=fa;for(const b of M.bl)b.visible=!hb;for(const d of M.discs){d.material.opacity=op;d.visible=op>0}
+    M.ramp.rotation.z=-EVL.rcl*(1-EV.ramp);M.toe.visible=EV.ramp>.6;M.ig.visible=cam.position.distanceTo(M.g.position)<32;const bo=(performance.now()/900)%1<.13;for(const b of M.bc)b.visible=bo}
   function evSnd(on){try{if(!on){if(EV.snd){EV.snd.stop();EV.snd=null}return}
       if(EV.snd||typeof AU==='undefined'||!AU||!AU.ac)return;EV.snd=ROTOR.voice({fb:22,tan:1,f1:47,turb:1550,gear:300,near:190})}catch(e){}}
   function evW(lx,lz,ly,o){const c=Math.cos(EV.yaw),s=Math.sin(EV.yaw);o[0]=EV.p[0]+lx*c+lz*s;o[1]=EV.p[1]+(ly||0);o[2]=EV.p[2]-lx*s+lz*c;return o}
   function evL(x,z){const dx=x-EV.p[0],dz=z-EV.p[2],c=Math.cos(EV.yaw),s=Math.sin(EV.yaw);return[dx*c-dz*s,dx*s+dz*c]}
   // podlaha a rampa pro fyziku auta (obal W.ground), stěny trupu jako kvádry (obal W.cell)
   function evWorld(){const Wd=W();if(Wd._evw)return;Wd._evw=1;const g0=Wd.ground,c0=Wd.cell,tmp=[];
-    Wd.ground=function(x,z){const h=g0.call(Wd,x,z);if(!EV.floor||EV.bw!==Wd)return h;const l=evL(x,z),lx=l[0],lz=l[1]-EVL.zc,rl=EVL.rampL*Math.cos(Math.asin(EVL.floor/EVL.rampL));if(Math.abs(lz)>EVL.half||lx>EVL.front+.4||lx<EVL.hinge-rl)return h;
-      const f=lx>=EVL.hinge?EVL.floor+(lx-EVL.hinge)*EVL.fs:EVL.floor*(1-(EVL.hinge-lx)/rl),y=EV.p[1]+f*EV.ramp*EV.fk;if(y<=h)return h;
+    Wd.ground=function(x,z){let h=g0.call(Wd,x,z);if(LF.c17s&&LF.bw===Wd&&Wd.air)h=c17G(Wd,x,z,h);if(!EV.floor||EV.bw!==Wd)return h;const l=evL(x,z),lx=l[0],lz=l[1]-EVL.zc,rl=EVL.rampL*Math.cos(Math.asin(EVL.floor/EVL.rampL));if(Math.abs(lz)>EVL.half||lx>EVL.front+.4||lx<EVL.hinge-rl)return h;
+      const f=lx>=EVL.hinge?EVL.floor+(lx-EVL.hinge)*EVL.fs:EVL.floor*(1-(EVL.hinge-lx)/rl)*EV.ramp,y=EV.p[1]+f*EV.fk;if(y<=h)return h;
       const sl=(lx>=EVL.hinge?EVL.fs:EVL.floor/rl)*EV.ramp*EV.fk;Wd.gx=sl*Math.cos(EV.yaw);Wd.gz=-sl*Math.sin(EV.yaw);return y};
-    Wd.cell=function(x,z){const l=c0.call(Wd,x,z);if(!EV.bi||!EV.solid||EV.bw!==Wd)return l;const dx=x-EV.p[0],dz=z-EV.p[2];if(dx*dx+dz*dz>34*34)return l;if(!l)return EV.bi;
-      let n=0;for(let i=0;i<l.length;i++)tmp[n++]=l[i];for(let i=0;i<EV.bi.length;i++)tmp[n++]=EV.bi[i];tmp.length=n;return tmp}}   // (žádná cache podle seznamu: SOFT vrací pořád stejné pole s jiným obsahem)
+    Wd.cell=function(x,z){const l=c0.call(Wd,x,z);let a=null,b=null;if(EV.bi&&EV.solid&&EV.bw===Wd){const dx=x-EV.p[0],dz=z-EV.p[2];if(dx*dx+dz*dz<34*34)a=EV.bi}
+      if(LF.c17s&&LF.cbi&&LF.bw===Wd){const C=Wd.air.c17,dx=x-C.x,dz=z-C.z;if(dx*dx+dz*dz<42*42)b=LF.cbi}if(!a&&!b)return l;if(!l&&!b)return a;if(!l&&!a)return b;
+      let n=0;if(l)for(let i=0;i<l.length;i++)tmp[n++]=l[i];if(a)for(let i=0;i<a.length;i++)tmp[n++]=a[i];if(b)for(let i=0;i<b.length;i++)tmp[n++]=b[i];tmp.length=n;return tmp}}   // (žádná cache podle seznamu: SOFT vrací pořád stejné pole s jiným obsahem)
   // stěny, příď a nádrže sahají až k zemi (kolo nesmí podjet pod stěnu na podlahu – skok o metr = rozkmitaná fyzika); po stranách rampy obrubníky
   function evBoxes(){const Wd=W(),c=Math.cos(EV.yaw),s=Math.sin(EV.yaw),o=[0,0,0],rl=EVL.rampL*Math.cos(Math.asin(EVL.floor/EVL.rampL)),
       L=EVL.box?EVL.box.slice():[[0,2.3,-2.17,6.4,2.6,.45],[0,2.3,2.17,6.4,2.6,.45],[EVL.front+.55,2.3,0,.5,2.6,1.72],[8.775,2.1,0,2.125,2.3,2.0],[-1.8,1.0,-2.985,3.2,1.05,.365],[-1.8,1.0,2.985,3.2,1.05,.365]];
@@ -8163,8 +8232,7 @@ var HELI=(function(){
       if(u>10.6&&Q.ms!=='end')evFade(Math.min(1,(u-10.6)/1.1));if(u>11.9&&Q.ms!=='end'){endRun(true,'evac');evFade(0);evUi(false)}if(u>34&&M.g.visible){M.g.visible=false;evSnd(false)}}
     EV.rs+=(rsT-EV.rs)*Math.min(1,dt*.8);EV.rot+=EV.rs*13*dt;EV.trot+=EV.rs*60*dt;
     // poloha a natočení modelu
-    const g=M.g;g.position.set(EV.p[0],EV.p[1],EV.p[2]);g.rotation.set(EV.rol,EV.yaw,EV.pit,'YZX');M.rots[0].rotation.y=EV.rot;M.rots[1].rotation.y=1.0472-EV.rot;const fa=-.035+.085*clamp(EV.rs,0,1),hb=EV.rs>.86,op=clamp((EV.rs-.5)*1.7,0,.62);for(const f of M.fl)f.rotation.z=fa;for(const b of M.bl)b.visible=!hb;for(const d of M.discs){d.material.opacity=op;d.visible=op>0}
-    M.ramp.rotation.z=-EVL.rcl*(1-EV.ramp);M.toe.visible=EV.ramp>.6;M.ig.visible=cam.position.distanceTo(M.g.position)<32;const bo=(performance.now()/900)%1<.13;for(const b of M.bc)b.visible=bo;
+    const g=M.g;g.position.set(EV.p[0],EV.p[1],EV.p[2]);g.rotation.set(EV.rol,EV.yaw,EV.pit,'YZX');evPose(M);
     // zvíření prachu u země, zvuk
     const agl=EV.p[1]-gnd(EV.p[0],EV.p[2]);if(agl<20&&EV.rs>.5&&typeof DUST!=='undefined'){const k=Math.round(6*EVL.k*(1-agl/20)*EV.rs);for(let i=0;i<k;i++){const a=Math.random()*6.283,r=(6+Math.random()*12)*EVL.k,x=EV.p[0]+Math.cos(a)*r,z=EV.p[2]+Math.sin(a)*r,y=gnd(x,z);
       DUST.emit(x,y+.2,z,Math.cos(a)*(6+Math.random()*8),.6+Math.random()*1.6,Math.sin(a)*(6+Math.random()*8),1.6+Math.random()*1.8,.35,1.6+Math.random(),.52,.46,.36,.3,1.5,1.6)}}
@@ -8178,16 +8246,276 @@ var HELI=(function(){
     else if(sh===2){if(!EV.cs){evW(-10*K,26*K,6*K,o);EV.cs=o.slice()}o[0]=EV.cs[0];o[1]=EV.cs[1];o[2]=EV.cs[2];const k=Math.min(1,(t-4.2)/4.3);evW(0,0,3,tg);o[1]+=k*14;cam.fov=50-k*12}
     else{if(!EV.cs){evW(-60*K,30*K,8*K,o);EV.cs=o.slice()}o[0]=EV.cs[0];o[1]=EV.cs[1];o[2]=EV.cs[2];evW(0,0,2,tg);cam.fov=34}
     camP.set(o[0],o[1],o[2]);camT.set(tg[0],tg[1],tg[2]);v.set(EV.p[0],EV.p[1],EV.p[2]);return true}
+  // ---------- C-17 GLOBEMASTER (mise převoz): vlastní model, stojí na ranveji letiště s otevřenou rampou ----------
+  // trup ze superelipsových průřezů (příď s kokpitem, válcový trup, zdvižená záď s otvorem pro rampu), vysoké šípové křídlo se čtyřmi motory a winglety,
+  // T-ocasní plochy, gondoly podvozku, kola; uvnitř podlaha a žebra. Rampa (kloub na konci podlahy) a horní dveře nákladového prostoru se zavírají při odletu.
+  // souřadnice letadla: x vpřed, y nahoru, z vpravo, počátek na zemi pod středem trupu
+  const C17L={hinge:-13,floor:1.6,rampL:6.8,front:13,half:2.3,rcl:.672,dcl:1.25};
+  const C17Y=x=>1.6+(-13-x)*.465;   // spodní hrana otvoru v zádi (= paluba zavřené rampy a horních dveří)
+  const C17K=[[26.6,4.1,4.7,.25,2.2,2.2],[26.3,3.5,5.3,1.2,2.3,2.3],[25.6,2.7,6.0,2.1,2.5,2.4],[24.5,2.0,6.75,2.8,2.6,2.45],[23,1.5,7.35,3.2,2.7,2.45],[21,1.2,7.75,3.4,2.8,2.45],
+    [19,1.1,7.85,3.43,2.8,2.4],[-12,1.1,7.85,3.43,2.8,2.4],[-14,1.5,7.82,3.4,2.75,2.4],[-17,2.6,7.72,3.12,2.6,2.4],[-20,3.8,7.62,2.65,2.45,2.4],[-23,5.0,7.5,2.0,2.35,2.35],[-25.5,6.0,7.35,1.15,2.2,2.2],[-26.8,6.6,7.2,.35,2.2,2.2]];
+  const c17S=x=>({yb:evInt(C17K,x,1),yt:evInt(C17K,x,2),w:evInt(C17K,x,3),nb:evInt(C17K,x,4),nt:evInt(C17K,x,5)});
+  // profil křídla / ocasních ploch: NACA 00xx + mírné prohnutí; vrací kruh bodů (dvě polokřivky) pro tětivu c, tloušťku t
+  function c17Foil(c,t,cam){const n=10,us=[],P=[];for(let i=0;i<=n;i++)us.push((1-Math.cos(i/n*Math.PI))/2);const th=u=>5*t*(.2969*Math.sqrt(u)-.126*u-.3516*u*u+.2843*u*u*u-.1015*u*u*u*u);
+    for(let i=0;i<=n;i++){const u=us[i];P.push([-u*c,(th(u)+cam*Math.sin(Math.PI*u))*c])}for(let i=n-1;i>=1;i--){const u=us[i];P.push([-u*c,(-th(u)+cam*Math.sin(Math.PI*u))*c])}P.push(P[0]);return P}
+  function c17Build(){const g=new THREE.Group();g.name='c17';const lin=h=>new THREE.Color(h).convertSRGBToLinear(),PI=Math.PI;
+    const tx0=evPanelTex('#7b8187');
+    const mB=new THREE.MeshStandardMaterial({map:tx0,roughness:.62,metalness:.22,envMapIntensity:1}),mIn=new THREE.MeshStandardMaterial({color:lin(0x5d6166),roughness:.88,side:THREE.BackSide}),
+      mGl=new THREE.MeshStandardMaterial({color:lin(0x18232b),roughness:.06,metalness:.9,envMapIntensity:1.5}),mD=new THREE.MeshStandardMaterial({color:lin(0x1c1d1f),roughness:.55,metalness:.4}),
+      mDk=new THREE.MeshStandardMaterial({color:lin(0x55595d),roughness:.8,metalness:.3}),mT=new THREE.MeshStandardMaterial({color:lin(0x161616),roughness:.92}),mM=new THREE.MeshStandardMaterial({color:lin(0x8a8e92),roughness:.35,metalness:.85}),
+      mR=new THREE.MeshStandardMaterial({color:lin(0x4a4e46),roughness:.8,side:THREE.DoubleSide}),mL=new THREE.MeshBasicMaterial({color:0xfff0c8});
+    const mk=(geo,mat,par)=>{const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;(par||g).add(m);return m};
+    // trup před kloubem rampy (uzavřený) a záď s otvorem; konec ocasu zavřený; pod podlahou v kloubu přepážka; okraj otvoru
+    {const X=[];for(let x=26.6;x>18.9;x-=.18)X.push(x);for(let x=18;x>-12.9;x-=1.5)X.push(x);X.push(-13);const M=96;
+      const R=X.map(x=>{const S=c17S(x),r=[];for(let j=0;j<=M;j++){const q=evBP(S,-PI/2+j/M*2*PI);r.push([x,q[1],q[0]])}return r});
+      const geo=evGrid(R,null,[{i:0,c:[26.7,4.4,0],in:[25,4.4,0]}]);mk(geo,mB);g.add(new THREE.Mesh(geo,mIn));
+      const W2=[[24.15,25.25,.12,.62],[23.2,24.05,.62,1.12]],wn=[];for(const q of W2)for(const sg of[1,-1]){const R2=[];for(let i=0;i<=8;i++){const x=q[0]+(q[1]-q[0])*i/8,S=c17S(x),r=[];for(let j=0;j<=8;j++){let t=PI/2-q[2]-(q[3]-q[2])*j/8;if(sg<0)t=PI-t;
+        const a=evBP(S,t),b=evBP(S,t+.01),dz=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dz,dy)||1;r.push([x,a[1]-dz/l*.03,a[0]+dy/l*.03])}R2.push(r)}wn.push(evGrid(R2))}
+      for(const q of wn)mk(q,mGl).castShadow=false;
+      const XA=[];for(let x=-13;x>-23.01;x-=.5)XA.push(x);const RA=XA.map(x=>{const S=c17S(x),t0=evBT(S,Math.max(S.yb+.02,C17Y(x))),r=[];for(let j=0;j<=72;j++){const q=evBP(S,t0+j/72*(PI-2*t0));r.push([x,q[1],q[0]])}return r});
+      const ga=evGrid(RA);mk(ga,mB);g.add(new THREE.Mesh(ga,mIn));
+      for(const sg of[0,72]){const rr=RA.map(row=>{const p=row[sg];return[[p[0],p[1],p[2]],[p[0],p[1]+.02,p[2]*.93]]});mk(evGrid(rr),mR)}
+      const XT=[];for(let x=-23;x>-26.81;x-=.4)XT.push(x);XT.push(-26.8);const RT=XT.map(x=>{const S=c17S(x),r=[];for(let j=0;j<=48;j++){const q=evBP(S,-PI/2+j/48*2*PI);r.push([x,q[1],q[0]])}return r});
+      mk(evGrid(RT,null,[{i:RT.length-1,c:[-26.9,6.9,0],in:[-25,6.9,0]}]),mB);
+      {const S=c17S(-23),y0=C17Y(-23),t0=evBT(S,y0),r=[];for(let j=0;j<=32;j++){const t=PI-t0+j/32*(PI+2*t0),q=evBP(S,t);r.push([-23.001,Math.min(q[1],y0),q[0]])}mk(evGrid([r,r.map(p=>[p[0]+.001,p[1],p[2]])],null,[{i:0,c:[-23.002,(S.yb+y0)/2,0],in:[-21,(S.yb+y0)/2,0],close:true}]),mR)}
+      {const S=c17S(-13),t0=evBT(S,1.6),r=[];for(let j=0;j<=32;j++){const t=PI-t0+j/32*(PI+2*t0),q=evBP(S,t);r.push([-13.001,Math.min(q[1],1.6),q[0]])}mk(evGrid([r,r.map(p=>[p[0]+.001,p[1],p[2]])],null,[{i:0,c:[-13.002,1.35,0],in:[-11,1.35,0],close:true}]),mR)}}
+    // gondoly podvozku (boky trupu dole) a kola: 3 kola za sebou na každé straně, příďový podvozek
+    {const KG=[[8.5,.06,.2],[7.6,.6,.75],[6.4,.82,1.0],[-5.4,.82,1.0],[-6.8,.6,.75],[-7.8,.06,.2]];for(const sg of[-1,1]){const R=[];for(let x=8.5;x>-7.81;x-=x>6.4||x<-5.4?.12:1.4){const w=evInt(KG,x,1),h=evInt(KG,x,2),r=[[x,1.75-h,sg*3.3]];
+        for(let j=0;j<=24;j++){const q=evSE(-PI/2+j/24*PI,3.2);r.push([x,1.75+q[1]*h,sg*(3.4+q[0]*w)])}r.push([x,1.75+h,sg*3.3],[x,1.75-h,sg*3.3]);R.push(r)}mk(evGrid(R,null,[{i:0,c:[8.51,1.75,sg*3.5],in:[7,1.75,sg*3.6]},{i:R.length-1,c:[-7.81,1.75,sg*3.5],in:[-6,1.75,sg*3.6]}]),mB)}
+      const tg=[],hb=[];for(const sg of[-1,1])for(const x of[-2.6,0,2.6]){tg.push([new THREE.TorusGeometry(.42,.2,10,22),evMx(x,.62,sg*3.35)]);hb.push([new THREE.CylinderGeometry(.3,.3,.3,16),evMx(x,.62,sg*3.35,PI/2)])}
+      for(const sg of[-1,1]){tg.push([new THREE.TorusGeometry(.34,.17,10,20),evMx(20.2,.51,sg*.36)]);hb.push([new THREE.CylinderGeometry(.24,.24,.22,14),evMx(20.2,.51,sg*.36,PI/2)])}
+      hb.push([new THREE.CylinderGeometry(.12,.12,1.2,10),evMx(20.2,1.15,0)],[new THREE.CylinderGeometry(.08,.08,.9,8),evMx(20.2,.51,0,PI/2)]);mk(evMerge(tg),mT);mk(evMerge(hb),mM)}
+    // křídlo (vysoko na trupu, šíp 25°, záporné vzepětí 3°), winglety, 4 motory na pylonech
+    const WY0=7.55,wing=z=>{const a=Math.abs(z),f=Math.min(1,a/25.9),le=5.6-Math.max(0,a-3.2)*.466,c=a<3.2?10.6:10.6-(a-3.2)/22.7*7.2;return{le,c,y:WY0-.052*Math.max(0,a-3.2),t:.15-.05*f}};
+    for(const sg of[-1,1]){const R=[];for(const z of[0,1.6,3.2,6,9,12.5,16,19.5,23,25.9]){const w=wing(z),P=c17Foil(w.c,w.t,.012);R.push(P.map(p=>[w.le+p[0],w.y+p[1],sg*z]))}
+      mk(evGrid(R,null,[{i:R.length-1,c:[wing(25.9).le-1.7,wing(25.9).y,sg*25.9],in:[wing(25.9).le-1.7,wing(25.9).y,sg*24],close:true}]),mB);
+      const wl=wing(25.9),RW=[];for(const h of[0,.8,1.6,2.4]){const c=3.2-h*.55,P=c17Foil(c,.09,0),x0=wl.le-.2-h*.55;RW.push(P.map(p=>[x0+p[0],wl.y+.05+h,sg*(25.9+h*.18)+p[1]]))}
+      mk(evGrid(RW,null,[{i:3,c:[wl.le-2.3,wl.y+2.45,sg*26.33],in:[wl.le-2.3,wl.y+1.6,sg*26.2],close:true}]),mB)}
+    {const pr=[[.95,3.1],[1.1,3.3],[1.18,3.15],[1.2,2.4],[1.15,.4],[1.0,-1.6],[.82,-2.6],[.62,-3.0],[.5,-3.1]].reverse().map(p=>new THREE.Vector2(p[0],p[1]));const ng=new THREE.LatheGeometry(pr,28);ng.rotateZ(-PI/2);
+      const np=[],nd=[],fl=[];for(const z of[-15.6,-8.6,8.6,15.6]){const w=wing(z),cx=w.le-2.2,cy=w.y-2.35;np.push([ng.clone(),evMx(cx,cy,z)],[new THREE.BoxGeometry(5.2,1.9,.45),evMx(cx-1.6,w.y-1.15,z)]);
+        nd.push([new THREE.CircleGeometry(1.0,24),evMx(cx+3.05,cy,z,0,PI/2,0)],[new THREE.ConeGeometry(.35,.7,16),evMx(cx+3.2,cy,z,0,0,-PI/2)],[new THREE.CircleGeometry(.52,20),evMx(cx-3.05,cy,z,0,-PI/2,0)]);fl.push([cx-3.1,cy,z])}
+      mk(evMerge(np),mB);mk(evMerge(nd),mD);g.userData.noz=fl}
+    // T-ocasní plochy: kýl (šíp 38°) a vodorovná plocha nahoře
+    {const R=[];for(const y of[6.6,9,12,14.6,16.2]){const f=(y-6.6)/9.6,le=-16.8-f*7.6,c=8.6-f*4.2,P=c17Foil(c,.11,0);R.push(P.map(p=>[le+p[0],y,p[1]]))}mk(evGrid(R,null,[{i:4,c:[-24.4-2.2,16.2,0],in:[-24.4-2.2,15,0],close:true}]),mB);
+      for(const sg of[-1,1]){const R2=[];for(const z of[0,3,6,10]){const f=z/10,le=-23.4-f*4.8,c=5.0-f*2.6,P=c17Foil(c,.09,0);R2.push(P.map(p=>[le+p[0],16.25+p[1]-f*.15,sg*z]))}
+        mk(evGrid(R2,null,[{i:3,c:[-28.2-1.2,16.1,sg*10],in:[-28.2-1.2,16.1,sg*9],close:true}]),mB)}}
+    // nápis na kýlu, podlaha a žebra uvnitř, světla, pruh u kokpitu
+    {const dH=evDecal('HOF-ONE','#1d2024',96);for(const sg of[-1,1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(5,1.25),dH);p.position.set(-21.6,11.6,sg*.47);p.rotation.y=sg>0?0:PI;g.add(p)}
+      const fl=[new THREE.BoxGeometry(26,.12,4.7)].map(q=>[q,evMx(0,1.54,0)]);mk(evMerge(fl),mDk).receiveShadow=true;
+      const rb=[];for(let x=11;x>-12;x-=2.6){const S=c17S(x),t0=evBT(S,1.65),r0=[],r1=[];for(let j=0;j<=30;j++){const t=t0+j/30*(PI-2*t0),q=evBP(S,t),k=(S.w-.2)/S.w;r0.push([x+.08,4.475+(q[1]-4.475)*.94,q[0]*k]);r1.push([x-.08,4.475+(q[1]-4.475)*.94,q[0]*k])}rb.push(evGrid([r0,r1]))}
+      const ig=new THREE.Group();g.add(ig);g.userData.ig=ig;for(const q of rb)mk(q,mR,ig);const lt=[];for(const x of[9,3,-3,-9])lt.push([new THREE.BoxGeometry(.7,.05,.25),evMx(x,7.55,0)]);mk(evMerge(lt),mL,ig).castShadow=false;
+      {const S=c17S(13),t0=evBT(S,1.6),r=[];for(let j=0;j<=40;j++){const t=t0+j/40*(PI-2*t0),q=evBP(S,t);r.push([13,q[1],q[0]*.995])}mk(evGrid([r,r.map(p=>[12.999,p[1],p[2]])],null,[{i:1,c:[12.999,4.6,0],in:[14,4.6,0],close:true}]),mR,ig)}}
+    // rampa (kloub na konci podlahy, otevřená ~14° dolů na zem) a horní dveře (otevřené schované nahoře v zádi)
+    const ramp=new THREE.Group();ramp.position.set(-13,1.6,0);g.add(ramp);{const RL=C17L.rampL,RW=5.1,rg=new THREE.Group();rg.rotation.z=Math.asin(1.56/RL);ramp.add(rg);const dk=[],ub=[],ri=[];
+      dk.push([new THREE.BoxGeometry(RL,.1,RW,16,1,1),evMx(-RL/2,-.05,0)]);const sh=new THREE.Shape();sh.moveTo(0,-.09);sh.lineTo(0,-.42);sh.lineTo(-RL*.6,-.3);sh.lineTo(-RL,-.12);sh.lineTo(-RL,-.09);sh.lineTo(0,-.09);
+      const ug=new THREE.ExtrudeGeometry(sh,{depth:RW-.06,bevelEnabled:false,curveSegments:1,steps:1});ug.translate(0,0,-(RW-.06)/2);ub.push([ug,new THREE.Matrix4()]);
+      for(let x=-.35;x>-RL+.2;x-=.4)ri.push([new THREE.BoxGeometry(.06,.04,RW-.5),evMx(x,.02,0)]);for(const sg of[-1,1])ub.push([new THREE.BoxGeometry(RL,.2,.14,16,1,1),evMx(-RL/2,.07,sg*(RW/2-.07))]);
+      mk(evMerge(dk),mDk,rg).receiveShadow=true;mk(evMerge(ub),mB,rg);mk(evMerge(ri),mD,rg)}
+    const door=new THREE.Group();door.position.set(-23,C17Y(-23),0);g.add(door);{const DL=4.3,dg=new THREE.Group();door.add(dg);mk(new THREE.BoxGeometry(DL,.16,4.9),mB,dg).position.set(DL/2,-.08,0)}
+    const fm=new THREE.MeshBasicMaterial({color:0xffb070,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}),fg=new THREE.ConeGeometry(.45,3.2,12,1,true);fg.rotateZ(PI/2);fg.translate(-1.6,0,0);
+    g.userData.fl=[];for(const n of g.userData.noz){const f=new THREE.Mesh(fg,fm);f.position.set(n[0],n[1],n[2]);g.add(f);g.userData.fl.push(f)}
+    return{g,ramp,door,ig:g.userData.ig,fm}}
+  // ================= MISE PŘEVOZ: hráč pilotuje CH-47 z letiště za řekou =================
+  // doletí k jeepu na mýtině před mostem (cestou nepřátelská stíhačka zničí most), přistane, jeep najede po rampě, přepraví ho přes řeku a přistane u Globemasteru;
+  // jeep vycouvá, najede do C-17, ten zavře rampu a vzlétne (střih). Fáze LF.ph: brief → go → pick → carry → drop → fin.
+  // Jeep LF.js: wait → go (body kolem vrtulníku) → ramp → in → stow (schovaný na palubě) → back (couvá ven) → c17 → c17ramp → done
+  const LF={ph:'',t:0,js:'',wp:[],wi:0,stow:null,c17:null,c17s:false,cbi:null,bw:null,br:0,deb:[],mis:null,said:{},air:0,cine:false,shot:-1,ct:0,cs:null,cp:null,rw:0,cobj:null,smk:0,dst:0,warn:0,lt:0,snd:null,tilt:null};
+  const lfJ=()=>typeof CONV!=='undefined'&&CONV.jeep&&CONV.jeep.car?CONV.jeep:null;
+  function c17W(lx,lz,ly,o){const C=W().air.c17,c=Math.cos(C.yaw),s=Math.sin(C.yaw);o=o||[0,0,0];o[0]=C.x+lx*c+lz*s;o[1]=C.y+(ly||0);o[2]=C.z-lx*s+lz*c;return o}
+  function c17L(x,z){const C=W().air.c17,dx=x-C.x,dz=z-C.z,c=Math.cos(C.yaw),s=Math.sin(C.yaw);return[dx*c-dz*s,dx*s+dz*c]}
+  const C17RL=C17L.rampL*Math.cos(Math.asin(C17L.floor/C17L.rampL)),EVRL=()=>EVL.rampL*Math.cos(Math.asin(EVL.floor/EVL.rampL));
+  // podlaha a rampa C-17 pro fyziku aut (obal W.ground v evWorld)
+  function c17G(Wd,x,z,h){const l=c17L(x,z),lx=l[0],lz=Math.abs(l[1]),C=Wd.air.c17;
+    if(lz<C17L.half&&lx>=C17L.hinge&&lx<=C17L.front+.4){const y=C.y+C17L.floor;if(y>h){Wd.gx=0;Wd.gz=0;return y}return h}
+    if(lz<2.5&&lx<C17L.hinge&&lx>C17L.hinge-C17RL){const y=C.y+C17L.floor*(lx-(C17L.hinge-C17RL))/C17RL;if(y>h){const sl=C17L.floor/C17RL;Wd.gx=sl*Math.cos(C.yaw);Wd.gz=-sl*Math.sin(C.yaw);return y}}return h}
+  // stěny C-17 jako kvádry (nepřekrývají se, sahají k zemi): boky nákladového prostoru, příď, boky zádě vedle rampy, obrubníky rampy
+  function lfC17Boxes(){const Wd=W();if(LF.cbi&&LF.bw===Wd)return;LF.bw=Wd;LF.cbi=[];const C=Wd.air.c17,c=Math.cos(C.yaw),s=Math.sin(C.yaw),o=[0,0,0];
+    const L=[[.5,3,-3.175,13.5,3,.775],[.5,3,3.175,13.5,3,.775],[20.5,3.5,0,6.5,3.5,3.95],[-18,3,-3.125,5,3,.475],[-18,3,3.125,5,3,.475]];
+    for(let k=0;k<3;k++){const h=(k+1)/3*C17L.floor+.35,x=C17L.hinge-C17RL+(k+.5)*C17RL/3;for(const sg of[-1,1])L.push([x,h/2-.05,sg*2.58,C17RL/6,h/2+.05,.07])}
+    for(const q of L){c17W(q[0],q[2],q[1],o);Wd.boxes.push({cx:o[0],cy:o[1],cz:o[2],hx:q[3],hy:q[4],hz:q[5],c,s,ev:1});LF.cbi.push(Wd.boxes.length-1)}}
+  function lfC17(){const A=W().air;if(!A)return null;if(!LF.c17){LF.c17=c17Build();sc.add(LF.c17.g)}const M=LF.c17;
+    M.g.position.set(A.c17.x,A.c17.y,A.c17.z);M.g.rotation.set(0,A.c17.yaw,0);M.g.visible=true;M.ramp.rotation.z=0;M.door.rotation.z=.12;M.fm.opacity=0;M.ig.visible=true;
+    LF.cp={x:A.c17.x,y:A.c17.y,z:A.c17.z,v:0,pit:0,vy:0};lfC17Boxes();LF.c17s=true;return M}
+  function lfOff(){if(LF.c17)LF.c17.g.visible=false;LF.c17s=false;if(LF.ph&&EV.M&&EV.st==='off'){EV.M.g.visible=false;EV.solid=false;evFloor(false);EV.ramp=0}try{lfBridge(false)}catch(e){}if(LF.cine){LF.cine=false;evUi(false)}if(LF.snd){lfSnd(false)}LF.ph='';try{if(CONV.C)CONV.C.drv=null}catch(e){}}
+  function lfInit(){const Wd=W(),A=Wd.air;if(!A||!Wd.jlz)return;Object.assign(LF,{ph:'brief',t:0,js:'road',wp:[],wi:0,stow:null,said:{},stk:0,tries:0,cf:0,air:0,cine:false,shot:-1,ct:0,cs:null,rw:0,smk:0,dst:0,warn:0,lt:0,jhid:0});
+    lfBridge(false);evBuild();evWorld();EV.M.g.visible=true;EV.ramp=0;EV.rs=0;EV.rot=0;EV.solid=false;evFloor(false);lfC17();loadJet();
+    try{CONV.C.drv=lfDrive;CONV.C.inv=true}catch(e){}
+    try{const S=R.sim,P=A.park;spawn(S,P.x,P.z,P.yaw);svcFixPose(S);for(let f=0;f<45;f++)simStep(S,1/60,{t:0,steer:0,hand:true});S.V.fill(0);syncAfterTeleport(R)}catch(e){console.warn('lift park',e)}}
+  // ---------- jeep: řízení na body (dopředu i couváním) ----------
+  function lfDrive(cr,dt){const inp=cr.inp,S=cr.S,p=svcPose(S),vf=S.ctrl.vfwd||0;inp.t=0;inp.steer=0;inp.hand=true;const js=LF.js;
+    const fwd=(tx,tz,vt)=>{const e=wrap(Math.atan2(-(tz-p.z),tx-p.x)-Math.atan2(-p.fz,p.fx));inp.hand=false;inp.steer=clamp(e*2.2,-1,1);const ve=vt*(1-.55*Math.min(1,Math.abs(e)/1.1));inp.t=clamp((ve-vf)*.45,vf<1.5?0:-1,1)},
+      rev=(tx,tz,vt)=>{const e=wrap(Math.atan2(-(tz-p.z),tx-p.x)-Math.atan2(p.fz,-p.fx));inp.hand=false;inp.steer=clamp(-e*2,-1,1);inp.t=-clamp((vt+vf)*.45,vf>-1.5?0:-1,1)},
+      stop=()=>{if(vf>1.3){inp.hand=false;inp.t=-.8}else if(vf<-1.3){inp.hand=false;inp.t=.8}else{inp.t=0;inp.hand=true}};
+    if(js==='road'){try{CONV.liftBrain(cr,dt)}catch(e){stop()}return}
+    if(js==='go'||js==='c17'||js==='park'){const w=LF.wp[LF.wi];if(!w){LF.js=js==='go'?'ramp':js==='c17'?'c17ramp':'wait';LF.stk=0;return}const d=Math.hypot(w[0]-p.x,w[1]-p.z);
+      if(d<(js==='park'?2.5:4)){LF.wi++;return}fwd(w[0],w[1],js==='park'?(d<8?2.5:5):d<10?3.5:5.5)}
+    else if(js==='ramp'||js==='c17ramp'){const c17=js==='c17ramp',l=c17?c17L(p.x,p.z):evL(p.x,p.z),yw=c17?W().air.c17.yaw:EV.yaw,tip=c17?C17L.hinge-C17RL:EVL.hinge-EVRL(),he=wrap(Math.atan2(-p.fz,p.fx)-yw);
+      if(c17?l[0]>1.5:l[0]>EVL.front-3.3){LF.js=c17?'done':'in';stop();return}
+      // jede po ose letadla (sledování přímky); před špičkou rampy musí být srovnaný, jinak (nebo když se zasekne) couvne po ose a zkusí to znovu
+      if(l[0]>tip-4&&l[0]<tip+1&&(Math.abs(l[1])>1||Math.abs(he)>.25)){lfRetry(cr,c17);return}
+      if(Math.abs(vf)<.35)LF.stk+=dt;else LF.stk=Math.max(0,LF.stk-dt*2);if(LF.stk>1.8){lfRetry(cr,c17);return}
+      if(l[0]>tip-2.5){const hg=c17?C17L.hinge:EVL.hinge;lfWinch(cr,yw,l[0]<hg?(c17?C17L.floor/C17RL:EVL.floor/EVRL()):0,2);LF.stk=0}
+      const la=clamp(5+Math.abs(l[1])*1.2,5,10),t=c17?c17W(l[0]+la,0,0):evW(l[0]+la,0,0,[0,0,0]);fwd(t[0],t[2],l[0]>tip+1?2.4:l[0]>tip-12?3:l[0]>tip-30?4.5:7)}
+    else if(js==='rback'||js==='rb17'){const c17=js==='rb17',l=c17?c17L(p.x,p.z):evL(p.x,p.z),tip=c17?C17L.hinge-C17RL:EVL.hinge-EVRL(),t=c17?c17W(l[0]-7,0,0):evW(l[0]-7,0,0,[0,0,0]);
+      if(Math.abs(vf)<.3)LF.stk+=dt;else LF.stk=Math.max(0,LF.stk-dt);if(l[0]<tip-18||LF.stk>3){LF.stk=0;LF.js=c17?'c17ramp':'ramp';stop();return}
+      rev(t[0],t[2],2.8)}
+    else if(js==='in'||js==='done'||js==='wait'||js==='hold')stop();
+    else if(js==='back'){const l=evL(p.x,p.z),t=evW(l[0]-9,0,0,[0,0,0]);if(l[0]<EVL.hinge-EVRL()-8){LF.js='plan2';stop();return}if(l[0]>EVL.hinge-EVRL()-2)lfWinch(cr,EV.yaw,l[0]<EVL.hinge?EVL.floor/EVRL():0,-1.8);rev(t[0],t[2],2.3)}
+    else stop()}
+  // naviják: na rampě táhne (nebo spouští) celé auto stálou rychlostí podél osy letadla – nízké díly karoserie jeepu by se jinak zasekly o hranu rampy
+  function lfWinch(cr,yw,sl,vt){const V=cr.S.V,n=V.length/3,il=1/Math.sqrt(1+sl*sl),dx=Math.cos(yw)*il,dy=sl*il,dz=-Math.sin(yw)*il;let a=0;for(let i=0;i<n;i++)a+=V[i*3]*dx+V[i*3+1]*dy+V[i*3+2]*dz;a/=n;
+    const dv=vt>0?Math.max(0,vt-a):Math.min(0,vt-a);if(!dv)return;const k=Math.sign(dv)*Math.min(Math.abs(dv),.35);for(let i=0;i<n;i++){V[i*3]+=dx*k;V[i*3+1]+=dy*k;V[i*3+2]+=dz*k}}
+  // nový pokus o najetí: couvnout po ose; po pěti pokusech jeep postaví na osu 9 m za rampu (pojistka, aby mise nikdy neuvízla)
+  function lfRetry(cr,c17){LF.stk=0;LF.tries++;if(LF.tries>5){const tip=c17?C17L.hinge-C17RL:EVL.hinge-EVRL(),o=c17?c17W(tip-9,0,0):evW(tip-9,0,0,[0,0,0]);
+      try{SOFT.place(cr,o[0],o[2],c17?W().air.c17.yaw:EV.yaw);SOFT.setOn(cr,true);cr.S.V.fill(0)}catch(e){}LF.tries=0;LF.js=c17?'c17ramp':'ramp';return}LF.js=c17?'rb17':'rback'}
+  // příjezd k rampě (místní souřadnice letadla, x dopředu, rampa vzadu): je-li jeep vedle trupu nebo před ním, objede ho bokem 13 m od osy a za ocasem se otočí k ose; pak sledování osy
+  function lfAppr(P,Lf,Wf,tip,x1,obs,O){const l=Lf(P[0],P[1]),sg=l[1]>=0?1:-1,L=[];
+    if(l[0]>tip-12){if(l[0]>x1+2)L.push([x1+5,sg*11]);L.push([Math.max(tip-3,Math.min(l[0],x1)),sg*11]);L.push([tip-12,sg*11]);L.push([tip-21,sg*4])}
+    else if(Math.abs(l[1])>6)L.push([Math.min(l[0],tip-20),sg*4]);
+    if(!L.length)return[];const Wp=L.map(q=>{const w=Wf(q[0],q[1]);if(O){const dx=w[0]-O.x,dz=w[1]-O.z,d=Math.hypot(dx,dz);if(d>O.r){w[0]=O.x+dx/d*O.r;w[1]=O.z+dz/d*O.r}}return w}),wp=obs&&obs.length?lfPlan(P,Wp[0],obs):[Wp[0]];for(let k=1;k<Wp.length;k++)wp.push(Wp[k]);return wp}
+  // body objížďky: když úsečka start → cíl protne obdélník (v místních souřadnicích překážky), projede se po její delší straně
+  function lfPlan(S0,G,obs){const P=[];let cur=S0;for(const o of obs){const a=o.L(cur[0],cur[1]),b=o.L(G[0],G[1]);let hit=false;for(let k=1;k<12;k++){const t=k/12,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;if(x>o.x0-2&&x<o.x1+2&&Math.abs(z)<o.w+2){hit=true;break}}
+      if(!hit)continue;const sd=(Math.abs(a[1])>o.w?a[1]:a[1]+b[1])>=0?1:-1,zc=sd*(o.w+4.5),xa=clamp(a[0],o.x0-5,o.x1+5),xb=clamp(b[0],o.x0-5,o.x1+5);
+      for(const q of[[xa,zc],[xb,zc]]){const w=o.W(q[0],q[1]);P.push(w);cur=w}}P.push(G);return P}
+  const heliObs=()=>({L:(x,z)=>evL(x,z),W:(lx,lz)=>{const o=evW(lx,lz,0,[0,0,0]);return[o[0],o[2]]},x0:EVL.hinge-EVRL()-1,x1:13,w:4.6});
+  const c17Obs=()=>({L:(x,z)=>c17L(x,z),W:(lx,lz)=>{const o=c17W(lx,lz,0);return[o[0],o[2]]},x0:C17L.hinge-C17RL-1,x1:27.5,w:4.6});
+  // (SOFT.place staví auto zádí na zadaný bod – model má x od zádi – proto se pamatuje poloha zádě, ne středu)
+  function lfStow(v){const S=v.car.S,P=svcPose(S),l=evL(P.x,P.z);let mn=1e9;for(let i=0;i<S.P.length/3;i++){const q=evL(S.P[i*3],S.P[i*3+2]);if(q[0]<mn)mn=q[0]}
+    LF.stow={lx:Math.max(mn,EVL.hinge+.2),lz:l[1],yr:wrap(Math.atan2(-P.fz,P.fx)-EV.yaw)};try{SOFT.setOn(v.car,false);SOFT.show(v.car,false)}catch(e){}LF.js='stow'}
+  function lfUnstow(v){const s=LF.stow,o=evW(s.lx,s.lz,0,[0,0,0]);try{SOFT.place(v.car,o[0],o[2],EV.yaw+s.yr);SOFT.setOn(v.car,true);SOFT.show(v.car,true);v.car.S.V.fill(0)}catch(e){console.warn('unstow',e)}LF.stow=null;LF.js='back'}
+  // rovina pod vrtulníkem (přední / zadní / boční body) – na svahu rampa nejde dolů
+  function lfFlat(){const fx=Math.cos(Q.yaw),fz=-Math.sin(Q.yaw);let a=1e9,b=-1e9;for(const q of[[10,0],[-10,0],[0,3.5],[0,-3.5],[-16,0]]){const h=gnd(Q.p[0]+fx*q[0]-fz*q[1],Q.p[2]+fz*q[0]+fx*q[1]);a=Math.min(a,h);b=Math.max(b,h)}return b-a<1.4}
+  // fyzikální krok mise (z step): cíl pro HUD, přistání, rampa, nakládání a vykládání jeepu
+  function lfStep(dt){const Wd=W(),A=Wd.air,J=Wd.jlz,v=lfJ();if(!A||!J)return;LF.t+=dt;const T=Q.C||(Q.C=LF.cobj={x:0,y:0,z:0,vx:0,vy:0,vz:0,fx:1,fz:0,sp:0,cv:null});
+    let tx=J.x,ty=J.y+1,tz=J.z;if(LF.ph==='carry'||LF.ph==='drop'||LF.ph==='fin'){tx=A.pad.x;ty=A.y+1;tz=A.pad.z}else if(v&&!LF.stow){const P=svcPose(v.car.S);tx=P.x;tz=P.z;ty=gnd(P.x,P.z)+1.2}
+    T.x=tx;T.y=ty;T.z=tz;Q.cx=tx;Q.cy=ty;Q.cz=tz;Q.d=Math.hypot(tx-Q.p[0],ty-Q.p[1],tz-Q.p[2]);LF.dst=Math.hypot(tx-Q.p[0],tz-Q.p[2]);
+    if(v&&v.c){if(LF.stow){v.c.x=Q.p[0];v.c.z=Q.p[2]}else{const P=svcPose(v.car.S);v.c.x=P.x;v.c.z=P.z}}
+    if(Q.ms==='end')return;if(Q.crash){if(Q.crT>3.2)endRun(false,'crash');return}
+    const landed=Q.land&&Q.st!=='off';if(!landed)LF.air+=dt;
+    if(LF.ph==='brief'&&!landed&&LF.t>1){LF.ph='go';LF.air=0}
+    let jl=null;if(v&&!LF.stow){const P=svcPose(v.car.S);jl=landed?evL(P.x,P.z):null}
+    // vrtulník stojí: stěny a podlaha (EV) podle jeho polohy; ve vzduchu nic
+    if(landed&&EV.M){EV.p[0]=Q.p[0];EV.p[1]=Q.p[1];EV.p[2]=Q.p[2];EV.yaw=Q.yaw;const onTop=jl&&jl[0]>EVL.hinge-EVRL()-1&&jl[0]<14&&Math.abs(jl[1])<5.2&&LF.js!=='ramp'&&LF.js!=='in'&&LF.js!=='back';
+      if(!onTop){evBoxes();EV.solid=true}else{EV.solid=false;if(!LF.said.top){LF.said.top=1;say('Kurva, Čápe, přistáls mi skoro na střeše! Popoleť kousek.',{who:'MEDVĚD · JEEP',pri:2,ttl:5})}}}
+    else if(EV.solid||EV.floor){if(LF.js==='in'&&v)lfStow(v);EV.solid=false;evFloor(false)}
+    // rampa: dolů jen na zemi při nakládání / vykládání; podlaha se zapne, až je rampa dole (pak vydrží, dokud je jeep uvnitř a není schovaný)
+    if(landed&&EV.ramp>.97){evFloor(true);if(EV.fk<1){EV.fk=Math.min(1,EV.fk+dt/1.2);evGc()}}else if(EV.ramp<.9&&!(LF.js==='in'&&landed))evFloor(false);
+    LF.rw=0;
+    if(v&&!LF.stow)lfRoad(v,landed);
+    if(LF.ph==='go'){if(landed&&v&&LF.js==='wait'){const P=svcPose(v.car.S),d=Math.hypot(P.x-Q.p[0],P.z-Q.p[2]);
+        if(d<85&&lfFlat()){LF.ph='pick';say('Vidím tě. Spusť rampu, najíždím.',{who:'MEDVĚD · JEEP',pri:2,ttl:5})}
+        else if(d<85){if(!LF.said.flat||LF.t-LF.said.flat>9){LF.said.flat=LF.t;say('Tady je to z kopce, sedni na rovinu.',{who:'MEDVĚD · JEEP',pri:2,ttl:4})}}
+        else if(d<400&&(!LF.said.far||LF.t-LF.said.far>12)){LF.said.far=LF.t;say('Sedni blíž, ať k tobě dojedu. Jsem na mýtině u silnice.',{who:'MEDVĚD · JEEP',pri:1,ttl:4})}}}
+    else if(LF.ph==='pick'){if(!landed&&(LF.js==='rback'||LF.js==='park'))LF.js='wait';if(!landed&&LF.js==='stow'){LF.ph='carry';say('Jsem uvnitř, zavřeno. Leť, Čápe!',{who:'MEDVĚD · JEEP',pri:2,ttl:5})}
+      else if(!landed){if(LF.js==='go'||LF.js==='ramp'||LF.js==='rback')LF.js='wait';LF.ph='go';LF.wp=[];say('Kam letíš? Ještě nejsem uvnitř!',{who:'MEDVĚD · JEEP',pri:2,ttl:4})}
+      else{LF.rw=LF.js==='in'?0:1;
+        if(LF.js==='wait'&&EV.ramp>.97&&EV.fk>=1&&EV.solid&&v){const P=svcPose(v.car.S);const J=W().jlz,Oc=Math.hypot(Q.p[0]-J.x,Q.p[2]-J.z)<J.r+10?{x:J.x,z:J.z,r:J.r+4}:null;LF.wp=lfAppr([P.x,P.z],evL,(x,z)=>{const o=evW(x,z,0,[0,0,0]);return[o[0],o[2]]},EVL.hinge-EVRL(),13,null,Oc);LF.wi=0;LF.stk=0;LF.tries=0;LF.js='go'}
+        if(LF.js==='in'&&EV.ramp<.02&&v){lfStow(v);LF.ph='carry';say('Jsem uvnitř, zavřeno. Leť, Čápe!',{who:'MEDVĚD · JEEP',pri:2,ttl:5});say('Výborně. Leť na letiště za řekou, Globemaster má otevřenou rampu.',{who:'VĚŽ',pri:1,ttl:8})}}}
+    else if(LF.ph==='carry'){if(!landed)LF.cf=1;if(landed&&LF.cf){const G=c17W(C17L.hinge-C17RL-10,0,0),d=Math.hypot(G[0]-Q.p[0],G[2]-Q.p[2]);
+        if(d<110&&lfFlat()){LF.ph='drop';say('Na zemi. Spouštím rampu, jeep vyjíždí.',{who:'VĚŽ',pri:1,ttl:5})}
+        else if(!LF.said.c17far||LF.t-LF.said.c17far>10){LF.said.c17far=LF.t;say(d<110?'Tady to nejde, sedni na rovnou plochu.':'Tady ne, sedni k Globemasteru na letišti.',{who:'VĚŽ',pri:1,ttl:4})}}}
+    else if(LF.ph==='drop'){if(!landed&&LF.js==='stow'){LF.ph='carry'}
+      else if(landed){LF.rw=LF.js==='stow'||LF.js==='back'?1:0;if(LF.js==='stow'&&EV.ramp>.97&&EV.fk>=1&&v){lfUnstow(v);say('Couvám ven.',{who:'MEDVĚD · JEEP',pri:1,ttl:3})}}
+      if(LF.js==='plan2'&&v){const P=svcPose(v.car.S),tp=C17L.hinge-C17RL;LF.wp=lfAppr([P.x,P.z],c17L,(x,z)=>{const o=c17W(x,z,0);return[o[0],o[2]]},tp,27.5,[heliObs()]);if(!LF.wp.length){const G=c17W(tp-20,0,0);LF.wp=lfPlan([P.x,P.z],[G[0],G[2]],[heliObs()])}LF.wi=0;LF.stk=0;LF.tries=0;LF.js='c17';say('Najíždím do Globemastera.',{who:'MEDVĚD · JEEP',pri:1,ttl:3})}
+      if(LF.js==='done')lfFinStart()}}
+  // jeep na cestě: hlášky, příjezd na kopec za koridorem → zajede na okraj mýtiny (když tam vrtulník nestojí) a čeká
+  function lfRoad(v,landed){const c=v.c,J=W().jlz,P=svcPose(v.car.S),vf=v.car.S.ctrl.vfwd||0;
+    if(LF.js==='road'&&c&&c.pre){if(!LF.said.go&&LF.t>2){LF.said.go=1;say('Medvěd vyjíždí. Jedu na kopec za koridorem, tam zastavím.',{who:'MEDVĚD · JEEP',pri:1,ttl:5})}
+      if(!LF.said.cor&&c.j*c.pre.ds>1560){LF.said.cor=1;say('Projíždím koridor, za ním je kopec.',{who:'MEDVĚD · JEEP',pri:1,ttl:4})}
+      if(landed&&Math.hypot(P.x-Q.p[0],P.z-Q.p[2])<120&&Math.hypot(Q.p[0]-J.x,Q.p[2]-J.z)>J.r+60&&c.j<J.i-60&&(!LF.said.early||LF.t-LF.said.early>15)){LF.said.early=LF.t;say('Tady ne, Čápe. Zastavím až na kopci za koridorem.',{who:'MEDVĚD · JEEP',pri:2,ttl:4})}
+      if(c.j>=J.i-3&&Math.abs(vf)<1.2){const tg=[J.x+J.nx*(J.r-4),J.z+J.nz*(J.r-4)],hd=landed?Math.hypot(Q.p[0]-tg[0],Q.p[2]-tg[1]):1e9;
+        if(landed&&Math.hypot(P.x-Q.p[0],P.z-Q.p[2])<85||hd<45){LF.js='wait'}else{LF.js='park';LF.wp=[tg];LF.wi=0}
+        if(LF.js==='park')say('Jsem na kopci za koridorem, zajíždím na mýtinu u silnice. Čekám na tebe.',{who:'MEDVĚD · JEEP',pri:2,ttl:6})}}
+    else if(LF.js==='park'&&landed&&Math.hypot(P.x-Q.p[0],P.z-Q.p[2])<60)LF.js='wait'}
+  // ---------- stíhačka zboří most (za letu k jeepu) ----------
+  function lfBridge(broken){const Wd=W(),V=Wd&&Wd.brV;if(!V)return;
+    if(!broken){if(Wd.brk)Wd.brk(null);for(const p of V.parts){p.im.instanceMatrix.array.set(p.m0);p.im.instanceMatrix.needsUpdate=true}for(const d of LF.deb){sc.remove(d.g)}LF.deb.length=0;LF.br=0;LF.tilt=null;
+      if(LF.mis){if(LF.mis.mesh)sc.remove(LF.mis.mesh);LF.mis=null}if(SC.J&&SC.J.lift){SC.J.g.visible=false;SC.J=null;jetSnd(false)}return}
+    const k0=4,k1=8;if(Wd.brk)Wd.brk([V.T0+k0*V.SL,V.T0+k1*V.SL]);const z=new THREE.Matrix4().makeScale(0,0,0);
+    for(const p of V.parts){for(let i=0;i<p.sg.length;i++)if(p.sg[i]>=k0&&p.sg[i]<k1)p.im.setMatrixAt(i,z);p.im.instanceMatrix.needsUpdate=true}
+    LF.tilt={t:0,k:[k0-1,k1]};
+    const mD=new THREE.MeshStandardMaterial({color:0x8a8780,roughness:.9}),mA=new THREE.MeshStandardMaterial({color:0x46474a,roughness:.86}),mG=new THREE.MeshStandardMaterial({color:0x55606a,roughness:.5,metalness:.5}),D=V.D;
+    for(let k=k0;k<k1;k++){const g=new THREE.Group(),tm=V.T0+(k+.5)*V.SL,add=(geo,m,y,zz)=>{const o=new THREE.Mesh(geo,m);o.position.set(0,y,zz||0);o.castShadow=true;g.add(o)};
+      add(new THREE.BoxGeometry(V.SL,.86,D*2+.4),mD,-.45);add(new THREE.BoxGeometry(V.SL,.04,D*2-.3),mA,-.01);for(const s of[-1,1])add(new THREE.BoxGeometry(V.SL,1.1,.32),mG,-1.35,s*(D+.05));
+      g.position.set(V.a[0]+V.cs*tm,V.y,V.a[1]+V.sn*tm);g.rotation.order='YXZ';g.rotation.y=V.yaw;sc.add(g);const c=k-(k0+k1-1)/2;
+      LF.deb.push({g,v:[V.cs*c*2.2+(Math.random()-.5)*2,2+Math.random()*4+(Math.abs(c)<1?5:0),V.sn*c*2.2+(Math.random()-.5)*2],w:[(Math.random()-.5)*.9,0,(c<0?-1:1)*(.25+Math.random()*.5)],wet:false,t:0})}}
+  function lfBridgeTick(dt){const Wd=W(),V=Wd.brV,B=TRK&&TRK.bridge;if(!V||!B)return;const mx=(B.a[0]+B.b[0])/2,mz=(B.a[1]+B.b[1])/2;
+    if(LF.br===0&&(LF.ph==='go'||LF.ph==='pick')&&!Q.land&&(Math.hypot(Q.p[0]-mx,Q.p[2]-mz)<560||LF.air>16)){LF.br=1;
+      if(!SC.jm){if(SC.jmLd===1&&LF.air<20)return;SC.jm=mkJet(null,null)}const nx=-V.sn,nz=V.cs,sx=mx+nx*1450,sz=mz+nz*1450,Y=B.y+85;
+      SC.J={p:[sx,Y,sz],v:[-nx*245,0,-nz*245],Y,t:0,st:'in',roll:0,fired:0,g:SC.jm,lift:1};SC.jm.visible=true;jetSnd(true);jetPlace();
+      say('Pozor, nepřátelská stíhačka nízko nad řekou!',{who:'VĚŽ',pri:3,hot:true,ttl:5})}
+    const J=SC.J;if(J&&J.lift){J.t+=dt;if(J.t>2.6)J.v[1]+=(J.t<6?8:30-J.v[1])*dt;J.roll+=((J.t>4?Math.sin(J.t*1.4)*.8:0)-J.roll)*Math.min(1,dt*2);J.p[0]+=J.v[0]*dt;J.p[1]+=J.v[1]*dt;J.p[2]+=J.v[2]*dt;jetPlace();
+      for(const f of J.g.userData.fl||[]){const k=.9+Math.random()*.4;f.scale.set(k,1,1)}jetSndTick(J);
+      if(!J.fired&&J.t>1.3){J.fired=1;const sp=Math.hypot(J.v[0],J.v[1],J.v[2]);LF.mis={p:[J.p[0],J.p[1]-1.4,J.p[2]],v:[J.v[0],J.v[1]-8,J.v[2]],t:0,mesh:new THREE.Mesh(Q.misGeo,Q.misM),sm:0,tg:[mx,B.y+.3,mz]};
+        LF.mis.mesh.scale.set(2.2,1.6,1.6);sc.add(LF.mis.mesh);try{GUNFX.launch(Math.hypot(cam.position.x-J.p[0],cam.position.y-J.p[1],cam.position.z-J.p[2]),true)}catch(e){}}
+      if(J.t>16){J.g.visible=false;SC.J=null;jetSnd(false)}}
+    const m=LF.mis;if(m){m.t+=dt;const dx=m.tg[0]-m.p[0],dy=m.tg[1]-m.p[1],dz=m.tg[2]-m.p[2],dl=Math.hypot(dx,dy,dz)||1,sp=Math.min(460,Math.hypot(m.v[0],m.v[1],m.v[2])+220*dt),a=520*dt;
+      m.v[0]+=clamp(dx/dl*sp-m.v[0],-a,a);m.v[1]+=clamp(dy/dl*sp-m.v[1],-a,a);m.v[2]+=clamp(dz/dl*sp-m.v[2],-a,a);m.p[0]+=m.v[0]*dt;m.p[1]+=m.v[1]*dt;m.p[2]+=m.v[2]*dt;
+      m.mesh.position.set(m.p[0],m.p[1],m.p[2]);m.mesh.rotation.set(0,Math.atan2(-m.v[2],m.v[0]),Math.atan2(m.v[1],Math.hypot(m.v[0],m.v[2])),'YZX');
+      m.sm-=dt;if(m.sm<=0){m.sm=.012;try{SMOKE.emit(m.p[0],m.p[1],m.p[2],(Math.random()-.5),.3+Math.random()*.4,(Math.random()-.5),2.4,.6,2.6,.88,.88,.88,.5,-.1);FIRE.emit(m.p[0],m.p[1],m.p[2],-m.v[0]*.03,-m.v[1]*.03,-m.v[2]*.03,.15,.6,.25,1,.65,.25,.95,0)}catch(e){}}
+      if(dl<7||m.t>9){sc.remove(m.mesh);LF.mis=null;const p=m.tg;blast(p[0],p[1]+1,p[2],null,0);blast(p[0]+V.cs*12,p[1]+.5,p[2]+V.sn*12,null,0);blast(p[0]-V.cs*12,p[1]+.5,p[2]-V.sn*12,null,0);
+        try{GUNFX.boom(Math.hypot(cam.position.x-p[0],cam.position.y-p[1],cam.position.z-p[2]),1.6)}catch(e){}try{shake=Math.max(shake,.5)}catch(e){}lfBridge(true);LF.br=2;
+        setTimeout(()=>{if(Q.on&&Q.mode==='lift')say('[shouts] Kurva, most je v prdeli! Bez tebe se přes řeku nedostanu, Čápe.',{who:'MEDVĚD · JEEP',pri:3,hot:true,ttl:6})},1200);
+        setTimeout(()=>{if(Q.on&&Q.mode==='lift')say('Most je zničený. Vyzvedni Medvěda na kopci za koridorem, jinak se přes řeku nedostane.',{who:'VĚŽ',pri:2,ttl:7})},5600)}}
+    // úlomky padají do jezera, šplouchnutí; krajní úseky u díry se ohnou dolů
+    for(const d of LF.deb){if(!d.g.visible)continue;d.t+=dt;if(!d.wet){d.v[1]-=9.81*dt;const k=Math.min(1,dt*.4);d.g.rotation.x+=d.w[0]*dt;d.g.rotation.z+=d.w[2]*dt;
+        if(d.g.position.y-1.6<Wd.WY){d.wet=true;const x=d.g.position.x,z=d.g.position.z;try{for(let j=0;j<46;j++)DUST.emit(x+(Math.random()-.5)*20,Wd.WY+.3,z+(Math.random()-.5)*8,(Math.random()-.5)*8,5+Math.random()*12,(Math.random()-.5)*8,2.2,.6,2.6,.86,.9,.95,.85,-9,1.3,0);GUNFX.boom(Math.hypot(cam.position.x-x,cam.position.z-z),.45)}catch(e){}d.v[0]*=.2;d.v[2]*=.2;d.v[1]*=.15}}
+      else{d.v[1]+=(-1.2-d.v[1])*Math.min(1,dt*2);d.w[0]*=.98;d.w[2]*=.98;d.g.rotation.x+=d.w[0]*dt*.3;d.g.rotation.z+=d.w[2]*dt*.3;if(d.g.position.y<Wd.WY-9)d.g.visible=false}
+      d.g.position.x+=d.v[0]*dt;d.g.position.y+=d.v[1]*dt;d.g.position.z+=d.v[2]*dt}
+    if(LF.tilt&&LF.tilt.t<1){LF.tilt.t=Math.min(1,LF.tilt.t+dt*1.6);const e=LF.tilt.t*LF.tilt.t*(3-2*LF.tilt.t),ax=new THREE.Vector3(-V.sn,0,V.cs),m4=new THREE.Matrix4(),r=new THREE.Matrix4(),t1=new THREE.Matrix4(),t2=new THREE.Matrix4(),mm=new THREE.Matrix4();
+      for(const k of LF.tilt.k){const hinge=k<6?V.T0+k*V.SL:V.T0+(k+1)*V.SL,hx=V.a[0]+V.cs*hinge,hz=V.a[1]+V.sn*hinge,ang=(k<6?-1:1)*.2*e;r.makeRotationAxis(ax,ang);t1.makeTranslation(hx,V.y,hz);t2.makeTranslation(-hx,-V.y,-hz);m4.multiplyMatrices(t1,r).multiply(t2);
+        for(const p of V.parts){for(let i=0;i<p.sg.length;i++)if(p.sg[i]===k){mm.fromArray(p.m0,i*16);mm.premultiply(m4);p.im.setMatrixAt(i,mm)}p.im.instanceMatrix.needsUpdate=true}}}}
+  // ---------- závěr: C-17 zavře rampu, roztočí motory, rozjede se po ranveji a vzlétne ----------
+  function lfFinStart(){if(LF.ph==='fin')return;LF.ph='fin';LF.cine=true;LF.ct=0;LF.shot=-1;Q.ms='fin';evUi(true);say('Jeep na palubě, zavíráme. Díky, Čápe, odlétáme.',{who:'GLOBEMASTER',pri:3,ttl:6})}
+  function lfFinTick(dt){const M=LF.c17,P=LF.cp,v=lfJ();if(!M||!P)return;LF.ct+=dt;const t=LF.ct,A=W().air;
+    if(t>1.4&&v&&v.car.r&&v.car.r.mesh&&!LF.jhid){LF.jhid=1;try{SOFT.setOn(v.car,false);SOFT.show(v.car,false)}catch(e){}LF.c17s=false}
+    const cl=clamp((t-.8)/3,0,1),ce=cl*cl*(3-2*cl);M.ramp.rotation.z=-C17L.rcl*ce;M.door.rotation.z=.12-.555*ce;M.ig.visible=t<4.2;
+    const thr=clamp((t-1)/3,0,1)*(t>4.5?1:.55);M.fm.opacity=thr*.5;for(const f of M.g.userData.fl){const k=.7+thr*.6+Math.random()*.2;f.scale.set(k,1,1)}
+    if(t>4.5){P.v=Math.min(80,P.v+5.4*dt);P.s=(P.s||0)+P.v*dt;if(P.v>44)P.pit=Math.min(.16,P.pit+dt*.09);P.vy=P.v*Math.sin(P.pit);P.y+=P.vy*dt;const ux=A.ux,uz=A.uz;P.x+=ux*P.v*dt;P.z+=uz*P.v*dt}
+    M.g.position.set(P.x,P.y,P.z);M.g.rotation.set(0,A.c17.yaw,P.pit,'YZX');lfSndTick(thr,P);
+    if(t>13.6&&Q.ms!=='end')evFade(Math.min(1,(t-13.6)/1.1));if(t>14.8&&Q.ms!=='end'){endRun(true,'lift');evFade(0);evUi(false);LF.cine=false}
+    if(t>40)M.g.visible=false}
+  function lfCam(dt,v){const P=LF.cp,A=W().air,t=LF.ct;const sh=t<4.4?0:t<10.2?1:2;if(sh!==LF.shot){LF.shot=sh;LF.cs=null}
+    const fx=A.ux,fz=A.uz,o=[0,0,0];let tx=P.x,ty=P.y+4.5,tz=P.z;
+    if(sh===0){c17W(-50,-17,3.2,o);camP.set(o[0],o[1],o[2]);c17W(-14,0,4.2,o);tx=o[0];ty=o[1];tz=o[2];cam.fov=40}
+    else if(sh===1){if(!LF.cs){const c=A.w(-30,-46);LF.cs=[c[0],A.y+2.6,c[1]]}camP.set(LF.cs[0],LF.cs[1],LF.cs[2]);cam.fov=Math.max(24,46-Math.max(0,t-6)*2.6)}
+    else{camP.set(P.x-fx*78,P.y-6+Math.min(8,(t-10)*2),P.z-fz*78);cam.fov=44}
+    camT.set(tx,ty,tz);v.set(tx,ty,tz);return true}
+  // zvuk motorů C-17 při odletu: šum + pískání turbín, hlasitost podle tahu a vzdálenosti
+  function lfSnd(on){if(typeof AU==='undefined'||!AU||!AU.ac)return;const ac=AU.ac;
+    if(on&&!LF.snd){try{const n=ac.createBufferSource();n.buffer=AU.nb;n.loop=true;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=700;bp.Q.value=.6;const g=ac.createGain();g.gain.value=0;n.connect(bp);bp.connect(g);
+        const o1=ac.createOscillator(),o2=ac.createOscillator();o1.type='sawtooth';o2.type='triangle';o1.frequency.value=2600;o2.frequency.value=3900;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5200;const og=ac.createGain();og.gain.value=.05;o1.connect(lp);o2.connect(lp);lp.connect(og);og.connect(g);
+        g.connect(ROTOR.out());n.start();o1.start();o2.start();LF.snd={n,o1,o2,g,bp}}catch(e){}}
+    else if(!on&&LF.snd){const S=LF.snd;LF.snd=null;try{S.g.gain.setTargetAtTime(0,ac.currentTime,.4);setTimeout(()=>{try{S.n.stop();S.o1.stop();S.o2.stop()}catch(e){}},1800)}catch(e){}}}
+  function lfSndTick(thr,P){if(!LF.snd)lfSnd(true);const S=LF.snd;if(!S)return;try{const t=AU.ac.currentTime,d=Math.hypot(cam.position.x-P.x,cam.position.y-P.y,cam.position.z-P.z),vol=AU.muted?0:(.25+.75*thr)*Math.min(1,130/(d+40));
+      S.g.gain.setTargetAtTime(vol,t,.15);S.o1.frequency.setTargetAtTime(1800+1400*thr,t,.4);S.o2.frequency.setTargetAtTime(2700+2000*thr,t,.4);S.bp.frequency.setTargetAtTime(500+700*thr,t,.4)}catch(e){}}
+  // ---------- snímek mise (z render): rampa, prach, kouř na mýtině, hlášky, most, závěr ----------
+  function lfFrame(dt){const Wd=W(),J=Wd.jlz,A=Wd.air;if(!J||!A)return;
+    EV.ramp=clamp(EV.ramp+(LF.rw?dt/2.6:-dt/2.6),0,1);
+    if(LF.ph==='brief'||LF.ph==='go'||LF.ph==='pick'){if(LF.js==='wait'||LF.js==='road'||LF.js==='park'){LF.smk-=dt;if(LF.smk<=0){LF.smk=.07;const x=J.x+J.nx*(J.r-2),z=J.z+J.nz*(J.r-2);try{SMOKE.emit(x,J.y+.6,z,(Math.random()-.5)*1.2,1.6+Math.random()*1.6,(Math.random()-.5)*1.2,2.6,.8,5,.32,.78,.34,.55,-.25)}catch(e){}}}}
+    const agl=Q.p[1]-surfY(Q.p[0],Q.p[2]);if(agl<22&&Q.spool>.5&&typeof DUST!=='undefined'){const k=Math.round(7*(1-agl/22)*Q.spool);for(let i=0;i<k;i++){const a=Math.random()*6.283,r=(6+Math.random()*12)*1.35,x=Q.p[0]+Math.cos(a)*r,z=Q.p[2]+Math.sin(a)*r,y=gnd(x,z);
+      DUST.emit(x,y+.2,z,Math.cos(a)*(6+Math.random()*8),.6+Math.random()*1.6,Math.sin(a)*(6+Math.random()*8),1.6+Math.random()*1.8,.35,1.6+Math.random(),.52,.46,.36,.3,1.5,1.6)}}
+    if(!LF.said.near&&LF.ph==='go'&&LF.dst<420&&LF.br===2&&!Q.land&&(LF.js==='wait'||LF.js==='park')){LF.said.near=1;say('Vidím tě, Čápe. Sedni na mýtinu u zelenýho kouře.',{who:'MEDVĚD · JEEP',pri:2,ttl:5})}
+    if(!LF.said.c17&&LF.ph==='carry'&&LF.dst<650){LF.said.c17=1;say('Čápe, tady Globemaster. Sedni za mě na stojánku, rampu máme dole.',{who:'GLOBEMASTER',pri:2,ttl:6})}
+    if(LF.ph==='carry'&&!LF.said.alt&&!Q.land&&LF.air>5){LF.said.alt=1;say('Jeep je těžkej, stoupáme pomaleji. Opatrně na přistání.',{who:'TECHNIK',pri:1,ttl:5})}
+    try{lfBridgeTick(dt)}catch(e){if(!window._lbe){window._lbe=1;console.warn('lift bridge',e)}}
+    if(LF.ph==='fin')lfFinTick(dt)}
+  function liftFrame(dt,C){Q.g.visible=false;const M=EV.M;if(M)M.g.visible=Q.camM!==1||Q.crash||LF.cine;
+    if(Q.ms==='brief'&&!Q.land){Q.ms='run';Q.mt=0;say('Čáp jedna ve vzduchu. Kurz na kopec za koridorem, Medvěd tam jede ze startu.',{who:'VĚŽ',pri:1,ttl:6})}
+    if(LF.cine||Q.ms==='end'){Q.inp.f=Q.inp.y=Q.inp.s=0;Q.inp.c=Q.land?0:-.3}else pilotIn();
+    pilotFly(dt);lfFrame(dt);dmgTick(dt)}
   function endRun(win,why){if(Q.ms==='end')return;Q.ms='end';Q.win=win;Q.lock=0;Q.resT=0;const esc=Q.mode==='escape',t=Q.mt|0,ts=(t/60|0)+':'+('0'+t%60).slice(-2);let T,S;
     if(esc&&win&&why==='evac'){T='MISE SPLNĚNA';S=Q.sc==='done'?'Oba bandité jsou dole – prvního sundal Medvěd raketou, druhého stíhačka. Jsi evakuován.':Q.down?'Bandita sestřelen a ty jsi evakuován. Čistá práce.':'Evakuován – nákladní vrtulník tě odvezl z údolí.';say('Vítej na palubě, kurýre. Letíme domů.',{who:'HNÍZDO',pri:3,ttl:30});med('win',{pri:1,ttl:30})}
     else if(esc){if(win&&why==='heli'){T='MISE SPLNĚNA';S='Doprovodný jeep sestřelil bitevní vrtulník.';say('Bandita je dole. Hezká práce, Medvěde.',{who:'HNÍZDO',pri:1,ttl:30})}
       else if(win){T='MISE SPLNĚNA';S='Dojel jsi k evakuaci – vrtulník tě nedostal.';say('Jsi v bezpečí, bandita se stahuje. Výborná práce, kurýre.',{who:'HNÍZDO',pri:3,ttl:30});med('win',{pri:1,ttl:30})}
       else{T='MISE SELHALA';S=why==='hits'?'Třetí zásah raketou – auto je vyřazené.':'Auto je zničené.';med('plDead',{pri:3,ttl:30,hot:true})}}
+    else if(Q.mode==='lift'){if(win){T='MISE SPLNĚNA';S='Jeep je v Globemasteru. Přes řeku jsi ho přenesl i bez mostu.';say('Globemaster je ve vzduchu. Mise splněna, pěkná práce, Čápe jedna.',{who:'VĚŽ',pri:3,ttl:30})}
+      else{T='MISE SELHALA';S='CH-47 havaroval.';say('Čápe jedna, hlas se! … Čápe!',{who:'VĚŽ',pri:3,ttl:30,hot:true})}}
     else{if(win){const cv=cvOn();T=cv?'KONVOJ ZNIČEN':'CÍL ZNIČEN';S=cv?'Žádné ze tří aut nedojelo k evakuaci.':'Rallye vůz nedojel k evakuaci.';say(cv?'Konvoj zničen. Výborná práce, Krokodýle, vracej se na základnu.':'Cíl zničen. Dobrá práce, Krokodýle, vracej se na základnu.',{who:'VĚŽ',pri:3,ttl:30})}
       else if(why==='crash'){T='MISE SELHALA';S='Vrtulník havaroval.';say('Krokodýl jedna, hlas se! … Krokodýle!',{who:'VĚŽ',pri:3,ttl:30,hot:true})}
       else{T='MISE SELHALA';S=cvOn()?'Auto z konvoje dojelo k evakuaci a uniklo.':'Cíl dojel k evakuaci a unikl.';say(cvOn()?'Konvoj dorazil k evakuaci. Mise selhala.':'Cíl dorazil k evakuaci. Mise selhala.',{who:'VĚŽ',pri:3,ttl:30,hot:true})}}
     Q.res=T;Q.resS=S;
-    const st=esc?'Čas '+ts+' · zásahy raketou '+Q.mhits+' · uhnuté rakety '+Math.max(0,Q.mFired-Q.mhits)+' · zásahy kanónem '+Q.hits+(Q.jh?' · zásahy kulometem jeepu '+Q.jh:''):'Čas '+ts+' · odpálené rakety '+Q.mFired+' (zásahy '+Q.mHit+') · zásahy kanónem '+Q.hits+(cvOn()?' · zničeno '+(3-CONV.alive().length)+' / 3':' · pancíř cíle '+Math.round(armor()*100)+' %');
+    const st=Q.mode==='lift'?'Čas '+ts+' · poškození vrtulníku '+Math.round(Q.dm.hull*100)+' %'+(LF.br===2?' · most zničen stíhačkou':''):esc?'Čas '+ts+' · zásahy raketou '+Q.mhits+' · uhnuté rakety '+Math.max(0,Q.mFired-Q.mhits)+' · zásahy kanónem '+Q.hits+(Q.jh?' · zásahy kulometem jeepu '+Q.jh:''):'Čas '+ts+' · odpálené rakety '+Q.mFired+' (zásahy '+Q.mHit+') · zásahy kanónem '+Q.hits+(cvOn()?' · zničeno '+(3-CONV.alive().length)+' / 3':' · pancíř cíle '+Math.round(armor()*100)+' %');
     setTimeout(()=>{if(Q.ms!=='end'||!Q.end||!active())return;$('meT').textContent=T;$('meS').textContent=S;$('meX').textContent=st;Q.end.className='on '+(win?'win':'lose')},win?1400:2400)}
 
   // ================= MISE ÚTĚK: AI vrtulník =================
@@ -8394,7 +8722,7 @@ var HELI=(function(){
     try{const g=navigator.getGamepads&&navigator.getGamepads()[0];if(g){const a=g.axes;if(Math.abs(a[1]||0)>.12)f=-a[1];if(Math.abs(a[0]||0)>.12)y=-a[0];if(Math.abs(a[2]||0)>.12)s=a[2];if(Math.abs(a[3]||0)>.12)c=-a[3];
       c+=(g.buttons[7]?g.buttons[7].value:0)-(g.buttons[6]?g.buttons[6].value:0);const fb=!!(g.buttons[0]&&g.buttons[0].pressed);if(fb&&!Q.gpF)Q.fireQ=true;Q.gpF=fb}}catch(e){}
     Q.inp.f=clamp(f,-1,1);Q.inp.y=clamp(y,-1,1);Q.inp.s=clamp(s,-1,1);Q.inp.c=clamp(c,-1,1)}
-  function pilotFly(dt){const p=Q.p,v=Q.v,I=Q.inp,G=9.81,D=Q.dm;
+  function pilotFly(dt){const p=Q.p,v=Q.v,I=Q.inp,G=9.81,D=Q.dm,LFT=Q.mode==='lift';
     if(Q.crash){Q.crT+=dt;const h=surfY(p[0],p[2]);
       if(Q.wet){v[0]*=Math.exp(-dt*2);v[2]*=Math.exp(-dt*2);v[1]+=(-1.1-v[1])*Math.min(1,dt*1.5);p[0]+=v[0]*dt;p[1]=Math.max(h-7,p[1]+v[1]*dt);p[2]+=v[2]*dt;Q.rol+=(.5-Q.rol)*Math.min(1,dt*.5);Q.pit+=(-.25-Q.pit)*Math.min(1,dt*.5);
         Q.smk=(Q.smk||0)-dt;if(Q.smk<=0&&p[1]>h-5){Q.smk=.08;try{DUST.emit(p[0]+(Math.random()-.5)*5,h+.2,p[2]+(Math.random()-.5)*5,(Math.random()-.5)*2,1+Math.random()*2,(Math.random()-.5)*2,1.2,.5,2,.85,.9,.95,.6,-3,1.2,0)}catch(e){}}}
@@ -8407,12 +8735,13 @@ var HELI=(function(){
     // poškození: motor omezí otáčky, rotor vztlak (a třese), ocasní rotor stáčí vrtulník
     Q.spool=Math.min(1-.35*D.eng,Q.spool+dt*.3);const lift=Q.spool>(Q.land?.85:.68)&&D.rot<1,L=1-.7*Math.pow(D.rot,1.4),cy=Math.cos(Q.yaw),sy=Math.sin(Q.yaw),fx=cy,fz=-sy,rx=sy,rz=cy;
     let u=v[0]*fx+v[2]*fz,w=v[0]*rx+v[2]*rz,vy=v[1];const hs=Math.hypot(u,w);
-    const yrT=I.y*lerp(1.3,.7,clamp(hs/80,0,1))*(Q.land?(lift?.35:0):1)*(1-.55*D.tr);Q.yr+=(yrT-Q.yr)*Math.min(1,dt*3.5);
+    const yrT=I.y*lerp(1.3,.7,clamp(hs/80,0,1))*(LFT?.72:1)*(Q.land?(lift?.35:0):1)*(1-.55*D.tr);Q.yr+=(yrT-Q.yr)*Math.min(1,dt*3.5);
     if(!Q.land&&D.tr>0)Q.yr+=(D.tr>=1?5.5:D.tr*1.2)*(.8+.4*Math.sin(Q.t*1.6))*dt;Q.yaw+=Q.yr*dt;
-    const thT=Q.land?0:(I.f!==0?I.f*.38:clamp(-u*.012,-.22,.22));Q.th+=(thT-Q.th)*Math.min(1,dt*2.4);Q.phs+=((Q.land?0:I.s*.32)-Q.phs)*Math.min(1,dt*3);
+    const thT=Q.land?0:(I.f!==0?I.f*(LFT?.3:.38):clamp(-u*.012,-.22,.22));Q.th+=(thT-Q.th)*Math.min(1,dt*2.4);Q.phs+=((Q.land?0:I.s*.32)-Q.phs)*Math.min(1,dt*3);
     if(Q.land){u*=Math.exp(-dt*4);w*=Math.exp(-dt*4);vy=0;if(lift&&I.c>.2){Q.land=false;vy=3}}
-    else{u+=(1.6*G*Math.tan(Q.th)-9.1e-4*u*Math.abs(u)-(u<-12?.08*(u+12)*Math.abs(u+12):0))*dt;w+=(1.6*G*Math.tan(Q.phs)-(.6+.02*hs)*w)*dt;
-      const agl=p[1]-surfY(p[0],p[2]);let vyT=I.c>0?14*I.c*L:I.c<0?11*I.c:0;vyT-=(1-L)*8;if(agl>450&&vyT>0)vyT=0;if(!lift)vyT=D.rot>=1?-28:-6;vy+=(vyT-vy)*Math.min(1,dt*2.2);
+    else{u+=(1.6*G*Math.tan(Q.th)-(LFT?1.15e-3:9.1e-4)*u*Math.abs(u)-(u<-12?.08*(u+12)*Math.abs(u+12):0))*dt;w+=(1.6*G*Math.tan(Q.phs)-(.6+.02*hs)*w)*dt;
+      const agl=p[1]-surfY(p[0],p[2]);let vyT=I.c>0?(LFT?(LF.stow?9:11):14)*I.c*L:I.c<0?11*I.c:0;vyT-=(1-L)*8;if(agl>450&&vyT>0)vyT=0;if(LFT&&vyT<0&&lift)vyT=Math.max(vyT,-(2.2+Math.max(0,agl)*.5));   // CH-47 (převoz): u země sám přibrzdí klesání, aby šlo měkce dosednout
+      if(!lift)vyT=D.rot>=1?-28:-6;vy+=(vyT-vy)*Math.min(1,dt*2.2);
       if(D.rot>.12)try{shake=Math.max(shake,D.rot*.05)}catch(e){}}
     v[0]=u*fx+w*rx;v[2]=u*fz+w*rz;v[1]=vy;
     const bx=W().miniBox;if(bx&&!Q.land){let qx=0,qz=0;if(p[0]<bx[0])qx=1;else if(p[0]>bx[1])qx=-1;if(p[2]<bx[2])qz=1;else if(p[2]>bx[3])qz=-1;if(qx||qz){v[0]+=qx*14*dt;v[2]+=qz*14*dt;say('Vracej se do prostoru operace!',{who:'VĚŽ',pri:1,key:'bnd',cd:12,ttl:4})}}
@@ -8425,9 +8754,9 @@ var HELI=(function(){
         if(e>0){impact(e,vn,hz);p[1]=h+.05}else{Q.land=true;v[1]=0;Q.yr*=.3;p[1]=h}}
       else p[1]=h}
     else if(Q.land&&p[1]>h+.3)Q.land=false;
-    if(!Q.land){const th=treeHit(p[0],p[1],p[2]);if(th){treeStrike(th);if(Q.crash)return}}
+    if(!Q.land){const th=LFT?treeHitL():treeHit(p[0],p[1],p[2]);if(th){treeStrike(th);if(Q.crash)return}}
     Q.terr=0;if(!Q.land&&Math.hypot(v[0],v[2])>10){for(const k of[.6,1.2,1.8,2.6]){const x=p[0]+v[0]*k,z=p[2]+v[2]*k,y=p[1]+v[1]*k;if(y<surfY(x,z)+3){Q.terr=1;break}}
-      if(Q.terr)say(pick(['Terén! Táhni nahoru!','Terén, kurva! Nahoru!']),{who:'STŘELEC',pri:3,key:'terr',cd:6,ttl:2,hot:true})}
+      if(Q.terr){if(LFT)say(pick(['Terén! Táhni nahoru!','Terén, kurva! Nahoru!']),{who:'TECHNIK',pri:3,key:'terr',cd:6,ttl:2,hot:true});else say(pick(['Terén! Táhni nahoru!','Terén, kurva! Nahoru!']),{who:'STŘELEC',pri:3,key:'terr',cd:6,ttl:2,hot:true})}}
     const phC=clamp(-Math.atan(u*Q.yr/G),-.6,.6);Q.pit+=(-Q.th-Q.pit)*Math.min(1,dt*5);Q.rol+=((Q.phs+phC)-Q.rol)*Math.min(1,dt*4);
     animRot(dt);place()}
   // stromy: mřížka 16 m z výsadby scény (W.treeL); vrchol a koruna podle druhu a velikosti; rotor má poloměr ~8,7 m
@@ -8438,12 +8767,19 @@ var HELI=(function(){
       for(const t of l){const ty=t.ty||0,s=t.s||1,top=t.y+(ty===0?7.4:ty===3?1.6:6.4)*s;if(top<y+.3)continue;const d=Math.hypot(t.x-x,t.z-z),cr=(ty===0?2.3:ty===3?1:2.1)*s,body=d<2.4+cr*.7,rotor=top>y+4.2&&d<8.4+cr*.5;
         if(body||rotor)return{t,body,rotor}}}
     return null}
+  // CH-47 (mise převoz): dva rotory o poloměru 12,3 m (vpředu 9 m, vzadu 13 m nad zemí) a trup 24 m
+  function treeHitL(){const g=treeGrid(),cs=g.cs,p=Q.p,fx=Math.cos(Q.yaw),fz=-Math.sin(Q.yaw),ci=Math.floor(p[0]/cs),cj=Math.floor(p[2]/cs);
+    for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const l=g.m.get((ci+a)*65536+(cj+b));if(!l)continue;
+      for(const t of l){const ty=t.ty||0,s=t.s||1,top=t.y+(ty===0?7.4:ty===3?1.6:6.4)*s,cr=(ty===0?2.3:ty===3?1:2.1)*s;if(top<p[1]+.3)continue;const dx=t.x-p[0],dz=t.z-p[2],al=clamp(dx*fx+dz*fz,-12,12),dl=Math.hypot(dx-fx*al,dz-fz*al);
+        if(dl<3.3+cr*.7)return{t,body:true,rotor:false};for(const r of[[8.1,8.6],[-7.9,12.6]])if(top>p[1]+r[1]&&Math.hypot(dx-fx*r[0],dz-fz*r[0])<12.3+cr*.5)return{t,body:false,rotor:true}}}
+    return null}
   function crash(why){if(Q.crash)return;const D=Q.dm;Q.crash=true;Q.crT=0;Q.lock=0;Q.lockOk=false;Q.terr=0;Q.wet=why==='water';Q.wr=[(Math.random()-.5)*2.5,(Math.random()-.5)*1.2,(Math.random()-.5)*2.5];
     try{shake=Math.max(shake,1.2)}catch(e){}
     if(Q.wet){try{for(let j=0;j<40;j++)DUST.emit(Q.p[0]+(Math.random()-.5)*8,Q.p[1]+.3,Q.p[2]+(Math.random()-.5)*8,(Math.random()-.5)*6,3+Math.random()*7,(Math.random()-.5)*6,1.6,.5,2.4,.85,.9,.95,.8,-6,1.2,0)}catch(e){}}
     else{Q.boomed=1;blast(Q.p[0],Q.p[1]+2,Q.p[2],null,0);D.hull=1;dent(Q.p[0],Q.p[1]+.3,Q.p[2],0,1,0,3.2,.55);const nb=2+(Math.random()*2|0);for(let j=0;j<nb;j++)bladeHit(null,true);if(why!=='tree'||Math.random()<.5)tailBend(.22+Math.random()*.2,(Math.random()-.5)*.7)}
     if(why==='shot'){med('down',{pri:3,ttl:6});return}if(why==='rpg'||why==='jet')return;
-    say(why==='tree'?'Do prdele, stromy! Padáme!':why==='water'?'Jsme ve vodě, kurva!':'Do prdele, terén! Padáme!',{who:'STŘELEC',pri:3,hot:true,ttl:3})}
+    if(Q.mode==='lift')say(why==='tree'?'Do prdele, stromy! Padáme!':why==='water'?'Jsme ve vodě, kurva!':'Do prdele, terén! Padáme!',{who:'TECHNIK',pri:3,hot:true,ttl:3});
+    else say(why==='tree'?'Do prdele, stromy! Padáme!':why==='water'?'Jsme ve vodě, kurva!':'Do prdele, terén! Padáme!',{who:'STŘELEC',pri:3,hot:true,ttl:3})}
   // zásah z kulometu doprovodného jeepu (mise útěk): promáčklina v místě zásahu, trup a motor, občas rotor; úplně rozstřílený vrtulník padá = mise splněna
   function hitHeli(x,y,z,dx,dy,dz){if(!Q.on||Q.mode!=='escape'||Q.crash||Q.st!=='fly'||Q.ms!=='run')return;const D=Q.dm;Q.jh++;
     D.hull=Math.min(1,D.hull+.025);D.eng=Math.min(1,D.eng+.01+Math.random()*.014);if(Math.random()<.12)D.rot=Math.min(1,D.rot+.05);
@@ -8508,7 +8844,8 @@ var HELI=(function(){
     if(Q.pit>.32)tailBend(.12+.1*e,(Math.random()-.5)*.2);
     v[1]=vn*.3;v[0]*=.55;v[2]*=.55;Q.yr+=(Math.random()-.5)*e*1.5;
     try{shake=Math.max(shake,.3+e*.6);sfxCrash(Math.min(1,.3+e*.6));for(let j=0;j<14;j++)DUST.emit(p[0]+(Math.random()-.5)*4,p[1]+.3,p[2]+(Math.random()-.5)*4,(Math.random()-.5)*6,1+Math.random()*3,(Math.random()-.5)*6,1.2,.6,2.2,.55,.5,.42,.6,-1,1.2,0)}catch(err){}
-    say(e>.6?'Au, kurva! Tvrdý dopad, trup je poškozený!':'Dřeli jsme o zem, opatrně, ty pilote.',{who:'STŘELEC',pri:2,key:'hitg',cd:4,ttl:3,hot:e>.6})}
+    if(Q.mode==='lift')say(e>.6?'Au, kurva! Tvrdý dopad, trup je poškozený!':'Dřeli jsme o zem, opatrně, ty pilote.',{who:'TECHNIK',pri:2,key:'hitg',cd:4,ttl:3,hot:e>.6});
+    else say(e>.6?'Au, kurva! Tvrdý dopad, trup je poškozený!':'Dřeli jsme o zem, opatrně, ty pilote.',{who:'STŘELEC',pri:2,key:'hitg',cd:4,ttl:3,hot:e>.6})}
   // strom: rotor (listy se ohnou / ulomí, rotor slábne) nebo trup (promáčklina z té strany); vrtulník od stromu odskočí
   function treeStrike(th){const t=th.t,p=Q.p,v=Q.v,D=Q.dm;if(t._hT!=null&&Q.t>=t._hT&&Q.t-t._hT<.8)return;t._hT=Q.t;
     const hs=Math.hypot(v[0],v[2]),dx=p[0]-t.x,dz=p[2]-t.z,dl=Math.hypot(dx,dz)||1,nx=dx/dl,nz=dz/dl,vn=v[0]*nx+v[2]*nz;
@@ -8673,18 +9010,19 @@ var HELI=(function(){
   function trcStep(dt){const tp=Q.trcP,NT=Q.NT;let k=0;for(const t of Q.trc){t.t-=dt;if(t.t<=0&&t.cb){const f=t.cb;t.cb=null;try{f()}catch(e){}}}Q.trc=Q.trc.filter(t=>t.t>0);
     for(const t of Q.trc){if(k>=NT)break;if(t.mv){const u=1-t.t/t.T,u0=Math.max(0,u-.07);for(let q=0;q<3;q++){tp[k*6+q]=lerp(t.a[q],t.b[q],u0);tp[k*6+3+q]=lerp(t.a[q],t.b[q],u)}k++;continue}const f=.35;tp[k*6]=lerp(t.a[0],t.b[0],1-f-t.t);tp[k*6+1]=lerp(t.a[1],t.b[1],1-f-t.t);tp[k*6+2]=lerp(t.a[2],t.b[2],1-f-t.t);tp[k*6+3]=t.b[0];tp[k*6+4]=t.b[1];tp[k*6+5]=t.b[2];k++}
     for(;k<NT;k++){tp[k*6+1]=tp[k*6+4]=-1e4}Q.trcL.geometry.attributes.position.needsUpdate=true}
-  function animRot(dt){Q.rot+=dt*(4+26*Q.spool);const dr=Q.dm?Q.dm.rot:0;if(Q.rotG){Q.rotG.rotation.y=-Q.rot;Q.rotG.rotation.x=dr>.15?Math.sin(Q.rot*.9)*.05*dr:0}if(Q.trG)Q.trG.rotation.z=Q.rot*2.3;if(Q.disc)Q.disc.material.opacity=.09*Math.max(0,Q.spool-.4)/.6;if(Q.nav)Q.nav.visible=(performance.now()/500|0)%2===0}
-  function place(){const g=Q.g;g.position.set(Q.p[0],Q.p[1],Q.p[2]);g.rotation.set(0,0,0);g.rotation.order='YZX';g.rotation.y=Q.yaw;g.rotation.z=Q.pit;g.rotation.x=Q.rol}
+  function animRot(dt){if(Q.mode==='lift'&&EV.M&&EV.st==='off'){EV.rs=Q.crash?Q.spool*.6:Q.spool;EV.rot+=EV.rs*13*dt;evPose(EV.M)}Q.rot+=dt*(4+26*Q.spool);const dr=Q.dm?Q.dm.rot:0;if(Q.rotG){Q.rotG.rotation.y=-Q.rot;Q.rotG.rotation.x=dr>.15?Math.sin(Q.rot*.9)*.05*dr:0}if(Q.trG)Q.trG.rotation.z=Q.rot*2.3;if(Q.disc)Q.disc.material.opacity=.09*Math.max(0,Q.spool-.4)/.6;if(Q.nav)Q.nav.visible=(performance.now()/500|0)%2===0}
+  function place(){const g=Q.g;g.position.set(Q.p[0],Q.p[1],Q.p[2]);g.rotation.set(0,0,0);g.rotation.order='YZX';g.rotation.y=Q.yaw;g.rotation.z=Q.pit;g.rotation.x=Q.rol;
+    if(Q.mode==='lift'&&EV.M&&EV.st==='off'){EV.M.g.position.set(Q.p[0],Q.p[1],Q.p[2]);EV.M.g.rotation.set(Q.rol,Q.yaw,Q.pit,'YZX')}}
 
   // ---------- kamera pilota (volá updateCamera): za vrtulníkem / kokpit / pohled na cíl / prohlídka ----------
   const _ho=new THREE.Vector3(),_hv=new THREE.Vector3();
-  function camSet(dt,v){if(EV.cine&&Q.on)return evCam(dt,v);if(!pilot())return false;const p=Q.p,C=Q.C;if(Q.cyaw==null)Q.cyaw=Q.yaw;Q.cyaw+=wrap(Q.yaw-Q.cyaw)*Math.min(1,dt*3.2);
-    const bx=Math.cos(Q.cyaw),bz=-Math.sin(Q.cyaw),hs=Math.hypot(Q.v[0],Q.v[2]),m=Q.camM;v.set(p[0],p[1]+3,p[2]);
-    if(m===1){const fx=Math.cos(Q.yaw),fz=-Math.sin(Q.yaw),k=Q.mdl?5.6:3.4;camP.set(p[0]+fx*k,p[1]+(Q.mdl?2.5:2.1),p[2]+fz*k);const el=-.12-Q.th*.6+ORB.pit*.6,az=Q.yaw+ORB.yaw;
+  function camSet(dt,v){if(EV.cine&&Q.on)return evCam(dt,v);if(LF.cine&&Q.on&&Q.mode==='lift')return lfCam(dt,v);if(!pilot())return false;const p=Q.p,C=Q.C,K=Q.mode==='lift'?1.55:1;if(Q.cyaw==null)Q.cyaw=Q.yaw;Q.cyaw+=wrap(Q.yaw-Q.cyaw)*Math.min(1,dt*3.2);
+    const bx=Math.cos(Q.cyaw),bz=-Math.sin(Q.cyaw),hs=Math.hypot(Q.v[0],Q.v[2]),m=Q.camM;v.set(p[0],p[1]+3*K,p[2]);
+    if(m===1){const fx=Math.cos(Q.yaw),fz=-Math.sin(Q.yaw),k=K>1?10.4:Q.mdl?5.6:3.4;camP.set(p[0]+fx*k,p[1]+(K>1?5.4:Q.mdl?2.5:2.1),p[2]+fz*k);const el=-.12-Q.th*.6+ORB.pit*.6,az=Q.yaw+ORB.yaw;
       camT.set(camP.x+Math.cos(az)*Math.cos(el)*30,camP.y+Math.sin(el)*30,camP.z-Math.sin(az)*Math.cos(el)*30);cam.fov=Math.max(30,Math.min(95,72*ORB.zoom))}
-    else if(m===2&&C){const dx=C.x-p[0],dz=C.z-p[2],dl=Math.hypot(dx,dz)||1;camP.set(p[0]-dx/dl*26,p[1]+9,p[2]-dz/dl*26);camT.set(C.x,C.y,C.z);cam.fov=Math.max(16,Math.min(60,2600/Math.max(dl,40)+14))}
-    else if(m===3){const o=_ho.set(-bx*30,10,-bz*30);orbApply(o,-.3);camP.set(v.x+o.x,v.y+o.y,v.z+o.z);camT.copy(v);cam.fov=55}
-    else{const o=_ho.set(-bx*(33+hs*.06),10+hs*.025,-bz*(33+hs*.06));orbApply(o,-.15);camP.set(v.x+o.x,v.y+o.y,v.z+o.z);camT.set(v.x+bx*30,v.y+3.5-clamp(Q.th,0,.4)*12,v.z+bz*30);cam.fov=60+Math.min(14,hs*.14)}
+    else if(m===2&&C){const dx=C.x-p[0],dz=C.z-p[2],dl=Math.hypot(dx,dz)||1;camP.set(p[0]-dx/dl*26*K,p[1]+9*K,p[2]-dz/dl*26*K);camT.set(C.x,C.y,C.z);cam.fov=Math.max(16,Math.min(60,2600/Math.max(dl,40)+14))}
+    else if(m===3){const o=_ho.set(-bx*30*K,10*K,-bz*30*K);orbApply(o,-.3);camP.set(v.x+o.x,v.y+o.y,v.z+o.z);camT.copy(v);cam.fov=55}
+    else{const o=_ho.set(-bx*(33+hs*.06)*K,(10+hs*.025)*K,-bz*(33+hs*.06)*K);orbApply(o,-.15);camP.set(v.x+o.x,v.y+o.y,v.z+o.z);camT.set(v.x+bx*30,v.y+3.5*K-clamp(Q.th,0,.4)*12,v.z+bz*30);cam.fov=60+Math.min(14,hs*.14)}
     return true}
   // klávesy pilota (keydown); true = klávesa patří vrtulníku (auto ji nedostane)
   function key(c){if(!pilot())return false;
@@ -8694,12 +9032,13 @@ var HELI=(function(){
     if(c==='KeyR'){if(typeof RADIO!=='undefined'){RADIO.toggle();syncV()}return true}
     return['KeyE','KeyQ','KeyX','KeyB','KeyZ','KeyH','KeyI','KeyO','BracketLeft','BracketRight'].includes(c)}
   // hlasitost auta (motor, smyky) v misi vrtulník: podle vzdálenosti kamery od auta
-  function carVol(){if(EV.frz)return EV.st==='board'?.4:0;if(!pilot()||!Q.C)return 1;let d=Math.hypot(cam.position.x-Q.C.x,cam.position.y-Q.C.y,cam.position.z-Q.C.z);if(cvOn()){const n=CONV.nearest(cam.position.x,cam.position.y,cam.position.z);d=n?Math.hypot(n.d,cam.position.y-Q.C.y):999}return Math.pow(clamp(1.2-d/240,0,1),1.4)*.85}
+  function carVol(){if(EV.frz)return EV.st==='board'?.4:0;if(Q.mode==='lift'&&pilot()){const v=lfJ();if(!v||LF.stow||LF.jhid)return 0;const P=svcPose(v.car.S);return Math.pow(clamp(1.2-Math.hypot(cam.position.x-P.x,cam.position.z-P.z)/200,0,1),1.4)*.85}if(!pilot()||!Q.C)return 1;let d=Math.hypot(cam.position.x-Q.C.x,cam.position.y-Q.C.y,cam.position.z-Q.C.z);if(cvOn()){const n=CONV.nearest(cam.position.x,cam.position.y,cam.position.z);d=n?Math.hypot(n.d,cam.position.y-Q.C.y):999}return Math.pow(clamp(1.2-d/240,0,1),1.4)*.85}
 
   // ---------- HUD ----------
-  function topUi(){if(!(Q.on&&MAPID==='pursuit'))return false;const h=Q.mode==='hunt';setT($('l1'),'Do evakuace');setT($('l2'),h?(Q.park?'Konvoj':'Cíl: pancíř'):'Pancíř');setT($('l3'),'Čas mise');
+  function topUi(){if(!(Q.on&&MAPID==='pursuit'))return false;if(Q.mode==='lift'){setT($('l1'),'Do cíle');setT($('l2'),'Jeep');setT($('l3'),'Čas mise');const mp=$('modep');mp.textContent='MISE · PŘEVOZ';mp.className='race';document.body.classList.remove('racemode');const ov=$('offv');if(ov)ov.style.opacity=0;if(typeof WM!=='undefined'&&WM.open)WM.sync();return true}
+    const h=Q.mode==='hunt';setT($('l1'),'Do evakuace');setT($('l2'),h?(Q.park?'Konvoj':'Cíl: pancíř'):'Pancíř');setT($('l3'),'Čas mise');
     const mp=$('modep');mp.textContent=h?'MISE · VRTULNÍK':'MISE · ÚTĚK';mp.className='race';document.body.classList.remove('racemode');const ov=$('offv');if(ov)ov.style.opacity=0;if(typeof WM!=='undefined'&&WM.open)WM.sync();return true}
-  function topHud(){if(!(Q.on&&MAPID==='pursuit'))return false;const pe=$('penl'),t=Q.mt|0;setT($('lapt'),(Q.left/1000).toFixed(1).replace('.',',')+' km');setT($('bestt'),cvOn()?CONV.alive().length+' / 3 · '+Math.round(armor()*100)+' %':Math.round(armor()*100)+' %');setT($('lastt'),(t/60|0)+':'+('0'+t%60).slice(-2));
+  function topHud(){if(!(Q.on&&MAPID==='pursuit'))return false;const pe=$('penl'),t=Q.mt|0;if(Q.mode==='lift'){setT($('lapt'),(LF.dst/1000).toFixed(2).replace('.',',')+' km');setT($('bestt'),lfJS());setT($('lastt'),(t/60|0)+':'+('0'+t%60).slice(-2));const s=Q.ms==='end'?Q.res:lfMsg();setT(pe,s);const col=Q.ms==='end'?(Q.win?'#6fd16b':'#ff4a3a'):'#ffb44d';if(pe.style.color!==col)pe.style.color=col;return true}setT($('lapt'),(Q.left/1000).toFixed(1).replace('.',',')+' km');setT($('bestt'),cvOn()?CONV.alive().length+' / 3 · '+Math.round(armor()*100)+' %':Math.round(armor()*100)+' %');setT($('lastt'),(t/60|0)+':'+('0'+t%60).slice(-2));
     let s,col='#ffb44d';if(Q.ms==='end'){s=Q.res;col=Q.win?'#6fd16b':'#ff4a3a'}
     else if(Q.mode==='hunt'){s=Q.crash?'Havárie':Q.land?(Q.spool<.85?'Roztáčím rotor…':Q.armT>0?'Přezbrojuji…':'Na zemi · mezerník = vzlet'):(cvOn()&&Q.tgv?Q.tgv.sp.short+' ':'Cíl ')+Math.round(Q.d)+' m';col=Q.lock>=1?'#ff4a3a':'#ffb44d'}
     else if(EV.st==='in')s='Evakuace: vrtulník přistane za '+Math.max(1,Math.ceil(15-EV.t))+' s';
@@ -8730,7 +9069,18 @@ var HELI=(function(){
     g.strokeStyle='#111';g.lineWidth=2;g.stroke();
     for(const m of Q.mis){if(!m.live)continue;const q=pt(m.p[0],m.p[2]);g.fillStyle='#fff';g.fillRect(q[0]-4,q[1]-4,8,8)}
     g.font='700 22px system-ui,sans-serif';g.textAlign='center';g.fillStyle=Q.lock>.05?'#ffb08a':'#cfe9c6';g.fillText(Q.st==='pad'?'BANDITA NA ZEMI':Math.round(h[2])+' m · '+(clockOf(C.x,C.z,hy,Q.p[0],Q.p[2])||12)+' h',cx,cv.height-10)}
+  function lfJS(){const j=LF.js;return LF.ph==='fin'?'v Globemasteru':j==='road'?'jede na kopec':j==='park'?'zajíždí na mýtinu':j==='rback'||j==='rb17'?'srovnává se':j==='wait'?'čeká':j==='go'||j==='ramp'?'najíždí':j==='in'?'na palubě':j==='stow'?'na palubě':j==='back'?'vyjíždí':j==='c17'||j==='c17ramp'||j==='plan2'?'jede k C-17':j==='done'?'v Globemasteru':'—'}
+  function lfMsg(){const d=Math.round(LF.dst),ph=LF.ph;if(Q.crash)return'💥 Havárie';
+    if(ph==='brief')return Q.land?(Q.spool<.85?'🚁 Roztáčím rotor…':'🚁 Připraven – mezerník = vzlet'):'Leť k jeepu';
+    if(ph==='go')return(LF.br===2?'Most zničen! ':'')+(LF.js==='road'?'Jeep jede na kopec za koridorem – '+d+' m':'Vyzvedni jeep na kopci – '+d+' m');
+    if(ph==='pick')return EV.ramp<.97&&LF.js==='wait'?'Rampa jde dolů…':LF.js==='go'||LF.js==='ramp'?'Jeep najíždí po rampě…':'Zavírám rampu…';
+    if(ph==='carry')return'Doprav jeep ke Globemasteru – '+d+' m';if(ph==='drop')return LF.js==='stow'?'Rampa jde dolů…':LF.js==='back'?'Jeep couvá ven…':'Jeep najíždí do Globemastera…';
+    if(ph==='fin')return'Globemaster odlétá';return''}
   function pilHud(C){const hs=Math.hypot(Q.v[0],Q.v[2]),agl=Q.p[1]-surfY(Q.p[0],Q.p[2]),hd=((Math.round(90-Q.yaw*180/PI)%360)+360)%360;
+    if(Q.mode==='lift'){setT($('hpV'),String(Math.round(hs*3.6)));const a=$('hpA');setT(a,String(Math.max(0,Math.round(agl))));a.classList.toggle('warn',!Q.land&&(agl<14||Q.terr));
+      const D=Q.dm,hp=Math.round((1-D.hull)*100),bd=$('hpD');setT(bd,String(hp));bd.classList.toggle('warn',hp<50);setT($('hpW'),'%');setT($('hpH'),('00'+hd).slice(-3));
+      const d=Q.hud;setT($('hhT'),Q.ms==='end'?Q.res:lfMsg());d.style.background='rgba(10,14,18,.72)';$('hhB').style.width=(LF.ph==='pick'||LF.ph==='drop'?Math.round(EV.ramp*100):0)+'%';$('hhB').style.background='#6fd16b';
+      setT($('hhS'),'jeep: '+lfJS()+(LF.stow?' · náklad na palubě, stoupá pomaleji':'')+(LF.ph==='go'||LF.ph==='carry'?' · přistaň do '+(LF.ph==='go'?'85':'110')+' m na rovině':''));return}
     setT($('hpV'),String(Math.round(hs*3.6)));const a=$('hpA');setT(a,String(Math.max(0,Math.round(agl))));a.classList.toggle('warn',!Q.land&&(agl<14||Q.terr));
     {const D=Q.dm,hp=Math.round((1-D.hull)*100),bd=$('hpD'),wr=[D.rot>.3?'ROTOR':'',D.tr>.3?'OCAS':'',D.eng>.4?'MOTOR':''].filter(Boolean).join(' · ');setT(bd,String(hp));bd.classList.toggle('warn',hp<50||!!wr);setT($('hpW'),wr||'%')}
     setT($('hpH'),('00'+hd).slice(-3));setT($('hpM'),String(Q.ammo.m));setT($('hpR'),'+'+Q.ammo.r+' neřízených');setT($('hpG'),String(Q.ammo.g));
@@ -8760,19 +9110,19 @@ var HELI=(function(){
 
   // ---------- snímek (volá hlavní smyčka každý snímek): let, zbraně, zvuk, HUD, vysílačka ----------
   function render(dt,al){uiSync();if(typeof CONV!=='undefined'){if(CONV.act)try{SOFT.render(dt,al==null?1:al)}catch(e){}else if(CONV.C.placed&&!active())CONV.refresh()}
-    if(!active()){if(Q.g&&Q.g.visible){Q.g.visible=false;clearMis()}scHide();if(DEB.length)dmgReset();if(Q.trcL)Q.trcL.visible=false;try{sndTick(dt)}catch(e){}return}
+    if(!active()){if(Q.g&&Q.g.visible){Q.g.visible=false;clearMis()}if(LF.ph)lfOff();scHide();if(DEB.length)dmgReset();if(Q.trcL)Q.trcL.visible=false;try{sndTick(dt)}catch(e){}return}
     build();Q.t+=dt;if(Q.ms==='run')Q.mt+=dt;if(Q.ms==='end')Q.resT+=dt;
     const C=Q.C;if(!C){animRot(dt);place();return}
-    if(Q.mode==='hunt')huntFrame(dt,C);else escFrame(dt,C);
+    if(Q.mode==='hunt')huntFrame(dt,C);else if(Q.mode==='lift')liftFrame(dt,C);else escFrame(dt,C);
     misStep(dt,C,Q.S);gunTick(dt,C);trcStep(dt);debTick(dt);
     if(Q.dNorm&&Q.bodyM){Q.dNorm=0;Q.bodyM.geometry.computeVertexNormals()}if(Q.rNorm&&Q.rotM){Q.rNorm=0;Q.rotM.geometry.computeVertexNormals()}
     try{sndTick(dt)}catch(e){}hudTick(dt,C);if(typeof RADIO!=='undefined')RADIO.tick(dt);if(Q.trcL)Q.trcL.visible=true}
   function mini(g,MM){if(!active())return;if(EV.st!=='off'){const x=EV.p[0]*MM.s+MM.ox,z=EV.p[2]*MM.s+MM.oz;g.fillStyle='#ffd23a';g.beginPath();g.arc(x,z,5,0,7);g.fill();g.fillStyle='#000';g.font='bold 8px sans-serif';g.textAlign='center';g.fillText('H',x,z+3)}if(typeof CONV!=='undefined')CONV.mini(g,MM);const x=Q.p[0]*MM.s+MM.ox,z=Q.p[2]*MM.s+MM.oz;
-    if(Q.mode==='hunt'){const a=-Q.yaw;g.save();g.translate(x,z);g.rotate(a);g.fillStyle='#ffcc33';g.beginPath();g.moveTo(7,0);g.lineTo(-5,4.5);g.lineTo(-3,0);g.lineTo(-5,-4.5);g.closePath();g.fill();g.strokeStyle='#111';g.lineWidth=1.2;g.stroke();g.restore()}
+    if(Q.mode==='hunt'||Q.mode==='lift'){const a=-Q.yaw;g.save();g.translate(x,z);g.rotate(a);g.fillStyle='#ffcc33';g.beginPath();g.moveTo(7,0);g.lineTo(-5,4.5);g.lineTo(-3,0);g.lineTo(-5,-4.5);g.closePath();g.fill();g.strokeStyle='#111';g.lineWidth=1.2;g.stroke();g.restore()}
     else{g.fillStyle=Q.lock>.5?'#ff3030':'#ffcc33';g.beginPath();g.arc(x,z,4,0,7);g.fill();g.strokeStyle='#111';g.lineWidth=1.2;g.stroke()}
     g.fillStyle='#fff';for(const m of Q.mis)g.fillRect(m.p[0]*MM.s+MM.ox-1.5,m.p[2]*MM.s+MM.oz-1.5,3,3);for(const m of SC.aa)g.fillRect(m.p[0]*MM.s+MM.ox-1.5,m.p[2]*MM.s+MM.oz-1.5,3,3);
     if(SC.J){const J=SC.J,x=J.p[0]*MM.s+MM.ox,z=J.p[2]*MM.s+MM.oz;g.save();g.translate(x,z);g.rotate(Math.atan2(J.v[2],J.v[0]));g.fillStyle='#bfe3ff';g.beginPath();g.moveTo(8,0);g.lineTo(-6,5.5);g.lineTo(-3,0);g.lineTo(-6,-5.5);g.closePath();g.fill();g.strokeStyle='#111';g.lineWidth=1.2;g.stroke();g.restore()}}
-  return{Q,set,newRun,step,render,mini,setModel,drive,_drv:dt=>drive(dt,true),_D:DRV,_evBuild:()=>evBuild(),_deb:()=>DEB.length,_bl:(k,b)=>bladeHit(k,b),camSet,key,carVol,topUi,topHud,hitHeli,tracer,onJeep,get parked(){return(pilot()&&!!Q.park)||EV.frz},get cine(){return EV.cine&&Q.on},EV,_evCall:()=>evCall(),get on(){return Q.on},get pilot(){return pilot()},get mission(){return active()?Q.mode:''},_sc:SC}})();
+  return{Q,set,newRun,step,render,mini,setModel,drive,_drv:dt=>drive(dt,true),_D:DRV,_evBuild:()=>evBuild(),_lf:LF,_deb:()=>DEB.length,_bl:(k,b)=>bladeHit(k,b),camSet,key,carVol,topUi,topHud,hitHeli,tracer,onJeep,get parked(){return(pilot()&&!!Q.park)||EV.frz},get cine(){return(EV.cine||LF.cine)&&Q.on},EV,_evCall:()=>evCall(),get on(){return Q.on},get pilot(){return pilot()},get mission(){return active()?Q.mode:''},_sc:SC}})();
 
 // pojistka fyziky: když se síť auta numericky rozkmitá (uzly rychleji než 150 m/s nebo NaN – třeba zdemolované auto po opakovaném „zpět na trať“),
 // auto se hned opraví na posledním dobrém místě trati, místo aby odletělo do nebe a pokazilo měření / honičku
@@ -9928,9 +10278,9 @@ var MENU=(function(){
   // vše se nastavuje tady před startem (trasa, režim, čas dne, auto, barva, úpravy); během jízdy se svět ani auto přepínat nedají
   const STK=[['map','mode','tod','wx'],['car','paint'],['pre','rh','gb','xc','lk','tc','sp']],STN=['Trať','Vozidlo','Úpravy'];
   const noRaceMap=id=>id==='airport'||id==='derby';
-  const modesFor=id=>noRaceMap(id)?['free']:id==='pursuit'?['chase','hunt','race','free']:id==='trial'?['race','chase','free']:['free','race'];
+  const modesFor=id=>noRaceMap(id)?['free']:id==='pursuit'?['chase','hunt','lift','race','free']:id==='trial'?['race','chase','free']:['free','race'];
   const MODN={free:'Volná jízda',race:'Závod',chase:'Honička',hunt:'Vrtulník'};
-  const modeN=m=>curMap()==='pursuit'?({chase:'Mise: útěk',hunt:'Mise: vrtulník',race:'Závod',free:'Volná jízda'})[m]||MODN[m]:MODN[m];
+  const modeN=m=>curMap()==='pursuit'?({chase:'Mise: útěk',hunt:'Mise: vrtulník',lift:'Mise: převoz',race:'Závod',free:'Volná jízda'})[m]||MODN[m]:MODN[m];
   const curMode=()=>{const a=modesFor(curMap());let m=MS.mode!=null?MS.mode:(typeof RACE!=='undefined'?RACE.mode:'free');if((curMap()==='trial'||curMap()==='pursuit')&&MS.chase&&m!=='free')m='chase';return a.includes(m)?m:a[0]};
   const PAL=[null,0xb3121c,0xe8e8ea,0x111214,0x8a8f96,0x1f4fbf,0x0f7a3d,0xffc21a,0xff6a00,0x6b2fbf,0x00a8c8,0x5a3a22];
   const PALN=['Původní','Červená','Bílá','Černá','Stříbrná','Modrá','Zelená','Žlutá','Oranžová','Fialová','Tyrkysová','Hnědá'];
@@ -9938,7 +10288,7 @@ var MENU=(function(){
   function rows(){const a=STK[RC.st]||STK[0];return allRows().filter(r=>a.includes(r.k)||(r.k==='wait'&&RC.st===2))}
   function allRows(){return[
     {k:'map',lb:'Trasa',vl:(MAPS.find(m=>m.id===curMap())||MAPS[0]).n},
-    {k:'mode',lb:'Režim',vl:modeN(curMode()),sub:curMode()==='hunt'?'pilotuješ Mi-28, znič auto':curMode()==='chase'?(curMap()==='pursuit'?'v autě, unikni vrtulníku':'znič prchající auto'):curMode()==='race'?(curMap()==='trial'||curMap()==='pursuit'?'1 výjezd na čas':'měřené kolo, žebříček'):noRaceMap(curMap())?'na této trati jen volná jízda':'bez měření, bažina, servis'},
+    {k:'mode',lb:'Režim',vl:modeN(curMode()),sub:curMode()==='hunt'?'pilotuješ Mi-28, znič auto':curMode()==='lift'?'pilotuješ CH-47, přeneseš jeep přes řeku':curMode()==='chase'?(curMap()==='pursuit'?'v autě, unikni vrtulníku':'znič prchající auto'):curMode()==='race'?(curMap()==='trial'||curMap()==='pursuit'?'1 výjezd na čas':'měřené kolo, žebříček'):noRaceMap(curMap())?'na této trati jen volná jízda':'bez měření, bažina, servis'},
     {k:'tod',lb:'Čas dne',vl:(TODS[todSel()]||{}).n||'…'}].concat(curMap()==='rally'?[{k:'wx',lb:'Počasí',vl:MS.wx==='rain'?'Déšť':'Sucho',sub:MS.wx==='rain'?(window.MP&&MP.active&&MP.active()?'v multiplayeru vždy sucho':'šotolina = bahenní polňačka, mokro, louže'):'prašná šotolina'}]:[]).concat([
     {k:'car',lb:'Auto',vl:(GAR.list[curCar()]||{}).name||'…',sub:M.loading||RC.pcar!=null?'načítám…':''},
     {k:'paint',lb:'Barva',vl:PALN[paintSel()]||'Původní'},
@@ -10017,10 +10367,10 @@ var MENU=(function(){
     RC.pmap=null;if(pm&&pm!==MAPID){M.dirty=true;setMap(pm,true)}
     try{if(MS.tod!=null&&MS.tod!==tod)setTOD(MS.tod)}catch(e){}
     try{WX.want=MS.wx==='rain'&&!(window.MP&&MP.active&&MP.active());WX.sync()}catch(e){console.warn('wx',e)}
-    {try{if(!(window.MP&&MP.active&&MP.active())&&md!=='chase'&&md!=='hunt')setMode(md==='race'?'race':'free',true)}catch(e){}}
-    {const hm=(pm||MAPID)==='pursuit'&&(md==='chase'||md==='hunt')&&!(window.MP&&MP.active&&MP.active());   // mise v Rallye Pursuit: volný režim (bez odpočtu a žebříčku), misi řídí heli.js + vysílačka
-     try{if(hm&&typeof RADIO!=='undefined')RADIO.prime();if(typeof HELI!=='undefined')HELI.set(hm?(md==='hunt'?'hunt':'escape'):'');if(hm){if(RACE.mode!=='free')setMode('free',true);else{if(R)placeStart(R);resetRun()}}}catch(e){console.warn('heli',e)}
-     if(hm)setTimeout(()=>toast(md==='hunt'?'🚁 Mise vrtulník: mezerník = vzlet, najdi rallye auto a znič ho dřív, než dojede k evakuaci. F = raketa':'🚁 Mise útěk: dojeď 7 km k evakuaci. Poslouchej vysílačku a nenech se zaměřit!'),400)}
+    {try{if(!(window.MP&&MP.active&&MP.active())&&md!=='chase'&&md!=='hunt'&&md!=='lift')setMode(md==='race'?'race':'free',true)}catch(e){}}
+    {const hm=(pm||MAPID)==='pursuit'&&(md==='chase'||md==='hunt'||md==='lift')&&!(window.MP&&MP.active&&MP.active());   // mise v Rallye Pursuit: volný režim (bez odpočtu a žebříčku), misi řídí heli.js + vysílačka
+     try{if(hm&&typeof RADIO!=='undefined')RADIO.prime();if(typeof HELI!=='undefined')HELI.set(hm?(md==='hunt'?'hunt':md==='lift'?'lift':'escape'):'');if(hm){if(RACE.mode!=='free')setMode('free',true);else{if(R)placeStart(R);resetRun()}}}catch(e){console.warn('heli',e)}
+     if(hm)setTimeout(()=>toast(md==='lift'?'🚁 Mise převoz: mezerník = vzlet. Jeep jede ze startu na kopec za koridorem, vyzvedni ho tam a dovez ke Globemasteru na letišti za řekou.':md==='hunt'?'🚁 Mise vrtulník: mezerník = vzlet, najdi rallye auto a znič ho dřív, než dojede k evakuaci. F = raketa':'🚁 Mise útěk: dojeď 7 km k evakuaci. Poslouchej vysílačku a nenech se zaměřit!'),400)}
     {const ch=(pm||MAPID)==='trial'&&md==='chase'&&!(window.MP&&MP.active&&MP.active());try{if(typeof RIV!=='undefined')RIV.setChase(ch);if(ch&&RACE.mode!=='race')setMode('race',true)}catch(e){console.warn('honička',e)}if(ch)setTimeout(()=>toast('🚓 Honička: '+(RIV.POOL[0].name)+' ti ujíždí ~55 m před tebou. Znič ho (motor, kola), než dojede do cíle!'),400)}
     M.close()}
   M.start=doStart;
@@ -10092,7 +10442,7 @@ var MENU=(function(){
   $('mmMp').onclick=()=>{if(window.MP){M.hide();MP.open()}};
   // mise s vrtulníkem rovnou z úvodní obrazovky: Rallye Pursuit + režim mise + start
   const misGo=md=>{try{if(typeof RADIO!=='undefined')RADIO.prime()}catch(e){}MS.mode=md;MS.chase=md==='chase';msave();RC.pmap=MAPID!=='pursuit'?'pursuit':null;M.dirty=true;doStart()};
-  $('mmMisE').onclick=()=>misGo('chase');$('mmMisH').onclick=()=>misGo('hunt');
+  $('mmMisE').onclick=()=>misGo('chase');$('mmMisH').onclick=()=>misGo('hunt');$('mmMisL').onclick=()=>misGo('lift');
   $('mmQuit').onclick=()=>{if(window.MP&&MP.active())MP.quit(true)};
   $('mmPl2').onclick=()=>{M.close();if(PL)PL.toggle()};
   $('bMenu').onclick=()=>WM.toggle();
