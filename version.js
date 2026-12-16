@@ -1,7 +1,12 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.19';
+window.HOF_VERSION = '1.9.20';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.20', at: '2026-12-16T23:15:00+01:00', items: [
+      ['nove', 'Kanon pod přídí Mi-28 se hýbe. Věžička se natáčí za cílem do stran (±110°) i nahoru a dolů a střílí, až dotočí. Hlaveň při výstřelu cukne dozadu a z úsťové brzdy šlehá záblesk. Stopovky letí přímo z hlavně. Platí, když letíš sám (střelec míří na vybraný cíl), i u nepřátelského vrtulníku v misi útěk.']
+    ]
+  },
   {
     v: '1.9.19', at: '2026-12-16T18:45:00+01:00', items: [
       ['nove', 'Nový, detailnější model bitevního vrtulníku Mi-28. Má prosklený kokpit se dvěma piloty, motory s prachovými filtry a výfuky, křídla s raketnicemi a protitankovými řízenými střelami, kanon pod přídí, podvozek, pětilistý rotor a ocasní rotor do X. Nese písko-zelenou kamufláž a hvězdy.'],
