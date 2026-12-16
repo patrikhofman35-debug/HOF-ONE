@@ -1,7 +1,14 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.18';
+window.HOF_VERSION = '1.9.19';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.19', at: '2026-12-16T18:45:00+01:00', items: [
+      ['nove', 'Nový, detailnější model bitevního vrtulníku Mi-28. Má prosklený kokpit se dvěma piloty, motory s prachovými filtry a výfuky, křídla s raketnicemi a protitankovými řízenými střelami, kanon pod přídí, podvozek, pětilistý rotor a ocasní rotor do X. Nese písko-zelenou kamufláž a hvězdy.'],
+      ['nove', 'CH-47 má jemnější textury trupu s nýty, panely a ušpiněním, kulomety ve dveřích a okně a odpalovače klamných cílů.'],
+      ['nove', 'V lese u silnic v Rallye Pursuit, na hoře a na rally žijí jeleni a losi. Když jedeš rychle, občas ti vyběhnou přes silnici. Srážka auto zpomalí a promáčkne: jelen hlavně masku a kapotu, los kapotu, čelní sklo a přední hranu střechy. Zvíře odletí. V noci se zvěři v reflektorech lesknou oči. Před nízko letícím vrtulníkem zvířata utíkají.']
+    ]
+  },
   {
     v: '1.9.18', at: '2026-12-16T18:00:00+01:00', items: [
       ['nove', 'Mise převoz: za Medvědem jede nepřátelský jeep s kulometem a střílí po něm. Klávesou G nebo F (na mobilu ruční brzdou) za letu otevřeš rampu. Na ní klečí voják s kulometem .50 a na nepřítele střílí sám, jakmile k němu natočíš záď. Dokud nepřítel žije, Medvěd do vrtulníku nenajede. Když Medvěda rozstřílí, mise selže.'],
