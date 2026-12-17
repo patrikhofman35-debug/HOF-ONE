@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.20';
+window.HOF_VERSION = '1.9.21';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.21', at: '2026-12-17T19:30:00+01:00', items: [
+      ['nove', 'Motor jde vypnout a nastartovat: klávesa Y, tlačítko Motor v panelu Vozidlo, na dotyku tlačítko Motor nahoře, na ovladači stisk levé páčky. Vypnutý motor netáhne a auto jen dojíždí, brzdy fungují dál. Startér protáčí asi sekundu, pak motor chytne. Poškozený nebo zaplavený motor nechytne.'],
+      ['nove', 'Rallye Pursuit začíná v městečku před startem. Auto stojí v boční ulici u stopky, z křižovatky se vyjíždí doprava a za přechodem je hned startovní brána. Čas se měří až od startovní čáry. Městečko má hlavní ulici s kostelem, řadové domy, chodníky, lampy a v noci se v oknech svítí.']
+    ]
+  },
   {
     v: '1.9.20', at: '2026-12-16T23:15:00+01:00', items: [
       ['nove', 'Kanon pod přídí Mi-28 se hýbe. Věžička se natáčí za cílem do stran (±110°) i nahoru a dolů a střílí, až dotočí. Hlaveň při výstřelu cukne dozadu a z úsťové brzdy šlehá záblesk. Stopovky letí přímo z hlavně. Platí, když letíš sám (střelec míří na vybraný cíl), i u nepřátelského vrtulníku v misi útěk.']
