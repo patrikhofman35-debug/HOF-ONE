@@ -1,7 +1,16 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.21';
+window.HOF_VERSION = '1.9.22';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.22', at: '2026-12-18T02:00:00+01:00', items: [
+      ['nove', 'Mise pro 2 hráče přes multiplayer. V session vyber „Mise vrtulník · 2 hráči“ nebo „Mise útěk · 2 hráči“, mapa je vždy Rallye Pursuit. Hostitel má roli pilota nebo řidiče a tlačítkem „Prohodit role“ ji může vyměnit.'],
+      ['nove', 'Mise vrtulník ve dvou: jeden pilotuje Mi-28, druhý je střelec a ovládá kanón pod přídí. Pohled má z věže a vidí auta konvoje i se stavem. Rakety v téhle misi nejsou, hned na začátku to ohlásí věž, takže se musí trefovat kanónem.'],
+      ['nove', 'Mise útěk ve dvou: jeden řídí armádní jeep k evakuaci, druhý stojí za kulometem .50 na střeše a sestřeluje bitevní vrtulník. Zásahy se počítají podle toho, kam hlaveň opravdu míří.'],
+      ['nove', 'Střelec míří myší (klikni do hry), střílí levým tlačítkem nebo mezerníkem, pravým tlačítkem nebo Z přiblíží. Jde to i šipkami, ovladačem (pravá páčka a spoušť) a na mobilu tažením prstu s tlačítky PAL a ZOOM.'],
+      ['nove', 'Zpomalený pohyb: klávesa 1, tlačítko Zpomalení v panelu Vozidlo nebo 🐢 na dotyku. Hra jede na 30 % rychlosti a zvuk ztlumeně. V multiplayeru nejde.']
+    ]
+  },
   {
     v: '1.9.21', at: '2026-12-17T19:30:00+01:00', items: [
       ['nove', 'Motor jde vypnout a nastartovat: klávesa Y, tlačítko Motor v panelu Vozidlo, na dotyku tlačítko Motor nahoře, na ovladači stisk levé páčky. Vypnutý motor netáhne a auto jen dojíždí, brzdy fungují dál. Startér protáčí asi sekundu, pak motor chytne. Poškozený nebo zaplavený motor nechytne.'],

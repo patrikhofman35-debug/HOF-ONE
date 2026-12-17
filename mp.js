@@ -67,10 +67,13 @@ module.exports = function mp(ctx) {
     let id; do { id = crypto.randomBytes(4).toString('hex'); } while (sessions.has(id));
     const s = { id, name: cleanTxt(o.name, 32) || ('Závod hráče ' + nickOf(host)), host, mode: modeOf(o.mode), map: MAPS.includes(o.map) ? o.map : 'okruh', laps: 3, pub: o.pub !== false,
       state: 'lobby', startAt: 0, endAt: 0, firstFin: 0, race: 0, members: new Map(), at: Date.now() };
-    if (s.mode === 'free') s.map = FREE_MAP; setLaps(s, o.laps); sessions.set(id, s); return s;
+    if (s.mode === 'free') s.map = FREE_MAP; if (isCoop(s)) s.map = 'pursuit'; s.swap = false; setLaps(s, o.laps); sessions.set(id, s); return s;
   }
   // režimy: race = závod, free = volná jízda (jen Hillclimb), scrap = Scrapmatch (závod, ve kterém vyhraje i ten, kdo vyřadí všechny soupeře)
-  const modeOf = x => x === 'free' ? 'free' : x === 'scrap' ? 'scrap' : 'race';
+  const modeOf = x => x === 'free' ? 'free' : x === 'scrap' ? 'scrap' : x === 'mhunt' ? 'mhunt' : x === 'mesc' ? 'mesc' : 'race';
+  // mise pro 2 hráče (vždy Rallye Pursuit, max 2): mhunt = pilot + střelec Mi-28, mesc = řidič jeepu + kulometčík; role A (pilot / řidič) má hostitel, „swap“ je prohodí
+  const isCoop = s => s.mode === 'mhunt' || s.mode === 'mesc';
+  const maxOf = s => isCoop(s) ? 2 : MAX_MEMBERS;
   const isScrap = s => s.mode === 'scrap';
   // Scrapmatch: zůstal-li v závodě jediný nevyřazený jezdec, vyhrává hned (vyřazení = zničený motor / utržená kola, hlásí to jezdec sám, nebo odchod)
   function checkScrap(s) {
@@ -82,7 +85,7 @@ module.exports = function mp(ctx) {
     for (const m of racers) if (!m.fin && !m.wreck && m !== alive[0]) m.dnf = true;
     s.state = 'done'; s.endAt = Date.now();
   }
-  function setLaps(s, n) { n = Math.round(+n || 3); s.laps = ONE_RUN[s.map] || s.mode === 'free' ? 1 : Math.max(1, Math.min(20, n)); }
+  function setLaps(s, n) { n = Math.round(+n || 3); s.laps = ONE_RUN[s.map] || s.mode === 'free' || isCoop(s) ? 1 : Math.max(1, Math.min(20, n)); }
   const isFree = s => s.mode === 'free';
   function addMember(s, u) {
     s.members.set(u, { slug: u, ready: true, auto: false, car: '', cv: null, grid: -1, fin: null, dnf: false, wreck: null, win: '', racing: false, at: Date.now() });
@@ -123,10 +126,10 @@ module.exports = function mp(ctx) {
   // ---------------------------------------------------------- co vidí jeden hráč
   function sessView(s) {
     const order = [...s.members.values()].sort((a, b) => (!!b.win - !!a.win) || ((a.fin && b.fin) ? a.fin.score - b.fin.score : a.fin ? -1 : b.fin ? 1 : (!!a.wreck - !!b.wreck) || (a.dnf - b.dnf) || (a.at - b.at)));
-    return { id: s.id, name: s.name, host: s.host, hostNick: nickOf(s.host), mode: s.mode, map: s.map, laps: s.laps, pub: s.pub, state: s.state, startAt: s.startAt, race: s.race,
-      max: MAX_MEMBERS, members: order.map(m => ({ slug: m.slug, nick: nickOf(m.slug), ready: m.ready, auto: !!m.auto, car: m.car, cv: m.cv, grid: m.grid, fin: m.fin, dnf: m.dnf, left: !!m.left, racing: m.racing, on: online(m.slug), win: m.win || '', wreck: m.wreck ? { at: m.wreck.at, by: m.wreck.by ? nickOf(m.wreck.by) : '' } : null })) };
+    return { id: s.id, name: s.name, host: s.host, hostNick: nickOf(s.host), mode: s.mode, map: s.map, laps: s.laps, pub: s.pub, state: s.state, startAt: s.startAt, race: s.race, swap: !!s.swap,
+      max: maxOf(s), members: order.map(m => ({ slug: m.slug, nick: nickOf(m.slug), ready: m.ready, auto: !!m.auto, car: m.car, cv: m.cv, grid: m.grid, fin: m.fin, dnf: m.dnf, left: !!m.left, racing: m.racing, on: online(m.slug), win: m.win || '', wreck: m.wreck ? { at: m.wreck.at, by: m.wreck.by ? nickOf(m.wreck.by) : '' } : null })) };
   }
-  const lobbyItem = s => ({ id: s.id, name: s.name, hostNick: nickOf(s.host), mode: s.mode, map: s.map, laps: s.laps, n: [...s.members.values()].filter(m => !m.left).length, max: MAX_MEMBERS, state: s.state });
+  const lobbyItem = s => ({ id: s.id, name: s.name, hostNick: nickOf(s.host), mode: s.mode, map: s.map, laps: s.laps, n: [...s.members.values()].filter(m => !m.left).length, max: maxOf(s), state: s.state });
   function stateFor(u) {
     const F = frGet(u), sid = memberOf.get(u), s = sid && sessions.get(sid);
     const friends = F.f.filter(x => has(db.users, x)).map(x => { const xs = sessions.get(memberOf.get(x)); return { slug: x, nick: nickOf(x), on: online(x), sess: xs ? { id: xs.id, name: xs.name, state: xs.state, pub: xs.pub, n: xs.members.size } : null }; })
@@ -206,7 +209,7 @@ module.exports = function mp(ctx) {
         if (s.members.has(me) && !s.members.get(me).left) return ok({ id: s.id });
         const invited = (invites.get(me) || []).some(i => i.sid === s.id), friendOfHost = frGet(s.host).f.includes(me);
         if (!s.pub && !invited && !friendOfHost) return err('Tahle session je soukromá – potřebuješ pozvánku.', 403);
-        if ([...s.members.values()].filter(m => !m.left).length >= MAX_MEMBERS) return err('Session je plná – na trati můžou být max ' + MAX_MEMBERS + ' hráči.', 409);
+        if ([...s.members.values()].filter(m => !m.left).length >= maxOf(s)) return err(isCoop(s) ? 'Mise pro 2 hráče je plná.' : 'Session je plná – na trati můžou být max ' + MAX_MEMBERS + ' hráči.', 409);
         if (!isFree(s) && (s.state === 'countdown' || s.state === 'race')) return err('Závod právě běží – připoj se, až skončí.', 409);
         const cur = mySess(); if (cur && cur !== s) removeMember(cur, me, 'switch');
         addMember(s, me);
@@ -225,6 +228,8 @@ module.exports = function mp(ctx) {
         if (d.mode != null) s.mode = modeOf(d.mode);
         if (d.map != null && MAPS.includes(d.map)) s.map = d.map;
         if (isFree(s)) s.map = FREE_MAP;
+        if (isCoop(s)) { s.map = 'pursuit'; if ([...s.members.values()].filter(m => !m.left).length > 2) { s.mode = oldMode; s.map = oldMap; return err('Mise pro 2 hráče – v session jsou víc než 2 hráči.', 409); } } else if (s.map === 'pursuit') s.map = 'okruh';
+        if (d.swap != null) s.swap = !!d.swap;
         if (d.laps != null || d.map != null || d.mode != null) setLaps(s, d.laps != null ? d.laps : s.laps);
         if (d.pub != null) s.pub = !!d.pub;
         const chg = (d.map != null && d.map !== oldMap) || (d.mode != null && modeOf(d.mode) !== oldMode);

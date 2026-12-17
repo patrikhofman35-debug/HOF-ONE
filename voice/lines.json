@@ -385,6 +385,10 @@
 },
 {
 "w": "VELITEL",
+"t": "A pozor, Krokodýle: sklad je prázdnej, rakety nejsou. Máte jen kanón – střelče, tohle odmákneš ručně."
+},
+{
+"w": "VELITEL",
 "t": "Nesmí tam dojet ani jedno. Roztoč rotor, vzlétni a znič je. Cíl vybereš nosem, klávesa T ho přepne."
 },
 {
@@ -745,6 +749,10 @@
 },
 {
 "w": "STRELEC",
+"t": "Rakety nejsou, kámo. Střílí střelec kanónem."
+},
+{
+"w": "STRELEC",
 "t": "Nejdřív zaměř cíl."
 },
 {
@@ -770,6 +778,10 @@
 {
 "w": "VELITEL",
 "t": "Opraveno a přezbrojeno. Zpátky do akce!"
+},
+{
+"w": "VELITEL",
+"t": "Kanón dobitej. Rakety pořád nejsou, smůla."
 },
 {
 "w": "VELITEL",
