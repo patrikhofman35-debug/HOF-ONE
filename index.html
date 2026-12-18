@@ -9411,7 +9411,7 @@ var HELI=(function(){
     const h=surfY(p[0],p[2]);
     if(p[1]<=h){const wet=W().water&&W().water(p[0],p[2])>.3,vn=-v[1],hz=Math.hypot(v[0],v[2]);
       if(!Q.land){if(wet){crash('water');return}const e=Math.max(0,vn-4)/6+Math.max(0,hz-9)/18;
-        if(e>1.7||(e>0&&D.hull+e*.42>=1)){crash('ground');return}
+        if(e>2.25||(e>1.2&&D.hull+.08+(e-1.2)*.3>=1)){crash('ground');return}   // výbuch až po opravdu tvrdém dopadu; přiměřený dopad = jen pomačkaná konstrukce
         if(e>0){impact(e,vn,hz);p[1]=h+.05}else{Q.land=true;v[1]=0;Q.yr*=.3;p[1]=h}}
       else p[1]=h}
     else if(Q.land&&p[1]>h+.3)Q.land=false;
@@ -9568,16 +9568,31 @@ var HELI=(function(){
     for(const o of[Q.trO,Q.nav]){if(!o)continue;_tv.set(o.position.x-H[0],o.position.y-H[1],o.position.z-H[2]).applyQuaternion(_tq);o.position.set(H[0]+_tv.x,H[1]+_tv.y,H[2]+_tv.z);if(o===Q.trO)o.quaternion.premultiply(_tq)}
     if(D.tail>=1&&Q.trM&&Q.trM.visible){Q.trM.visible=false;Q.g.updateMatrixWorld(true);(Q.trO||Q.g).getWorldPosition(_tv);debris(_tv.x,_tv.y,_tv.z,Q.v[0]+(Math.random()-.5)*10,Q.v[1]+6,Q.v[2]+(Math.random()-.5)*10,1.6,.3)}}
   // náraz do země, který se dá přežít: promáčklina tam, kde se vrtulník dotkl (podle sklonu a náklonu), ližiny, list o zem, ocas o zem, odraz
-  function impact(e,vn,hs){const D=Q.dm,p=Q.p,v=Q.v,fx=Math.cos(Q.yaw),fz=-Math.sin(Q.yaw),rx=-fz,rz=fx,ox=clamp(-Q.pit*9,-4.5,4.5),oz=clamp(Q.rol*5,-2.2,2.2);
-    dent(p[0]+fx*ox+rx*oz,p[1]+.2,p[2]+fz*ox+rz*oz,-rx*oz*.25,1,-rz*oz*.25,1.3+e*.9,.15+.35*Math.min(1.5,e));
-    if(vn>5)dent(p[0],p[1]-.2,p[2],0,1,0,2.8,.08+.1*e);
-    D.hull=Math.min(1,D.hull+e*.42);D.eng=Math.min(1,D.eng+e*.12);
-    if(Math.abs(Q.rol)>.45){bladeHit(null,true);D.rot=Math.min(1,D.rot+.2)}
-    if(Q.pit>.32)tailBend(.12+.1*e,(Math.random()-.5)*.2);
-    v[1]=vn*.3;v[0]*=.55;v[2]*=.55;Q.yr+=(Math.random()-.5)*e*1.5;
-    try{shake=Math.max(shake,.3+e*.6);sfxCrash(Math.min(1,.3+e*.6));for(let j=0;j<14;j++)DUST.emit(p[0]+(Math.random()-.5)*4,p[1]+.3,p[2]+(Math.random()-.5)*4,(Math.random()-.5)*6,1+Math.random()*3,(Math.random()-.5)*6,1.2,.6,2.2,.55,.5,.42,.6,-1,1.2,0)}catch(err){}
-    if(Q.mode==='lift')say(e>.6?'Au, kurva! Tvrdý dopad, trup je poškozený!':'Dřeli jsme o zem, opatrně, ty pilote.',{who:'TECHNIK',pri:2,key:'hitg',cd:4,ttl:3,hot:e>.6});
-    else say(e>.6?'Au, kurva! Tvrdý dopad, trup je poškozený!':'Dřeli jsme o zem, opatrně, ty pilote.',{who:'STŘELEC',pri:2,key:'hitg',cd:4,ttl:3,hot:e>.6})}
+  // dopad na zem – deformační zóny Mi-28 (souřadnice modelu: x vpřed, y nahoru, z vpravo). Přiměřený dopad (e ≤ 1,2) = hlavně vzhled: podvozek, břicho, ocasní kolo,
+  // nos s věží, křídla a bok podle toho, čím vrtulník dosedl; funkčně skoro nic. Tvrdý dopad (1,2 < e ≤ 2,25) = velké promáčkliny, ohnutý ocas, zlomené listy, poškozený motor.
+  const _dlv=new THREE.Vector3(),_dld=new THREE.Vector3(),_dlq=new THREE.Quaternion();
+  function dentL(lx,ly,lz,dx,dy,dz,rad,depth){if(!Q.bodyM||depth<=.005)return;Q.bodyM.updateMatrixWorld(true);_dlv.set(lx,ly,lz);Q.bodyM.localToWorld(_dlv);Q.bodyM.getWorldQuaternion(_dlq);_dld.set(dx,dy,dz).normalize().applyQuaternion(_dlq);
+    dent(_dlv.x,_dlv.y,_dlv.z,_dld.x,_dld.y,_dld.z,rad,depth)}
+  function impact(e,vn,hs){const D=Q.dm,p=Q.p,v=Q.v,hard=e>1.2,ee=Math.min(e,2.25),mi=Q.bodyM&&Q.bodyM.parent&&Q.bodyM.parent.userData.mi28&&Q.mode!=='lift';
+    const wN=clamp(-Q.pit*4,0,1),wT=clamp(Q.pit*4,0,1),wS=clamp(Math.abs(Q.rol)*3,0,1),sd=Q.rol>=0?1:-1,wL=1-Math.max(wN,wT,wS)*.6;   // čím dosedl: nos / ocas / bok / rovně
+    if(mi){const g=(.08+.2*ee)*(1-wT*.7);
+      for(const z of[-1,1]){const k=wS>.2?(z===sd?1+wS:1-wS*.8):1;dentL(2.35,.42,z*1.15,0,1,z*.35,.9+.3*ee,g*k);dentL(2.7,.75,z*1,0,1,z*.2,.8,g*k*.5)}   // hlavní podvozek: zalomená ramena, kola nahoru a ven
+      if(vn>4.5)dentL(1.1,.85,0,0,1,0,2.4+.4*ee,(.04+.1*ee)*wL);   // břicho
+      if(wT>.15){dentL(-8.45,.35,0,0,1,0,.9,(.1+.22*ee)*wT);dentL(-6.6,1.55,0,0,1,0,1.6,(.06+.16*ee)*wT)}   // ocasní kolo a spodek ocasního nosníku
+      if(wN>.15){dentL(6.2,1.1,0,-.6,.8,0,1.5,(.12+.26*ee)*wN);dentL(4.4,.62,0,-.3,1,0,.9,(.06+.14*ee)*wN)}   // nos se senzory, věž s kanonem
+      if(wS>.2){dentL(.9,2.1,sd*3.05,0,1,0,1.3,(.14+.28*ee)*wS);dentL(.7,1.6,sd*2.1,0,1,-sd*.3,1,(.08+.16*ee)*wS);dentL(1.6,1.35,sd*1.05,0,.4,-sd,1.7,(.08+.2*ee)*wS)}   // křídlo, pouzdro raket, bok trupu
+      if(vn>7)for(const z of[-1,1])dentL(.9,2.1,z*3.05,0,-1,0,1.2,Math.min(.22,.03*(vn-7)));   // setrvačností prohnutá křídla
+      if(hard)dentL(1.2,1.3,0,0,1,0,3.2,.08*(ee-1.2))}   // tvrdý dopad: zborcená spodní konstrukce
+    else{const fx=Math.cos(Q.yaw),fz=-Math.sin(Q.yaw),rx=-fz,rz=fx,ox=clamp(-Q.pit*9,-4.5,4.5),oz=clamp(Q.rol*5,-2.2,2.2);if(Q.mode!=='lift')dent(p[0]+fx*ox+rx*oz,p[1]+.2,p[2]+fz*ox+rz*oz,-rx*oz*.25,1,-rz*oz*.25,1.3+ee*.9,.15+.35*Math.min(1.5,ee))}
+    // funkční poškození: přiměřený dopad skoro nic, tvrdý znatelně
+    if(hard){D.hull=Math.min(1,D.hull+.08+(e-1.2)*.3);D.eng=Math.min(1,D.eng+(e-1.2)*.12)}else if(D.hull<.6)D.hull=Math.min(.6,D.hull+e*.05);   // přiměřené dopady samy nikdy nezničí trup
+    if(Math.abs(Q.rol)>.45){bladeHit(null,hard);if(hard)D.rot=Math.min(1,D.rot+.1)}   // listy o zem: přiměřeně se ohnou, tvrdě ulomí
+    if(hard&&Q.pit>.32)tailBend(.1+.08*ee,(Math.random()-.5)*.2);
+    v[1]=vn*(hard?.22:.3);v[0]*=hard?.45:.6;v[2]*=hard?.45:.6;Q.yr+=(Math.random()-.5)*ee*(hard?1.6:.8);
+    try{shake=Math.max(shake,.25+ee*.5);sfxCrash(Math.min(1,.25+ee*.42));for(let j=0;j<(hard?22:12);j++)DUST.emit(p[0]+(Math.random()-.5)*4,p[1]+.3,p[2]+(Math.random()-.5)*4,(Math.random()-.5)*6,1+Math.random()*3,(Math.random()-.5)*6,1.2,.6,2.2,.55,.5,.42,.6,-1,1.2,0);
+      if(hard)for(let j=0;j<10;j++)FIRE.emit(p[0]+(Math.random()-.5)*3,p[1]+.4,p[2]+(Math.random()-.5)*3,(Math.random()-.5)*7,1+Math.random()*4,(Math.random()-.5)*7,.25,.05,.03,1,.8,.4,1,9)}catch(err){}
+    const who=Q.mode==='lift'?'TECHNIK':'STŘELEC',txt=hard?pick(['Au, kurva! Tvrdej dopad, trup je pomačkanej!','Do prdele, to byla rána! Ještě jednou a jsme kouř.']):e>.5?pick(['Bacha, podvozek to schytal!','Dřeli jsme o zem, opatrně, ty pilote.']):'Dosednutí jak pytel brambor, ale drží to.';
+    say(txt,{who,pri:2,key:'hitg',cd:4,ttl:3,hot:hard})}
   // strom: rotor (listy se ohnou / ulomí, rotor slábne) nebo trup (promáčklina z té strany); vrtulník od stromu odskočí
   function treeStrike(th){const t=th.t,p=Q.p,v=Q.v,D=Q.dm;if(t._hT!=null&&Q.t>=t._hT&&Q.t-t._hT<.8)return;t._hT=Q.t;
     const hs=Math.hypot(v[0],v[2]),dx=p[0]-t.x,dz=p[2]-t.z,dl=Math.hypot(dx,dz)||1,nx=dx/dl,nz=dz/dl,vn=v[0]*nx+v[2]*nz;

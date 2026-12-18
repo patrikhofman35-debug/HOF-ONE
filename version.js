@@ -1,7 +1,14 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.22';
+window.HOF_VERSION = '1.9.23';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.23', at: '2026-12-18T12:00:00+01:00', items: [
+      ['opravy', 'Mi-28 vydrží přiměřený dopad na zem. Do zhruba 40 km/h dolů se vrtulník při dopadu jen viditelně pomačká. Mezi 40 a 63 km/h se pomačká hodně a poškodí se trup i motor, ale letí dál. Vybuchne až nad 63 km/h nebo po několika tvrdých dopadech za sebou.'],
+      ['nove', 'Deformační zóny Mi-28 podle toho, čím dopadneš: zalomený podvozek a promáčklé břicho, při dopadu na ocas ocasní kolo a spodek nosníku, při dopadu na nos senzory a věž kanonu, při dopadu na bok křídlo, pouzdro raket a bok trupu. Při tvrdém dopadu se křídla prohnou setrvačností.'],
+      ['opravy', 'Přiměřené dopady skoro neubírají trup a vůbec nepoškodí motor. Listy rotoru se o zem jen ohnou, ulomí se až při tvrdém dopadu. Stejné prahy platí i pro CH-47 při převozu.'],
+    ]
+  },
   {
     v: '1.9.22', at: '2026-12-18T02:00:00+01:00', items: [
       ['nove', 'Mise pro 2 hráče přes multiplayer. V session vyber „Mise vrtulník · 2 hráči“ nebo „Mise útěk · 2 hráči“, mapa je vždy Rallye Pursuit. Hostitel má roli pilota nebo řidiče a tlačítkem „Prohodit role“ ji může vyměnit.'],
