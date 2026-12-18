@@ -1228,14 +1228,14 @@ function gbShift(S,dir){const C=S.ctrl,G=S.gb,av=Math.abs(C.vfwd);if(!C.manual)r
   if(g===-1&&C.vfwd>2.5)return'Zpátečku nelze zařadit za jízdy';
   if(g>=1&&C.vfwd<-2.5)return'Nelze zařadit vpřed při couvání';
   if(g>=1&&gbKof(S,g)*av>G.redline*1.25)return'Příliš vysoké otáčky – nelze podřadit';   // flat shifts on full throttle always work; only a really absurd over-rev (> +25 %) is refused, anything below it is held back by the limiter + engine braking
-  C.gear=g;C.shDir=dir>0?1:-1;C.shiftT=g===0?0:(dir>0?.14:.1);return''}   // up: short ignition cut, down: only a clutch blip (the revs are matched to the new ratio by gbFrame)
-function gbFrame(S,dt,t){const C=S.ctrl,G=S.gb,vf=C.vfwd,av=Math.abs(vf),H=S.health,hp=H.power==null?1:H.power,pw=(S.opt.power||150)*1000,eff=S.opt.eff||.62;
-  C.shiftT=Math.max(0,C.shiftT-dt);
+  C.gear=g;C.shDir=dir>0?1:-1;C.shiftT=g===0?0:(dir>0?(S.opt.isr?.1:.14):.1);return''}   // up: short ignition cut, down: only a clutch blip (the revs are matched to the new ratio by gbFrame)
+function gbFrame(S,dt,t){const C=S.ctrl,G=S.gb,vf=C.vfwd,av=Math.abs(vf),H=S.health,hp=H.power==null?1:H.power,pw=(S.opt.power||150)*1000,eff=S.opt.eff||.62,isr=S.opt.isr||0;
+  {const was=C.shiftT>0;C.shiftT=Math.max(0,C.shiftT-dt);if(isr&&was&&C.shiftT<=0&&C.shDir>0&&C.gear>1&&C.thr>.45){C.kick=.12;C.kickN=(C.kickN||0)+1}C.kick=Math.max(0,(C.kick||0)-dt)}
   if(C.manual){C.brake=t<0?1:0;C.thr=C.brake?0:Math.max(0,t);C.reverse=C.gear<0?1:0}
   else{C.reverse=t<0&&vf<1.2?1:0;C.brake=(t<0&&vf>=1.2)||(t>0&&vf<-1.2)?1:0;C.thr=C.brake?0:Math.abs(t);
     if(C.reverse)C.gear=-1;else if(C.gear<1)C.gear=1;
     if(C.gear>=1&&C.shiftT<=0&&!C.reverse){const g=C.gear,r=gbKof(S,g)*av,up=G.redline*(.56+.39*C.thr),dn=G.redline*(.2+.17*C.thr);
-      if(g<G.n&&r>up&&vf>1){C.gear++;C.shDir=1;C.shiftT=.22}
+      if(g<G.n&&r>up&&vf>1){C.gear++;C.shDir=1;C.shiftT=isr?.13:.22}
       else if(g>1&&(r<dn||C.thr>.85&&r<G.redline*.46&&r*G.k[g-2]/G.k[g-1]<G.redline*.88)){C.gear--;C.shDir=-1;C.shiftT=.18}}}
   // engine <-> wheels: with a gear engaged the clutch is closed and the crank turns EXACTLY as fast as the driven wheels x the ratio (open diff: the mean of the driven wheels, wheelspin included).
   // Only when pulling away in 1st / reverse the clutch slips (it fades out by ~4 m/s) and in neutral the engine free-revs. A shift moves the revs onto the new ratio in ~0.1 s.
@@ -1255,7 +1255,7 @@ function gbFrame(S,dt,t){const C=S.ctrl,G=S.gb,vf=C.vfwd,av=Math.abs(vf),H=S.hea
   const over=g!==0&&wr>G.redline*1.02,want=C.lim&&!over?Math.min(tgt,G.redline*.985):tgt;   // over-rev forced by the wheels (downshift too low, steep descent) shows on the tacho, a plain limiter hit sits just under the redline
   C.rpm+=(want-C.rpm)*Math.min(1,dt*K);
   const u=Math.min(C.rpm,G.redline)/G.rp,lug=Math.min(1,.35+(C.rpm-G.idle)/(G.idle*1.8));
-  C.gF=(g===0||(sh&&C.shDir>0)||C.lim||hp<=0)?0:1.06*eff*pw*hp*(kg/G.rp)*Math.max(.15,1+u-u*u)*lug*(sh?.4:1)*(g===1&&C.thr>.6?1.22:1);   // jednička na plný plyn: víc kopne (hrabání)
+  C.gF=(g===0||(sh&&C.shDir>0)||C.lim||hp<=0)?0:1.06*eff*pw*hp*(kg/G.rp)*Math.max(.15,1+u-u*u)*lug*(sh?.4:1)*(g===1&&C.thr>.6?1.22:1)*(C.kick>0?1+isr*1.6:1);   // jednička na plný plyn: víc kopne (hrabání); isr: kopnutí po přeřazení
   C.eb=((C.thr<.02&&!C.brake&&g!==0&&!sh&&C.rpm>G.idle*1.05)||(over&&!sh))?(18+.012*C.rpm)*Math.sqrt(pw/1e5)*.6*kg*.1047*(over?1+4*Math.min(.25,wr/G.redline-1):1):0}
 function frameOf(S,out){const P=S.P,w=S.wheels,i0=w[0].i*3,i1=w[1].i*3,i2=w[2].i*3,i3=w[3].i*3;
   if(w[0].gone||w[1].gone||w[2].gone||w[3].gone){hubFrame(S);const H=S.hub;out.f=[H.f[0],H.f[1],H.f[2]];out.u=[H.u[0],H.u[1],H.u[2]];out.r=[H.r[0],H.r[1],H.r[2]];return out}   // a wheel has flown off: the body frame comes from the hull instead
@@ -1483,7 +1483,7 @@ function suspDamage(S,w,hv,dt,grace){
   if(w.suT>0)w.suT-=dt;
   {const offK=(S.opt.offK||1)*Math.sqrt(Math.max(1,S.opt.tyreK||1)),sf=(w.md||0)>0?1.8:w.s0>.9?1:w.s0>.75?1.15:1.35;if(!grace&&w.hubOk!==0&&(w.hit>10.5*offK*sf||w.hitB>13*offK*sf)){wheelOff(S,w,Math.max(w.hit,w.hitB));return}}   // landing from ~7 m / a full-speed wall hit: the wheel is simply torn off
   let s=w.sus;
-  if(!grace&&hv>8&&w.suT<=0&&w.hubOk!==0){w.suT=.35;const soft=(w.md||0)>0?.25:w.s0>.9?1:w.s0>.75?.8:.55;s+=Math.min(.55,(hv-8)/13)*soft*(S.opt.susK==null?1:S.opt.susK)}
+  const lv=S.opt.landV||8;if(!grace&&hv>lv&&w.suT<=0&&w.hubOk!==0){w.suT=.35;const soft=(w.md||0)>0?.25:w.s0>.9?1:w.s0>.75?.8:.55;s+=Math.min(.55,(hv-lv)/13)*soft*(S.opt.susK==null?1:S.opt.susK)}
   // crushed corner: plastic strain of the nodes the hub links push on
   {const hn=w.hn,nd=S.nd;let a=0;for(let q=0;q<hn.length;q++)a+=nd[hn[q]];a/=hn.length||1;const c=Math.max(0,Math.min(1,(a-.35)/(S.opt.crushOff||1.2)));if(c>s)s=c}
   if(s>w.sus+.003||(s>0&&w.sus===0)){const o=w.sus;w.sus=Math.min(1,s);
@@ -4648,9 +4648,17 @@ const MODEL_PRESETS={
  gtrrally:{tsplit:1,offK:1.35,name:'Ronin GT-X Rally',paint:0x4e3c36,rh:[-3,9],steerK:1.22,agile:.75,ayA:.2,susK:.6,tyreW:.8,L:4.71,mass:1620,roll:5,power:440,drive:'AWD',engine:'front',cdA:.72,fs:.54,eff:.86,mu:1.16,redline:7400,idle:950,vmax:68,sag:.15,zeta:.47,bump:.28,dforce:.3,diff:'lsd',bias:2.4,xcase:false,tire:'gravel',pops:true,snd:'i6race',wade:.42,zones:{xwr:.221,xwf:.795,belt:.68},exh:[[.02,.27,.55],[.02,.27,.7],[.02,.27,-.55],[.02,.27,-.7]]},
  gtr:{name:'Ronin GT-X',paint:0xb3121c,tyreW:.8,L:4.71,mass:1760,roll:2.6,power:419,drive:'AWD',engine:'front',cdA:.62,fs:.54,eff:.88,mu:1.32,redline:7100,idle:900,vmax:87,sag:.06,zeta:.55,bump:.12,dforce:.4,diff:'lsd',bias:2,pops:true,snd:'i6race',wade:.3,zones:{xwr:.221,xwf:.795,belt:.68},
   exh:[[.02,.27,.55],[.02,.27,.7],[.02,.27,-.55],[.02,.27,-.7]]},
+ // Falke RS Rally Special (Tripo, zvednuté kupé s motorem vzadu na rallyových gumách): plochý šestiválec 3,0 biturbo 353 kW, AWD, ~1,5 t. Pověstně přesné řízení (steerK/agile/ayA),
+ // dlouhý zdvih a zesílená karoserie i podvozek: velký skok přežije (landV = rychlost dopadu, od které se začne ohýbat zavěšení; offK utržení kola; crush/crushOff pevnost karoserie a rohů)
+ falkers:{ds:1,tsplit:1,offK:3,name:'Falke RS Rally Special',cal:0x1c1c1e,rh:[-2,18],rhDef:8,steerK:1.36,agile:.9,ayA:.26,susK:.18,landV:12.5,crush:1.05,crushOff:2.6,L:4.53,mass:1520,roll:5,power:353,drive:'AWD',engine:'rear',cdA:.8,fs:.4,eff:.86,mu:1.2,redline:7500,idle:950,vmax:66,sag:.17,zeta:.5,bump:.36,droop:.32,dforce:.25,diff:'lsd',bias:2.6,xcase:false,tire:'gravel',pops:true,snd:'flat6t',wade:.5,zones:{xwr:.248,xwf:.775,belt:.66},
+  exh:[[.06,.39,.44],[.06,.39,.53],[.06,.39,-.44],[.06,.39,-.53]]},
+ // Toro V12 Furia (Tripo, ostré supersportovní kupé s velkým křídlem): atmosférický V12 6,5 l 566 kW, AWD se zadním důrazem, ~1,5 t, ~350 km/h. Neurvalé: jednospojková sekvenční převodovka
+ // (isr = kopnutí při přeřazení nahoru, štěk z výfuku a ohnivá koule), obří plameny (flk, fball, jet) ze dvou koncovek uprostřed nahoře, ostrý hlas V12 (snd v12furia)
+ torov12:{ds:1,name:'Toro V12 Furia',paint:0x76c418,cal:0xd4a017,tyreW:.8,L:4.94,mass:1525,roll:1.9,power:566,drive:'AWD',engine:'rear',cdA:.7,fs:.43,eff:.9,mu:1.44,redline:8700,idle:1000,vmax:97,sag:.045,zeta:.56,bump:.1,dforce:1,diff:'lsd',bias:2.4,pops:true,snd:'v12furia',wade:.3,zones:{xwr:.211,xwf:.75,belt:.7},
+  isr:.5,flk:2.5,crack:32,jet:1,fball:1,exh:[[.27,.86,.07,-1,.12,0],[.27,.86,-.07,-1,.12,0]]},
  hyper:{ds:1,name:'Hypercar V12',paint:0x8c0d16,tyreW:.8,L:4.7,mass:1250,roll:1.9,power:574,drive:'RWD',engine:'rear',cdA:.66,fs:.44,eff:.9,mu:1.45,redline:8800,idle:1000,vmax:93,sag:.045,zeta:.58,bump:.09,dforce:1,pops:true,snd:'zondar',wade:.3,zones:{xwr:.184,xwf:.783,belt:.72},
   flk:1.7,crack:24,jet:1,exh:[[1.48,.37,1.0,-.35,-.04,1],[1.48,.37,-1.0,-.35,-.04,-1]]}};
-const MODEL_URL={gtr:'models/gtr.txt',gtrrally:'models/gtrrally.txt',jeep:'models/jeep.txt',pagani:'models/pagani.txt',lexus:'models/lexus.txt',r5:'models/r5.txt',rallyx:'models/rallyx.txt',bajax:'models/bajax.txt',chiron:'models/chiron.txt',f430:'models/f430.txt',urus:'models/urus.txt',urusrally:'models/urusrally.txt',csc:'models/csc.txt',fabia:'models/fabia.txt',p1:'models/p1.txt',hyper:'models/hyper.txt',bizonbaja:'models/bizonbaja.txt',armyjeep:'models/armyjeep.txt',tatran:'models/tatran.txt'}; // base64 text (artifacts only serve text/image/media types)
+const MODEL_URL={gtr:'models/gtr.txt',gtrrally:'models/gtrrally.txt',jeep:'models/jeep.txt',pagani:'models/pagani.txt',lexus:'models/lexus.txt',r5:'models/r5.txt',rallyx:'models/rallyx.txt',bajax:'models/bajax.txt',chiron:'models/chiron.txt',f430:'models/f430.txt',urus:'models/urus.txt',urusrally:'models/urusrally.txt',csc:'models/csc.txt',fabia:'models/fabia.txt',p1:'models/p1.txt',hyper:'models/hyper.txt',bizonbaja:'models/bizonbaja.txt',armyjeep:'models/armyjeep.txt',tatran:'models/tatran.txt',falkers:'models/falkers.txt',torov12:'models/torov12.txt'}; // base64 text (artifacts only serve text/image/media types)
 
 // ---- brakes.js ----
 // ===== brakes.js: finds the brake calipers inside the (welded) wheel meshes so they can stand still while the wheel spins =====
@@ -4716,6 +4724,15 @@ const SND={
   zondar:{n:'Zefiro V12 (otevřené výfuky)',cyl:12,w:.03,ring:.3,rd:.5,rf:3.1,imb:.02,tj:.012,seed:21,jit:.0025,chorus:.4,
     drv:[1.1,2.8],lp:[2300,6800,.34],fm:[[180,1.4,3],[1250,2.6,5],[2450,3,6],[3900,3.4,4]],tk:{ord:2,q:3.2,db:6},
     noise:{g:.2,f0:900,k:.2,q:1.7},wh:{teeth:17,g:.055},vol:1,lvl:[.207,.38],tc:.02,pop:[1600,4200],idleHunt:.006},
+  // Toro V12 Furia: 6.5 l naturally aspirated V12, 8700 rpm - raw and angry: sharp pulses with a little unevenness, heavy drive (distortion), a growl under it (sub),
+  // a deep exhaust drone at low revs that turns into a metallic scream on top, loud intake roar, no gear whine (single-clutch sequential box)
+  v12furia:{n:'Toro V12 (neurvalý)',cyl:12,w:.026,ring:.34,rd:.45,rf:3.3,imb:.045,tj:.016,seed:101,jit:.0034,chorus:.5,cdet:9,
+    drv:[1.5,3.7],lp:[2000,7600,.36],fm:[[90,1.3,5],[165,1.6,4],[640,1.6,3],[1400,2.6,5],[2600,3,6],[4200,3.3,4]],tk:{ord:2,q:3.4,db:7},
+    noise:{g:.28,f0:850,k:.21,q:1.6},wh:null,sub:{ord:3,g:.24,roll:230},vol:1.05,lvl:[.17,.4],tc:.016,pop:[1200,3600],idleHunt:.007},
+  // Falke RS: 3.0 flat six twin turbo - evenly fired boxer howl, raspy, a turbo whistle that climbs with boost and a blow-off flutter when you lift
+  flat6t:{n:'Plochá šestka biturbo',cyl:6,w:.04,ring:.24,rd:.45,rf:2.6,imb:.04,tj:.015,seed:91,jit:.004,chorus:.25,
+    drv:[1.1,2.5],lp:[1200,4800,.32],fm:[[110,1.3,4],[420,1.7,4],[1350,2.3,5],[2800,2.8,4]],tk:{ord:2,q:2.8,db:5},
+    noise:{g:.13,f0:500,k:.12,q:1.2},wh:null,tbw:{f0:1100,k:.32,g:.022},bov:{g:.35,f:2600,q:1.2},vol:1,lvl:[.21,.42],tc:.026,pop:[1100,3400],idleHunt:.009},
   // Albion GT9: 5.9 V12 - deeper, refined, smooth
   v12gt:{n:'V12 GT',cyl:12,w:.055,ring:.12,rd:.5,rf:2,imb:.03,tj:.015,seed:31,jit:.003,chorus:.3,
     drv:[.8,1.8],lp:[1000,3500,.3],fm:[[85,1.3,5],[230,1.6,3],[1100,1.8,3],[2200,2.2,2]],tk:{ord:2,q:2.2,db:3},
@@ -6604,7 +6621,7 @@ function assemble(src,cfg,level){const noWheels=level>=2;
   const cls={};mats.forEach(n=>cls[n]=matClass(n));
   if(!mats.some(n=>cls[n]==='paint')){let b=null;for(const n of mats)if(cls[n]==='other'&&(b==null||cnt[n]>cnt[b]))b=n;if(b!=null)cls[b]='paint'}
   const lat=stage('deformační síť',()=>buildLattice(m,cf,body,{engine:cfg.engine||'front',maxNodes:cfg.maxNodes||QUAL.maxNodes,zones:cfg.zones}));
-  const sim=stage('fyzika',()=>{const TF=TIRES[cfg.tire||'road']||TIRES.road;const s=createSim(lat,cf,{dforce:cfg.dforce||0,mudK:(cfg.mudK||1)*TF.mud,tyreK:TF.tough||1,tk:TF.tk,rr:TF.rr,mass:cfg.mass,power:cfg.power,drive:cfg.drive,frontShare:cfg.fs||.55,fsT:cfg.fs,cgh:cfg.cgh,steerK:cfg.steerK,agile:cfg.agile||0,ayA:cfg.ayA,rh:cfg.rh,cdA:cfg.cdA||.75,crushScale:cfg.crush||.5,engine:cfg.engine,eff:cfg.eff,mu:(cfg.mu||1)*TF.mu,redline:cfg.redline,idle:cfg.idle,gears:cfg.gears,xcase:cfg.xcase,diff:cfg.diff,lowRatio:cfg.lowRatio,bias:cfg.bias,lockLevels:cfg.lockLevels,xmode:cfg.xmode,split:cfg.split,tsplit:cfg.tsplit,offK:cfg.offK,vmax:cfg.vmax,sag:cfg.sag,zeta:cfg.zeta,bump:cfg.bump,droop:cfg.droop,roll:cfg.roll,rollK:cfg.rollK,sagF:cfg.sagF,sagR:cfg.sagR,arbBias:cfg.arbBias,susK:cfg.susK});makeHealth(s);return s});
+  const sim=stage('fyzika',()=>{const TF=TIRES[cfg.tire||'road']||TIRES.road;const s=createSim(lat,cf,{dforce:cfg.dforce||0,mudK:(cfg.mudK||1)*TF.mud,tyreK:TF.tough||1,tk:TF.tk,rr:TF.rr,mass:cfg.mass,power:cfg.power,drive:cfg.drive,frontShare:cfg.fs||.55,fsT:cfg.fs,cgh:cfg.cgh,steerK:cfg.steerK,agile:cfg.agile||0,ayA:cfg.ayA,rh:cfg.rh,cdA:cfg.cdA||.75,crushScale:cfg.crush||.5,engine:cfg.engine,eff:cfg.eff,mu:(cfg.mu||1)*TF.mu,redline:cfg.redline,idle:cfg.idle,gears:cfg.gears,xcase:cfg.xcase,diff:cfg.diff,lowRatio:cfg.lowRatio,bias:cfg.bias,lockLevels:cfg.lockLevels,xmode:cfg.xmode,split:cfg.split,tsplit:cfg.tsplit,offK:cfg.offK,vmax:cfg.vmax,sag:cfg.sag,zeta:cfg.zeta,bump:cfg.bump,droop:cfg.droop,roll:cfg.roll,rollK:cfg.rollK,sagF:cfg.sagF,sagR:cfg.sagR,arbBias:cfg.arbBias,susK:cfg.susK,crushOff:cfg.crushOff,landV:cfg.landV,isr:cfg.isr});makeHealth(s);return s});
   const fw=!!TRK.hill||!!(typeof SOFT!=='undefined'&&SOFT.A&&SOFT.A.flat);sim.world=fw?FLATW:WORLD;const k=(TRK.M-5)%TRK.M,sx=fw?0:TRK.x[k],sz=fw?0:TRK.z[k],sy=fw?0:TRK.yaw[k];spawn(sim,sx,sz,sy);for(let f=0;f<45;f++)simStep(sim,1/60,{});sim.V.fill(0);   // (on the mountain the build test runs on a flat stub – the sanity check expects the ground near y = 0)
   const bad=sanity(sim,cf.L);if(bad){const e=new Error('kontrola fyziky: '+bad);e.sanity=1;throw e}
   const bs=[];for(let q=0;q<3;q++){const t0=performance.now();for(let f=0;f<10;f++)simStep(sim,1/60,{});bs.push((performance.now()-t0)/10)}bs.sort((x,y)=>x-y);const bench=bs[1];sim.V.fill(0);spawn(sim,sx,sz,sy);for(let f=0;f<45;f++)simStep(sim,1/60,{});sim.V.fill(0);
@@ -6895,6 +6912,12 @@ function sfxCrash(k){if(!AU||AU.muted)return;const ac=AU.ac,t=ac.currentTime,src
   const o=ac.createOscillator(),og=ac.createGain();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(35,t+.3);og.gain.setValueAtTime(.5*k+.1,t);og.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(og);og.connect(AU.mg);o.start(t);o.stop(t+.4)}
 function sfxPop(k){if(!AU||AU.muted)return;const ac=AU.ac,t=ac.currentTime,src=ac.createBufferSource();src.buffer=AU.nb;const f=ac.createBiquadFilter();f.type='bandpass';{const pr=(SND[SNDK]||SND.xj6).pop;f.frequency.value=pr[0]+Math.random()*(pr[1]-pr[0])}f.Q.value=.9;const g=ac.createGain();g.gain.setValueAtTime(.3+k*.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.09+k*.07);src.connect(f);f.connect(g);g.connect(AU.mg);src.start(t,Math.random(),.2);
   const o=ac.createOscillator(),og=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(60,t+.08);og.gain.setValueAtTime(.18+k*.15,t);og.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(og);og.connect(AU.mg);o.start(t);o.stop(t+.12)}
+// štěk výfuku při tvrdém přeřazení (Toro V12 Furia): tupá rána v basech + dvě rychlá prásknutí
+function sfxBark(k){if(!AU||AU.muted)return;const ac=AU.ac,t=ac.currentTime;
+  const o=ac.createOscillator(),lp=ac.createBiquadFilter(),og=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(125,t);o.frequency.exponentialRampToValueAtTime(40,t+.13);lp.type='lowpass';lp.frequency.value=440;
+  og.gain.setValueAtTime(.36*k,t);og.gain.exponentialRampToValueAtTime(.001,t+.17);o.connect(lp);lp.connect(og);og.connect(AU.mg);o.start(t);o.stop(t+.19);
+  for(const d of[0,.048]){const src=ac.createBufferSource();src.buffer=AU.nb;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=650+Math.random()*900;f.Q.value=.8;const g=ac.createGain();
+    g.gain.setValueAtTime(.46*k,t+d);g.gain.exponentialRampToValueAtTime(.001,t+d+.11);src.connect(f);f.connect(g);g.connect(AU.mg);src.start(t+d,Math.random(),.15)}}
 // ---- zvuk motorů soupeřů (AI auta i hráči v multiplayeru): vlastní hlas motoru podle jejich auta, hlasitost podle vzdálenosti, stereo podle strany; max 3 nejbližší ----
 var OPPSND=(function(){const V=new Map(),MAXV=3;
   function srcs(){const out=[];
@@ -7733,13 +7756,16 @@ function exhaustBurst(S,k){const cfg=R.cfg||{},fk=cfg.flk||1,pl=FLPAL[cfg.flc]||
     for(let j=0;j<n;j++){const sp=(5+Math.random()*9*k)*(fk>1?1+(fk-1)*.6:1),up=Math.random()*1.2,sd=(Math.random()-.5)*1.8,core=j<n/3,rr=Math.random();
       FIRE.emit(x,y,z,V[0]*.8+d0*sp+u[0]*up+q0*sd,V[1]*.8+d1*sp+u[1]*up+q1*sd,V[2]*.8+d2*sp+u[2]*up+q2*sd,(.09+Math.random()*.15)*(fk>1?1+(fk-1)*.5:1),(.1+k*.06)*fk,(.32+k*.2)*fk,
         core?pl.c[0]:pl.o[0]+pl.or[0]*rr,core?pl.c[1]:pl.o[1]+pl.or[1]*rr,core?pl.c[2]:pl.o[2]+pl.or[2]*rr,.9,0)}
+    if(cfg.fball&&k>.85){const b=Math.min(1.6,k);FIRE.emit(x+d0*.3,y+d1*.3,z+d2*.3,V[0]+d0*4,V[1]+d1*4+.6,V[2]+d2*4,.08,(.7+b*.45)*fk*.36,.5,1,.55,.16,.95,0);
+      FIRE.emit(x+d0*.8,y+d1*.8,z+d2*.8,V[0]+d0*7,V[1]+d1*7+1,V[2]+d2*7,.12,(.9+b*.6)*fk*.36,.35,1,.36,.06,.8,0);
+      for(let j=0;j<6;j++)SMOKE.emit(x+d0,y+d1+.1,z+d2,V[0]*.6+d0*3+(Math.random()-.5)*2,V[1]*.6+.8,V[2]*.6+d2*3+(Math.random()-.5)*2,.9+Math.random()*.6,.35,1.3,.12,.12,.13,.4,-.3)}
     if(vio){FIRE.emit(x+d0*.25,y+d1*.25,z+d2*.25,V[0]+d0*3,V[1]+d1*3,V[2]+d2*3,.07,1.3+k*.6,.25,.85,.55,1,1,0);   // záblesk: krátká velká fialová koule u koncovky
       FIRE.emit(x+d0*.6,y+d1*.6,z+d2*.6,V[0]+d0*6,V[1]+d1*6,V[2]+d2*6,.1,.9+k*.4,.15,.55,.2,1,.9,0)}
     for(let j=0;j<Math.round((2+k*3)*fk);j++){const sp=3+Math.random()*9;FIRE.emit(x,y,z,V[0]*.8+d0*sp+(Math.random()-.5)*3,V[1]*.8+d1*sp+Math.random()*3,V[2]*.8+d2*sp+(Math.random()-.5)*3,.35+Math.random()*.3,.05,.03,pl.sp[0],pl.sp[1],pl.sp[2],1,9)}   // sparks
     SMOKE.emit(x,y,z,V[0]*.6+d0*2,V[1]*.6+.5,V[2]*.6+d2*2,.8+Math.random()*.5,.15,.6,.26,.26,.28,.32,-.2);
     lx+=x+d0*.5;ly+=y+d1*.5+.12;lz+=z+d2*.5;ln++});
-  if(ln){EXL.color.setHex(pl.l);EXL.position.set(lx/ln,ly/ln,lz/ln);EXF.e=Math.max(EXF.e,Math.min(vio?2.2:1.3,k*fk*(vio?1.7:1))*(.8+Math.random()*.4))}
-  sfxPop(Math.min(1,k))}
+  if(ln){EXL.color.setHex(pl.l);EXL.position.set(lx/ln,ly/ln,lz/ln);EXF.e=Math.max(EXF.e,Math.min(vio?2.2:cfg.fball?2.4:1.3,k*fk*(vio?1.7:1))*(.8+Math.random()*.4))}
+  sfxPop(Math.min(1,k));if(cfg.fball&&k>.85)sfxBark(Math.min(1,k*.7))}
 // souvislý plamen (cfg.jet, Hypercar V12): při plném plynu ve vysokých otáčkách z koncovek šlehá stálý plamen, delší a jasnější s otáčkami
 function exhaustJet(S,dt,j){const cfg=R.cfg||{},fk=cfg.flk||1;let lx=0,ly=0,lz=0,ln=0;const nb=dt*60;
   exhTips(S,(x,y,z,d0,d1,d2,q0,q1,q2,V,u)=>{const n=Math.max(1,Math.round((2+5*j)*nb*(MOB?.6:1)));
@@ -7754,8 +7780,9 @@ function exhaustFX(dt){EXF.e*=Math.exp(-dt*22);const nt=TODS[tod]?TODS[tod].nigh
   if(!pops||S.hl.stall||(S.ign&&(!S.ign.on||S.ign.cr>0))){PX.thr=C.thr;PX.gear=C.gear;PX.lim=C.lim;PX.jet=0;return}
   const rf=C.rpm/G.redline;let k=0;
   if(cfg.jet){const jt=C.thr>.82&&C.gear>0&&!(C.shiftT>0)?Math.max(0,Math.min(1,(rf-.55)/.33))*Math.min(1,(C.thr-.82)/.15):0;PX.jet+=(jt-PX.jet)*Math.min(1,dt*(jt>PX.jet?14:9));if(PX.jet>.04)exhaustJet(S,dt,PX.jet)}
-  if(C.lim){PX.cool-=dt;if(!PX.lim||PX.cool<=0){k=.9;PX.cool=.07+Math.random()*.06}}else PX.cool=0;
-  if(C.gear!==PX.gear&&C.gear>0&&PX.gear>0){if(C.gear>PX.gear&&PX.thr>.5&&rf>.5)k=Math.max(k,1.25);else if(C.gear<PX.gear&&rf>.35){k=Math.max(k,.7);PX.crk=.8+Math.random()*.5}}
+  if(C.lim){PX.cool-=dt;if(!PX.lim||PX.cool<=0){k=cfg.fball?1.05:.9;PX.cool=(cfg.fball?.09:.07)+Math.random()*.06}}else PX.cool=0;
+  if(C.kickN&&C.kickN!==PX.kn){PX.kn=C.kickN;shake=Math.max(shake,.16)}   // isr: přeřazení nahoru kopne do zad
+  if(C.gear!==PX.gear&&C.gear>0&&PX.gear>0){if(C.gear>PX.gear&&PX.thr>.5&&rf>.5)k=Math.max(k,cfg.isr?1.6:1.25);else if(C.gear<PX.gear&&rf>.35){k=Math.max(k,.7);PX.crk=.8+Math.random()*.5}}
   if(PX.thr>.6&&C.thr<.05&&rf>.45)PX.crk=Math.max(PX.crk,1+Math.random()*.7);
   if(PX.crk>0){PX.crk-=dt;if(C.thr>.3)PX.crk=0;else if(Math.random()<dt*(cfg.crack||13)&&rf>.25)k=Math.max(k,.3+Math.random()*.35)}
   if(k>0)exhaustBurst(S,k);
@@ -10074,6 +10101,7 @@ const BUILTIN=[
  {name:'Toro V8 Rally',cat:'rally',note:'3D model, rallye kit: zvednutá karoserie na vyšších kolech, rozšířené blatníky, holé trubkové nárazníky, dvojitá koncovka výfuku uprostřed, 478 kW, AWD s LSD, šotolina',model:MODEL_URL.urusrally,kits:[{id:'std',name:'Rally kit',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.urusrally,{cam:[.55,.72]})},
  {name:'Vlk R5 Rally',cat:'rally',note:'3D model (rallyový hatchback v modro-bílo-oranžovém polepu s GT křídlem), 1,6 l turbo 260 kW, trvalé AWD s LSD, šotolinové gumy, dlouhý zdvih na skoky, ~220 km/h',model:MODEL_URL.fabia,kits:[{id:'std',name:'Rally R5',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.fabia,{cam:[.46,.72]})},
  {name:'Kestrel K1',cat:'ss',note:'3D model (hypercar s GT křídlem), kit GTR závodní: slicky, velký přítlak, odlehčený (1250 kg), 735 kW, zadní pohon s LSD – postavený na nejlepší čas na okruhu; kit Silniční: 673 kW, ~350 km/h',model:MODEL_URL.p1,kits:[{id:'gtr',name:'GTR závodní',note:'slicky, přítlak, 1250 kg, 735 kW, LSD, tuhé podvozek',cfg:{tire:'slick',mu:1.5,mass:1250,power:735,dforce:1.1,cdA:.7,sag:.035,zeta:.6,roll:1.4,bump:.08,diff:'lsd',bias:2.2,vmax:100}},{id:'std',name:'Silniční',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.p1,{cam:[.5,.7]})},
+ {name:'Toro V12 Furia',cat:'ss',note:'3D model (ostré kupé s velkým křídlem), atmosférický V12 6,5 l 566 kW, AWD se zadním důrazem, ~350 km/h. Neurvalá jednospojková převodovka: při řazení nahoru kopne, štěkne a vyšlehne ohnivá koule; na plný plyn ve vysokých otáčkách šlehá z koncovek souvislý plamen',model:MODEL_URL.torov12,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.torov12,{cam:[.5,.7]})},
  {name:'Hypercar V12',cat:'ss',note:'3D model (hypercar s GT křídlem), V12 6,3 l 574 kW, zadní pohon, střední motor, BOČNÍ VÝFUKY: při řazení a po sundání plynu střílí dlouhé zlaté plameny; kit Závodní: slicky, přítlak',model:MODEL_URL.hyper,kits:[{id:'gtr',name:'Závodní',note:'slicky, větší přítlak, 1150 kg, 640 kW, LSD',cfg:{tire:'slick',mu:1.55,mass:1150,power:640,dforce:1.3,cdA:.7,sag:.035,zeta:.6,roll:1.4,bump:.08,diff:'lsd',bias:2.2,vmax:96}},{id:'std',name:'Silniční',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.hyper,{paint:0xe9a10c,cam:[.5,.7]})},
  {name:'Rosso V8',cat:'ss',note:'3D model (originál), V8 4,3 l 360 kW, zadní pohon, řezaná plochá klika – zvuk jako superbike, ~315 km/h',model:MODEL_URL.f430,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.f430,{cam:[.52,.74]})},
  {name:'Strada R5 Rally',cat:'rally',note:'3D model (originál), 340 kW, trvalé AWD s LSD, šotolinové gumy, dlouhý zdvih na skoky, ~220 km/h',model:MODEL_URL.r5,kits:[{id:'std',name:'Rally R5',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.r5,{cam:[.46,.72]})},
@@ -10084,6 +10112,7 @@ const BUILTIN=[
  {name:'Baja Trophy Truck 7600 k (3D model)',cat:'rally',note:'3D model (livrej), 7 600 koní, 4x4 s LSD, dlouhý zdvih odpružení, ruční výrobek z kovových trubek',model:MODEL_URL.bajax,kits:[{id:'std',name:'Trophy Truck',note:'AWD, LSD, dlouhý zdvih',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.bajax,{cam:[.46,.68]})},
  {name:'Armádní Jeep XJ',cat:'ai',note:'jen pro AI (doprovod s kulometem v misi útěk)',model:MODEL_URL.armyjeep,kits:[{id:'std',name:'Army',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.armyjeep,{cam:[.5,.7]})},
 {name:'Bizon Baja 4x4',cat:'suv',note:'3D model (zvednutý čtyřdveřový terénní vůz na 42" gumách, střešní nosič, rezerva na zádi), V8 6,4 l 350 kW, 4x4 s LSD a redukcí, dlouhý zdvih, terénní gumy',model:MODEL_URL.bizonbaja,kits:[{id:'std',name:'Trail',note:'4x4, LSD, redukce, terénní gumy',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.bizonbaja,{cam:[.5,.7]})},
+ {name:'Falke RS Rally Special',cat:'rally',note:'3D model (zvednuté kupé s motorem vzadu jako rallyový speciál, rozšířené černé blatníky, pruhy Rallye), plochý šestiválec 3,0 biturbo 353 kW, AWD s LSD, šotolinové gumy. Pověstně přesné řízení, dlouhý zdvih, zesílený podvozek a karoserie: zvládne i velké skoky',model:MODEL_URL.falkers,kits:[{id:'std',name:'Rally Special',note:'AWD, LSD, dlouhý zdvih, zesílený podvozek',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.falkers,{cam:[.5,.7]})},
  {name:'Tatran 603 Rally',cat:'rally',note:'3D model (československý sedan s motorem V8 vzadu jako rallyový speciál, otevřené víko motoru, čtyři světlomety), vzduchem chlazený V8 2,5 l 225 kW (rallyová úprava), zadní pohon s LSD, šotolinové gumy',model:MODEL_URL.tatran,kits:[{id:'std',name:'Rally',note:'zadní pohon, LSD, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.tatran,{cam:[.5,.7]})},
  {name:'Baja Trophy Truck 7600 k',cat:'legacy',note:'7 600 koní, 4x4, dlouhý zdvih odpružení',kits:KITS.baja,cfg:Object.assign({},PRESETS.baja,{paint:0xe0a21a,wade:.6})}];
 BUILTIN.forEach(b=>GAR.list.push({name:b.name,note:b.note,builtin:b}));

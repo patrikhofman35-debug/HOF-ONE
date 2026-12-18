@@ -1,7 +1,15 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.23';
+window.HOF_VERSION = '1.9.24';
 window.HOF_CHANGES = [
+  {
+    v: '1.9.24', at: '2026-12-18T23:45:00+01:00', items: [
+      ['auta', 'Nové auto Falke RS Rally Special (kategorie Rally): zvednuté kupé s motorem vzadu, černé rozšířené blatníky a pruhy Rallye. Plochý šestiválec biturbo 353 kW, pohon všech kol a šotolinové gumy. Řízení je nejpřesnější ze všech rallyových aut.'],
+      ['auta', 'Falke RS vydrží skoky: má dlouhý zdvih a zesílený podvozek i karoserii. Při testu přežil pád z 12 m ve 108 km/h jen s drobným poškozením, ostatní rallyová auta po stejném skoku přišla o všechna kola.'],
+      ['auta', 'Nové auto Toro V12 Furia (kategorie Super sport): atmosférický V12 566 kW, pohon všech kol, až 350 km/h a nový neurvalý zvuk V12 s ostrým vřískotem nahoře.'],
+      ['auta', 'Toro V12 Furia: jednospojková převodovka při přeřazení nahoru kopne do zad, štěkne výfuk a ze dvou koncovek uprostřed vyšlehne ohnivá koule. Na plný plyn ve vysokých otáčkách šlehá souvislý plamen, při sundání plynu práská a na omezovači střílí.'],
+    ]
+  },
   {
     v: '1.9.23', at: '2026-12-18T12:00:00+01:00', items: [
       ['opravy', 'Mi-28 vydrží přiměřený dopad na zem. Do zhruba 40 km/h dolů se vrtulník při dopadu jen viditelně pomačká. Mezi 40 a 63 km/h se pomačká hodně a poškodí se trup i motor, ale letí dál. Vybuchne až nad 63 km/h nebo po několika tvrdých dopadech za sebou.'],
