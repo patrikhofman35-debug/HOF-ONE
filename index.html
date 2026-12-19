@@ -4238,7 +4238,12 @@ function buildMesto(){
       if(k)BOX(X(GA.L+.15),y+h,Z(GA.W/2),.15,h,GA.W/2-.3,0);else{BOX(X(GA.L+.15),y+h,Z(6),.15,h,5.7,0);BOX(X(GA.L+.15),y+h,Z(28),.15,h,5.7,0)}}   // přízemí: vjezd z východu (b 12–22)
     const s=GA.sh;BOX(X((s[0]+s[1])/2),TOP/2,Z(s[2]+.15),(s[1]-s[0])/2,TOP/2,.15,0);BOX(X((s[0]+s[1])/2),TOP/2,Z(s[3]-.15),(s[1]-s[0])/2,TOP/2,.15,0);BOX(X(s[1]-.15),TOP/2,Z((s[2]+s[3])/2),.15,TOP/2,(s[3]-s[2])/2-.3,0);
     ELV.gates=[];for(let k=0;k<=GA.N;k++)ELV.gates.push(BOX(X(s[0]),k*FH+1.2,Z((s[2]+s[3])/2),.15,1.2,(s[3]-s[2])/2-.35,0));
-    ELV.gy=ELV.gates.map(b=>b.cy)}
+    ELV.gy=ELV.gates.map(b=>b.cy);
+    // střecha = sraz: výstavní místa (řada u jižní zídky 10 × 4 m – volný prostor před výtahem, střední řada 10 × 4 m), lampy u obvodových zídek (pevné sloupy)
+    const yR=GA.N*FH,sp=[];for(let i=0;i<10;i++)sp.push({a0:3+i*4,a1:7+i*4,b0:27.4,b1:33.6,row:0});for(let i=0;i<10;i++)sp.push({a0:10+i*4,a1:14+i*4,b0:15.4,b1:21.6,row:1});
+    sp.forEach((q,i)=>{q.n=i+1;q.x0=X(q.a0);q.x1=X(q.a1);q.z0=Z(q.b0);q.z1=Z(q.b1);q.cx=(q.x0+q.x1)/2;q.cz=(q.z0+q.z1)/2});
+    ELV.meet={y:yR,spots:sp,lamps:[[.9,12],[.9,24],[63.1,12],[63.1,21],[6,.9],[58,.9]].map(q=>[X(q[0]),Z(q[1])])};
+    for(const l of ELV.meet.lamps)BOX(l[0],yR+2.5,l[1],.13,2.5,.13,0)}
   // most: zábradlí po obou stranách paluby
   {const n=Math.ceil((BR.xb-BR.xa)/6),len=(BR.xb-BR.xa)/n;for(let q=0;q<n;q++){const cx=BR.xa+(q+.5)*len;for(const sg of[-1,1])BOX(cx,BR.y+.55,sg*(BR.DW-.1),len/2+.02,.55,.12,0)}}
   // stromy a kameny podél rally smyčky (fyzika je zná)
@@ -4268,7 +4273,7 @@ function buildMesto(){
     mud(x,z){const d=softAt(x,z);return d>.02?d:0},bogDepth:softAt,nearBog(){return false},pathDist(){return 1e9},snowAt(){return 0},
     dig(){},digAt(){return 0},track_(){},trAt(){return 0},clearDig(){},
     water:waterAt,bed:bedAt,WL,WY,
-    ground(x,z,y){const gs=y!=null?gSurf(x,z,y):null;if(gs!=null&&gs>0){this.gx=GSL;this.gz=0;return gs}
+    ground(x,z,y){if(y==null&&this.spY!=null)y=this.spY;const gs=y!=null?gSurf(x,z,y):null;if(gs!=null&&gs>0){this.gx=GSL;this.gz=0;return gs}
       const u=(x-x0)/RC,v=(z-z0)/RC;let h,gx,gz;
       if(u<0||v<0||u>=NX||v>=NZ){h=0;gx=gz=0}
       else{const i=u|0,j=v|0,fu=u-i,fv=v-j,k=j*NW+i,a=H[k],b=H[k+1],c=H[k+NW],d=H[k+NW+1];
@@ -4289,8 +4294,21 @@ function buildMesto(){
   const inHouse=(x,z,m)=>{const l=HG.get(hk(Math.floor(x/20)+2048,Math.floor(z/20)+2048));if(l)for(const r of l)if(x>r.x0-m&&x<r.x1+m&&z>r.z0-m&&z<r.z1+m)return true;return false};W.inHouse=inHouse;
   W.noTree=(x,z)=>(rectD(x,z,TB)<1&&(inHouse(x,z,3.5)||streetD(x,z)<6||rectD(x,z,SQ)<6))||(rectD(x,z,TB)>=1&&rectD(x,z,TB)<10)||streetD(x,z)<8||lakeE(x,z)<1.6||creekD(x,z)<8||Math.hypot(x-FD.x,z-FD.z)<FORD.Lw+FORD.TB+14;
   W.noCow=(x,z)=>rectD(x,z,TB)<50;
+  W.meet=ELV.meet;
   W.raceZones={drag:{x:-288,z:330,r:12},city:{x:-24,z:3,r:9},rally:{x:T.x[6],z:T.z[6],r:10},ford:{x:T.x[(iF-50+M)%M],z:T.z[(iF-50+M)%M],r:9}};
   W.drag={z:330,x0:-280,x1:-280+402.336,lanes:[-3,3],stop:285};   // čtvrtka: start, cíl, dva pruhy
+  // náhodný start po městě: místa v pravém pruhu hlavních ulic (mimo křižovatky, náměstí, čtvrtku a startovní zóny závodů), promíchaná;
+  // hráč s gridem g bere jen místa s indexem ≡ g (mod 10) → dva hráči se nikdy nespawnou na stejné místo, navíc ≥ 16 m od ostatních aut
+  {const SP=[];let rs=7;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647,zones=Object.values(W.raceZones);
+    for(let q=0;q<STR.length;q++){const st=STR[q];if(st.k===1||st.k===3)continue;const L0=st.h?st.x0:st.z0,L1=st.h?st.x1:st.z1;let n=0;
+      for(let p=L0+12;p<=L1-12;p+=17,n++){const dir=(n&1)?1:-1,o=st.hw/2,x=st.h?p:st.x0+(dir>0?-o:o),z=st.h?st.z0+(dir>0?o:-o):p,yaw=st.h?(dir>0?0:Math.PI):(dir>0?-Math.PI/2:Math.PI/2);
+        let ok=rectD(x,z,SQ)>6&&!(st.k===2&&x<W.drag.x1+25);for(let j=0;ok&&j<STR.length;j++){if(j===q)continue;if(rectD(x,z,SR[j])<STR[j].hw+9)ok=false}
+        for(const zn of zones)if(Math.hypot(x-zn.x,z-zn.z)<zn.r+12)ok=false;
+        if(ok)SP.push({x,z,yaw})}}
+    for(let i=SP.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1)),t=SP[i];SP[i]=SP[j];SP[j]=t}
+    W.spawns=SP;
+    W.pickSpawn=(g,avoid,L)=>{const far=p=>!(avoid||[]).some(a=>Math.hypot(a[0]-p.x,a[1]-p.z)<16);let c=SP.filter((p,i)=>(g==null||i%10===g%10)&&far(p));if(!c.length)c=SP.filter(far);if(!c.length)c=SP;
+      const p=c[Math.floor(Math.random()*c.length)],f=[Math.cos(p.yaw),-Math.sin(p.yaw)],h=(L||4.5)/2;return{x:p.x-f[0]*h,z:p.z-f[1]*h,yaw:p.yaw}}}
   // „Na silnici“: nejbližší bod ulice (osa, směr podle auta) nebo rally smyčky
   W.reposeAt=(x,z,hx,hz)=>{let best=1e9,o=null;for(const s of STR){const px=s.h?Math.max(s.x0,Math.min(s.x1,x)):s.x0,pz=s.h?s.z0:Math.max(s.z0,Math.min(s.z1,z)),d=Math.hypot(px-x,pz-z);
       if(d<best){best=d;let yaw=s.h?0:-PI/2;if((s.h?hx:hz)<0)yaw+=PI;o={x:px,z:pz,yaw}}}
@@ -4384,11 +4402,23 @@ function mstDecor(S){const {G,W,T,M,HW,gAt,m4,q4,sv,pv,ax,MOB}=S,P=W.town,GA=W.G
     box(s[0],s[1],s[2],s[2]+.3,0,TOP,dM);box(s[0],s[1],s[3]-.3,s[3],0,TOP,dM);box(s[1]-.3,s[1],s[2],s[3],0,TOP,dM);
     // čáry parkovacích stání na podlahách (bílé pruhy po 2,6 m podél jižní zdi a středem)
     {const lT=tx(cvs(64,64,(c,w,h)=>{c.clearRect(0,0,w,h);c.fillStyle='rgba(236,234,226,.92)';c.fillRect(0,0,6,h)}),1,1),BL=bat(pm(lT,-4,{transparent:true,roughness:.8}));
-      for(let k=0;k<=N;k++){const y=k*FH+.03;for(const[bb,a0,a1]of[[30.5,1,s[0]-1],[18.5,1,L-1]])quadH(BL,X(a0),Z(bb-2.5),X(a1),Z(bb+2.5),y,(x,z)=>[(x-X(0))/2.6,0])}}
+      for(let k=0;k<N;k++){const y=k*FH+.03;for(const[bb,a0,a1]of[[30.5,1,s[0]-1],[18.5,1,L-1]])quadH(BL,X(a0),Z(bb-2.5),X(a1),Z(bb+2.5),y,(x,z)=>[(x-X(0))/2.6,0])}
+      const MT=W.meet,CL=5,RW=4,aT=tx(cvs(128*CL,192*RW,(c,w,h)=>{c.clearRect(0,0,w,h);for(let i=0;i<CL*RW;i++){const ox=(i%CL)*128,oy=Math.floor(i/CL)*192,q=MT.spots[i];if(!q)continue;
+          c.fillStyle=q.row?'rgba(30,90,170,.28)':'rgba(190,40,30,.28)';c.fillRect(ox+6,oy+4,116,184);c.fillStyle='rgba(240,238,230,.95)';c.fillRect(ox,oy,6,192);c.fillRect(ox+122,oy,6,192);c.fillRect(ox,oy,128,5);
+          c.fillStyle=q.row?'rgba(120,190,255,.95)':'rgba(255,190,90,.95)';c.font='bold 64px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(String(q.n),ox+64,oy+150);
+          c.font='bold 17px Arial';c.fillStyle='rgba(240,238,230,.85)';c.fillText('VÝSTAVA',ox+64,oy+106)}}),1,1);
+      aT.anisotropy=8;const BM=bat(pm(aT,-5,{transparent:true,roughness:.75}));
+      MT.spots.forEach((q,i)=>{const cu=i%CL,cr=Math.floor(i/CL),y=MT.y+.032,fl=q.row===0;   // číslo u uličky: jižní řada má uličku na severu (b0), střední řada na jihu (b1)
+        quadH(BM,q.x0,q.z0,q.x1,q.z1,y,(x,z)=>{const fu=(x-q.x0)/(q.x1-q.x0),fv=(z-q.z0)/(q.z1-q.z0),vv=fl?fv:1-fv,uu=fl?1-fu:fu;return[(cu+uu)/CL,1-(cr+vv)/RW]})})}
     // světla pod stropy (v noci svítí), na střeše lampy
     const gl=mat({color:0xf4f6ff,emissive:0xe8eeff,emissiveIntensity:0,roughness:.4}),nL=[];for(let k=0;k<N;k++)for(const a of[6,18,30,42,54])for(const b of[11,20,29])nL.push([a,b,(k+1)*FH-.33]);
     {const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1.2,.06,.18),gl,nL.length);nL.forEach((q,i)=>{m4.compose(pv.set(X(q[0]),q[2],Z(q[1])),q4.identity(),sv.set(1,1,1));im.setMatrixAt(i,m4)});im.frustumCulled=false;grp.add(im)}
-    for(const[a,b]of[[6,10],[58,10],[6,31],[30,31],[44,20]])XL.push([X(a),N*FH,Z(b),0,0,0]);
+    for(const l of W.meet.lamps)XL.push([l[0],N*FH,l[1],0,0,0]);
+    // cedule SRAZ · VÝSTAVA na střeše (u západní zídky, čelem do střechy)
+    {const sT=tx(cvs(512,128,(c,w,h)=>{const g=c.createLinearGradient(0,0,w,0);g.addColorStop(0,'#0d1117');g.addColorStop(1,'#14202b');c.fillStyle=g;c.fillRect(0,0,w,h);c.strokeStyle='#27e0d0';c.lineWidth=6;c.strokeRect(5,5,w-10,h-10);
+        c.fillStyle='#fff';c.font='italic 900 64px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('SRAZ',w*.3,h/2+3);c.fillStyle='#27e0d0';c.font='bold 40px Arial';c.fillText('· VÝSTAVA',w*.68,h/2+3)}),1,1);
+      const sg=new THREE.Mesh(new THREE.PlaneGeometry(8,2),mat({map:sT,emissive:0xffffff,emissiveMap:sT,emissiveIntensity:.55,roughness:.5}));sg.position.set(X(.25),N*FH+2.6,Z(18.5));sg.rotation.y=Math.PI/2;grp.add(sg);
+      for(const zz of[15.2,21.8]){const pl=new THREE.Mesh(new THREE.BoxGeometry(.12,2.6,.12),dM);pl.position.set(X(.25),N*FH+1.3,Z(zz));grp.add(pl)}}
     // nápis P na severní stěně a ceduli SRAZY na střeše, směrovka u vjezdu
     {const pT=tx(cvs(256,256,(c,w,h)=>{c.fillStyle='#1d4f9a';c.fillRect(0,0,w,h);c.strokeStyle='#fff';c.lineWidth=12;c.strokeRect(14,14,w-28,h-28);c.fillStyle='#fff';c.font='bold 200px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('P',w/2,h/2+12)}),1,1);
       const pm=new THREE.Mesh(new THREE.PlaneGeometry(4,4),mat({map:pT,roughness:.5}));pm.position.set(X(L/2),N*FH-1,Z(-.32));pm.rotation.y=Math.PI;grp.add(pm);
@@ -4497,16 +4527,16 @@ var MSR=(function(){
     '.msrTb{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}.msrTb td{padding:3px 6px;border-top:1px solid rgba(255,255,255,.08);text-align:left}.msrTb td:last-child{text-align:right;font-family:ui-monospace,Menlo,monospace}.msrTb tr.me td{color:#27e0d0;font-weight:700}'+
     '#msrHud .bts{display:flex;gap:6px;justify-content:center;margin-top:6px}#msrHud .ro{color:#c9d2dc;font-size:12px;margin-top:4px}#msrHud .ps{font:800 15px system-ui;color:#ffb547}';
     document.head.appendChild(st)}
-  function mk(){if(ui)return;css();const d=document.createElement('div');d.innerHTML='<button id="msrBtn">🏁 Závody</button><div id="msrPan"></div><div id="msrHud"></div><div id="msrCd"></div><div id="msrZone"></div><div id="msrInv"></div><div id="msrRes"></div>';
+  function mk(){if(ui)return;css();const d=document.createElement('div');d.innerHTML='<button id="msrBtn">🏁 Závody · 🅿 Sraz</button><div id="msrPan"></div><div id="msrHud"></div><div id="msrCd"></div><div id="msrZone"></div><div id="msrInv"></div><div id="msrRes"></div>';
     while(d.firstChild)document.body.appendChild(d.firstChild);ui=1;
     $('msrBtn').onclick=()=>panel(!S.pan);
-    $('msrPan').onclick=e=>{const b=e.target.closest('[data-go]');if(b){panel(false);start(b.dataset.go,true)}if(e.target.closest('.msrX'))panel(false)};
+    $('msrPan').onclick=e=>{if(e.target.closest('[data-meet]')){panel(false);if(typeof MEET!=='undefined')MEET.goMeet();return}const b=e.target.closest('[data-go]');if(b){panel(false);start(b.dataset.go,true)}if(e.target.closest('.msrX'))panel(false)};
     $('msrZone').onclick=e=>{if(e.target.closest('[data-go]'))start(S.zone,false)};
     $('msrInv').onclick=e=>{if(e.target.closest('[data-j]'))join()};
     $('msrHud').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;const a=b.dataset.h;if(a==='go')netGo();else if(a==='x')leave()};
     $('msrRes').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;$('msrRes').style.display='none';if(a==='again'&&S.res)start(S.res.id,true)}}
   function panel(on){mk();S.pan=on;const p=$('msrPan');if(!on){p.style.display='none';return}const D=defs();if(!D)return;
-    p.innerHTML='<button class="msrX">×</button><h3>🏁 Závody ve městě</h3>'+D.list.map(r=>{const b=getBest(r.id);return'<div class="r"><div><b>'+r.n+'</b><small>'+r.d+'</small></div><span class="bt">'+(b?fmtT(b):'–')+'</span><button class="msrGo" data-go="'+r.id+'">Start</button></div>'}).join('')+
+    p.innerHTML='<button class="msrX">×</button><h3>🏁 Závody ve městě</h3><div class="r"><div><b>🅿 Sraz na střeše</b><small>parkovací dům: přenese tě na volné výstavní místo, ostatní si tvé auto prohlédnou</small></div><button class="msrGo" data-meet="1">Na sraz</button></div>'+D.list.map(r=>{const b=getBest(r.id);return'<div class="r"><div><b>'+r.n+'</b><small>'+r.d+'</small></div><span class="bt">'+(b?fmtT(b):'–')+'</span><button class="msrGo" data-go="'+r.id+'">Start</button></div>'}).join('')+
       '<div class="s" style="color:#9aa6b2;font-size:12px;margin-top:6px">Start přenese auto na start. U startu ve městě stačí zastavit a dát Start (klávesa 2). Rekordy se ukládají pro každé auto.</div>';p.style.display='block'}
   // ---- průběh ----
   const pos=()=>{const Sm=R.sim,P=Sm.P;let x=0,y=0,z=0;for(const w of Sm.wheels){x+=P[w.i*3];y+=P[w.i*3+1];z+=P[w.i*3+2]}return[x/4,y/4,z/4]};
@@ -4585,6 +4615,240 @@ var MSR=(function(){
     if(e.code==='Escape'&&(S.st==='run'||S.st==='cd'||S.st==='gather')){abort();return true}return false}
   try{addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName||'';if(e.repeat||/INPUT|SELECT|TEXTAREA/.test(tg))return;if(key(e)){e.preventDefault();e.stopImmediatePropagation()}},true)}catch(e){}
   return{tick,hold,key,start,abort,panel,defs,netMsg,join,netGo,state:()=>S,N,fmt:fmtT}})();
+// ---- hood.js ----
+// ===== Kapota / víko motoru: vyříznutí panelu z karoserie, otevření na pantu, motorový prostor a detailní motor podle typu (prohlídka aut na srazu) =====
+// Vše v souřadnicích modelu (x od zádi k přídi, y nahoru, z do stran) jako děti r.mesh, takže to drží s autem. Panel = kopie horních trojúhelníků oblasti kapoty,
+// v karoserii se ty trojúhelníky při otevření schovají (výměna indexu), pod nimi je tmavá vana a motor. Zavřená kapota = původní index, nic navíc se nekreslí.
+var HOOD=(function(){
+  const kits=new Set();let MT=null;
+  function mats(){if(MT)return MT;const S=(c,m,r,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:m,roughness:r},o||{}));
+    MT={blk:S(0x1c1d20,.5,.55),alu:S(0xb9bcc2,.85,.32),cast:S(0x6d6f74,.7,.5),dark:S(0x0f1012,.2,.8),plast:S(0x18191b,.05,.6),chr:S(0xe4e6ea,1,.12),rub:S(0x101011,0,.9),
+      rst:S(0x7a5a44,.6,.55),cu:S(0xb86b3c,.8,.35),red:S(0xb3120c,.35,.42),ylw:S(0xf2b705,.1,.45),blue:S(0x1b4fa8,.3,.45),carb:S(0x1a1b1e,.4,.28),
+      res:S(0xe9e4d6,.0,.35,{transparent:true,opacity:.82}),bay:S(0x0c0c0e,.1,.95,{side:THREE.BackSide,envMapIntensity:.35}),under:S(0x26272a,.2,.8)};return MT}
+  // ---- geometrie: krabička se zaoblením, trubka mezi body, válec ----
+  const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_v=new THREE.Vector3(),_s=new THREE.Vector3(),_up=new THREE.Vector3(0,1,0);
+  function add(L,geo,mat,x,y,z,rx,ry,rz){const g=geo;_q.setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0));_m.compose(_v.set(x,y,z),_q,_s.set(1,1,1));g.applyMatrix4(_m);let a=L.get(mat);if(!a)L.set(mat,a=[]);a.push(g.index?g.toNonIndexed():g)}
+  function box(L,mat,x,y,z,lx,ly,lz,rx,ry,rz){add(L,new THREE.BoxGeometry(lx,ly,lz),mat,x,y,z,rx,ry,rz)}
+  function cyl(L,mat,x,y,z,r,h,ax,seg,r2){const g=new THREE.CylinderGeometry(r2==null?r:r2,r,h,seg||14);if(ax==='x')g.rotateZ(-Math.PI/2);else if(ax==='z')g.rotateX(Math.PI/2);add(L,g,mat,x,y,z)}
+  function tube(L,mat,pts,r,seg){const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],p[1],p[2])));add(L,new THREE.TubeGeometry(c,Math.max(6,pts.length*5),r,seg||8,false),mat,0,0,0)}
+  function flush(L,G){for(const[m,arr]of L){let n=0;for(const g of arr)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3);let k=0;
+      for(const g of arr){P.set(g.attributes.position.array,k*3);if(!g.attributes.normal)g.computeVertexNormals();N.set(g.attributes.normal.array,k*3);k+=g.attributes.position.count;g.dispose()}
+      const B=new THREE.BufferGeometry();B.setAttribute('position',new THREE.BufferAttribute(P,3));B.setAttribute('normal',new THREE.BufferAttribute(N,3));const me=new THREE.Mesh(B,m);me.castShadow=false;me.receiveShadow=true;G.add(me)}L.clear()}
+  function label(G,txt,sub,w,h,x,y,z,rx,ry,col){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle=col||'#151517';g.fillRect(0,0,512,128);
+    g.fillStyle='#d8d9dc';g.font='italic 900 72px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,256,sub?52:66);if(sub){g.font='bold 26px Arial';g.fillStyle='#c9a64a';g.fillText(sub,256,104)}
+    const t=new THREE.CanvasTexture(c);t.anisotropy=4;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:t,metalness:.4,roughness:.35}));m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,0,'YXZ');G.add(m);return m}
+  // ---- typ motoru ----
+  function engOf(cfg){const k=mechKind(cfg||{}),nm=((cfg&&cfg.name)||'')+'',snd=((cfg&&cfg.snd)||'')+'';let e=k.eng;
+    {const mn=nm.match(/\b(V6|V8|V10|V12|W16)\b/i);if(mn)e=mn[1].toUpperCase()}if(/flat6|falke|911|boxer/i.test(nm+' '+snd))e='F6';if(/ronin|gt-x/i.test(nm))e='V6';if(/tatran/i.test(nm))e='V8';
+    const turbo=/turbo|6t$|i6race/.test(snd)||/ronin|gt-x|kestrel|toro v8|r5|rally rx|vlk|bizon baja|armádní/i.test(nm)||e==='W16';
+    const stacks=!turbo&&(/V10|V12/.test(e)||(e==='V8'&&((cfg&&cfg.redline)||0)>=8000));
+    return{e,turbo,stacks,cyl:{I4:4,I6:6,V6:6,V8:8,V10:10,V12:12,W16:16,F6:6}[e]||4}}
+  // ---- motor: x podél klikovky (dopředu +x = řemeny), y nahoru od spodku vany, z do stran; vrací skupinu a její rozměr ----
+  function engine(info,cfg){const T=mats(),G=new THREE.Group(),L=new Map(),e=info.e,n=info.cyl,col=/V12|V10|W16/.test(e)?T.red:e==='V8'?(info.turbo?T.carb:T.red):e==='F6'?T.blk:info.turbo?T.carb:T.blk;
+    let lx,wz,hy;const nm=((cfg&&cfg.name)||'').split(/[ –-]/)[0].toUpperCase()||'HOF';
+    const ribs=(x,y,z,l,w,a,c)=>{for(let i=0;i<Math.max(3,Math.round(l/.07));i++){const xx=x-l/2+(i+.5)*l/Math.max(3,Math.round(l/.07));box(L,c,xx,y,z,.018,.012,w*.86,a,0,0)}};
+    if(e==='I4'||e==='I6'){lx=e==='I4'?.5:.78;wz=.34;hy=.6;
+      box(L,T.blk,0,.04,0,lx*.8,.08,wz*.5);box(L,T.cast,0,.22,0,lx,.3,wz*.62);box(L,T.alu,0,.42,0,lx*.98,.12,wz*.58);
+      box(L,col,0,.53,0,lx*.94,.1,wz*.48);ribs(0,.585,0,lx*.8,wz*.5,0,T.alu);
+      for(let i=0;i<n;i++){const x=-lx*.4+(i+.5)*lx*.8/n;box(L,T.plast,x,.6,0,.05,.05,.07);cyl(L,T.red,x,.635,0,.012,.03,'y',6)}
+      label(G,nm,e==='I4'?'2.0 TURBO':'6 CYL',lx*.55,lx*.14,0,.596,-wz*.13,-Math.PI/2,0);
+      for(let i=0;i<n;i++){const x=-lx*.4+(i+.5)*lx*.8/n;tube(L,T.alu,[[x,.43,wz*.28],[x,.46,wz*.46],[x,.36,wz*.6]],.022)}
+      box(L,T.alu,0,.3,wz*.63,lx*.85,.12,.09);
+      for(let i=0;i<n;i++){const x=-lx*.4+(i+.5)*lx*.8/n;tube(L,info.turbo?T.rst:T.chr,[[x,.36,-wz*.3],[x,.32,-wz*.46],[0,.18,-wz*.56]],.02)}
+      if(info.turbo){cyl(L,T.cast,-.02,.2,-wz*.72,.07,.07,'x',16);cyl(L,T.alu,.06,.2,-wz*.72,.06,.05,'x',16);tube(L,T.rub,[[.1,.2,-wz*.72],[.25,.25,-wz*.6],[.3,.5,-wz*.3]],.035)}
+      box(L,T.plast,lx*.2,.68,wz*.25,.26,.1,.2);tube(L,T.rub,[[lx*.2,.68,wz*.15],[lx*.5,.6,.0],[lx*.45,.48,-wz*.1]],.04)}
+    else if(e==='F6'){lx=.62;wz=.86;hy=.5;
+      box(L,T.cast,0,.18,0,lx,.26,.22);for(const s of[-1,1]){box(L,T.alu,0,.2,s*.25,lx*.92,.2,.24);box(L,T.blk,0,.2,s*.4,lx*.86,.15,.07);ribs(0,.2,s*.44,lx*.75,.12,Math.PI/2,T.alu)}
+      box(L,T.alu,0,.42,0,lx*.9,.14,.5);cyl(L,T.blk,-lx*.05,.52,0,.16,.06,'y',24);label(G,nm,'FLAT 6 TWIN TURBO',lx*.7,lx*.18,0,.556,0,-Math.PI/2,0);
+      for(const s of[-1,1]){cyl(L,T.cast,-lx*.2,.38,s*.36,.07,.08,'z',16);box(L,T.alu,lx*.15,.44,s*.3,.16,.07,.14)}
+      for(let i=0;i<3;i++)for(const s of[-1,1])tube(L,T.rst,[[-lx*.3+i*lx*.3,.13,s*.38],[-lx*.3+i*lx*.3,.04,s*.3],[-lx*.55,.05,s*.15]],.018)}
+    else{const bank=e==='W16'?2:1,va=e==='V8'?.7:e==='V6'?.52:e==='W16'?.3:.55;lx=e==='V6'?.52:e==='V8'?.6:e==='V10'?.72:e==='V12'?.86:.92;wz=e==='W16'?.86:.72;hy=.58;
+      box(L,T.blk,0,.05,0,lx*.85,.1,wz*.4);box(L,T.cast,0,.22,0,lx,.26,wz*.42);
+      const per=e==='W16'?4:n/2,sides=e==='W16'?[-1.25,-.42,.42,1.25]:[-1,1];
+      for(const sd of sides){const s=Math.sign(sd),a=s*va*(e==='W16'?Math.abs(sd)>1?1.6:.55:1),zc=sd*wz*(e==='W16'?.15:.2),yc=.38;
+        box(L,T.alu,0,yc,zc,lx*.97,.12,wz*(e==='W16'?.15:.24),a,0,0);
+        const cz=zc+Math.sin(a)*.1,cy=yc+Math.cos(a)*.1;box(L,col,0,cy,cz,lx*.94,.07,wz*(e==='W16'?.13:.2),a,0,0);ribs(0,cy+Math.cos(a)*.04,cz+Math.sin(a)*.04,lx*.8,wz*(e==='W16'?.12:.18),a,T.alu);
+        for(let i=0;i<per;i++){const x=-lx*.42+(i+.5)*lx*.84/per;box(L,T.plast,x,cy+Math.cos(a)*.06,cz+Math.sin(a)*.06,.045,.04,.05,a,0,0)}
+        if(e!=='W16'||Math.abs(sd)>1)for(let i=0;i<per;i++){const x=-lx*.42+(i+.5)*lx*.84/per,zo=s*wz*.5;tube(L,info.turbo?T.rst:T.chr,[[x,.28,s*wz*.3],[x,.2,zo],[x*.3,.1,zo*1.04],[-lx*.5,.08,zo*.9]],.02)}}
+      if(e!=='W16')label(G,nm,e+(info.turbo?' BITURBO':''),lx*.5,Math.min(lx*.12,wz*.17),0,.38+Math.cos(va)*.149,-wz*.2-Math.sin(va)*.149,-Math.PI/2-va,0);
+      if(info.stacks){box(L,T.carb,0,.55,0,lx*.94,.04,wz*.3);for(let i=0;i<n;i++){const s=i%2?1:-1,x=-lx*.42+(Math.floor(i/2)+.5)*lx*.84/(n/2);cyl(L,T.chr,x,.62,s*wz*.07,.03,.12,'y',14,.045)}
+        label(G,nm,e,lx*.4,lx*.1,lx*.05,.575,0,-Math.PI/2,0,'#1a1b1e')}
+      else{box(L,T.alu,0,.53,0,lx*.88,.1,wz*.24);box(L,T.alu,0,.6,0,lx*.7,.05,wz*.18);cyl(L,T.blk,lx*.48,.53,0,.065,.08,'x',18);
+        for(let i=0;i<n;i++){const s=i%2?1:-1,x=-lx*.42+(Math.floor(i/2)+.5)*lx*.84/Math.max(1,n/2);tube(L,T.alu,[[x,.5,s*wz*.1],[x,.47,s*wz*.2],[x,.43,s*wz*.25]],.018)}
+        if(e==='W16')label(G,'W16','QUAD TURBO',lx*.5,lx*.12,0,.631,0,-Math.PI/2,0)}
+      if(info.turbo){const tz=e==='W16'?[-1,-1,1,1]:[-1,1];tz.forEach((s,k)=>{const xo=e==='W16'?(k%2?.15:-.15):0;cyl(L,T.cast,-lx*.45+xo,.16,s*wz*.6,.07,.07,'z',16);cyl(L,T.alu,-lx*.45+xo,.16,s*wz*.68,.06,.04,'z',16);
+        tube(L,T.rub,[[-lx*.45+xo,.24,s*wz*.62],[-lx*.1,.5,s*wz*.45],[lx*.35,.56,s*wz*.15]],.035)})}}
+    // řemeny a příslušenství vpředu, olejová zátka, měrka
+    cyl(L,T.cast,lx/2+.03,.2,0,.09,.04,'x',20);cyl(L,T.cast,lx/2+.03,.36,wz*.18,.05,.04,'x',16);cyl(L,T.cast,lx/2+.03,.4,-wz*.16,.045,.04,'x',16);box(L,T.rub,lx/2+.055,.3,0,.012,.34,wz*.42);
+    cyl(L,T.alu,lx/2-.06,.36,wz*.34,.06,.11,'x',16);cyl(L,T.ylw,-lx*.2,hy+.02,wz*.1,.022,.03,'y',12);tube(L,T.ylw,[[lx*.1,hy-.02,-wz*.2],[lx*.1,hy+.03,-wz*.2],[lx*.13,hy+.05,-wz*.2]],.008);
+    // převodovka vzadu
+    cyl(L,T.cast,-lx/2-.12,.2,0,.17,.24,'x',16,.12);
+    flush(L,G);return{G,lx:lx+.25,wz,hy:hy+.08}}
+  // ---- výškový profil horní plochy podél x ----
+  function profile(pos,L,zc){const nb=Math.ceil(L/.04)+2,top=new Float32Array(nb).fill(-1e9);for(let i=0;i<pos.length;i+=3){const z=pos[i+2];if(z<-zc||z>zc)continue;const b=Math.round(pos[i]/.04);if(b>=0&&b<nb&&pos[i+1]>top[b])top[b]=pos[i+1]}
+    for(let b=1;b<nb;b++)if(top[b]<-1e8)top[b]=top[b-1];for(let b=nb-2;b>=0;b--)if(top[b]<-1e8)top[b]=top[b+1];return{top,at:x=>top[Math.max(0,Math.min(nb-1,Math.round(x/.04)))]}}
+  function hmap(pos,L,Wd){const cs=.05,nx=Math.ceil(L/cs)+3,nz=Math.ceil(Wd/cs)+3,oz=Wd/2+cs,H=new Float32Array(nx*nz).fill(-1e9);
+    for(let i=0;i<pos.length;i+=3){const a=Math.round(pos[i]/cs),b=Math.round((pos[i+2]+oz)/cs);if(a<0||a>=nx||b<0||b>=nz)continue;const k=a*nz+b;if(pos[i+1]>H[k])H[k]=pos[i+1]}
+    const D=H;   // vrchol = nejvyšší bod ve vlastní buňce 5 cm (bez rozšiřování – na šikmých plochách by jinak vypadávaly kusy)
+    return(x,z)=>{const a=Math.max(0,Math.min(nx-1,Math.round(x/cs))),b=Math.max(0,Math.min(nz-1,Math.round((z+oz)/cs)));return D[a*nz+b]}}
+  function build(r){const T=mats(),geo=r.mesh.geometry,pos=geo.attributes.position.array,nrm=geo.attributes.normal.array,uv=geo.attributes.uv?geo.attributes.uv.array:null,ca=geo.attributes.color||null,G=r.lat.G,cfg=r.cfg||{},L=r.L||G.L,Wd=G.W;
+    const mb=mCBox(r.lat,'Motor'),rear=(cfg.engine||'front')!=='front',zc=Wd*.3,pr=profile(pos,L,zc),at=pr.at,grad=(x,d)=>(at(x+d)-at(x))/Math.abs(d);
+    const fb=Math.max(.25,G.fb||.5);let x0,x1,hx,dir;
+    if(!rear){const xs0=Math.min(G.xwf,L-fb-.45);let xs=xs0-.35;for(let x=xs0+.1;x>G.xwr+.3;x-=.04){if(grad(x,-.12)>.42){xs=x;break}}xs=Math.max(xs,xs0-1.5);
+      let xe=L-fb*.95;for(let x=xs0;x<xe;x+=.04){if(at(x)<at(xs0)-.38){xe=x-.04;break}}
+      x0=xs+.03;x1=Math.max(x0+.4,xe);hx=x0;dir=1}
+    else{const ei=engOf(cfg),ovh=ei.e==='F6'||/tatran/i.test(cfg.name||'');   // motor za zadní nápravou (911, T603) / uprostřed (supersporty: víko mezi kabinou a zádí podle oblasti motoru)
+      if(ovh){x0=Math.max(.12,fb*.6);const lim=G.xwr+.25;let xc=lim;for(let x=x0+.3;x<lim;x+=.04){if(grad(x,.12)>.38){xc=x;break}}x1=Math.min(xc-.03,lim)}
+      else{x0=Math.max(fb*.7,mb?mb.x0-.05:G.xwr);x1=Math.min(G.xwf-.8,mb?mb.x1+.35:G.xwr+1.1)}
+      if(x1-x0<.4)x1=x0+.4;hx=x1;dir=-1}
+    // výběr horní plochy v oblasti; trojúhelníky na hraně se přesně ořežou rovinami x = x0, x1 a z = ±zh (rovný řez, žádné zuby):
+    // vnitřek → panel kapoty, zbytek okrajových trojúhelníků → statický kus karoserie (vidět jen při otevřené kapotě, karoserie je má schované)
+    const top2=hmap(pos,L,Wd),zh=Wd*.37,ix=geo.index.array,nT=ix.length/3,tm=new Uint8Array(nT),grp=new Int16Array(nT);geo.groups.forEach(g=>{for(let t=g.start/3,e=(g.start+g.count)/3;t<e;t++)grp[t]=g.materialIndex});
+    const cs=ca?ca.itemSize:0,cv=ca?ca.array:null,PL=[[0,1,x0],[0,-1,-x1],[2,1,-zh],[2,-1,-zh]],inR=(x,z)=>x>=x0&&x<=x1&&z>=-zh&&z<=zh;
+    const VR=v=>({p:[pos[v*3],pos[v*3+1],pos[v*3+2]],n:[nrm[v*3],nrm[v*3+1],nrm[v*3+2]],u:uv?[uv[v*2],uv[v*2+1]]:null,c:cv?Array.from(cv.subarray(v*cs,v*cs+cs)):null});
+    const lp=(a,b,t)=>a?a.map((x,i)=>x+(b[i]-x)*t):null,LV=(a,b,t)=>({p:lp(a.p,b.p,t),n:lp(a.n,b.n,t),u:lp(a.u,b.u,t),c:lp(a.c,b.c,t)});
+    const clip=(poly,pl,keep)=>{const o=[],f=v=>(pl[1]*v.p[pl[0]]-pl[2])*(keep?1:-1);for(let i=0;i<poly.length;i++){const A=poly[i],B=poly[(i+1)%poly.length],fa=f(A),fb2=f(B);if(fa>=0)o.push(A);if((fa>=0)!==(fb2>=0))o.push(LV(A,B,fa/(fa-fb2)))}return o};
+    const PAN=new Map(),REM=new Map(),put=(M,mi,poly)=>{let a=M.get(mi);if(!a)M.set(mi,a=[]);for(let i=1;i<poly.length-1;i++)a.push(poly[0],poly[i],poly[i+1])};
+    let hy=-1e9,cnt=0;
+    for(let t=0;t<nT;t++){const ia=ix[t*3],ib=ix[t*3+1],ic=ix[t*3+2],a=ia*3,b=ib*3,c=ic*3;
+      const mnx=Math.min(pos[a],pos[b],pos[c]),mxx=Math.max(pos[a],pos[b],pos[c]),mnz=Math.min(pos[a+2],pos[b+2],pos[c+2]),mxz=Math.max(pos[a+2],pos[b+2],pos[c+2]);
+      if(mxx<x0||mnx>x1||mxz<-zh||mnz>zh)continue;
+      const cx=(pos[a]+pos[b]+pos[c])/3,cy=(pos[a+1]+pos[b+1]+pos[c+1])/3;if(cy<G.y0+(G.belt-G.y0)*.5)continue;
+      if((pos[a+1]>=top2(pos[a],pos[a+2])-.06)+(pos[b+1]>=top2(pos[b],pos[b+2])-.06)+(pos[c+1]>=top2(pos[c],pos[c+2])-.06)<2)continue;   // jen nejvyšší plocha v daném místě (vnější plech)
+      const ux=pos[b]-pos[a],uy=pos[b+1]-pos[a+1],uz=pos[b+2]-pos[a+2],vx=pos[c]-pos[a],vy=pos[c+1]-pos[a+1],vz=pos[c+2]-pos[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,nl=Math.hypot(nx,ny,nz)||1;
+      if(Math.abs(ny)/nl<.3||Math.abs(nrm[a+1]+nrm[b+1]+nrm[c+1])<.6)continue;   // některé modely mají otočené normály – o vnějším plechu rozhoduje výšková mapa
+      const all=inR(pos[a],pos[a+2])&&inR(pos[b],pos[b+2])&&inR(pos[c],pos[c+2]);let ins=[VR(ia),VR(ib),VR(ic)];
+      if(!all){for(const pl of PL){const o=clip(ins,pl,false);if(o.length>=3)put(REM,grp[t],o);ins=clip(ins,pl,true);if(ins.length<3)break}}
+      tm[t]=1;if(ins.length>=3){put(PAN,grp[t],ins);cnt++;if(Math.abs(cx-hx)<.15&&cy>hy)hy=cy}}
+    if(cnt<20)return null;if(hy<-1e8)hy=at(hx);
+    const mlist=Array.isArray(r.mesh.material)?r.mesh.material:[r.mesh.material];
+    const geoOf=(vs,ox,oy,flip,off)=>{const n=vs.length,P=new Float32Array(n*3),N=new Float32Array(n*3),U=uv&&!off?new Float32Array(n*2):null,Cc=cv&&!off?new Float32Array(n*cs):null;
+      for(let i=0;i<n;i++){const v=vs[flip?(i-i%3)+[0,2,1][i%3]:i],sg=flip?-1:1;P[i*3]=v.p[0]-ox;P[i*3+1]=v.p[1]-oy-(off||0);P[i*3+2]=v.p[2];N[i*3]=v.n[0]*sg;N[i*3+1]=v.n[1]*sg;N[i*3+2]=v.n[2]*sg;
+        if(U){U[i*2]=v.u[0];U[i*2+1]=v.u[1]}if(Cc)for(let j=0;j<cs;j++)Cc[i*cs+j]=v.c[j]}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));if(U)g.setAttribute('uv',new THREE.BufferAttribute(U,2));if(Cc)g.setAttribute('color',new THREE.BufferAttribute(Cc,cs));return g};
+    const piv=new THREE.Group();piv.position.set(hx,hy,0);const under=[];
+    for(const[mi,vs]of PAN){const me=new THREE.Mesh(geoOf(vs,hx,hy),mlist[mi]||mlist[0]);me.castShadow=true;piv.add(me);for(const v of vs)under.push(v)}
+    piv.add(new THREE.Mesh(geoOf(under,hx,hy,true,.014),T.under));
+    // vana motorového prostoru (vidět jen zevnitř) + motor
+    const yb=Math.max(G.y0+.16,mb?mb.y0+.02:G.y0+.2),ytop=Math.min(...[x0+.1,(x0+x1)/2,x1-.1].map(at))-.03,bay=new THREE.Group();
+    {const bx=new THREE.Mesh(new THREE.BoxGeometry(x1-x0-.06,Math.max(.2,ytop-yb),zh*2-.06),T.bay);bx.position.set((x0+x1)/2,(yb+ytop)/2,0);bay.add(bx)}
+    const info=engOf(cfg),eg=engine(info,cfg),room=[x1-x0-.3,zh*2-.14,ytop-yb-.03],tr=!rear&&info.e==='I4';
+    const sc=Math.min(1.25,room[0]/(tr?eg.wz:eg.lx),room[1]/(tr?eg.lx:eg.wz),room[2]/eg.hy),ec=rear?(info.e==='F6'?x0+(x1-x0)*.42:(x0+x1)/2):x0+(x1-x0)*.55;
+    eg.G.scale.setScalar(sc);eg.G.position.set(ec,yb,0);if(tr)eg.G.rotation.y=Math.PI/2;else if(rear)eg.G.rotation.y=Math.PI;bay.add(eg.G);
+    {const L2=new Map();   // chladič, baterie, nádržky, rozpěra
+      if(!rear){box(L2,T.dark,x1-.06,yb+(ytop-yb)*.45,0,.05,(ytop-yb)*.8,zh*1.6);cyl(L2,T.plast,x1-.11,yb+(ytop-yb)*.45,zh*.42,.15,.04,'x',20);cyl(L2,T.plast,x1-.11,yb+(ytop-yb)*.45,-zh*.42,.15,.04,'x',20)}
+      const bz=zh-.12,bx=rear?x0+.18:x0+.2;box(L2,T.blk,bx,yb+.12,bz,.24,.18,.15);cyl(L2,T.red,bx+.06,yb+.22,bz-.04,.015,.03,'y',8);cyl(L2,T.blk,bx-.06,yb+.22,bz-.04,.015,.03,'y',8);
+      box(L2,T.res,bx+.04,yb+.15,-bz,.16,.16,.12);cyl(L2,T.ylw,bx+.04,yb+.245,-bz,.03,.03,'y',10);box(L2,T.res,x0+(x1-x0)*.25,ytop-.12,-bz+.05,.1,.09,.08);cyl(L2,T.blue,x0+(x1-x0)*.25,ytop-.065,-bz+.05,.022,.025,'y',10);
+      if(!rear){const sx=G.xwf+.05;cyl(L2,T.red,sx,ytop-.05,0,.018,zh*2-.1,'z',10);for(const s of[-1,1])cyl(L2,T.alu,sx,ytop-.06,s*(zh-.05),.05,.03,'y',14)}
+      flush(L2,bay)}
+    for(const[mi,vs]of REM){const me=new THREE.Mesh(geoOf(vs,0,0),mlist[mi]||mlist[0]);me.castShadow=true;bay.add(me)}
+    piv.visible=false;bay.visible=false;r.mesh.add(piv);r.mesh.add(bay);
+    // index karoserie bez panelu (zachová skupiny materiálů)
+    const I=[],groups=[];for(const g of geo.groups){const st=I.length;for(let t=g.start/3,e=(g.start+g.count)/3;t<e;t++)if(!tm[t])I.push(ix[t*3],ix[t*3+1],ix[t*3+2]);if(I.length>st)groups.push({start:st,count:I.length-st,materialIndex:g.materialIndex})}
+    const k={r,piv,bay,dir,ang:0,tgt:0,max:rear?1.05:1.12,full:{index:geo.index,groups:geo.groups.map(g=>Object.assign({},g))},cut:{index:new THREE.BufferAttribute(Uint32Array.from(I),1),groups},open:false,info,rear,x0,x1};
+    return k}
+  function swap(k,cut){const geo=k.r.mesh.geometry,s=cut?k.cut:k.full;geo.setIndex(s.index);geo.clearGroups();for(const g of s.groups)geo.addGroup(g.start,g.count,g.materialIndex);k.open=cut;k.piv.visible=cut;k.bay.visible=cut;
+    if(k.r.mech&&k.r.mech.mesh)k.r.mech.mesh.visible=!cut}
+  function free(k){const r=k.r;for(const g of[k.piv,k.bay]){r.mesh.remove(g);g.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material&&o.material.map&&o.material.map.isCanvasTexture){o.material.map.dispose();o.material.dispose()}}})}if(r.hood===k)r.hood=undefined}   // zavřená kapota: příště se postaví znovu (aktuální tvar karoserie po nárazech)
+  function kit(r){if(!r||!r.mesh)return null;if(r.hood!==undefined)return r.hood;let k=null;try{k=build(r)}catch(e){console.warn('kapota',e);k=null}r.hood=k;return k}
+  function set(r,on){const k=kit(r);if(!k)return false;k.tgt=on?1:0;kits.add(k);return true}
+  function tick(dt){for(const k of kits){const v=k.tgt>k.ang?1.1:1.6;k.ang+=Math.max(-dt*v,Math.min(dt*v,k.tgt-k.ang));
+      if(k.ang>.001&&!k.open)swap(k,true);if(k.ang<=.001&&k.open){swap(k,false);kits.delete(k);free(k);continue}
+      const e=k.ang<.5?2*k.ang*k.ang:1-Math.pow(-2*k.ang+2,2)/2;k.piv.rotation.z=k.dir*e*k.max;if(k.ang<=.001&&k.tgt===0)kits.delete(k)}}
+  function isOpen(r){return!!(r&&r.hood&&r.hood.tgt>0)}
+  function drop(r){if(r&&r.hood){const k=r.hood;if(k.open)swap(k,false);kits.delete(k)}}
+  return{kit,set,tick,isOpen,drop,engOf,_engine:engine}})();
+// ---- meet.js ----
+// ===== Sraz na střeše parkovacího domu (mapa Město): výstavní místa, popisky vystavených aut, prohlídka auta s kamerou kolem dokola, kapota, lajky =====
+// Zaparkuj na očíslovaném místě (stát ~1 s) → vystavuješ; ostatní v lobby uvidí nad autem popisek (číslo, přezdívka, auto, výkon, motor, lajky).
+// Prohlídka (klávesa 3 / tlačítko): vlastní auto kdekoli ve stoje, cizí auto vystavené nebo stojící do 12 m. Kapota (H), lajk, další auto (šipky), Esc zpět.
+var MEET=(function(){
+  const S={my:0,hold:0,snd:0,peers:new Map(),likes:0,likedBy:new Set(),liked:new Set(),insp:null,labs:new Map(),mk:0,list:[],hold3:0},$=id=>document.getElementById(id);
+  const me=()=>{try{const a=HOFAUTH.get();return a&&a.slug||'me'}catch(e){return'me'}};
+  const tx=a=>{try{if(window.RMP&&RMP.ws())RMP.raw(a)}catch(e){}};
+  const wall=()=>performance.now(),esc=t=>String(t==null?'':t).replace(/[<&]/g,c=>c==='<'?'&lt;':'&amp;');
+  const on=()=>typeof MAPID!=='undefined'&&MAPID==='mesto'&&R&&R.sim&&WORLD&&WORLD.meet;
+  const _c=new THREE.Vector3(),_f=new THREE.Vector3();
+  function ctr(r,o){if(r.mesh.matrixWorldNeedsUpdate)r.mesh.updateMatrixWorld();o.set(r.L*.5,r.H*.42,0);return o.applyMatrix4(r.mesh.matrixWorld)}
+  function fwd(r,o){const m=r.mesh.matrixWorld.elements;o.set(m[0],m[1],m[2]);o.y=0;return o.normalize()}
+  const peerR=k=>{const rc=window.RMP&&RMP.peer(k);return rc&&rc.ren&&rc.shown?rc.ren:null};
+  const rOf=t=>t==='me'?R:peerR(t);
+  const nickOf=t=>{if(t==='me'){try{const a=HOFAUTH.get();return a&&a.nick||'Ty'}catch(e){return'Ty'}}const rc=window.RMP&&RMP.peer(t);return rc&&rc.nick||t};
+  const ENGN={I4:'řadový 4válec',I6:'řadový 6válec',V6:'V6',V8:'V8',V10:'V10',V12:'V12',W16:'W16',F6:'plochý 6válec'};
+  function spec(r){const c=r.cfg||{},ei=HOOD.engOf(c),G=r.lat&&r.lat.G,mb=r.lat&&mCBox(r.lat,'Motor');let pos='vpředu';
+    if((c.engine||'front')!=='front')pos=mb&&G&&(mb.x0+mb.x1)/2>G.xwr+.05?'uprostřed':'vzadu';
+    return{name:(c.name||r.name||'Auto').replace(/ \(3D model\)/,''),kw:Math.round(c.power||0),mass:Math.round(c.mass||0),drive:c.drive||'',eng:ENGN[ei.e]||ei.e,short:ei.e==='F6'?'flat-6':ei.e,asp:ei.turbo?(ei.e==='W16'?'čtyři turba':/V|F6/.test(ei.e)?'biturbo':'turbo'):'atmosférický',pos,vmax:c.vmax?Math.round(c.vmax*3.6):0,red:c.redline||0}}
+  // ---- výstava: detekce místa, zprávy ----
+  function spotAt(x,y,z){const M=WORLD.meet;if(Math.abs(y-M.y-.5)>1.7)return null;for(const q of M.spots)if(x>q.x0-.3&&x<q.x1+.3&&z>q.z0-.3&&z<q.z1+.3)return q;return null}
+  function setMy(n){if(n===S.my)return;S.my=n;tx(['meet','sp',n,S.likes]);S.snd=wall()+4000;
+    if(n){toast('🅿 Vystavuješ auto na místě '+n+' – ostatní u něj uvidí popisek a můžou si ho prohlédnout (3)');try{beep(880,.12,.12)}catch(e){}}}
+  function msg(u,d){const a=d[1];if(a==='sp'){const n=+d[2]||0;if(n)S.peers.set(u,{n,likes:+d[3]||0,at:wall()});else S.peers.delete(u);return}
+    if(a==='like'){if(d[2]===me()&&!S.likedBy.has(u)){S.likedBy.add(u);S.likes=S.likedBy.size;toast('👍 '+nickOf(u)+' dal like tvému autu ('+S.likes+')');try{beep(1180,.1,.12)}catch(e){}if(S.my){tx(['meet','sp',S.my,S.likes]);S.snd=wall()+4000}}return}
+    if(a==='hood'){const r=peerR(u);if(r&&!(S.insp&&S.insp.t===u&&S.insp.hood!=null))HOOD.set(r,!!d[2]);return}}
+  // ---- popisky nad vystavenými auty ----
+  function lab(k){let L=S.labs.get(k);if(L)return L;const c=document.createElement('canvas');c.width=512;c.height=200;const t=new THREE.CanvasTexture(c);
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:true,transparent:true}));sp.scale.set(3.6,1.4,1);sp.renderOrder=5;sc.add(sp);L={sp,c,t,key:''};S.labs.set(k,L);return L}
+  function labDraw(L,n,nick,sp,likes){const key=[n,nick,sp.name,likes].join('|');if(key===L.key)return;L.key=key;const g=L.c.getContext('2d'),w=512,h=200;g.clearRect(0,0,w,h);
+    g.fillStyle='rgba(10,14,20,.82)';g.beginPath();g.roundRect?g.roundRect(4,4,w-8,h-8,22):g.rect(4,4,w-8,h-8);g.fill();g.strokeStyle=n>10?'#6fb6ff':'#ffb54a';g.lineWidth=5;g.stroke();
+    g.fillStyle=n>10?'#6fb6ff':'#ffb54a';g.font='900 54px Arial';g.textAlign='left';g.textBaseline='middle';g.fillText('#'+n,24,52);
+    g.fillStyle='#fff';g.font='bold 40px Arial';const nk=nick.length>14?nick.slice(0,13)+'…':nick;g.fillText(nk,24+g.measureText('#'+n+'  ').width*1.15,52);
+    g.fillStyle='#e8ecf2';g.font='bold 34px Arial';const nm=sp.name.length>24?sp.name.slice(0,23)+'…':sp.name;g.fillText(nm,24,108);
+    g.fillStyle='#9fb0c0';g.font='30px Arial';g.fillText(sp.kw+' kW · '+sp.short+' · '+sp.drive+(likes?'   👍 '+likes:''),24,156);L.t.needsUpdate=true}
+  function labels(){const want=new Set();if(on()){
+      const show=(k,r,n,nick,likes)=>{ctr(r,_c);if(_c.distanceTo(cam.position)>55)return;want.add(k);const L=lab(k);labDraw(L,n,nick,spec(r),likes);L.sp.position.set(_c.x,_c.y+r.H*.62+1.15,_c.z);L.sp.visible=!(S.insp&&S.insp.t===k)};
+      for(const[u,p]of S.peers){if(wall()-p.at>12000){S.peers.delete(u);continue}const r=peerR(u);if(r)show(u,r,p.n,nickOf(u),p.likes)}}
+    for(const[k,L]of S.labs)if(!want.has(k)){sc.remove(L.sp);L.sp.material.map.dispose();L.sp.material.dispose();S.labs.delete(k)}}
+  // ---- prohlídka ----
+  function cands(){const out=[],mc=ctr(R,new THREE.Vector3());if(window.RMP)for(const rc of RMP.cars.values()){if(!rc.ren||!rc.shown||rc.virt)continue;const p=S.peers.get(rc.slug),d=Math.hypot(rc.T[0]-mc.x,rc.T[2]-mc.z),v=Math.hypot(rc.v[0],rc.v[2]);
+      if((p&&d<70)||(d<12&&v<1))out.push({t:rc.slug,d:p?d*.5:d})}
+    out.sort((a,b)=>a.d-b.d);out.push({t:'me',d:0});return out.map(o=>o.t)}
+  function can(){return on()&&R.sim.ctrl.speed<1.5&&!(typeof MSR!=='undefined'&&/cd|run|gather/.test(MSR.state().st))&&!(typeof RACE!=='undefined'&&RACE.cd>0)}
+  function open(t){if(!can())return;S.list=cands();const tt=t||S.list[0];if(!rOf(tt))return;S.insp={t:tt,hood:null};orbReset();ORB.pit=.08;ui();card()}
+  function close(){if(!S.insp)return;const r=rOf(S.insp.t);if(r&&S.insp.hood&&S.insp.t==='me'){HOOD.set(r,false);tx(['meet','hood',0])}else if(r&&S.insp.hood)HOOD.set(r,false);S.insp=null;orbReset();card()}
+  function next(d){if(!S.insp)return;S.list=cands();const i=S.list.indexOf(S.insp.t),n=S.list.length;if(n<2)return;const r0=rOf(S.insp.t);if(r0&&S.insp.hood)HOOD.set(r0,false);if(S.insp.t==='me'&&S.insp.hood)tx(['meet','hood',0]);
+    S.insp={t:S.list[((i<0?0:i)+d+n)%n],hood:null};orbReset();ORB.pit=.08;card()}
+  function hood(){if(!S.insp)return;const r=rOf(S.insp.t);if(!r)return;const o=!S.insp.hood;if(!HOOD.set(r,o)){toast('Tohle auto kapotu otevřít neumí');return}S.insp.hood=o;ORB.auto=0;ORB.yaw=0;ORB.idle=0;if(S.insp.t==='me')tx(['meet','hood',o?1:0]);card()}
+  function like(){if(!S.insp||S.insp.t==='me')return;const t=S.insp.t;if(S.liked.has(t)){toast('Tomuhle autu už jsi like dal');return}S.liked.add(t);tx(['meet','like',t]);toast('👍 Like pro '+nickOf(t));card()}
+  function camTgt(dt){if(!S.insp)return null;const r=rOf(S.insp.t);if(!r){close();return null}ctr(r,_c);fwd(r,_f);return{c:_c,L:r.L,H:r.H,fx:_f.x,fz:_f.z,hood:!!S.insp.hood,rear:r.hood&&r.hood.rear}}
+  // ---- UI ----
+  function ui(){if(S.mk)return;S.mk=1;const st=document.createElement('style');st.textContent=
+    '#meetBtn{position:absolute;left:50%;bottom:246px;transform:translateX(-50%);z-index:31;padding:8px 14px;border-radius:999px;border:1px solid rgba(39,224,208,.55);background:rgba(12,16,22,.88);color:#fff;font:700 13px system-ui,sans-serif;cursor:pointer;display:none;white-space:nowrap}'+
+    '#meetMy{position:absolute;left:50%;top:52px;transform:translateX(-50%);z-index:30;padding:6px 10px;border-radius:8px;background:rgba(12,16,22,.82);border:1px solid rgba(255,181,74,.6);color:#ffd9a0;font:700 12px system-ui;display:none}'+
+    '#meetCard{position:absolute;right:12px;bottom:12px;z-index:34;width:min(330px,92vw);background:rgba(10,14,20,.94);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:14px;color:#e8ecf2;font:13px system-ui,sans-serif;display:none}'+
+    '#meetCard h3{margin:0;font-size:18px;font-style:italic}#meetCard .ow{color:#27e0d0;font-weight:700;margin:2px 0 8px}#meetCard table{width:100%;border-collapse:collapse}#meetCard td{padding:3px 0;border-top:1px solid rgba(255,255,255,.07)}#meetCard td:last-child{text-align:right;font-weight:700}'+
+    '#meetCard .bts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#meetCard button{flex:1 1 auto;padding:8px 10px;border-radius:9px;border:0;background:#27e0d0;color:#062a26;font:800 13px system-ui;cursor:pointer}#meetCard button.g{background:#2a333e;color:#fff}#meetCard button:disabled{opacity:.45}'+
+    '@media (max-width:700px){#meetCard{left:50%;right:auto;transform:translateX(-50%);bottom:8px}#meetBtn{bottom:300px}}';document.head.appendChild(st);
+    const d=document.createElement('div');d.innerHTML='<button id="meetBtn">👀 Prohlédnout auto (3)</button><div id="meetMy"></div><div id="meetCard"></div>';while(d.firstChild)document.body.appendChild(d.firstChild);
+    $('meetBtn').onclick=()=>open();MCARD=$('meetCard');
+    $('meetCard').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const a=b.dataset.m;if(a==='hood')hood();else if(a==='like')like();else if(a==='prev')next(-1);else if(a==='next')next(1);else if(a==='x')close()}}
+  function card(){ui();const c=$('meetCard');if(!S.insp){c.style.display='none';return}const t=S.insp.t,r=rOf(t);if(!r){c.style.display='none';return}const sp=spec(r),p=t==='me'?(S.my?{n:S.my,likes:S.likes}:null):S.peers.get(t),rear=(r.cfg&&r.cfg.engine||'front')!=='front';
+    c.style.display='block';c.innerHTML='<h3>'+esc(sp.name)+'</h3><div class="ow">'+(t==='me'?'Tvoje auto':esc(nickOf(t)))+(p?' · místo #'+p.n:'')+(p&&p.likes?' · 👍 '+p.likes:'')+'</div><table>'+
+      '<tr><td>Výkon</td><td>'+sp.kw+' kW ('+Math.round(sp.kw*1.36)+' k)</td></tr><tr><td>Motor</td><td>'+sp.eng+', '+sp.asp+'</td></tr><tr><td>Uložení motoru</td><td>'+sp.pos+'</td></tr>'+
+      '<tr><td>Pohon</td><td>'+sp.drive+'</td></tr><tr><td>Hmotnost</td><td>'+sp.mass+' kg</td></tr>'+(sp.mass?'<tr><td>Poměr</td><td>'+(sp.mass/Math.max(1,sp.kw*1.36)).toFixed(2)+' kg/k</td></tr>':'')+
+      (sp.red?'<tr><td>Omezovač</td><td>'+sp.red+' ot/min</td></tr>':'')+(sp.vmax?'<tr><td>Max. rychlost</td><td>~'+sp.vmax+' km/h</td></tr>':'')+'</table>'+
+      '<div class="bts"><button data-m="hood">'+(S.insp.hood?(rear?'Zavřít víko':'Zavřít kapotu'):(rear?'Otevřít víko motoru':'Otevřít kapotu'))+' (H)</button>'+(t==='me'?'':'<button data-m="like"'+(S.liked.has(t)?' disabled':'')+'>👍 Líbí se</button>')+
+      '</div><div class="bts"><button class="g" data-m="prev">‹</button><button class="g" data-m="next">›</button><button class="g" data-m="x">Zpět (Esc)</button></div>'}
+  function tick(dt){ui();if(!on()){if(S.insp)close();if(S.my)S.my=0;$('meetBtn').style.display='none';$('meetMy').style.display='none';labels();return}
+    const C=R.sim.ctrl;ctr(R,_c);const q=spotAt(_c.x,_c.y,_c.z);
+    if(q&&C.speed<.6){S.hold+=dt;if(S.hold>1.1)setMy(q.n)}else{S.hold=0;if(S.my&&(!q||q.n!==S.my||C.speed>2))setMy(0)}
+    if(S.my&&wall()>S.snd){S.snd=wall()+4000;tx(['meet','sp',S.my,S.likes])}
+    $('meetMy').style.display=S.my?'block':'none';if(S.my)$('meetMy').textContent='🅿 Vystavuješ · místo #'+S.my+(S.likes?' · 👍 '+S.likes:'');
+    const cb=!S.insp&&can();$('meetBtn').style.display=cb?'block':'none';if(cb){const l=cands();$('meetBtn').textContent=l[0]!=='me'?'👀 Prohlédnout auto: '+nickOf(l[0])+' (3)':'👀 Prohlédnout své auto (3)'}
+    if(S.insp){if(!rOf(S.insp.t))close();else if(S.insp.t==='me'&&C.speed>2)close()}
+    labels()}
+  function goMeet(){if(!on()||(typeof MSR!=='undefined'&&/cd|run|gather/.test(MSR.state().st)))return false;const M=WORLD.meet,used=new Set([...S.peers.values()].map(p=>p.n)),cars=[];
+    if(window.RMP)for(const rc of RMP.cars.values())if(rc.shown&&!rc.virt)cars.push([rc.T[0],rc.T[1],rc.T[2]]);
+    const free=M.spots.filter(q=>!used.has(q.n)&&!cars.some(c=>Math.abs(c[1]-M.y)<2.5&&c[0]>q.x0-1.5&&c[0]<q.x1+1.5&&c[2]>q.z0-1&&c[2]<q.z1+1));if(!free.length){toast('Všechna výstavní místa jsou obsazená');return false}
+    const q=free[Math.floor(Math.random()*Math.min(4,free.length))],Sm=R.sim,L=R.L||4.5,yaw=q.row?-Math.PI/2:Math.PI/2,rz=q.row?q.z0+.5:q.z1-.5;   // přídí do uličky
+    if(S.insp)close();WORLD.spY=M.y+1;try{spawn(Sm,q.cx,rz,yaw)}finally{WORLD.spY=null}for(let f=0;f<45;f++)simStep(Sm,1/60,{});Sm.V.fill(0);syncAfterTeleport(R);S.hold=0;
+    toast('🅿 Sraz na střeše · místo '+q.n+' – zastav a vystavuješ');return true}
+  function hold(){return!!S.insp}
+  function key(e){if(typeof MAPID==='undefined'||MAPID!=='mesto')return false;const c=e.code;
+    if(S.insp){if(c==='Escape'||c==='Digit3'||c==='Numpad3'){close();return true}if(c==='KeyH'){hood();return true}if(c==='ArrowRight'||c==='KeyD'){next(1);return true}if(c==='ArrowLeft'||c==='KeyA'){next(-1);return true}if(c==='KeyJ'){like();return true}
+      return/^(Key[WSQEC]|Arrow|Space|Enter)/.test(c)}
+    if((c==='Digit3'||c==='Numpad3')&&can()){open();return true}return false}
+  try{addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName||'';if(e.repeat||/INPUT|SELECT|TEXTAREA/.test(tg))return;if(key(e)){e.preventDefault();e.stopImmediatePropagation()}},true)}catch(e){}
+  return{tick,hold,key,msg,camTgt,open,close,next,hood,like,goMeet,state:()=>S,spec}})();
 // ---- gen.js ----
 // ===== procedural car -> OBJ text (built-in Jeep + test cars) =====
 // station: [x, yb, ys, yl, yt, wb, ws, wl, wt]; ring order: bottomL, sideL, beltL, roofL, roofC, roofR, beltR, sideR, bottomR
@@ -7207,7 +7471,7 @@ function tuneApply(r){const S=r.sim,b=S.base,t=r.tune,TF=TIRES[t.tire]||TIRES.ro
 function gridSpot(k,g){if(g==null||!(g>=0))return{x:TRK.x[k],z:TRK.z[k],yaw:TRK.yaw[k]};const M=TRK.M,row=TRK.hill?g:g>>1,side=TRK.hill?0:(g&1?1:-1),back=row*(TRK.hill?9:8);
   let i=k,d=0;for(let n=0;n<M&&d<back;n++){const j=TRK.hill?Math.max(0,i-1):(i-1+M)%M;if(j===i)break;d+=Math.hypot(TRK.x[i]-TRK.x[j],TRK.z[i]-TRK.z[j]);i=j}
   const y=TRK.yaw[i],lat=side*Math.min(2.4,Math.max(0,(TRK.half||4)-1.4));return{x:TRK.x[i]+Math.sin(y)*lat,z:TRK.z[i]+Math.cos(y)*lat,yaw:y}}
-function placeStart(r){try{svcClear()}catch(e){}try{propsReset()}catch(e){}try{trdClear()}catch(e){}if(typeof SPT!=='undefined')SPT.abort();r.sim.dirtT=r.sim.dirtB=0;r.sim.snowT=r.sim.snowB=0;if(WORLD.clearDig)WORLD.clearDig();const k=TRK.hill?TRK.k0:(TRK.M-5)%TRK.M,ds=MAPID==='derby'&&typeof DBY!=='undefined'?DBY.newRound():null,g0=window.MP?MP.grid():null,msp=TRK.mesto&&g0!=null?{x:-30+(g0%5)*9,z:(g0%10)<5?-17:15,yaw:0}:null,tw=!msp&&TRK.hill&&TRK.town&&!ds&&g0==null&&!(typeof RIV!=='undefined'&&RIV.isActive&&RIV.isActive())?TRK.town.sp:null,gs=ds||msp||(tw?{x:tw[0],z:tw[1],yaw:tw[2]}:gridSpot(k,g0));spawn(r.sim,gs.x,gs.z,gs.yaw);for(let f=0;f<45;f++)simStep(r.sim,1/60,{});r.sim.V.fill(0);syncAfterTeleport(r)}
+function placeStart(r){try{svcClear()}catch(e){}try{propsReset()}catch(e){}try{trdClear()}catch(e){}if(typeof SPT!=='undefined')SPT.abort();r.sim.dirtT=r.sim.dirtB=0;r.sim.snowT=r.sim.snowB=0;if(WORLD.clearDig)WORLD.clearDig();const k=TRK.hill?TRK.k0:(TRK.M-5)%TRK.M,ds=MAPID==='derby'&&typeof DBY!=='undefined'?DBY.newRound():null,g0=window.MP?MP.grid():null,msp=TRK.mesto&&WORLD.pickSpawn&&!ds?WORLD.pickSpawn(g0,window.RMP?[...RMP.cars.values()].filter(c=>c.shown&&!c.virt).map(c=>[c.T[0],c.T[2]]):[],r.L):null,tw=!msp&&TRK.hill&&TRK.town&&!ds&&g0==null&&!(typeof RIV!=='undefined'&&RIV.isActive&&RIV.isActive())?TRK.town.sp:null,gs=ds||msp||(tw?{x:tw[0],z:tw[1],yaw:tw[2]}:gridSpot(k,g0));spawn(r.sim,gs.x,gs.z,gs.yaw);for(let f=0;f<45;f++)simStep(r.sim,1/60,{});r.sim.V.fill(0);syncAfterTeleport(r)}
 function setPaint(hex){if(!R)return;R.cfg.paint=hex;R.mats.forEach(m=>{if(m.userData.paint){if(R.vcm&&R.vcm!==true)m.color.copy(paintTint(hex,R.vcm));else if(R.vcm)m.color.setRGB(1,1,1);else m.color.setHex(hex);m.map=null;m.needsUpdate=true}})}
 // rigid re-pose (keeps damage): put the car back on the track at nearest sample
 function reposeOnTrack(r){const S=r.sim,P=S.P,W=S.wheels;S.tyreGrace=1.2;let cx=0,cy=0,cz=0;for(const w of W){cx+=P[w.i*3];cy+=P[w.i*3+1];cz+=P[w.i*3+2]}cx/=4;cy/=4;cz/=4;
@@ -7457,7 +7721,7 @@ function updateLights(night){if(!R)return;const S=R.sim,Z=S.hl.zones;let hd=0,hn
   TLL.intensity=br?(night>.2?2.2:.8):on?.45:0;
   R.mats.forEach(m=>{if(m.userData.cls!=='light')return;m.emissiveIntensity=m.userData.tail?(br?3.2:on?1.1:.12):(on?2.4*hd:.18)})}
 // ---- cameras ----
-var camMode=0,camH=[1,0],camP=new THREE.Vector3(),camT=new THREE.Vector3(),shake=0;
+var MCARD=null,camMode=0,camH=[1,0],camP=new THREE.Vector3(),camT=new THREE.Vector3(),shake=0;
 var _o=new THREE.Vector3();
 var WSBOX=null,MMBOX=null;
 var ORB={yaw:0,pit:0,zoom:1,drag:false,idle:99,auto:0};  // orbit offsets around the car (mouse drag / wheel / touch)
@@ -7470,9 +7734,12 @@ function updateCamera(dt){if(!R)return;if(typeof COOP!=='undefined'&&COOP.isB()&
   const k=1-Math.exp(-dt*(camMode===0?3.2:12));camH[0]+=(hx-camH[0])*k;camH[1]+=(hz-camH[1])*k;const cl=Math.hypot(camH[0],camH[1])||1,bx=camH[0]/cl,bz=camH[1]/cl;
   carToWorld(R,R.L*.5,R.H*.55,0,_v);
   const hc=typeof HELI!=='undefined'&&(HELI.pilot||HELI.cine)&&HELI.camSet(dt,_v);   // mise vrtulník: kamera u vrtulníku (nastaví camP, camT, fov a _v = střed stínů)
-  ORB.idle+=dt;if(camMode===3&&!ORB.drag&&ORB.idle>2.5)ORB.auto+=dt*.32;
-  const moved=ORB.yaw!==0||ORB.pit!==0||ORB.zoom!==1||camMode===3;
+  const MI=!hc&&typeof MEET!=='undefined'?MEET.camTgt(dt):null;   // sraz: prohlídka auta (i cizího) – kamera kolem dokola
+  ORB.idle+=dt;if((camMode===3||MI)&&!ORB.drag&&ORB.idle>(MI?4:2.5))ORB.auto+=dt*(MI?.16:.32);
+  const moved=ORB.yaw!==0||ORB.pit!==0||ORB.zoom!==1||camMode===3||!!MI;
   if(hc){}
+  else if(MI){_v.copy(MI.c);const fr=MI.hood&&!MI.rear,bk=MI.hood&&MI.rear,d=MI.hood?MI.L*.8+2.3:MI.L*1.1+2.4,o=bk?_o.set((-MI.fz-MI.fx*.45)*d,MI.H*1.3+3,(MI.fx-MI.fz*.45)*d):_o.set((fr?1:-1)*MI.fx*d,MI.H*(MI.hood?1.05:.5)+(MI.hood?1.1:.6),(fr?1:-1)*MI.fz*d);   // víko vzadu: shora z boku (víko se zvedá dozadu)
+    orbApply(o,.03);camP.set(_v.x+o.x,_v.y+o.y,_v.z+o.z);const sh=fr?.28:bk?-.3:0;camT.set(_v.x+MI.fx*sh*MI.L,_v.y-(MI.hood?.15:0),_v.z+MI.fz*sh*MI.L);cam.fov=48}
   else if(camMode===0){const d=R.L*1.5+2.4+sp*.015,h=R.H*.8+1.3+sp*.01,o=_o.set(-bx*d,h,-bz*d);if(moved)orbApply(o,-.2);camP.set(_v.x+o.x,_v.y+o.y,_v.z+o.z);
     if(moved)camT.set(_v.x,_v.y+R.H*.12,_v.z);else camT.set(_v.x+bx*3,_v.y+R.H*.25,_v.z+bz*3);cam.fov=60+Math.min(14,sp*.18)}
   else if(camMode===1){const G=R.lat.G,cc=R.cfg&&R.cfg.cam;carToWorld(R,cc?cc[0]*R.L:(G.xwr+G.xwf)/2+.05,cc?cc[1]*R.H:R.H*.84,-.0,camP);{const M=R.vR;let dx=M[0],dy=M[3],dz=M[6];const cy=Math.cos(ORB.yaw),sy=Math.sin(ORB.yaw),nx=dx*cy-dz*sy,nz=dx*sy+dz*cy;dx=nx;dz=nz;dy+=Math.sin(ORB.pit)*1.4;camT.set(camP.x+dx*10,camP.y+dy*10-.3,camP.z+dz*10)}cam.fov=Math.max(30,Math.min(100,74*ORB.zoom))}
@@ -7483,7 +7750,7 @@ function updateCamera(dt){if(!R)return;if(typeof COOP!=='undefined'&&COOP.isB()&
   if(shake>.001){camP.x+=(Math.random()-.5)*shake;camP.y+=(Math.random()-.5)*shake*.7;camP.z+=(Math.random()-.5)*shake;shake*=Math.exp(-dt*7)}
   if(hc||camMode!==1){const gh=WORLD.ground(camP.x,camP.z)+(moved||camMode===3?.22:.5);if(camP.y<gh)camP.y=gh}
   cam.position.lerp(camP,(hc?(HELI.Q.camM===1||HELI.cine):camMode===1)?1:1-Math.exp(-dt*(ORB.drag?30:14)));cam.up.set(0,1,0);cam.lookAt(camT);cam.updateProjectionMatrix();
-  if(showroom){const mm=typeof MENU!=='undefined'&&MENU.open,wb=mm?(MMBOX||(MMBOX=document.querySelector('#mm .mmbox'))):(WSBOX||(WSBOX=document.querySelector('#workshop .wsbox')));if(wb){const wr=wb.getBoundingClientRect(),W=innerWidth,H=innerHeight;let ox=0,oy=0;if(wr.width<W*.9)ox=(mm?-1:1)*(wr.width+10)/2;else if(!mm)oy=(wr.height+6)/2;cam.setViewOffset(W,H,ox,oy,W,H)}}else if(cam.view&&cam.view.enabled)cam.clearViewOffset();   // showroom: the car sits in the free part of the screen, not behind the panel
+  if(showroom){const mm=typeof MENU!=='undefined'&&MENU.open,wb=mm?(MMBOX||(MMBOX=document.querySelector('#mm .mmbox'))):(WSBOX||(WSBOX=document.querySelector('#workshop .wsbox')));if(wb){const wr=wb.getBoundingClientRect(),W=innerWidth,H=innerHeight;let ox=0,oy=0;if(wr.width<W*.9)ox=(mm?-1:1)*(wr.width+10)/2;else if(!mm)oy=(wr.height+6)/2;cam.setViewOffset(W,H,ox,oy,W,H)}}else if(MI&&innerWidth>700&&MCARD&&MCARD.offsetWidth){cam.setViewOffset(innerWidth,innerHeight,(MCARD.offsetWidth+16)/2,0,innerWidth,innerHeight)}else if(cam.view&&cam.view.enabled)cam.clearViewOffset();   // prohlídka na srazu: auto vedle karty; showroom: the car sits in the free part of the screen, not behind the panel
 
   sun.position.set(_v.x+SUND.x*100,_v.y+SUND.y*100,_v.z+SUND.z*100);sun.target.position.copy(_v);
   if(SKY)SKY.position.copy(cam.position);const pr=rd.getPixelRatio(),scv=innerHeight*pr/(2*Math.tan(cam.fov*Math.PI/360));SMOKE.mt.uniforms.sc.value=scv;FIRE.mt.uniforms.sc.value=scv;DUST.mt.uniforms.sc.value=scv;CLOD.mt.uniforms.sc.value=scv}
@@ -10483,7 +10750,7 @@ function loop(now){requestAnimationFrame(loop);if(window.ED&&ED.open){last=now;r
   let dt=Math.min(.05,(now-last)/1000);last=now;
   fpsT+=dt;fpsN++;if(fpsT>1){fps=fpsN/fpsT;fpsT=0;fpsN=0;const q=$('fps');if(q)q.textContent=Math.round(fps)+' fps · '+Math.round(PR*100)+'% · '+QLV[QI].n;adaptRes()}
   if(SLOW.on&&window.MP&&MP.active&&MP.active())slowKey(false);SLOW.k+=((SLOW.on?.3:1)-SLOW.k)*Math.min(1,dt*7);if(SLOW.k<.995)dt*=SLOW.k;   // zpomalený pohyb: plynulý přechod
-  if(R&&!paused){const S=R.sim,inp=readInput();if(RACE.cd>0||RACE.go>0)raceLights(dt);if(RACE.cd>0){inp.t=0;inp.hand=true}if(window.MSR){try{MSR.tick(dt)}catch(e){console.warn('MSR',e)}if(MSR.hold()){inp.t=0;inp.hand=true}}svcInput(inp);repTick(dt,inp);if(window.RMP)RMP.pre(now,dt);acc+=dt;let st=0;const stMax=simMs>7?2:3;   // drahá fyzika: max 2 kroky na snímek, jinak se pomalý snímek sám prodlužuje
+  if(R&&!paused){const S=R.sim,inp=readInput();if(RACE.cd>0||RACE.go>0)raceLights(dt);if(RACE.cd>0){inp.t=0;inp.hand=true}if(window.MSR){try{MSR.tick(dt)}catch(e){console.warn('MSR',e)}if(MSR.hold()){inp.t=0;inp.hand=true}}if(window.MEET){try{MEET.tick(dt);HOOD.tick(dt)}catch(e){console.warn('MEET',e)}if(MEET.hold()){inp.t=0;inp.steer=0;inp.hand=true}}svcInput(inp);repTick(dt,inp);if(window.RMP)RMP.pre(now,dt);acc+=dt;let st=0;const stMax=simMs>7?2:3;   // drahá fyzika: max 2 kroky na snímek, jinak se pomalý snímek sám prodlužuje
     while(acc>=1/60&&st<stMax){const t0=performance.now();const sf=typeof SOFT!=='undefined'&&SOFT.A.act;if(sf)SOFT.pre(S);if(!(typeof HELI!=='undefined'&&HELI.parked)){simStep(S,1/60,inp);simGuard(R)}if(REP.on)repHold();updateHealth(S,1/60,S.ctrl.thr);afterStep(R);if(sf){SOFT.post(S);SOFT.stepAI(1/60)}acc-=1/60;st++;simMs+=(performance.now()-t0-simMs)*.1}
     if(acc>1/60)acc=0;if(WORLD.healDig)WORLD.healDig(dt);if(WORLD.anim)WORLD.anim(dt);rutT+=dt;if(rutT>.25){rutT=0;if(WORLD.rutUpdate)WORLD.rutUpdate()}
     if(++frames%30===0){const nA=typeof SOFT!=='undefined'&&SOFT.A.act?SOFT.A.cars.filter(c=>c.on).length:0,hi=nA>2?11.5:10+nA*2,lo=nA>2?8:6+nA*2.5,mN=nA?SOFT.A.minN:12,xN=nA?SOFT.A.maxN:99;   // the AI opponents' soft-body sims share the frame budget
@@ -11383,7 +11650,7 @@ var RMP=(function(){
     for(const sx of[-1,1])for(const sz of[-1,1]){const w=new THREE.Mesh(wg,mw);w.position.set(b[0]+sx*b[3]*.66,rw,b[2]+sz*b[5]*.9);g.add(w)}
     g.traverse(o=>{if(o.isMesh)o.castShadow=false});g.matrixAutoUpdate=false;g.visible=false;grp().add(g);rc.fb=g}
   // ---------- příjem polohy
-  function onPeer(u,d){if(Array.isArray(d)&&d[0]==='msr'){if(typeof MSR!=='undefined')try{MSR.netMsg(u,d)}catch(e){console.warn('msr',e)}return}if(Array.isArray(d)&&d[0]==='co'){if(typeof COOP!=='undefined')try{COOP.msg(u,d)}catch(e){console.warn('coop',e)}return}const rc=X.cars.get(u);if(!rc||!Array.isArray(d))return;
+  function onPeer(u,d){if(Array.isArray(d)&&d[0]==='meet'){if(typeof MEET!=='undefined')try{MEET.msg(u,d)}catch(e){console.warn('meet',e)}return}if(Array.isArray(d)&&d[0]==='msr'){if(typeof MSR!=='undefined')try{MSR.netMsg(u,d)}catch(e){console.warn('msr',e)}return}if(Array.isArray(d)&&d[0]==='co'){if(typeof COOP!=='undefined')try{COOP.msg(u,d)}catch(e){console.warn('coop',e)}return}const rc=X.cars.get(u);if(!rc||!Array.isArray(d))return;
     if(d[0]==='dm'){rc.dmg=d.slice(2).map(x=>+x||0);rc.dmgDirty=true;return}
     if(d[0]==='hit'){const st=MP.state(),me=st&&st.me&&st.me.slug;if(d[1]!==me||X.hitQ.length>8)return;const f=i=>{const v=+d[i];return isFinite(v)?v:0};
       X.hitQ.push({from:u,lx:f(2),ly:f(3),lz:f(4),dx:f(5),dy:f(6),dz:f(7),v:Math.min(25,Math.abs(f(8))),m:Math.max(300,Math.min(8000,f(9)||1400)),at:performance.now()});return}

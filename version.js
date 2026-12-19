@@ -1,7 +1,16 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.10.0';
+window.HOF_VERSION = '1.11.0';
 window.HOF_CHANGES = [
+  {
+    v: '1.11.0', at: '2026-12-19T19:30:00+01:00', items: [
+      ['nove', 'Lobby Město: po připojení i po „Na trať“ se objevíš na náhodném místě v pravém pruhu některé ulice. Dva hráči nikdy nedostanou stejné místo a nový spawn je vždy aspoň 16 m od ostatních aut.'],
+      ['trate', 'Střecha parkovacího domu je sraz: 20 očíslovaných výstavních míst, cedule SRAZ · VÝSTAVA a lampy u zídek. Zastav na místě a vystavuješ – ostatní nad tvým autem uvidí popisek s číslem, přezdívkou, autem, výkonem a motorem.'],
+      ['nove', 'Prohlídka auta (klávesa 3 nebo tlačítko 👀): kamera kolem dokola a karta s výkonem, motorem, uložením motoru, pohonem, hmotností a poměrem kg/k. Prohlédnout si můžeš svoje auto i vystavená auta ostatních.'],
+      ['nove', 'Kapota a víko motoru jdou otevřít (H): uvnitř je motorový prostor s motorem podle typu (řadová čtyřka a šestka, V6, V8, V10, V12, W16, plochá šestka), turba, sání, výfukové svody, chladič, baterie a nádržky. U aut s motorem uprostřed nebo vzadu se otevírá víko vzadu. Když otevřeš kapotu svého auta, uvidí ji otevřenou i ostatní.'],
+      ['nove', 'Lajky 👍 pro vystavená auta – majitel dostane upozornění a počet se ukazuje v popisku. Panel 🏁 Závody · 🅿 Sraz má tlačítko Na sraz, které tě přenese na volné výstavní místo.'],
+    ]
+  },
   {
     v: '1.10.0', at: '2026-12-19T15:40:00+01:00', items: [
       ['trate', 'Nová mapa Město: městečko s náměstím, kostelem, kašnou, ulicemi s chodníky a dlážděnými uličkami. Za řekou vede most do lehkého countryside se šotolinovou rally smyčkou (2,5 km) a velkým bahnobrodem (voda kolem 40 cm).'],
