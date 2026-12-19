@@ -1,0 +1,55 @@
+{
+  "w16": {
+    "name": "Tempesta W16 (čtyřturbový šestnáctiválec)",
+    "items": [
+      {
+        "k": "idle",
+        "ref": 900,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "Quad-turbocharged W16 hypercar engine idling, deep smooth bass rumble, close-mic exhaust, perfectly steady rpm, no revving, seamless loop"
+      },
+      {
+        "k": "low",
+        "ref": 2300,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "W16 hypercar engine under full load at constant low rpm, deep powerful bass drone with a soft turbo whistle, close-mic exhaust, steady pitch, no gear changes"
+      },
+      {
+        "k": "mid",
+        "ref": 3900,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "W16 quad-turbo hypercar engine under full load at constant mid rpm, thick roaring exhaust with a rising turbo whine, close-mic, steady pitch, no gear changes"
+      },
+      {
+        "k": "high",
+        "ref": 5700,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "W16 quad-turbo hypercar engine at constant high rpm under full load, intense deep roar with a loud jet-like turbo whine, close-mic exhaust, steady pitch, no gear changes"
+      },
+      {
+        "k": "off",
+        "ref": 3500,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "W16 hypercar engine coasting off throttle at constant mid rpm, soft burbling overrun, quiet turbo spooling down, close-mic exhaust, steady pitch"
+      },
+      {
+        "k": "bov",
+        "ref": 0,
+        "loop": false,
+        "d": 1.6,
+        "g": 1,
+        "p": "Big turbocharger blow-off valve release, sharp air whoosh followed by fluttering wastegate chatter, close-mic"
+      }
+    ]
+  }
+}

@@ -7669,9 +7669,37 @@ function auWake(){if(!AU||!AU.ac)return;const ac=AU.ac;if(ac.state!=='running'){
 for(const ev of['touchend','click','keydown'])addEventListener(ev,()=>{try{initAudio()}catch(e){}},{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AU)auWake()});
 // pick (and build) the engine voice for a car; safe to call before the audio context exists
-function setEngineSound(cfg){if(cfg)SNDK=sndId(cfg);if(!AU||AU.engK===SNDK)return;try{if(AU.eng)AU.eng.dispose();AU.eng=Engine(AU.ac,AU.eg,SND[SNDK],{noise:AU.nb,mob:MOB});AU.engK=SNDK}catch(e){console.warn('engine sound',e)}}
+function setEngineSound(cfg){if(cfg)SNDK=sndId(cfg);if(!AU||AU.engK===SNDK)return;try{if(AU.eng)AU.eng.dispose();if(AU.smp){AU.smp.dispose();AU.smp=null}
+    if(!AU.synG){AU.synG=AU.ac.createGain();AU.synG.connect(AU.eg)}AU.synG.gain.cancelScheduledValues(AU.ac.currentTime);AU.synG.gain.setValueAtTime(1,AU.ac.currentTime);
+    AU.eng=Engine(AU.ac,AU.synG,SND[SNDK],{noise:AU.nb,mob:MOB});AU.engK=SNDK;if(SMP_OF[SNDK])AU.smp=SampleEng(AU.ac,AU.eg,SMP_OF[SNDK],AU.synG)}catch(e){console.warn('engine sound',e)}}
+// ---- nahraný motor (ElevenLabs Sound Effects přes server /api/sfx, sady v sfx/sets.json): smyčky volnoběh / nízké / střední / vysoké otáčky pod zátěží + podtočení,
+// prolínané a přeladěné podle otáček, plyn mění poměr zátěž / podtočení, při ubrání plynu z vysokých otáček ofouknutí turba. Dokud se nenahraje (nebo když server zvuky nemá), hraje syntéza.
+const SMP_OF={v16w:'w16'};const SMPX={info:null,asked:0,bufs:new Map()};
+function smpInfo(){if(SMPX.info)return Promise.resolve(SMPX.info);if(Date.now()-SMPX.asked<30000)return Promise.resolve(null);SMPX.asked=Date.now();
+  return fetch('/api/sfx/info',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.on&&j.sets)SMPX.info=j;return SMPX.info}).catch(()=>null)}
+function smpBuf(ac,id){if(SMPX.bufs.has(id))return SMPX.bufs.get(id);const p=fetch('/api/sfx/a/'+id+'.mp3').then(r=>{if(!r.ok)throw new Error('sfx '+r.status);return r.arrayBuffer()})
+    .then(ab=>new Promise((ok,no)=>{try{const q=ac.decodeAudioData(ab,ok,no);if(q&&q.catch)q.catch(no)}catch(x){no(x)}})).catch(()=>{SMPX.bufs.delete(id);return null});SMPX.bufs.set(id,p);return p}
+function smpNorm(b){const d=b.getChannelData(0);let s2=0,n=0;for(let i=0;i<d.length;i+=7){s2+=d[i]*d[i];n++}const rms=Math.sqrt(s2/Math.max(1,n));return Math.max(.2,Math.min(6,.16/Math.max(1e-4,rms)))}
+function SampleEng(ac,dest,setK,synG){const S={ready:false,dead:false,v:{},one:{},out:ac.createGain(),pthr:0,lastT:0,idle:900};S.out.gain.value=0;S.out.connect(dest);
+  smpInfo().then(info=>{const items=info&&info.sets&&info.sets[setK];if(!items||S.dead)return;
+    Promise.all(items.map(it=>smpBuf(ac,it.id).then(b=>[it,b]))).then(arr=>{if(S.dead)return;const t=ac.currentTime;
+      for(const[it,b]of arr){if(!b)continue;const n=smpNorm(b)*(it.g||1);
+        if(it.loop){const src=ac.createBufferSource();src.buffer=b;src.loop=true;const g=ac.createGain();g.gain.value=0;src.connect(g);g.connect(S.out);src.start(t+.02,Math.random()*b.duration*.8);S.v[it.k]={src,g,ref:it.ref,n}}
+        else S.one[it.k]={buf:b,n}}
+      if(S.v.low&&S.v.mid&&S.v.high){S.ready=true;if(S.v.idle)S.idle=S.v.idle.ref;synG.gain.setTargetAtTime(0,t,.25)}})});   // synteticky motor ztlumit, až hraje nahrávka
+  const cl=(x,a,b)=>x<a?a:x>b?b:x;
+  S.update=function(rpm,thr,speed,eh,limOn,redline,gear){if(!S.ready)return;const t=ac.currentTime;if(t-S.lastT<.025)return;S.lastT=t;const V=S.v,dead=eh<.08||rpm<120;
+    const on=[V.low,V.mid,V.high],w=[0,0,0];if(rpm<=V.low.ref)w[0]=1;else if(rpm>=V.high.ref)w[2]=1;else{const k=rpm<V.mid.ref?0:1,a=on[k].ref,b=on[k+1].ref,x=(rpm-a)/(b-a);w[k]=Math.cos(x*Math.PI/2);w[k+1]=Math.sin(x*Math.PI/2)}
+    const idW=V.idle?cl(1-(rpm-S.idle*1.15)/(V.low.ref-S.idle*1.15),0,1)*(1-.6*thr):0,offK=V.off?(1-thr)*cl((rpm-1600)/900,0,1):0,onK=(.22+.78*thr)*(1-idW)*(V.off?1-.55*(1-thr):1);
+    const set=(v,gain,r)=>{if(!v)return;v.g.gain.setTargetAtTime(dead?0:gain*v.n,t,.06);v.src.playbackRate.setTargetAtTime(cl(r,.5,1.9),t,.03)};
+    on.forEach((v,i)=>set(v,w[i]*onK,rpm/v.ref));set(V.off,offK*(1-idW),rpm/(V.off?V.off.ref:1));set(V.idle,idW,Math.max(.8,rpm/S.idle));
+    const lvl=dead?0:(.35+.65*thr)*cl(rpm/(S.idle*.6),0,1)*2.9*(1+.5*idW);   // ~ stejná hlasitost jako syntéza (RMS)S.out.gain.cancelScheduledValues(t);
+    if(limOn){S.out.gain.setValueAtTime(lvl*.35,t);S.out.gain.setTargetAtTime(lvl,t+.03,.012)}else S.out.gain.setTargetAtTime(lvl,t,.05);
+    const bv=S.one.bov;if(bv&&S.pthr>.55&&thr<.25&&rpm>2800&&!dead){const src=ac.createBufferSource(),g=ac.createGain();src.buffer=bv.buf;g.gain.value=bv.n*.75*Math.min(1,rpm/5000);src.connect(g);g.connect(S.out);src.start(t)}S.pthr=thr};
+  S.dispose=function(){S.dead=true;const t=ac.currentTime;try{S.out.gain.cancelScheduledValues(t);S.out.gain.setTargetAtTime(0,t,.03)}catch(e){}setTimeout(()=>{for(const k in S.v)try{S.v[k].src.stop()}catch(e){}try{S.out.disconnect()}catch(e){}},200)};
+  return S}
 function sfxUpdate(rpm,thr,slip,speed,eh,lim,redline,gear){if(!AU||AU.muted)return;const t=AU.ac.currentTime,cv=typeof HELI!=='undefined'&&HELI.pilot?HELI.carVol():1;   // mise vrtulník: auto je daleko od kamery
-  AU.eg.gain.setTargetAtTime(cv,t,.05);if(AU.eng)AU.eng.update(rpm,thr,speed,eh,!!lim,redline,gear);
+  AU.eg.gain.setTargetAtTime(cv,t,.05);if(AU.eng)AU.eng.update(rpm,thr,speed,eh,!!lim,redline,gear);if(AU.smp)AU.smp.update(rpm,thr,speed,eh,!!lim,redline,gear);
   AU.sg.gain.setTargetAtTime(Math.min(.35,Math.max(0,slip-.25)*.9)*cv,t,.05);AU.bp.frequency.setTargetAtTime(1500+speed*14,t,.1);AU.wg.gain.setTargetAtTime(Math.min(.25,speed*.004)*cv,t,.1)}
 function sfxCrash(k){if(!AU||AU.muted)return;const ac=AU.ac,t=ac.currentTime,src=ac.createBufferSource();src.buffer=AU.nb;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=500+k*3500;const g=ac.createGain();g.gain.setValueAtTime(.2+k*.8,t);g.gain.exponentialRampToValueAtTime(.001,t+.25+k*.7);src.connect(f);f.connect(g);g.connect(AU.mg);src.start(t,Math.random(),1);
   const o=ac.createOscillator(),og=ac.createGain();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(35,t+.3);og.gain.setValueAtTime(.5*k+.1,t);og.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(og);og.connect(AU.mg);o.start(t);o.stop(t+.4)}

@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.11.2';
+window.HOF_VERSION = '1.12.0';
 window.HOF_CHANGES = [
+  {
+    v: '1.12.0', at: '2026-12-19T21:30:00+01:00', items: [
+      ['auta', 'Tempesta W16 má nahraný zvuk motoru z ElevenLabs: hluboký čtyřturbový šestnáctiválec. Volnoběh, nízké, střední a vysoké otáčky pod plynem i podtočení při ubrání se plynule prolínají a ladí podle otáček. Při ubrání plynu z vysokých otáček syčí turba, na omezovači motor zadrhává.'],
+      ['nove', 'Server vyrobí zvuky motorů jednou a uloží si je, stejně jako hlasy vysílačky. Dokud se nenahrají, nebo když server zvuky nemá, hraje původní syntetický zvuk.'],
+    ]
+  },
   {
     v: '1.11.2', at: '2026-12-19T19:20:00+01:00', items: [
       ['opravy', 'iPhone: zvuk hry a hlasy vysílačky hrají i s přepínačem ticha (jako video) a po návratu do aplikace nebo po hovoru se zvuk sám obnoví. Audio se odemyká při každém dotyku, ne jen při prvním.'],
