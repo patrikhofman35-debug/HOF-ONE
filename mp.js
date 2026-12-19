@@ -24,7 +24,7 @@ module.exports = function mp(ctx) {
   let archQ = Promise.resolve();
   function archAdd(m) { chatAll.push(m); const line = JSON.stringify(m) + '\n'; archQ = archQ.then(() => fs.promises.appendFile(ARCH, line)).catch(e => console.warn('chat archiv:', e.message)); }
 
-  const MAX_MEMBERS = 4, MAX_SESS = 200, MAX_FRIENDS = 200, MAX_REQ = 100;
+  const MAX_MEMBERS = 4, MAX_LOBBY = 10, MAX_SESS = 200, MAX_FRIENDS = 200, MAX_REQ = 100;
   const MAPS = ['okruh', 'rally', 'hill', 'trial'];                  // letiště nemá závod
   const ONE_RUN = { hill: 1, trial: 1 };                            // hillclimb a trial = jeden výjezd
   const FREE_MAP = 'hill';                                          // společná volná jízda jen na Hillclimbu
@@ -67,13 +67,14 @@ module.exports = function mp(ctx) {
     let id; do { id = crypto.randomBytes(4).toString('hex'); } while (sessions.has(id));
     const s = { id, name: cleanTxt(o.name, 32) || ('Závod hráče ' + nickOf(host)), host, mode: modeOf(o.mode), map: MAPS.includes(o.map) ? o.map : 'okruh', laps: 3, pub: o.pub !== false,
       state: 'lobby', startAt: 0, endAt: 0, firstFin: 0, race: 0, members: new Map(), at: Date.now() };
-    if (s.mode === 'free') s.map = FREE_MAP; if (isCoop(s)) s.map = 'pursuit'; s.swap = false; setLaps(s, o.laps); sessions.set(id, s); return s;
+    if (s.mode === 'free') s.map = FREE_MAP; if (isLobby(s)) s.map = 'mesto'; if (isCoop(s)) s.map = 'pursuit'; s.swap = false; setLaps(s, o.laps); sessions.set(id, s); return s;
   }
   // režimy: race = závod, free = volná jízda (jen Hillclimb), scrap = Scrapmatch (závod, ve kterém vyhraje i ten, kdo vyřadí všechny soupeře)
-  const modeOf = x => x === 'free' ? 'free' : x === 'scrap' ? 'scrap' : x === 'mhunt' ? 'mhunt' : x === 'mesc' ? 'mesc' : 'race';
+  const modeOf = x => x === 'lobby' ? 'lobby' : x === 'free' ? 'free' : x === 'scrap' ? 'scrap' : x === 'mhunt' ? 'mhunt' : x === 'mesc' ? 'mesc' : 'race';
   // mise pro 2 hráče (vždy Rallye Pursuit, max 2): mhunt = pilot + střelec Mi-28, mesc = řidič jeepu + kulometčík; role A (pilot / řidič) má hostitel, „swap“ je prohodí
   const isCoop = s => s.mode === 'mhunt' || s.mode === 'mesc';
-  const maxOf = s => isCoop(s) ? 2 : MAX_MEMBERS;
+  const isLobby = s => s.mode === 'lobby';      // Město: stálá společná volná jízda pro 10 hráčů (připojení jedním tlačítkem z hlavní nabídky)
+  const maxOf = s => isCoop(s) ? 2 : isLobby(s) ? MAX_LOBBY : MAX_MEMBERS;
   const isScrap = s => s.mode === 'scrap';
   // Scrapmatch: zůstal-li v závodě jediný nevyřazený jezdec, vyhrává hned (vyřazení = zničený motor / utržená kola, hlásí to jezdec sám, nebo odchod)
   function checkScrap(s) {
@@ -85,8 +86,8 @@ module.exports = function mp(ctx) {
     for (const m of racers) if (!m.fin && !m.wreck && m !== alive[0]) m.dnf = true;
     s.state = 'done'; s.endAt = Date.now();
   }
-  function setLaps(s, n) { n = Math.round(+n || 3); s.laps = ONE_RUN[s.map] || s.mode === 'free' || isCoop(s) ? 1 : Math.max(1, Math.min(20, n)); }
-  const isFree = s => s.mode === 'free';
+  function setLaps(s, n) { n = Math.round(+n || 3); s.laps = ONE_RUN[s.map] || isFree(s) || isCoop(s) ? 1 : Math.max(1, Math.min(20, n)); }
+  const isFree = s => s.mode === 'free' || s.mode === 'lobby';
   function addMember(s, u) {
     s.members.set(u, { slug: u, ready: true, auto: false, car: '', cv: null, grid: -1, fin: null, dnf: false, wreck: null, win: '', racing: false, at: Date.now() });
     memberOf.set(u, s.id); dropInvite(u, s.id);
@@ -209,7 +210,7 @@ module.exports = function mp(ctx) {
         if (s.members.has(me) && !s.members.get(me).left) return ok({ id: s.id });
         const invited = (invites.get(me) || []).some(i => i.sid === s.id), friendOfHost = frGet(s.host).f.includes(me);
         if (!s.pub && !invited && !friendOfHost) return err('Tahle session je soukromá – potřebuješ pozvánku.', 403);
-        if ([...s.members.values()].filter(m => !m.left).length >= maxOf(s)) return err(isCoop(s) ? 'Mise pro 2 hráče je plná.' : 'Session je plná – na trati můžou být max ' + MAX_MEMBERS + ' hráči.', 409);
+        if ([...s.members.values()].filter(m => !m.left).length >= maxOf(s)) return err(isCoop(s) ? 'Mise pro 2 hráče je plná.' : isLobby(s) ? 'Lobby města je plné (10 hráčů) – zkus to za chvíli.' : 'Session je plná – na trati můžou být max ' + MAX_MEMBERS + ' hráči.', 409);
         if (!isFree(s) && (s.state === 'countdown' || s.state === 'race')) return err('Závod právě běží – připoj se, až skončí.', 409);
         const cur = mySess(); if (cur && cur !== s) removeMember(cur, me, 'switch');
         addMember(s, me);
@@ -219,9 +220,20 @@ module.exports = function mp(ctx) {
         }
         touchSession(s); return ok({ id: s.id });
       }
+      case 'lobby-join': {          // Město: připojit se do lobby s volným místem (nebo založit nové), rovnou na mapu
+        const cur = mySess(), act = x => [...x.members.values()].filter(m => !m.left).length;
+        let s = [...sessions.values()].find(x => isLobby(x) && x.state === 'race' && (x === cur || act(x) < maxOf(x)));
+        if (cur && cur === s) return ok({ id: s.id });
+        if (cur) removeMember(cur, me, 'switch');
+        if (!s) { if (sessions.size >= MAX_SESS) return err('Teď běží moc session, zkus to za chvíli.', 503); s = newSession(me, { mode: 'lobby', name: 'Město · lobby', pub: true }); s.state = 'race'; s.startAt = Date.now(); s.race = 1; }
+        addMember(s, me); const used = new Set([...s.members.values()].filter(m => m.racing && !m.left).map(m => m.grid)); let g = 0; while (used.has(g)) g++;
+        const m = s.members.get(me); m.racing = true; m.ready = true; m.grid = g; if (d.car != null) m.car = cleanTxt(d.car, 40);
+        touchSession(s); return ok({ id: s.id });
+      }
       case 'sess-leave': { const s = mySess(); if (s) removeMember(s, me, 'leave'); return ok(); }
       case 'sess-set': {
         const s = mySess(); if (!s) return err('Nejsi v žádné session.'); if (s.host !== me) return err('Nastavení mění jen hostitel.', 403);
+        if (isLobby(s)) return err('Lobby města se nenastavuje – je pro všechny.', 409);
         if (s.state === 'countdown' || s.state === 'race') return err('Během závodu nastavení měnit nejde.', 409);
         const oldMap = s.map, oldMode = s.mode;
         if (d.name != null) s.name = cleanTxt(d.name, 32) || s.name;

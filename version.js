@@ -1,7 +1,17 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.9.24';
+window.HOF_VERSION = '1.10.0';
 window.HOF_CHANGES = [
+  {
+    v: '1.10.0', at: '2026-12-19T15:40:00+01:00', items: [
+      ['trate', 'Nová mapa Město: městečko s náměstím, kostelem, kašnou, ulicemi s chodníky a dlážděnými uličkami. Za řekou vede most do lehkého countryside se šotolinovou rally smyčkou (2,5 km) a velkým bahnobrodem (voda kolem 40 cm).'],
+      ['trate', 'Parkovací dům se 3 patry a pojízdnou střechou na srazy. Mezi patry vedou rampy, výtah vyveze auto do kteréhokoli patra (P, 1, 2, 3, Střecha).'],
+      ['nove', 'Město je multiplayer lobby: největší tlačítko v hlavní nabídce tě rovnou připojí k ostatním (až 10 hráčů), jezdíte spolu s kolizemi.'],
+      ['nove', 'Závody ve městě: Čtvrtka (402 m z místa po průmyslové ulici, dva pruhy a semafor), Uličky (2 kola městem), Rally smyčka a Bahnobrod (stát 6 s v brodu = konec). Spustíš je tlačítkem 🏁 Závody nebo klávesou 2 v zóně u startu. Během závodu máš vlastní závodní HUD s časem, kontrolními body a mezičasy a rekord se ukládá pro každé auto.'],
+      ['nove', 'V lobby se závod svolává: ostatní uvidí pozvánku (připojení klávesou 2), po 10 s nebo po stisku Start teď se všichni přenesou na rozestavená místa a odstartují spolu. Během závodu vidíš svou pozici, na konci tabulku výsledků všech jezdců.'],
+      ['opravy', 'Ve volné jízdě v multiplayeru teď ostatní vidí tvé skutečné auto i po připojení do už běžící jízdy.'],
+    ]
+  },
   {
     v: '1.9.24', at: '2026-12-18T23:45:00+01:00', items: [
       ['auta', 'Nové auto Falke RS Rally Special (kategorie Rally): zvednuté kupé s motorem vzadu, černé rozšířené blatníky a pruhy Rallye. Plochý šestiválec biturbo 353 kW, pohon všech kol a šotolinové gumy. Řízení je nejpřesnější ze všech rallyových aut.'],

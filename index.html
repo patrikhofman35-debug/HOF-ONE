@@ -158,6 +158,7 @@ body.touch .rchint{display:none}
 .hbb b{font-style:normal;font-weight:800;font-size:19px;letter-spacing:.02em}
 .hbb:active{transform:translateY(1px);box-shadow:none}
 .hbb.red{background:var(--ac);border-color:var(--ac);color:#04201c;box-shadow:0 6px 24px rgba(39,224,208,.22)}.hbb.red b{text-shadow:none}
+.hbb.city{min-height:96px;background:linear-gradient(135deg,#27e0d0,#1d8fd8);border-color:#27e0d0;color:#04201c;box-shadow:0 8px 30px rgba(39,224,208,.3)}.hbb.city b{font-size:34px}.hbb.city small{font-size:13px}
 .hbb.yel{background:rgba(255,255,255,.06);color:var(--tx)}.hbb.yel:hover{background:rgba(255,255,255,.1);border-color:rgba(39,224,208,.5)}
 .hbb.sm b{font-size:17px}
 .hbb:focus-visible{outline:2px solid var(--ac)}
@@ -484,6 +485,7 @@ setTimeout(function(){if(L.on&&!L.fin){L.msg("Načítání trvá neobvykle dlouh
 <p class="hblead">Okruh, rally, hillclimb, trial i letiště. Měkká fyzika, deformace a skutečné jízdní vlastnosti. Zdarma na počítači i na mobilu.</p>
 <div id="mmWho" class="hbwho"></div>
 <div class="hbbtns">
+<button id="mmCity" class="hbb city"><b>🏙 Město</b><small>lobby pro 10 hráčů · srazy na střeše · čtvrtka · uličky · rally · bahnobrod</small></button>
 <button id="mmPlay" class="hbb red"><b id="mmPlayT">Hrát</b><small id="mmPlaySub"></small></button>
 <div class="hbmis" id="mmMis"><button id="mmMisE" class="hbb mis"><b>🚁 Mise: útěk</b><small>v rallye autě před vrtulníkem</small></button><button id="mmMisH" class="hbb mis"><b>🚁 Mise: vrtulník</b><small>pilotuješ Mi-28 a lovíš auto</small></button><button id="mmMisL" class="hbb mis"><b>🚁 Mise: převoz</b><small>CH-47 přenese jeep přes řeku</small></button></div>
 <button id="mmMp" class="hbb yel mpbtn"><b>Multiplayer <span id="mmMpN" class="mpn" style="display:none"></span></b><small id="mmMpSub">Závod až pro 4 hráče · kolize · přátelé · pozvánky</small></button>
@@ -4475,9 +4477,9 @@ var MSR=(function(){
       {id:'drag',n:'Čtvrtka',d:'402 m z místa po průmyslové ulici, dva pruhy, semafor',start:{x:D.x0-1,z:D.z+D.lanes[0],yaw:0,lanes:D.lanes.map(o=>({x:D.x0-1,z:D.z+o}))},drag:true,zone:W.raceZones.drag},
       {id:'city',n:'Uličky',d:'2 kola městem: náměstí, Kostelní ulička, Severní, Východní, Jižní, Západní',start:{x:-28,z:3,yaw:0},laps:2,zone:W.raceZones.city,
         cps:[[0,-40],[0,-150],[60,-200],[140,-140],[140,0],[140,150],[60,220],[-60,220],[-140,150],[-140,40],[-60,0],[-22,2]].map(p=>({x:p[0],z:p[1],r:14}))},
-      {id:'rally',n:'Rally smyčka',d:'2,5 km šotoliny za řekou, přes bahnobrod, 1 kolo',start:{x:T.x[3],z:T.z[3],yaw:T.yaw[3]},laps:1,zone:W.raceZones.rally,
+      {id:'rally',n:'Rally smyčka',d:'2,5 km šotoliny za řekou, přes bahnobrod, 1 kolo',start:{x:T.x[3],z:T.z[3],yaw:T.yaw[3]},ti:3,laps:1,zone:W.raceZones.rally,
         cps:(()=>{const a=[];for(let i=120;i<M-40;i+=120)a.push(tp(i));a.push(tp(M-4));return a})()},
-      {id:'ford',n:'Bahnobrod',d:'projeď velký brod a neuvízni (stát 6 s = konec)',start:{x:T.x[(F.i-55+M)%M],z:T.z[(F.i-55+M)%M],yaw:T.yaw[(F.i-55+M)%M]},laps:1,ford:true,zone:W.raceZones.ford,
+      {id:'ford',n:'Bahnobrod',d:'projeď velký brod a neuvízni (stát 6 s = konec)',start:{x:T.x[(F.i-55+M)%M],z:T.z[(F.i-55+M)%M],yaw:T.yaw[(F.i-55+M)%M]},ti:(F.i-55+M)%M,laps:1,ford:true,zone:W.raceZones.ford,
         cps:[tp(F.i),tp((F.i+40)%M)]}]};
     return DEFS}
   // ---- UI ----
@@ -4490,13 +4492,18 @@ var MSR=(function(){
     '#msrHud .t{font:800 30px ui-monospace,Menlo,monospace;letter-spacing:.02em}#msrHud .s{color:#9aa6b2;font-size:12px}#msrCd{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);z-index:33;font:900 92px system-ui;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.6);display:none;pointer-events:none}'+
     '#msrZone{position:absolute;bottom:150px;left:50%;transform:translateX(-50%);z-index:31;background:rgba(12,16,22,.88);border:1px solid rgba(39,224,208,.5);border-radius:10px;padding:8px 12px;color:#fff;font:600 13px system-ui;display:none;align-items:center;gap:10px}'+
     '#msrRes{position:absolute;top:70px;left:50%;transform:translateX(-50%);z-index:33;width:min(360px,92vw);background:rgba(12,16,22,.95);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:14px;color:#fff;font:14px system-ui;text-align:center;display:none}'+
-    '#msrRes .t{font:800 34px ui-monospace,Menlo,monospace;margin:6px 0}#msrRes .rw{margin:4px 0;color:#c9d2dc}';
+    '#msrRes .t{font:800 34px ui-monospace,Menlo,monospace;margin:6px 0}#msrRes .rw{margin:4px 0;color:#c9d2dc}'+
+    '#msrInv{position:absolute;bottom:196px;left:50%;transform:translateX(-50%);z-index:32;background:rgba(12,16,22,.92);border:1px solid #ffb547;border-radius:10px;padding:8px 12px;color:#fff;font:600 13px system-ui;display:none;align-items:center;gap:10px;max-width:92vw}'+
+    '.msrTb{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}.msrTb td{padding:3px 6px;border-top:1px solid rgba(255,255,255,.08);text-align:left}.msrTb td:last-child{text-align:right;font-family:ui-monospace,Menlo,monospace}.msrTb tr.me td{color:#27e0d0;font-weight:700}'+
+    '#msrHud .bts{display:flex;gap:6px;justify-content:center;margin-top:6px}#msrHud .ro{color:#c9d2dc;font-size:12px;margin-top:4px}#msrHud .ps{font:800 15px system-ui;color:#ffb547}';
     document.head.appendChild(st)}
-  function mk(){if(ui)return;css();const d=document.createElement('div');d.innerHTML='<button id="msrBtn">🏁 Závody</button><div id="msrPan"></div><div id="msrHud"></div><div id="msrCd"></div><div id="msrZone"></div><div id="msrRes"></div>';
+  function mk(){if(ui)return;css();const d=document.createElement('div');d.innerHTML='<button id="msrBtn">🏁 Závody</button><div id="msrPan"></div><div id="msrHud"></div><div id="msrCd"></div><div id="msrZone"></div><div id="msrInv"></div><div id="msrRes"></div>';
     while(d.firstChild)document.body.appendChild(d.firstChild);ui=1;
     $('msrBtn').onclick=()=>panel(!S.pan);
     $('msrPan').onclick=e=>{const b=e.target.closest('[data-go]');if(b){panel(false);start(b.dataset.go,true)}if(e.target.closest('.msrX'))panel(false)};
     $('msrZone').onclick=e=>{if(e.target.closest('[data-go]'))start(S.zone,false)};
+    $('msrInv').onclick=e=>{if(e.target.closest('[data-j]'))join()};
+    $('msrHud').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;const a=b.dataset.h;if(a==='go')netGo();else if(a==='x')leave()};
     $('msrRes').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;$('msrRes').style.display='none';if(a==='again'&&S.res)start(S.res.id,true)}}
   function panel(on){mk();S.pan=on;const p=$('msrPan');if(!on){p.style.display='none';return}const D=defs();if(!D)return;
     p.innerHTML='<button class="msrX">×</button><h3>🏁 Závody ve městě</h3>'+D.list.map(r=>{const b=getBest(r.id);return'<div class="r"><div><b>'+r.n+'</b><small>'+r.d+'</small></div><span class="bt">'+(b?fmtT(b):'–')+'</span><button class="msrGo" data-go="'+r.id+'">Start</button></div>'}).join('')+
@@ -4505,20 +4512,61 @@ var MSR=(function(){
   const pos=()=>{const Sm=R.sim,P=Sm.P;let x=0,y=0,z=0;for(const w of Sm.wheels){x+=P[w.i*3];y+=P[w.i*3+1];z+=P[w.i*3+2]}return[x/4,y/4,z/4]};
   function place(st){const Sm=R.sim,L=R.L||4.5,c=Math.cos(st.yaw),s=Math.sin(st.yaw);spawn(Sm,st.x-c*L,st.z+s*L,st.yaw);for(let f=0;f<40;f++)simStep(Sm,1/60,{});Sm.V.fill(0);syncAfterTeleport(R)}
   function start(id,tele,opt){const D=defs();if(!D||!R||!R.sim)return;const r=D.list.find(q=>q.id===id);if(!r)return;opt=opt||{};
-    if(window.MP&&MP.active&&MP.active()&&!opt.remote&&MSR.mp&&MSR.mp.invite)MSR.mp.invite(r.id);
-    S.def=r;S.lane=opt.lane||0;const st=r.drag?Object.assign({yaw:0},r.start.lanes[S.lane%r.start.lanes.length]):r.start;
+    if(!opt.remote&&net()){host(r);return}
+    S.def=r;S.lane=opt.lane||0;S.net=!!opt.net;const st=r.drag?Object.assign({yaw:0},r.start.lanes[S.lane%r.start.lanes.length]):opt.net&&opt.n>1?slotSt(r,S.lane):r.start;
     if(tele||r.drag)place(st);S.st='cd';S.cd=opt.cd||3.2;S.t=0;S.cp=0;S.lap=1;S.stuck=0;S.spl=[];S.res=null;S.go=0;$('msrRes').style.display='none';panel(false);S.last=Math.ceil(S.cd)}
   function finish(ok,why){const r=S.def;S.st='done';const t=S.t,p=pos();let html='<div style="color:#9aa6b2">'+r.n+'</div>';
     if(ok){const b0=getBest(r.id),nb=!b0||t<b0;if(nb)setBest(r.id,t);html+='<div class="t">'+fmtT(t)+'</div>'+(r.drag?'<div class="rw">rychlost v cíli '+Math.round(S.trap*3.6)+' km/h</div>':'')+
         '<div class="rw">'+(nb?'🏆 Nový osobní rekord'+(b0?' (o '+(b0-t).toFixed(2)+' s)':''):'rekord '+fmtT(b0))+'</div>';try{beep(880,.25,.2);setTimeout(()=>beep(1320,.35,.2),220)}catch(e){}}
     else html+='<div class="t" style="color:#ff7a5a">'+why+'</div>';
     S.res={id:r.id,t,ok};html+='<div style="margin-top:10px;display:flex;gap:8px;justify-content:center"><button class="msrGo" data-a="again">Znovu</button><button class="msrGo" data-a="close" style="background:#2a333e;color:#fff">Zavřít</button></div>';
-    const e=$('msrRes');e.innerHTML=html;e.style.display='block';if(MSR.mp&&MSR.mp.done)MSR.mp.done(r.id,ok?t:null)}
-  function abort(){if(S.st==='idle')return;S.st='idle';S.def=null;hud();$('msrCd').style.display='none'}
-  function hud(){const h=$('msrHud');if(!h)return;if(S.st!=='run'&&S.st!=='cd'){h.style.display='none';return}const r=S.def,n=r.cps?r.cps.length:1;
-    h.style.display='block';h.innerHTML='<div class="s">'+r.n+(r.laps>1?' · kolo '+S.lap+'/'+r.laps:'')+'</div><div class="t">'+fmtT(S.t)+'</div><div class="s">'+(r.drag?'402 m · '+Math.round(R.sim.ctrl.speed*3.6)+' km/h':r.ford?'neuvízni v brodu':'kontrolní bod '+Math.min(S.cp+1,n)+'/'+n)+(S.spl.length?' · '+S.spl.map(fmtT).slice(-1)[0]:'')+'</div><div class="s" style="margin-top:2px;opacity:.75">Esc · zrušit</div>'}
+    if(S.net){N.res[me()]=ok?t:-1;tx(['msr','fin',N.key,ok?+t.toFixed(3):-1]);html+='<table class="msrTb" id="msrTb"></table>'}
+    const e=$('msrRes');e.innerHTML=html;e.style.display='block';if(S.net)table()}
+  function abort(){if(S.st==='idle')return;if(S.st==='gather'){leave();return}if(S.net&&(S.st==='run'||S.st==='cd')){N.res[me()]=-1;tx(['msr','fin',N.key,-1])}S.st='idle';S.def=null;S.net=false;hud();$('msrCd').style.display='none'}
+  // ---- multiplayer v lobby: svolání soupeřů (10 s), společný start na rozestavených místech, živé pořadí, tabulka výsledků ----
+  const N={key:null,host:null,id:null,ro:[],t:0,end:0,snd:0,inv:null,res:{},prog:{},prT:0,seen:0};const wall=()=>performance.now();
+  const me=()=>{try{const a=HOFAUTH.get();return a&&a.slug||'me'}catch(e){return'me'}};
+  const net=()=>{try{return!!(window.MP&&MP.active()&&MP.free()&&window.RMP&&RMP.ws())}catch(e){return false}};
+  const tx=a=>{try{RMP.raw(a)}catch(e){}};
+  const nick=u=>{if(u===me())return'Ty';const rc=window.RMP&&RMP.peer(u);return rc&&rc.nick||u};
+  const cap=r=>r.drag?2:10;
+  function slotSt(r,k){const row=k>>1,sd=k&1?1:-1;let x,z,yaw;
+    if(r.ti!=null){const T=WORLD.track,i=((r.ti-row*4)%T.M+T.M)%T.M;x=T.x[i];z=T.z[i];yaw=T.yaw[i]}else{yaw=r.start.yaw;x=r.start.x-Math.cos(yaw)*8*row;z=(r.id==='city'?.5:r.start.z)+Math.sin(yaw)*8*row}
+    return{x:x+Math.sin(yaw)*2.3*sd,z:z+Math.cos(yaw)*2.3*sd,yaw}}
+  function host(r){N.key=me()+':'+Date.now().toString(36);N.host=me();N.id=r.id;N.ro=[me()];N.t=10;N.end=wall()+10000;N.snd=0;N.res={};N.prog={};N.inv=null;S.def=r;S.st='gather';panel(false);$('msrRes').style.display='none'}
+  function join(){const v=N.inv;if(!v||S.st==='run'||S.st==='cd'||S.st==='gather')return;const D=defs();const r=D&&D.list.find(q=>q.id===v.id);if(!r)return;
+    N.key=v.key;N.host=v.u;N.id=v.id;N.ro=v.ro.slice();N.end=v.at+v.tl*1000;N.t=v.tl;N.seen=wall();N.res={};N.prog={};N.inv=null;S.def=r;S.st='gather';$('msrRes').style.display='none';panel(false);tx(['msr','join',N.key])}
+  function leave(){if(S.st!=='gather')return;tx(['msr',N.host===me()?'x':'leave',N.key]);S.st='idle';S.def=null;N.key=null;hud()}
+  function netGo(){if(S.st!=='gather'||N.host!==me())return;tx(['msr','go',N.key,N.id,N.ro]);begin(N.ro)}
+  function begin(ro){const k=ro.indexOf(me());if(k<0){S.st='idle';S.def=null;toast('🏁 Závod je plný – příště');return}N.ro=ro.slice();N.res={};N.prog={};start(N.id,true,{remote:true,net:true,lane:k,n:ro.length,cd:3.6})}
+  function prog(){const r=S.def;if(!r)return 0;if(S.st==='done')return 1e7-S.t;const p=pos();if(r.drag)return p[0];const q=r.cps[S.cp]||r.cps[r.cps.length-1];return((S.lap-1)*r.cps.length+S.cp)*1000-Math.min(999,Math.hypot(p[0]-q.x,p[2]-q.z))}
+  function place2(){const m=me(),pr=u=>u===m?prog():N.res[u]>0?1e7-N.res[u]:N.res[u]===-1?-2e9:(N.prog[u]??-1e9),p0=pr(m);return[1+N.ro.filter(u=>u!==m&&pr(u)>p0).length,N.ro.length]}
+  function table(){const tb=$('msrTb');if(!tb)return;const m=me();const rows=N.ro.map(u=>({u,t:N.res[u]})).sort((a,b)=>(a.t>0?a.t:a.t===-1?1e9:5e8)-(b.t>0?b.t:b.t===-1?1e9:5e8));
+    tb.innerHTML=rows.map((x,i)=>'<tr'+(x.u===m?' class="me"':'')+'><td>'+(x.t>0?i+1+'.':'')+'</td><td>'+nick(x.u).replace(/</g,'&lt;')+'</td><td>'+(x.t>0?fmtT(x.t):x.t===-1?'nedokončil':'jede…')+'</td></tr>').join('')}
+  function netMsg(u,d){const a=d[1],key=d[2];if(typeof MAPID==='undefined'||MAPID!=='mesto')return;const now=performance.now();
+    if(a==='inv'){if(N.key===key&&S.st==='gather'){N.ro=d[5]||N.ro;N.end=now+(+d[4]||0)*1000;N.seen=now;return}if(S.st==='run'||S.st==='cd'||S.st==='gather')return;
+      const D=defs(),r=D&&D.list.find(q=>q.id===d[3]);if(!r||(d[5]||[]).length>=cap(r))return;N.inv={u,key,id:d[3],tl:+d[4]||0,ro:d[5]||[u],at:now,n:r.n};return}
+    if(a==='x'){if(N.inv&&N.inv.key===key)N.inv=null;if(N.key===key&&S.st==='gather'){S.st='idle';S.def=null;toast('🏁 '+nick(u)+' závod zrušil')}return}
+    if(N.key!==key)return;
+    if(a==='join'){if(N.host===me()&&S.st==='gather'&&!N.ro.includes(u)&&N.ro.length<cap(S.def)){N.ro.push(u);N.snd=0;tx(['msr','inv',N.key,N.id,+Math.max(0,(N.end-now)/1000).toFixed(1),N.ro]);N.snd=now+800;try{beep(700,.12,.14)}catch(e){}}return}
+    if(a==='leave'){if(N.host===me()&&S.st==='gather'){N.ro=N.ro.filter(x=>x!==u);N.snd=0}return}
+    if(a==='go'){if(S.st==='gather'&&N.host===u)begin(d[4]||[]);return}
+    if(a==='pr'){N.prog[u]=+d[3];return}
+    if(a==='fin'){N.res[u]=+d[3];table();return}}
+  function netTick(dt){const iv=$('msrInv');
+    if(N.inv&&(wall()-N.inv.at>3500||S.st==='run'||S.st==='cd'||S.st==='gather'))N.inv=null;
+    if(N.inv){const v=N.inv;iv.style.display='flex';iv.innerHTML='<span>🏁 <b>'+nick(v.u).replace(/</g,'&lt;')+'</b> svolává závod <b>'+v.n+'</b> · start za '+Math.max(0,Math.ceil(v.tl-(performance.now()-v.at)/1000))+' s · '+v.ro.length+' jezdců</span><button class="msrGo" data-j="1">Připojit (2)</button>'}else iv.style.display='none';
+    if(S.st==='gather'){const w=wall();N.t=(N.end-w)/1000;if(N.host===me()){if(w>=N.snd){N.snd=w+800;tx(['msr','inv',N.key,N.id,+Math.max(0,N.t).toFixed(1),N.ro])}if(N.t<=0)netGo()}
+      else if(w-N.seen>5000){S.st='idle';S.def=null;toast('🏁 Svolání závodu skončilo')}}
+    if(S.net&&(S.st==='run'||S.st==='cd')&&wall()>=N.prT){N.prT=wall()+400;tx(['msr','pr',N.key,Math.round(prog())])}}
+  function gatherHud(){const h=$('msrHud'),r=S.def,hs=N.host===me();h.style.display='block';
+    h.innerHTML='<div class="s">'+r.n+' · svolávání jezdců</div><div class="t">'+Math.max(0,Math.ceil(N.t))+' s</div><div class="ro">'+N.ro.map(u=>nick(u).replace(/</g,'&lt;')).join(' · ')+' ('+N.ro.length+'/'+cap(r)+')</div>'+
+      '<div class="s">'+(hs?'ostatní v lobby vidí pozvánku – Start přenese všechny na start':'čekáš na start od '+nick(N.host).replace(/</g,'&lt;'))+'</div><div class="bts">'+(hs?'<button class="msrGo" data-h="go">Start teď</button>':'')+'<button class="msrGo" data-h="x" style="background:#2a333e;color:#fff">'+(hs?'Zrušit':'Odejít')+'</button></div>'}
+  function hud(){const h=$('msrHud');if(!h)return;if(S.st==='gather'){gatherHud();return}if(S.st!=='run'&&S.st!=='cd'){h.style.display='none';return}const r=S.def,n=r.cps?r.cps.length:1;
+    h.style.display='block';h.innerHTML='<div class="s">'+r.n+(r.laps>1?' · kolo '+S.lap+'/'+r.laps:'')+'</div><div class="t">'+fmtT(S.t)+'</div><div class="s">'+(r.drag?'402 m · '+Math.round(R.sim.ctrl.speed*3.6)+' km/h':r.ford?'neuvízni v brodu':'kontrolní bod '+Math.min(S.cp+1,n)+'/'+n)+(S.spl.length?' · '+S.spl.map(fmtT).slice(-1)[0]:'')+'</div>'+(S.net&&N.ro.length>1?(()=>{const q=place2();return'<div class="ps">pozice '+q[0]+'/'+q[1]+'</div>'})():'')+'<div class="s" style="margin-top:2px;opacity:.75">Esc · zrušit</div>'}
   function tick(dt){const on=typeof MAPID!=='undefined'&&MAPID==='mesto'&&R&&R.sim;mk();
-    $('msrBtn').style.display=on&&S.st!=='run'&&S.st!=='cd'?'block':'none';if(!on){if(S.st!=='idle')abort();$('msrZone').style.display='none';if(S.pan)panel(false);return}
+    $('msrBtn').style.display=on&&S.st!=='run'&&S.st!=='cd'&&S.st!=='gather'?'block':'none';if(!on){if(S.st!=='idle')abort();$('msrZone').style.display='none';$('msrInv').style.display='none';N.inv=null;if(S.pan)panel(false);return}
+    netTick(dt);if(S.st==='gather'){$('msrZone').style.display='none';hud();return}
     const p=pos(),C=R.sim.ctrl;
     if(S.st==='idle'||S.st==='done'){const D=defs();let z=null;if(D&&C.speed<2.5)for(const r of D.list)if(Math.hypot(p[0]-r.zone.x,p[2]-r.zone.z)<r.zone.r){z=r;break}
       S.zone=z?z.id:null;const ze=$('msrZone');if(z){ze.style.display='flex';ze.innerHTML='<span>🏁 <b>'+z.n+'</b> · '+z.d+'</span><button class="msrGo" data-go="1">Start (2)</button>'}else ze.style.display='none';return}
@@ -4533,10 +4581,10 @@ var MSR=(function(){
         if(S.t>600)finish(false,'Čas vypršel')}
       hud()}}
   function hold(){return S.st==='cd'}
-  function key(e){if(typeof MAPID==='undefined'||MAPID!=='mesto')return false;if(e.code==='Digit2'||e.code==='Numpad2'){if(S.st==='run'||S.st==='cd')return true;if(S.zone)start(S.zone,false);else panel(!S.pan);return true}
-    if(e.code==='Escape'&&(S.st==='run'||S.st==='cd')){abort();return true}return false}
+  function key(e){if(typeof MAPID==='undefined'||MAPID!=='mesto')return false;if(e.code==='Digit2'||e.code==='Numpad2'){if(S.st==='run'||S.st==='cd'||S.st==='gather')return true;if(N.inv){join();return true}if(S.zone)start(S.zone,false);else panel(!S.pan);return true}
+    if(e.code==='Escape'&&(S.st==='run'||S.st==='cd'||S.st==='gather')){abort();return true}return false}
   try{addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName||'';if(e.repeat||/INPUT|SELECT|TEXTAREA/.test(tg))return;if(key(e)){e.preventDefault();e.stopImmediatePropagation()}},true)}catch(e){}
-  return{tick,hold,key,start,abort,panel,defs,state:()=>S,fmt:fmtT}})();
+  return{tick,hold,key,start,abort,panel,defs,netMsg,join,netGo,state:()=>S,N,fmt:fmtT}})();
 // ---- gen.js ----
 // ===== procedural car -> OBJ text (built-in Jeep + test cars) =====
 // station: [x, yb, ys, yl, yt, wb, ws, wl, wt]; ring order: bottomL, sideL, beltL, roofL, roofC, roofR, beltR, sideR, bottomR
@@ -7159,7 +7207,7 @@ function tuneApply(r){const S=r.sim,b=S.base,t=r.tune,TF=TIRES[t.tire]||TIRES.ro
 function gridSpot(k,g){if(g==null||!(g>=0))return{x:TRK.x[k],z:TRK.z[k],yaw:TRK.yaw[k]};const M=TRK.M,row=TRK.hill?g:g>>1,side=TRK.hill?0:(g&1?1:-1),back=row*(TRK.hill?9:8);
   let i=k,d=0;for(let n=0;n<M&&d<back;n++){const j=TRK.hill?Math.max(0,i-1):(i-1+M)%M;if(j===i)break;d+=Math.hypot(TRK.x[i]-TRK.x[j],TRK.z[i]-TRK.z[j]);i=j}
   const y=TRK.yaw[i],lat=side*Math.min(2.4,Math.max(0,(TRK.half||4)-1.4));return{x:TRK.x[i]+Math.sin(y)*lat,z:TRK.z[i]+Math.cos(y)*lat,yaw:y}}
-function placeStart(r){try{svcClear()}catch(e){}try{propsReset()}catch(e){}try{trdClear()}catch(e){}if(typeof SPT!=='undefined')SPT.abort();r.sim.dirtT=r.sim.dirtB=0;r.sim.snowT=r.sim.snowB=0;if(WORLD.clearDig)WORLD.clearDig();const k=TRK.hill?TRK.k0:(TRK.M-5)%TRK.M,ds=MAPID==='derby'&&typeof DBY!=='undefined'?DBY.newRound():null,g0=window.MP?MP.grid():null,tw=TRK.hill&&TRK.town&&!ds&&g0==null&&!(typeof RIV!=='undefined'&&RIV.isActive&&RIV.isActive())?TRK.town.sp:null,gs=ds||(tw?{x:tw[0],z:tw[1],yaw:tw[2]}:gridSpot(k,g0));spawn(r.sim,gs.x,gs.z,gs.yaw);for(let f=0;f<45;f++)simStep(r.sim,1/60,{});r.sim.V.fill(0);syncAfterTeleport(r)}
+function placeStart(r){try{svcClear()}catch(e){}try{propsReset()}catch(e){}try{trdClear()}catch(e){}if(typeof SPT!=='undefined')SPT.abort();r.sim.dirtT=r.sim.dirtB=0;r.sim.snowT=r.sim.snowB=0;if(WORLD.clearDig)WORLD.clearDig();const k=TRK.hill?TRK.k0:(TRK.M-5)%TRK.M,ds=MAPID==='derby'&&typeof DBY!=='undefined'?DBY.newRound():null,g0=window.MP?MP.grid():null,msp=TRK.mesto&&g0!=null?{x:-30+(g0%5)*9,z:(g0%10)<5?-17:15,yaw:0}:null,tw=!msp&&TRK.hill&&TRK.town&&!ds&&g0==null&&!(typeof RIV!=='undefined'&&RIV.isActive&&RIV.isActive())?TRK.town.sp:null,gs=ds||msp||(tw?{x:tw[0],z:tw[1],yaw:tw[2]}:gridSpot(k,g0));spawn(r.sim,gs.x,gs.z,gs.yaw);for(let f=0;f<45;f++)simStep(r.sim,1/60,{});r.sim.V.fill(0);syncAfterTeleport(r)}
 function setPaint(hex){if(!R)return;R.cfg.paint=hex;R.mats.forEach(m=>{if(m.userData.paint){if(R.vcm&&R.vcm!==true)m.color.copy(paintTint(hex,R.vcm));else if(R.vcm)m.color.setRGB(1,1,1);else m.color.setHex(hex);m.map=null;m.needsUpdate=true}})}
 // rigid re-pose (keeps damage): put the car back on the track at nearest sample
 function reposeOnTrack(r){const S=r.sim,P=S.P,W=S.wheels;S.tyreGrace=1.2;let cx=0,cy=0,cz=0;for(const w of W){cx+=P[w.i*3];cy+=P[w.i*3+1];cz+=P[w.i*3+2]}cx/=4;cy/=4;cz/=4;
@@ -11005,8 +11053,8 @@ PL={loggedIn,peers:()=>P.peers,rk:RK,mapChanged,stopRec:()=>{rec.on=false},isOpe
 // každý jede svá kola, po posledním pošle celkový čas. Soupeři jsou normální auta s kolizemi (polohy přes WebSocket, viz RMP).
 var MP=(function(){
   const M={st:null,off:0,es:null,open:false,race:null,seenInv:new Set(),seenReq:new Set(),hudT:0,carT:0,sentCar:'',sentCv:'',retry:0,rT:null,busy:false};
-  const MAPL={okruh:'Okruh',rally:'Rally',hill:'Hillclimb',trial:'Nepálský průsmyk',pursuit:'Rallye Pursuit'},ONE={hill:1,trial:1},FREE_MAP='hill';
-  const isFree=s=>!!s&&s.mode==='free',isScrap=s=>!!s&&s.mode==='scrap',isCoop=s=>!!s&&(s.mode==='mhunt'||s.mode==='mesc');
+  const MAPL={okruh:'Okruh',rally:'Rally',hill:'Hillclimb',trial:'Nepálský průsmyk',pursuit:'Rallye Pursuit',mesto:'Město'},ONE={hill:1,trial:1},FREE_MAP='hill';
+  const isFree=s=>!!s&&(s.mode==='free'||s.mode==='lobby'),isScrap=s=>!!s&&s.mode==='scrap',isCoop=s=>!!s&&(s.mode==='mhunt'||s.mode==='mesc');
   // mise pro 2 hráče: role A (pilot / řidič) má hostitel, když nejsou prohozené
   const roleOf=(s,slug)=>((s.host===slug)!==!!s.swap)?'A':'B',ROLEN={mhunt:{A:'🚁 pilot Mi-28',B:'🎯 střelec (kanón)'},mesc:{A:'🚙 řidič jeepu',B:'🎯 kulometčík (.50)'}};
   const runTxt=s=>isCoop(s)?(s.mode==='mhunt'?'mise vrtulník pro 2':'mise útěk pro 2'):isFree(s)?'volná jízda':(isScrap(s)?'Scrapmatch · ':'')+(ONE[s.map]?'1 výjezd':s.laps+' kol');
@@ -11034,7 +11082,7 @@ var MP=(function(){
     if(M.race&&M.race.scrap&&s&&s.id===M.race.id&&s.race===M.race.n){for(const m of s.members)if(m.wreck&&!M.race.wk.has(m.slug)){M.race.wk.add(m.slug);if(m.slug!==st.me.slug)toast('💥 '+m.nick+' je vyřazen'+(m.wreck.by?' – trefil ho '+m.wreck.by:''))}
       if(s.state==='done'){const w=s.members.find(m=>m.win);toast(w?(w.slug===st.me.slug?'🏆 Vyhrál jsi Scrapmatch'+(w.win==='ko'?' – vyřadil jsi všechny!':' – byl jsi první v cíli!'):'🏆 Scrapmatch vyhrál '+w.nick+(w.win==='ko'?' – vyřadil všechny':' – první v cíli')):'Scrapmatch skončil bez vítěze')}}
     if(M.race&&(!s||s.id!==M.race.id||s.race!==M.race.n||s.state==='done'||s.state==='lobby')){const r=M.race;endRace();if(s&&s.state==='done'&&s.id===r.id)setTimeout(()=>{toggle(true)},1800)}
-    if(s&&me&&s.state==='lobby')sendCar(false);
+    if(s&&me&&(s.state==='lobby'||isFree(s)))sendCar(false);
     if(s&&me&&M.autoSid!==s.id){M.autoSid=s.id;let a=false;try{a=localStorage.getItem('hof.mpAuto')==='1'}catch(e){}if(a&&!me.auto)call('sess-ready',{auto:true},true)}
     if(s&&me&&!M.race&&R&&MAPID!==s.map&&!M.mapT){M.mapT=setTimeout(()=>{M.mapT=null;const q=M.st&&M.st.sess;if(q&&!M.race&&MAPID!==q.map){const k=q.id+'|'+q.map;if(mapNote!==k){mapNote=k;toast('Session jede na mapě '+MAPL[q.map]+' – přesouvám tě tam')}setMap(q.map,true);if(RACE.mode!=='free')setMode('free',true)}},250)}   // session = vždy jedna konkrétní mapa pro všechny
     try{if(window.RMP)RMP.sync(st)}catch(e){console.warn('rmp',e)}
@@ -11118,7 +11166,7 @@ var MP=(function(){
     if(r&&r.scrap&&r.armed&&!r.fin&&!r.wrecked&&R&&R.sim.hl){const hl=R.sim.hl,eng=hl.comp['Motor']==null?1:hl.comp['Motor'],gone=R.sim.wheels.filter(w=>w.gone).length;
       if(hl.boom||eng<.08||gone>=2){r.wrecked=true;r.fin=true;const by=window.RMP&&RMP.lastBy?RMP.lastBy():'';call('sess-wreck',{by,race:r.n},true);toast('💥 Tvoje auto je zničené – jsi vyřazen'+(by?'':'')+'. Dívej se, jak to dopadne.')}}
     M.hudT+=dt;if(M.hudT>.25){M.hudT=0;hud();const q=$('mmQuit');if(q){const v=!!(r&&r.armed&&!r.fin&&!r.free);if(q.style.display!==(v?'':'none'))q.style.display=v?'':'none'}}
-    M.carT+=dt;if(M.carT>2){M.carT=0;const s=M.st&&M.st.sess;if(s&&s.state==='lobby')sendCar(false)}}
+    M.carT+=dt;if(M.carT>2){M.carT=0;const s=M.st&&M.st.sess;if(s&&(s.state==='lobby'||isFree(s)))sendCar(false)}}
   function pres(){const s=M.st&&M.st.sess;if(!s)return null;const r=M.race;return{s:s.id,rl:r&&r.armed?r.done:0,rp:r&&r.armed&&LAP.run?+(LAP.p||0).toFixed(3):0}}
   const tag=()=>M.st&&M.st.sess?M.st.sess.id:'';
   function hud(){const h=$('mphud');if(!h)return;const s=M.st&&M.st.sess,r=M.race;if(!s||!r||!(s.state==='race'||s.state==='countdown')){h.className='';return}
@@ -11210,7 +11258,11 @@ var MP=(function(){
   setInterval(()=>{if(M.open&&M.st&&M.st.sess&&M.st.sess.state==='countdown')render()},500);
   // přihlášení / odhlášení: přepojit kanál
   let who='';setInterval(()=>{const a=A(),w=a&&!a.offline?a.slug:'';if(w!==who){who=w;if(w)connect();else{disconnect();endRace();badge()}}},1500);
-  return{coopFin,coop:()=>!!(M.race&&M.race.coop),mapName:k=>MAPL[k]||k,free:()=>!!(M.race&&M.race.free),toggle,active:()=>!!M.race,open:()=>toggle(true),close:()=>toggle(false),isOpen:()=>M.open,lap,frame,pres,tag,racing,quit:quitRace,scrap:()=>!!(M.race&&M.race.scrap),state:()=>M.st,reconnect:connect,now,race:()=>M.race,grid:()=>M.race&&M.race.armed!==undefined?M.race.grid:null}})();
+  // Město · lobby: přihlásit (když je třeba), připojit do lobby s volným místem, mapa Město, volná jízda s ostatními
+  async function lobbyJoin(){if(!window.HOFAUTH){toast('Lobby potřebuje server hry (www.hof-one.com)');return}const a=A();if(!a||a.offline){toggle(true);toast('Pro lobby se přihlas přezdívkou');return}
+    if(!M.es)connect();const v=GAR.list[GAR.cur],r=await call('lobby-join',{car:v?v.name:''});if(!r||!r.ok){toast((r&&(r.msg||r.error))||'Do lobby se nepodařilo připojit');return}
+    try{if(typeof MENU!=='undefined')MENU.hide()}catch(e){}toast('🏙 Město · lobby – připojuji…')}
+  return{lobbyJoin,coopFin,coop:()=>!!(M.race&&M.race.coop),mapName:k=>MAPL[k]||k,free:()=>!!(M.race&&M.race.free),toggle,active:()=>!!M.race,open:()=>toggle(true),close:()=>toggle(false),isOpen:()=>M.open,lap,frame,pres,tag,racing,quit:quitRace,scrap:()=>!!(M.race&&M.race.scrap),state:()=>M.st,reconnect:connect,now,race:()=>M.race,grid:()=>M.race&&M.race.armed!==undefined?M.race.grid:null}})();
 
 // ---- rmp.js ----
 // ===== RMP: soupeři ze session jako normální auta s kolizemi (max 4 na trati) =====
@@ -11265,7 +11317,7 @@ var RMP=(function(){
   //  * „dm“: tvar mého poškozeného auta (posun uzlů mřížky v souřadnicích auta, cm) – ostatní ho přenesou na svůj model soupeře, takže pomačkané auto vidí všichni
   //  * „hit“: náraz, který jsem zaznamenal do soupeře – pokud ho u sebe soupeř (kvůli zpoždění sítě) nezaznamenal, dostane ho dodatečně do své fyziky a rozbije se i u něj
   //  * kolize se soupeřem jen s čerstvou polohou (max 0,35 s stará) – při výpadku paketů se nenarazí do „zamrzlého“ auta
-  const MAPK={okruh:'o',rally:'r',hill:'h',trial:'t',airport:'a',derby:'d',pursuit:'p'};
+  const MAPK={okruh:'o',rally:'r',hill:'h',trial:'t',airport:'a',derby:'d',pursuit:'p',mesto:'m'};
   const mapK=()=>MAPK[MAPID]||'o';
   const A=()=>window.HOFAUTH?HOFAUTH.get():null;
   const _R=new Float64Array(9),_q=[0,0,0,1];
@@ -11331,7 +11383,7 @@ var RMP=(function(){
     for(const sx of[-1,1])for(const sz of[-1,1]){const w=new THREE.Mesh(wg,mw);w.position.set(b[0]+sx*b[3]*.66,rw,b[2]+sz*b[5]*.9);g.add(w)}
     g.traverse(o=>{if(o.isMesh)o.castShadow=false});g.matrixAutoUpdate=false;g.visible=false;grp().add(g);rc.fb=g}
   // ---------- příjem polohy
-  function onPeer(u,d){if(Array.isArray(d)&&d[0]==='co'){if(typeof COOP!=='undefined')try{COOP.msg(u,d)}catch(e){console.warn('coop',e)}return}const rc=X.cars.get(u);if(!rc||!Array.isArray(d))return;
+  function onPeer(u,d){if(Array.isArray(d)&&d[0]==='msr'){if(typeof MSR!=='undefined')try{MSR.netMsg(u,d)}catch(e){console.warn('msr',e)}return}if(Array.isArray(d)&&d[0]==='co'){if(typeof COOP!=='undefined')try{COOP.msg(u,d)}catch(e){console.warn('coop',e)}return}const rc=X.cars.get(u);if(!rc||!Array.isArray(d))return;
     if(d[0]==='dm'){rc.dmg=d.slice(2).map(x=>+x||0);rc.dmgDirty=true;return}
     if(d[0]==='hit'){const st=MP.state(),me=st&&st.me&&st.me.slug;if(d[1]!==me||X.hitQ.length>8)return;const f=i=>{const v=+d[i];return isFinite(v)?v:0};
       X.hitQ.push({from:u,lx:f(2),ly:f(3),lz:f(4),dx:f(5),dy:f(6),dz:f(7),v:Math.min(25,Math.abs(f(8))),m:Math.max(300,Math.min(8000,f(9)||1400)),at:performance.now()});return}
@@ -11892,6 +11944,7 @@ var MENU=(function(){
   $('mmMp').onclick=()=>{if(window.MP){M.hide();MP.open()}};
   // mise s vrtulníkem rovnou z úvodní obrazovky: Rallye Pursuit + režim mise + start
   const misGo=md=>{try{if(typeof RADIO!=='undefined')RADIO.prime()}catch(e){}MS.mode=md;MS.chase=md==='chase';msave();RC.pmap=MAPID!=='pursuit'?'pursuit':null;M.dirty=true;doStart()};
+  $('mmCity').onclick=()=>{try{if(typeof RADIO!=='undefined')RADIO.prime()}catch(e){}if(window.MP&&MP.lobbyJoin)MP.lobbyJoin()};
   $('mmMisE').onclick=()=>misGo('chase');$('mmMisH').onclick=()=>misGo('hunt');$('mmMisL').onclick=()=>misGo('lift');
   $('mmQuit').onclick=()=>{if(window.MP&&MP.active())MP.quit(true)};
   $('mmPl2').onclick=()=>{M.close();if(PL)PL.toggle()};
