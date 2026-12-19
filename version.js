@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.11.0';
+window.HOF_VERSION = '1.11.1';
 window.HOF_CHANGES = [
+  {
+    v: '1.11.1', at: '2026-12-19T19:00:00+01:00', items: [
+      ['nove', 'Dabing vysílačky v misích s vrtulníkem: hlasy ElevenLabs jsou teď české rodilé hlasy – Medvěd (silný hluboký hlas), střelec a technik (drsnější a dynamický) a Věž s Hnízdem (hluboký klidný hlasatel). Na počítači i na telefonu zní stejně, bez klíče na serveru hra mluví hlasem prohlížeče jako dřív.'],
+      ['opravy', 'Do předgenerování hlasů přibyly hlášky střelce při dopadu vrtulníku na zem (dřív se načítaly až při prvním přehrání).'],
+    ]
+  },
   {
     v: '1.11.0', at: '2026-12-19T19:30:00+01:00', items: [
       ['nove', 'Lobby Město: po připojení i po „Na trať“ se objevíš na náhodném místě v pravém pruhu některé ulice. Dva hráči nikdy nedostanou stejné místo a nový spawn je vždy aspoň 16 m od ostatních aut.'],

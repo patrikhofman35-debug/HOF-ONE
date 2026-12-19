@@ -21,6 +21,15 @@ for t in lit.findall(src[a:b]):
 for m in re.finditer(r"say\((.*?),\{who:'([^']+)'",src[H0:]):
   w=spk(m.group(2))
   for t in lit.findall(m.group(1)): add(w,t)
+# say(proměnná,{who,…}) – věty vybrané předem (pick([...]) / podmínky) a mluvčí v proměnné who (např. TECHNIK / STŘELEC podle mise)
+for m in re.finditer(r"say\(([A-Za-z_]\w*)\s*,\s*\{who[,}]",src[H0:]):
+  p=H0+m.start();w0=src.rfind('const who=',max(H0,p-1500),p)
+  if w0<0: continue
+  seg=src[w0:p];wl=lit.findall(seg[:seg.find(',',seg.find('?')+1) if '?' in seg[:80] else 60])
+  ws={spk(x) for x in wl if x.isupper() or 'Ř' in x} or {'VELITEL'}
+  for t in lit.findall(seg):
+    if t in wl: continue
+    for w in ws: add(w,t)
 os.makedirs(os.path.join(root,'voice'),exist_ok=True)
 json.dump(out,open(os.path.join(root,'voice','lines.json'),'w',encoding='utf-8'),ensure_ascii=False,indent=0)
 n={};c=0

@@ -653,14 +653,6 @@
 },
 {
 "w": "STRELEC",
-"t": "Au, kurva! Tvrdý dopad, trup je poškozený!"
-},
-{
-"w": "STRELEC",
-"t": "Dřeli jsme o zem, opatrně, ty pilote."
-},
-{
-"w": "STRELEC",
 "t": "Rotor je na kusy, padáme, do prdele!"
 },
 {
@@ -878,5 +870,25 @@
 {
 "w": "STRELEC",
 "t": "Vedle, kurva, uhnul na poslední chvíli."
+},
+{
+"w": "STRELEC",
+"t": "Au, kurva! Tvrdej dopad, trup je pomačkanej!"
+},
+{
+"w": "STRELEC",
+"t": "Do prdele, to byla rána! Ještě jednou a jsme kouř."
+},
+{
+"w": "STRELEC",
+"t": "Bacha, podvozek to schytal!"
+},
+{
+"w": "STRELEC",
+"t": "Dřeli jsme o zem, opatrně, ty pilote."
+},
+{
+"w": "STRELEC",
+"t": "Dosednutí jak pytel brambor, ale drží to."
 }
 ]

@@ -5,7 +5,7 @@
 //   při startu se na pozadí předgenerují všechny věty z voice/lines.json (seznam vytahuje tools/voice_lines.py z index.html)
 // Nastavení (proměnné prostředí na Railway):
 //   ELEVENLABS_API_KEY   klíč z elevenlabs.io (bez něj hra mluví hlasem prohlížeče jako dřív)
-//   VOX_MEDVED, VOX_STRELEC, VOX_VELITEL   ID hlasů z knihovny ElevenLabs (výchozí: Clyde – drsný válečný veterán, George – klidný velitel)
+//   VOX_MEDVED, VOX_STRELEC, VOX_VELITEL   ID hlasů z knihovny ElevenLabs (výchozí české hlasy: Zdeněk – silný hluboký, Ondřej – drsnější dynamický, Jakub – hluboký klidný hlasatel)
 //   VOX_MODEL            pořadí modelů k vyzkoušení (výchozí eleven_v4,eleven_v3,eleven_multilingual_v2)
 // Změna hlasu nebo modelu = nová složka mezipaměti (staré soubory zůstanou ležet, nic se nemaže).
 'use strict';
@@ -14,9 +14,9 @@ const fs = require('fs'), path = require('path'), https = require('https'), cryp
 module.exports = function (o) {
   const ROOT = o.root, BASE = path.join(o.dataDir, 'voice'), KEY = (process.env.ELEVENLABS_API_KEY || '').trim();
   const SPK = {
-    MEDVED: { env: 'VOX_MEDVED', def: '2EiwWnXFnvU5JabPnv8n', set: { stability: .5, similarity_boost: .8, style: .65, use_speaker_boost: true } },
-    STRELEC: { env: 'VOX_STRELEC', def: '2EiwWnXFnvU5JabPnv8n', set: { stability: .5, similarity_boost: .8, style: .55, use_speaker_boost: true } },
-    VELITEL: { env: 'VOX_VELITEL', def: 'JBFqnCBsd6RMkjVDRZzb', set: { stability: .5, similarity_boost: .8, style: .2, use_speaker_boost: true } }
+    MEDVED: { env: 'VOX_MEDVED', def: 'vP4R9CqQI4q0HlVrXJWj', set: { stability: .5, similarity_boost: .8, style: .65, use_speaker_boost: true } },
+    STRELEC: { env: 'VOX_STRELEC', def: 'nCmK9bolkZa2wzrAjnEe', set: { stability: .5, similarity_boost: .8, style: .55, use_speaker_boost: true } },
+    VELITEL: { env: 'VOX_VELITEL', def: 'bfy52CN42mIGk4Q8TZV5', set: { stability: .5, similarity_boost: .8, style: .2, use_speaker_boost: true } }
   };
   for (const k in SPK) SPK[k].voice = (process.env[SPK[k].env] || SPK[k].def).trim();
   const MODELS = (process.env.VOX_MODEL || 'eleven_v4,eleven_v3,eleven_multilingual_v2').split(',').map(s => s.trim()).filter(Boolean);
