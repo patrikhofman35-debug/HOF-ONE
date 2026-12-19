@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.11.1';
+window.HOF_VERSION = '1.11.2';
 window.HOF_CHANGES = [
+  {
+    v: '1.11.2', at: '2026-12-19T19:20:00+01:00', items: [
+      ['opravy', 'iPhone: zvuk hry a hlasy vysílačky hrají i s přepínačem ticha (jako video) a po návratu do aplikace nebo po hovoru se zvuk sám obnoví. Audio se odemyká při každém dotyku, ne jen při prvním.'],
+      ['opravy', 'Vysílačka se znovu zeptá serveru na nahrané hlasy, když byla stránka otevřená dřív, než se hlasy zapnuly, a na telefonu počká na stažení hlášky déle.'],
+    ]
+  },
   {
     v: '1.11.1', at: '2026-12-19T19:00:00+01:00', items: [
       ['nove', 'Dabing vysílačky v misích s vrtulníkem: hlasy ElevenLabs jsou teď české rodilé hlasy – Medvěd (silný hluboký hlas), střelec a technik (drsnější a dynamický) a Věž s Hnízdem (hluboký klidný hlasatel). Na počítači i na telefonu zní stejně, bez klíče na serveru hra mluví hlasem prohlížeče jako dřív.'],
