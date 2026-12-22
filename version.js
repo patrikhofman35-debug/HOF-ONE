@@ -1,7 +1,17 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.14.0';
+window.HOF_VERSION = '1.15.0';
 window.HOF_CHANGES = [
+  {
+    v: '1.15.0', at: '2026-12-22T14:30:00+01:00', items: [
+      ['trate', 'Lobby je teď skutečný Broumov místo vymyšleného Města: ulice, domy a řeka Stěnava podle mapy, terén ze skutečného výškového modelu (stoupání odpovídá realitě).'],
+      ['trate', 'Mírové náměstí s Mariánským sloupem, kašnou, stromy a lampami, domy do náměstí s pilastry, římsami a výlohami s markýzami, kavárenské zahrádky. Malé a Barvířské náměstí. Věže kostelů, klášter s barokními fasádami a Klášterní zahrada s cestami podle mapy.'],
+      ['trate', 'Stěnava teče celým městem, přes ni vedou mosty se zábradlím (na hlavních silnicích s ocelovými oblouky). Kdo sjede do řeky, vrátí se na silnici.'],
+      ['trate', 'Za městem polňačky a offroad cesty s loužemi, rally okruh v polích, bahenní trasa a trial na Broumovku (800 m n. m.) s rozhlednou na vrcholu.'],
+      ['trate', 'Letiště s vystaveným Globemasterem C-17, Chinookem a vrtulníky Mi-28 z misí. Race Hub, Dílna, Autosalon, parkovací dům se srazem na střeše a dům tvůrce na Solidarity.'],
+      ['nove', 'Nový závod Trial na Broumovku; čtvrtka vede po třídě Osvobození, Uličky starým městem přes Mírové a Malé náměstí.'],
+    ]
+  },
   {
     v: '1.14.0', at: '2026-12-22T11:00:00+01:00', items: [
       ['nove', 'Dílna jako v GTA: auto stojí uprostřed obrazovky, kamera se točí kolem něj a panel s úpravami je vedle (na telefonu dole). Kategorie Výkon, Lak, Disky, Spoiler, Podvozek, Skla, Světla, Neon a Plamen – kamera se natočí na to, co upravuješ (disky zblízka, spoiler zezadu, světla zepředu).'],

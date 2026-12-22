@@ -227,7 +227,7 @@ module.exports = function mp(ctx) {
         let s = [...sessions.values()].find(x => isLobby(x) && x.state === 'race' && (x === cur || act(x) < maxOf(x)));
         if (cur && cur === s) return ok({ id: s.id });
         if (cur) removeMember(cur, me, 'switch');
-        if (!s) { if (sessions.size >= MAX_SESS) return err('Teď běží moc session, zkus to za chvíli.', 503); s = newSession(me, { mode: 'lobby', name: 'Město · lobby', pub: true }); s.state = 'race'; s.startAt = Date.now(); s.race = 1; }
+        if (!s) { if (sessions.size >= MAX_SESS) return err('Teď běží moc session, zkus to za chvíli.', 503); s = newSession(me, { mode: 'lobby', name: 'Broumov · lobby', pub: true }); s.state = 'race'; s.startAt = Date.now(); s.race = 1; }
         addMember(s, me); const used = new Set([...s.members.values()].filter(m => m.racing && !m.left).map(m => m.grid)); let g = 0; while (used.has(g)) g++;
         const m = s.members.get(me); m.racing = true; m.ready = true; m.grid = g; if (d.car != null) m.car = cleanTxt(d.car, 40);
         touchSession(s); return ok({ id: s.id });
