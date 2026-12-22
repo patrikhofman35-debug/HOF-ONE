@@ -57,6 +57,7 @@ const BLOCK = /(^|\/)(\.|server\.js|mp\.js|voice\.js|sfx\.js|career\.js(?!on)|Do
 function serveStatic(req, res, urlPath) {
   let p = decodeURIComponent(urlPath.split('?')[0]);
   if (p === '/' || p === '' || p === '/editor' || p === '/editor/') p = '/index.html';   // /editor = hra v režimu editoru modelů
+  if (p === '/mapa' || p === '/mapa/') p = '/mapa.html';                                    // /mapa = editor mapy Broumova (jen admin)
   const rel = path.normalize(p).replace(/^([/\\])+/, '');
   const file = path.join(ROOT, rel);
   if (!file.startsWith(ROOT + path.sep) || BLOCK.test(rel.replace(/\\/g, '/'))) { res.writeHead(404); res.end('404'); return; }
@@ -195,6 +196,49 @@ const VOICE = require('./voice.js')({ root: ROOT, dataDir: path.dirname(DATA), j
 const CAREER = require('./career.js')({ root: ROOT, db, save: saveSoon, json, limited, body, userOf });   // kariéra: peníze, auta, úpravy, závody
 const SFXS = require('./sfx.js')({ root: ROOT, dataDir: path.dirname(DATA), json, limited, ip: req => ipOf(req) });   // nahrané zvuky motorů (ElevenLabs Sound Effects)
 
+// ------------------------------------------------------------ mapa Broumova z editoru (/mapa): koncept, zveřejněná verze, starší verze
+//   GET  /api/map/broumov            zveřejněná mapa (404 = hra použije maps/broumov.json)
+//   GET  /api/map/broumov/draft      koncept (admin; bez konceptu zveřejněná)
+//   POST /api/map/broumov/draft      uložit koncept (admin)
+//   POST /api/map/broumov/publish    koncept → zveřejněná (předchozí zveřejněná se uloží jako verze)
+//   GET  /api/map/broumov/versions   seznam verzí (admin)          POST /api/map/broumov/revert {id}  verze → zveřejněná i koncept
+const MAPDIR = path.join(path.dirname(DATA), 'maps');
+const mapFile = n => path.join(MAPDIR, 'broumov.' + n + '.json');
+function mapVersions() { try { return fs.readdirSync(MAPDIR).map(f => /^broumov\.v(\d+)\.json$/.exec(f)).filter(Boolean).map(m => +m[1]).sort((a, b) => b - a) } catch (e) { return [] } }
+async function mapApi(req, res, parts, ip) {
+  if (parts[2] !== 'broumov') return json(res, 404, { error: 'map' });
+  const op = parts[3] || '';
+  if (!op && req.method === 'GET') { const f = mapFile('pub'); return fs.existsSync(f) ? sendFile(req, res, f) : json(res, 404, { error: 'none' }) }
+  if (!isAdmin(req)) return json(res, 403, { error: 'admin', msg: 'Editor mapy je jen pro admina – zadej admin klíč.' });
+  if (limited(ip + '/map', 30)) return json(res, 429, { error: 'rate', msg: 'Moc požadavků, chvilku počkej.' });
+  try { fs.mkdirSync(MAPDIR, { recursive: true }) } catch (e) { }
+  if (op === 'draft' && req.method === 'GET') { for (const n of ['draft', 'pub']) { const f = mapFile(n); if (fs.existsSync(f)) { res.setHeader('x-map', n); return sendFile(req, res, f) } } return json(res, 404, { error: 'none' }) }
+  if (op === 'draft' && req.method === 'POST') {
+    let d; try { d = await body(req, 16e6) } catch (e) { return json(res, 413, { error: 'size', msg: 'Mapa je moc velká.' }) }
+    if (!d || typeof d !== 'object' || !Array.isArray(d.roads) || !Array.isArray(d.b) || !d.hgrid) return json(res, 400, { error: 'doc', msg: 'Neplatná data mapy.' });
+    d.savedAt = Date.now(); const f = mapFile('draft'), tmp = f + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(d)); fs.renameSync(tmp, f);
+    return json(res, 200, { ok: 1, at: d.savedAt });
+  }
+  if (op === 'publish' && req.method === 'POST') {
+    const df = mapFile('draft'); if (!fs.existsSync(df)) return json(res, 400, { error: 'nodraft', msg: 'Nejdřív ulož koncept.' });
+    const pf = mapFile('pub'); if (fs.existsSync(pf)) { const v = Date.now(); fs.copyFileSync(pf, mapFile('v' + v)); for (const o of mapVersions().slice(10)) try { fs.unlinkSync(mapFile('v' + o)) } catch (e) { } }
+    fs.copyFileSync(df, pf + '.tmp'); fs.renameSync(pf + '.tmp', pf); return json(res, 200, { ok: 1, at: Date.now() });
+  }
+  if (op === 'versions' && req.method === 'GET') {
+    const st = n => { try { const s = fs.statSync(mapFile(n)); return { at: s.mtimeMs, size: s.size } } catch (e) { return null } };
+    return json(res, 200, { pub: st('pub'), draft: st('draft'), versions: mapVersions().map(v => ({ id: v, at: v, size: (st('v' + v) || {}).size || 0 })) });
+  }
+  if (op === 'revert' && req.method === 'POST') {
+    let d; try { d = await body(req, 200) } catch (e) { return json(res, 400, { error: 'doc' }) }
+    const id = d && String(d.id || ''); const src = id === 'orig' ? null : mapFile('v' + id.replace(/\D/g, ''));
+    if (id === 'orig') { for (const n of ['pub', 'draft']) try { fs.unlinkSync(mapFile(n)) } catch (e) { } return json(res, 200, { ok: 1, orig: 1 }) }
+    if (!fs.existsSync(src)) return json(res, 404, { error: 'version' });
+    const pf = mapFile('pub'); if (fs.existsSync(pf)) fs.copyFileSync(pf, mapFile('v' + Date.now()));
+    fs.copyFileSync(src, pf); fs.copyFileSync(src, mapFile('draft')); return json(res, 200, { ok: 1 });
+  }
+  return json(res, 405, { error: 'method' });
+}
+
 // ------------------------------------------------------------ komunitní auta z editoru modelů (/editor)
 // metadata v db.cars, samotný model (OKM1 v base64) jako soubor <data>/cars/<id>.txt; ukládá přihlášený hráč (max 5 aut), maže autor nebo admin
 const CARS_DIR = path.join(path.dirname(DATA), 'cars'), CAR_MAX = 16e6, CARS_PER_USER = 5, CARS_MAX = 400;
@@ -262,6 +306,7 @@ async function api(req, res, url) {
   if (parts[1] === 'voice') return VOICE.handle(req, res, parts, url);
   if (parts[1] === 'sfx') return SFXS.handle(req, res, parts, url);
   if (parts[1] === 'career') return CAREER.handle(req, res, parts, url);
+  if (parts[1] === 'map') return mapApi(req, res, parts, ip);
   if (parts[1] === 'home') {   // dům tvůrce v Broumově: auta vystavená v garáži (číst může každý, měnit jen admin)
     if (req.method === 'GET') return json(res, 200, { cars: (db.home && db.home.cars) || [] });
     if (req.method === 'POST') {

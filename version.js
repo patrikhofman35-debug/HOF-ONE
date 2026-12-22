@@ -1,7 +1,17 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.15.4';
+window.HOF_VERSION = '1.16.0';
 window.HOF_CHANGES = [
+  {
+    v: '1.16.0', at: '2026-12-23T01:00:00+01:00', items: [
+      ['nove', 'Editor mapy Broumova na www.hof-one.com/mapa (jen pro admina, stejný admin klíč jako editor aut; odkaz „🗺 editor mapy“ dole v menu). Mapa shora s podkladem, domy, silnicemi, řekou, stromy a popisky ulic.'],
+      ['nove', 'Silnice ve 3 třídách: silnice 1. třídy (hlavní tahy, 7,5 m + chodníky 2 m), vedlejší silnice (6 m + chodníky 1,5 m) a městské uličky (4 m bez chodníku). Silnici jde nakreslit novou, posouvat a přidávat body, změnit třídu, zapnout chodníky, rozdělit nebo smazat. Konce se přichytí na jinou silnici a vznikne křižovatka.'],
+      ['nove', 'Mosty: přes řeku vznikají samy, nástrojem Most jde přidat most kdekoli na silnici (přes údolí, nad jinou cestou). Na silnici 1. třídy je most s ocelovými oblouky.'],
+      ['nove', 'Domy: přesun, otočení, úprava rohů, nový dům obdélníkem nebo mnohoúhelníkem, druh (dům, veřejná budova, garáž / hala), počet pater, střecha plochá / sedlová / valbová a barvy fasády a střechy.'],
+      ['nove', 'Objekty: listnaté a jehličnaté stromy, keře, pouliční lampy (v noci svítí), lavičky, koše, autobusové zastávky, dopravní značky, hydranty, kužely, zábrany, zaparkovaná auta, kontejnery a sochy. Mají kolize, do lampy nebo zastávky se dá narazit.'],
+      ['nove', 'Uložit koncept spočítá výšky silnic (hladké, v křižovatkách ve stejné výšce), mosty a místa, kde se silnice u domu zužuje. Vyzkoušet ve hře otevře hru s konceptem jen pro admina, Zveřejnit dá mapu všem hráčům. Předchozí zveřejněné verze jdou obnovit, stejně jako původní mapa. Zpět / znovu (Ctrl+Z / Ctrl+Y).'],
+    ]
+  },
   {
     v: '1.15.4', at: '2026-12-22T19:30:00+01:00', items: [
       ['opravy', 'Broumov: všechny silnice a cesty jsou předělané. Každá má hladký výškový profil (žádné schody, zlomy ani díry), napříč je vodorovná a v křižovatkách mají všechny silnice stejnou výšku. Fyzika i vzhled silnice čtou stejný povrch, takže kola sedí přesně na asfaltu.'],
