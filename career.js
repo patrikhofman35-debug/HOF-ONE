@@ -3,6 +3,7 @@
 //   POST /api/career/buy  {car}         koupě auta (cena z career.json)
 //   POST /api/career/up   {car, part}   další stupeň úpravy (cena podle ceny auta)
 //   POST /api/career/sel  {car}         vybrané auto
+//   POST /api/career/vis  {car, k, v}   vzhledová úprava (career.json → vis): koupí volbu, kterou ještě nemá, a nastaví ji; mezi koupenými se přepíná zdarma
 //   POST /api/career/res  {ev, t, win}  výsledek závodu → odměna (medaile se počítá tady z času a „par“, opakování 20 %)
 // Admin (x-hof-admin) má vše bez peněz – to řeší klient; server mu nic neodečítá.
 'use strict';
@@ -41,6 +42,14 @@ module.exports = function (o) {
       const u = p.up[car] = p.up[car] || {}, lv = (u[part] || 0) + 1; if (lv > P.max) return o.json(res, 400, { error: 'max', msg: 'Tahle úprava je už na maximu.' });
       const c = upCost(car, lv); if (p.money < c) return o.json(res, 402, { error: 'money', msg: 'Na tuhle úpravu nemáš dost peněz.' });
       p.money -= c; u[part] = lv; o.save(); return o.json(res, 200, { p, cost: c });
+    }
+    if (act === 'vis') {
+      const car = String(d.car || ''), k = String(d.k || ''), v = String(d.v == null ? '' : d.v), V = D.vis && D.vis[k];
+      if (!V || !p.cars.includes(car)) return o.json(res, 400, { error: 'vis' });
+      const opt = (V.o || []).find(q => q[0] === v); if (!opt) return o.json(res, 400, { error: 'opt' });
+      const pv = (p.vis = p.vis || {}), cv = (pv[car] = pv[car] || { cur: {}, own: {} }), own = (cv.own[k] = cv.own[k] || []);
+      if (opt[2] > 0 && !own.includes(v)) { if (p.money < opt[2]) return o.json(res, 402, { error: 'money', msg: 'Na tuhle úpravu nemáš dost peněz.' }); p.money -= opt[2]; own.push(v); }
+      if (v) cv.cur[k] = v; else delete cv.cur[k]; o.save(); return o.json(res, 200, { p });
     }
     if (act === 'sel') { const car = String(d.car || ''); if (!p.cars.includes(car)) return o.json(res, 400, { error: 'car' }); p.cur = car; o.save(); return o.json(res, 200, { p }); }
     if (act === 'res') {

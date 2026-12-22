@@ -303,6 +303,14 @@
     "damp": 0.06,
     "df": 0.12
    }
+  },
+  "brzdy": {
+   "n": "Brzdy",
+   "d": "větší kotouče, závodní destičky",
+   "max": 3,
+   "mul": {
+    "brake": 0.07
+   }
   }
  },
  "upBase": 80000,
@@ -319,5 +327,245 @@
   "2": "Šotolina a aréna",
   "3": "Hory",
   "4": "Mise"
+ },
+ "vis": {
+  "fin": {
+   "n": "Povrch laku",
+   "cam": "paint",
+   "o": [
+    [
+     "",
+     "Lesk",
+     0
+    ],
+    [
+     "metal",
+     "Metalíza",
+     4000
+    ],
+    [
+     "pearl",
+     "Perleť",
+     9000
+    ],
+    [
+     "matte",
+     "Mat",
+     6000
+    ],
+    [
+     "chrome",
+     "Chrom",
+     25000
+    ]
+   ]
+  },
+  "rim": {
+   "n": "Barva disků",
+   "cam": "rim",
+   "o": [
+    [
+     "",
+     "Původní",
+     0
+    ],
+    [
+     "black",
+     "Černé",
+     2500
+    ],
+    [
+     "gun",
+     "Grafitové",
+     2500
+    ],
+    [
+     "white",
+     "Bílé",
+     3000
+    ],
+    [
+     "gold",
+     "Zlaté",
+     4000
+    ],
+    [
+     "bronze",
+     "Bronzové",
+     3500
+    ],
+    [
+     "red",
+     "Červené",
+     3000
+    ]
+   ]
+  },
+  "rh": {
+   "n": "Výška podvozku",
+   "cam": "rh",
+   "o": [
+    [
+     "",
+     "Původní",
+     0
+    ],
+    [
+     "-3",
+     "Snížení −3 cm",
+     3000
+    ],
+    [
+     "-6",
+     "Snížení −6 cm",
+     6000
+    ],
+    [
+     "4",
+     "Zvýšení +4 cm",
+     3000
+    ]
+   ]
+  },
+  "wing": {
+   "n": "Spoiler",
+   "cam": "wing",
+   "o": [
+    [
+     "",
+     "Bez spoileru",
+     0
+    ],
+    [
+     "lip",
+     "Odtrhová hrana",
+     3500
+    ],
+    [
+     "gt",
+     "GT křídlo",
+     9000
+    ],
+    [
+     "big",
+     "Závodní křídlo",
+     15000
+    ]
+   ]
+  },
+  "tint": {
+   "n": "Tónování skel",
+   "cam": "tint",
+   "o": [
+    [
+     "",
+     "Původní",
+     0
+    ],
+    [
+     "light",
+     "Světlé",
+     1500
+    ],
+    [
+     "dark",
+     "Tmavé",
+     2500
+    ],
+    [
+     "limo",
+     "Limuzína",
+     3500
+    ]
+   ]
+  },
+  "light": {
+   "n": "Barva světel",
+   "cam": "light",
+   "o": [
+    [
+     "",
+     "Halogen",
+     0
+    ],
+    [
+     "xenon",
+     "Xenon",
+     2500
+    ],
+    [
+     "yellow",
+     "Žlutá",
+     2000
+    ],
+    [
+     "blue",
+     "Modrá",
+     3000
+    ]
+   ]
+  },
+  "neon": {
+   "n": "Neon pod autem",
+   "cam": "neon",
+   "o": [
+    [
+     "",
+     "Bez neonu",
+     0
+    ],
+    [
+     "cyan",
+     "Tyrkysový",
+     5000
+    ],
+    [
+     "red",
+     "Červený",
+     5000
+    ],
+    [
+     "purple",
+     "Fialový",
+     5000
+    ],
+    [
+     "green",
+     "Zelený",
+     5000
+    ],
+    [
+     "white",
+     "Bílý",
+     5000
+    ]
+   ]
+  },
+  "flame": {
+   "n": "Barva plamene z výfuku",
+   "cam": "flame",
+   "o": [
+    [
+     "",
+     "Oranžová",
+     0
+    ],
+    [
+     "blue",
+     "Modrá",
+     4000
+    ],
+    [
+     "violet",
+     "Fialová",
+     4000
+    ],
+    [
+     "green",
+     "Zelená",
+     4000
+    ]
+   ]
+  }
  }
 }

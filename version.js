@@ -1,7 +1,17 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.13.2';
+window.HOF_VERSION = '1.14.0';
 window.HOF_CHANGES = [
+  {
+    v: '1.14.0', at: '2026-12-22T11:00:00+01:00', items: [
+      ['nove', 'Dílna jako v GTA: auto stojí uprostřed obrazovky, kamera se točí kolem něj a panel s úpravami je vedle (na telefonu dole). Kategorie Výkon, Lak, Disky, Spoiler, Podvozek, Skla, Světla, Neon a Plamen – kamera se natočí na to, co upravuješ (disky zblízka, spoiler zezadu, světla zepředu).'],
+      ['nove', 'Tuning: povrch laku (metalíza, perleť, mat, chrom), barva disků, spoiler (odtrhová hrana, GT křídlo, závodní křídlo – přidává přítlak), snížení / zvýšení podvozku, tónování skel, barva světel (xenon, žlutá, modrá), neon pod autem v 5 barvách a barva plamene z výfuku. Klik na volbu ukáže náhled přímo na autě, koupená volba se přepíná zdarma.'],
+      ['nove', 'Nová úprava výkonu: Brzdy (3 stupně). Úpravy vzhledu uvidí ostatní hráči v lobby Města i na srazu.'],
+      ['trate', 'Město: nový Autosalon na Hlavní třídě – prosklená výloha a uvnitř tři auta na otočných podstavcích (sportovní, rally, offroad). Zastav v kruhu uvnitř a otevře se obchod s auty.'],
+      ['nove', 'Autosalon a garáž mají miniatury aut vyfocené ve studiu.'],
+      ['nove', 'Admin má všechno odemčené a zdarma – závody, auta, výkon i vzhled, editor, mise a původní výběr tratí.'],
+    ]
+  },
   {
     v: '1.13.2', at: '2026-12-22T09:45:00+01:00', items: [
       ['opravy', 'Kola už nezapadají do silnice: ulice, chodníky, náměstí a podlahy budov ve Městě leží přesně na povrchu, po kterém auto jezdí (dřív byly o 5 cm výš). Silnice na horských tratích jsou taky níž.'],

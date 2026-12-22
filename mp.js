@@ -40,7 +40,9 @@ module.exports = function mp(ctx) {
     const d = Array.isArray(c.d) ? c.d.slice(0, 3).map(x => Math.round(num(x, .5, 12, 3) * 100) / 100) : [4.4, 1.9, 1.4];
     while (d.length < 3) d.push(1.5);
     const bx = Array.isArray(c.b) && c.b.length === 6 ? c.b.map((x, i) => Math.round(num(x, i < 3 ? -8 : .2, i < 3 ? 8 : 6, i < 3 ? 0 : 1) * 1000) / 1000) : null;   // kolizní kvádr v rámu auta: střed + poloviny
-    return { n: cleanTxt(c.n, 60), k: Math.round(num(c.k, 0, 9, 0)), p: Math.round(num(c.p, 0, 0xffffff, 0x808080)), m: Math.round(num(c.m, 300, 9000, 1400)), d, b: bx };
+    // vzhledové úpravy z dílny (lak, disky, spoiler, skla, světla, neon, plamen) – jen známé klíče a krátké hodnoty
+    let v = null; if (c.v && typeof c.v === 'object' && !Array.isArray(c.v)) { for (const k of ['fin', 'rim', 'rh', 'wing', 'tint', 'light', 'neon', 'flame']) { const x = c.v[k]; if (typeof x === 'string' && /^[a-z0-9-]{1,8}$/.test(x)) (v = v || {})[k] = x; } }
+    return { n: cleanTxt(c.n, 60), k: Math.round(num(c.k, 0, 9, 0)), p: Math.round(num(c.p, 0, 0xffffff, 0x808080)), m: Math.round(num(c.m, 300, 9000, 1400)), d, b: bx, v };
   }
   const fr = s => { if (!has(db.friends, s)) db.friends[s] = { f: [], rq: [] }; return db.friends[s]; };
   const frGet = s => has(db.friends, s) ? db.friends[s] : { f: [], rq: [] };
