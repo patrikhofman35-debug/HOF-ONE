@@ -24,6 +24,34 @@ for (a0,b0,a1,b1) in gsites.excl():
     i0=int((a0+1750)/3500*Ww);i1=int((a1+1750)/3500*Ww);j0=int((b0+1300)/2600*Hh);j1=int((b1+1300)/2600*Hh)
     blk=np.zeros((j1-j0,i1-i0,3),np.float32);blk[...]=(70,132,96);blk+=rng.normal(0,7,blk.shape);img[j0:j1,i0:i1]=np.clip(blk,0,255).astype(np.uint8)
 img=cv2.resize(img,(1750,1300),interpolation=cv2.INTER_AREA)
+# centrum: barvy terénu podle mapy z19 (ulice, dvory, parky, náměstí) – odstíny převzaté z okolní mapy, okraj plynule prolnutý (žádný obdélník)
+_m19=cv2.imread('z19/mos19.png');_J19=json.load(open('z19/mos19.json'))
+img0=img.copy();CL=np.full((1300,1750),-1,np.int8);WF=np.zeros((1300,1750),np.float32)
+RX0,RX1=_J19['X0']+2,_J19['X0']+_J19['W']*_J19['R']-2;RZ0,RZ1=_J19['Z0']+2,_J19['Z0']+_J19['H']*_J19['R']-2
+for jj in range(1300):
+    z=-1300+(jj+.5)*2
+    if not(RZ0<z<RZ1): continue
+    for ii in range(1750):
+        x=-1750+(ii+.5)*2
+        if not(RX0<x<RX1): continue
+        u=int((x-_J19['X0'])/_J19['R']);v=int((z-_J19['Z0'])/_J19['R']);c=_m19[v-3:v+4,u-3:u+4].reshape(-1,3).astype(int)
+        b,g,r=np.median(c,0)
+        if b==0 and g==0: continue
+        if r>=244 and g>=244 and b>=244 or (r>=238 and g>=222 and b<=160): k=0
+        elif g>r+10 and g>b+20: k=1
+        elif b>r+8: k=2
+        elif abs(r-g)<10 and abs(g-b)<14 and r<235: k=3
+        elif r-b>20 and r<232: k=4
+        else: k=5
+        CL[jj,ii]=k;e=min(x-RX0,RX1-x,z-RZ0,RZ1-z);t=min(1.0,max(0.0,e/36.0));WF[jj,ii]=t*t*(3-2*t)
+PAL={}
+for k in range(6):
+    m=CL==k
+    if m.sum()>50: PAL[k]=np.median(img0[m].reshape(-1,3),0)
+REC=img0.astype(np.float32).copy()
+for k,c in PAL.items(): REC[CL==k]=c
+img=np.clip(img0*(1-WF[...,None])+REC*WF[...,None],0,255).astype(np.uint8)
+print('z19 paleta',{k:[int(v) for v in c] for k,c in PAL.items()})
 cv2.imwrite('/home/claude/hof-one/maps/broumov-ground.jpg',img,[cv2.IMWRITE_JPEG_QUALITY,80])
 D['ga']=G;D['drv']=gsites.DRV
 D['hgrid']={'x0':x0,'z0':z0,'cell':cell,'nx':int(nx),'nz':int(nz),'hmin':round(hmin,2),'b64':base64.b64encode(Q.tobytes()).decode()}
@@ -64,9 +92,12 @@ for r in D['roads']:
         for k in range(n): t=k/n;o+=[round(x0_+(x1_-x0_)*t,1),round(z0_+(z1_-z0_)*t,1),round(y0_+(y1_-y0_)*t,2)]
     o+=p[-3:];r[3]=o
 nb,nn=roadfit.clip_buildings(D);st,_=roadfit.fit(D);print('domy oříznuté',nb,'->',nn,'kusů;',st)
+D['mir']=POI['Mírové náměstí'];import z19apply;D=z19apply.apply(D,hs,D.get('mirq'))
 D['garden']=json.load(open('garden.json'))
 TJ=json.load(open('tracks.json'));D['tracks']={'rally':TJ['rally'],'mud':TJ['mud'],'trial':TJ['trial'],'peak':TJ['peak']}
 import sys;sys.path.insert(0,'.');from fr import shot2w
 D['mal']=POI['Malé náměstí'];D['mir']=POI['Mírové náměstí']
+json.dump(D,open('/home/claude/bro2/broumov_base.json','w'),separators=(',',':'))
+import postfix;print('postfix',postfix.run(D))
 json.dump(D,open('/home/claude/hof-one/maps/broumov.json','w'),separators=(',',':'))
 print('GA y',G['y'],[b['y'] for b in gsites.DRV])

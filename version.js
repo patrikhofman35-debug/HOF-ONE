@@ -1,7 +1,17 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.15.3';
+window.HOF_VERSION = '1.15.4';
 window.HOF_CHANGES = [
+  {
+    v: '1.15.4', at: '2026-12-22T19:30:00+01:00', items: [
+      ['opravy', 'Broumov: všechny silnice a cesty jsou předělané. Každá má hladký výškový profil (žádné schody, zlomy ani díry), napříč je vodorovná a v křižovatkách mají všechny silnice stejnou výšku. Fyzika i vzhled silnice čtou stejný povrch, takže kola sedí přesně na asfaltu.'],
+      ['opravy', 'Silnice jsou rovné bez vlnek z mapy, šířka se mění plynule a vozovka ani chodník nezasahují do domů (u zdí se zúží, osa se od domu odsune). Přerušené ulice jsou spojené, úlomky a zdvojené kusy cest zmizely.'],
+      ['opravy', 'Mosty přes Stěnavu navazují na silnice ve stejné výšce, zmizely kusy silnic visící nad řekou. Polňačky a cesty v Klášterní zahradě jsou taky hladké a napojené.'],
+      ['trate', 'Domy mimo centrum a sídliště mají skutečné rozměry: menší půdorys (mapa je kreslila i s obrysem), rodinné domy 1–2 patra se střechou se skutečným sklonem, garáže a kůlny nízké. Centrum a paneláky zůstávají.'],
+      ['trate', 'Přesnější centrum podle podrobné mapy: domy po jednotlivých číslech popisných a ulice podle skutečných os. Barvy terénu v centru plynule navazují na okolí.'],
+      ['trate', 'Dům tvůrce: dlážděný vjezd od chodníku až ke garáži s obrubníky a sloupkovými světly, pěšina k brance a ke dveřím, plot z dřevěných latí s pilíři, světla na pilířích brány, schránka a číslo 312, živé ploty, stromy, záhon, pergola s posezením, lehátka a slunečník u bazénu, dřevěný obklad a rámy oken. V noci svítí světla i interiér.'],
+    ]
+  },
   {
     v: '1.15.3', at: '2026-12-22T17:30:00+01:00', items: [
       ['nove', 'Minimapa: klik na mapu ji zvětší 4× (na telefonu taky), další klik ji vrátí. Přiblížení (blízko / daleko / celá mapa) se na počítači přepíná kolečkem myši nad mapou.'],
