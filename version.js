@@ -5,6 +5,8 @@ window.HOF_CHANGES = [
   {
     v: '1.15.3', at: '2026-12-22T17:30:00+01:00', items: [
       ['nove', 'Minimapa: klik na mapu ji zvětší 4× (na telefonu taky), další klik ji vrátí. Přiblížení (blízko / daleko / celá mapa) se na počítači přepíná kolečkem myši nad mapou.'],
+      ['nove', 'Admin se v Broumově objeví doma: na příjezdu před prosklenou garáží domu tvůrce na Solidarity (při připojení i při Na trať).'],
+      ['nove', 'V prosklené garáži domu tvůrce stojí 4 skutečná auta ze hry. Admin je u domu vybere tlačítkem „Garáž tvůrce: vystavit auta“, uloží se na server a vidí je všichni hráči. Do garáže se přes sklo nedá vjet.'],
     ]
   },
   {

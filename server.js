@@ -20,6 +20,7 @@ try {
   const j = JSON.parse(fs.readFileSync(DATA, 'utf8'));
   for (const c of [...Object.keys(LIM), 'users', 'friends', 'career']) if (j && j[c] && typeof j[c] === 'object') for (const k of Object.keys(j[c])) db[c][k] = j[c][k];
   if (j && Array.isArray(j.chat)) db.chat = j.chat;
+  if (j && j.home && typeof j.home === 'object') db.home = j.home;
   if (j && j.cars && typeof j.cars === 'object') { db.cars = Object.create(null); for (const k of Object.keys(j.cars)) db.cars[k] = j.cars[k]; }   // komunitní auta z editoru (metadata; modely leží v <data>/cars/)                // chat (posledních 100 zpráv) – dřív se po restartu ztrácel
   console.log('Načteno z', DATA, '–', Object.keys(db.laps).length, 'časů');
 } catch (e) { if (e.code !== 'ENOENT') console.warn('Data se nepodařilo načíst:', e.message); }
@@ -261,6 +262,17 @@ async function api(req, res, url) {
   if (parts[1] === 'voice') return VOICE.handle(req, res, parts, url);
   if (parts[1] === 'sfx') return SFXS.handle(req, res, parts, url);
   if (parts[1] === 'career') return CAREER.handle(req, res, parts, url);
+  if (parts[1] === 'home') {   // dům tvůrce v Broumově: auta vystavená v garáži (číst může každý, měnit jen admin)
+    if (req.method === 'GET') return json(res, 200, { cars: (db.home && db.home.cars) || [] });
+    if (req.method === 'POST') {
+      if (!isAdmin(req)) return json(res, 403, { error: 'admin' });
+      let d; try { d = await body(req, 2000); } catch (e) { return json(res, 400, { error: 'doc' }); }
+      const L = Array.isArray(d && d.cars) ? d.cars.slice(0, 4).map(x => typeof x === 'string' ? x.slice(0, 60) : '') : null;
+      if (!L) return json(res, 400, { error: 'cars' });
+      db.home = { cars: L, at: Date.now() }; saveSoon(); return json(res, 200, { ok: 1, cars: L });
+    }
+    return json(res, 405, { error: 'method' });
+  }
   if (parts[1] === 'admin' && req.method === 'GET') { if (limited(ip + '/a', 10)) return json(res, 429, { error: 'rate' }); return json(res, 200, { admin: isAdmin(req), set: !!ADMIN_KEY }); }   // ověření admin klíče (hlavička x-hof-admin)
   if (parts[1] === 'db' && LIM[parts[2]]) {
     const c = parts[2];

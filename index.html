@@ -4524,7 +4524,7 @@ function buildBroumov(D){
   // dům tvůrce: dům, garáž (otevřený vjezd přes skleněnou bránu ne – stěny), plot s vjezdem
   const HM=D.home;HM.y0=HM.y-Y0;{const Wp=(u,v)=>[HM.ox+HM.dx*u+HM.nx*v,HM.oz+HM.dz*u+HM.nz*v],yaw=-Math.atan2(HM.dz,HM.dx),bx=(u0,u1,v0,v1,y0,y1)=>{const c=Wp((u0+u1)/2,(v0+v1)/2);BOX(c[0],HM.y0+(y0+y1)/2,c[1],(u1-u0)/2,(y1-y0)/2,(v1-v0)/2,yaw)};
     bx(-22,-1,12,27,0,7.4);bx(4,22,22.4,23,0,4.7);bx(4,4.6,10,23,0,4.7);bx(21.4,22,10,23,0,4.7);bx(-1,4,13,21,0,3.4);
-    for(const[a,b]of[[-26,-8.6],[-5.4,5],[21,26]])bx(a,b,.3,.7,0,1.6);bx(-26.2,-25.8,.5,46.5,0,1.6);bx(25.8,26.2,.5,46.5,0,1.6);bx(-26,26,46.3,46.7,0,1.6);HM.W=Wp;HM.yaw=yaw}
+    for(const[a,b]of[[-26,-8.6],[-5.4,5],[21,26]])bx(a,b,.3,.7,0,1.6);bx(-26.2,-25.8,.5,46.5,0,1.6);bx(25.8,26.2,.5,46.5,0,1.6);bx(-26,26,46.3,46.7,0,1.6);bx(4.6,21.4,10.2,10.5,0,4.2);HM.W=Wp;HM.yaw=yaw}
   // letiště: terminál, hangáry, věž, vystavené stroje
   const AIR=D.air;AIR.y0=AIR.y-Y0;{const A=AIR,y=A.y0;BOX(A.x-272,y+5,A.z-40,13,5,45,0);for(const k of[100,150,200])BOX(A.x-276,y+9,A.z+k,20,9,20,0);BOX(A.x-240,y+15,A.z-170,5.5,15,5.5,0);
     A.ex=[{k:'c17',x:A.x-172,z:A.z+100,yaw:PI/2,up:.37},{k:'ch47',x:A.x-212,z:A.z-62,yaw:PI*.25,up:.52},{k:'mi28',x:A.x-140,z:A.z-70,yaw:PI*.8,up:0},{k:'mi28b',x:A.x-140,z:A.z-22,yaw:PI*.8,up:0}];
@@ -4587,6 +4587,8 @@ function buildBroumov(D){
   W.STR=[];W.town={bl:[],lamps:[],fount:null};W.GA=GA;W.ELV=ELV;W.drv=DRV;W.D=D;W.ROADS=ROADS;W.FARM=FARM;W.BRG=BRG;W.TRL=TRL;W.MUDP=MUDP;W.GDN=GDN;W.MQ=MQ;W.mqIn=mqIn;W.PH=PH;W.RAISE=RAISE;W.PARKED=PARKED;W.rIn=rIn;W.RVP=RVP;W.RVW=RVW;W.RVL=RVL;W.PK=[PK[0],PK[1],PKy];W.AIR=AIR;W.HOME=HM;W.pip=pip;
   W.noTree=(x,z)=>true;W.noCow=(x,z)=>Math.hypot(x,z)<1300;W.meet=ELV.meet;
   W.inHouse=(x,z,m)=>false;
+  // admin: spawn doma – na příjezdu před proskleně garáží, čelem k bráně do ulice
+  W.homeSpawn=(avoid,L)=>{const p=HM.W(13,6.2),yaw=Math.atan2(HM.nz,-HM.nx),f=[Math.cos(yaw),-Math.sin(yaw)],h=(L||4.5)/2;if((avoid||[]).some(a=>Math.hypot(a[0]-p[0],a[1]-p[1])<6))return null;return{x:p[0]-f[0]*h,z:p[1]-f[1]*h,yaw}};
   // ---- 10) závody: čtvrtka (tř. Osvobození), uličky starého města, rally okruh, bahenní trasa, trial na Broumovku ----
   {const a=LM.drag0,b=LM.drag1;let ux=b[0]-a[0],uz=b[1]-a[1];const L=Math.hypot(ux,uz);ux/=L;uz/=L;W.drag={sx:a[0]+ux*8,sz:a[1]+uz*8,ux,uz,len:402.336,lanes:[-2.4,2.4],yaw:Math.atan2(-uz,ux)};
     W.drag.x1=W.drag.sx+ux*402.336;W.drag.z1=W.drag.sz+uz*402.336}
@@ -4899,7 +4901,7 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
     bx(4.6,21.4,.12,4.2,10.3,10.42,glass,false);for(let u=4.6;u<=21.41;u+=4.2)bx(u-.06,u+.06,.12,4.2,10.25,10.47,dark);bx(4.6,21.4,4.0,4.2,10.25,10.47,dark);bx(4.8,21.2,4.15,4.19,11,22,led,false);
     const car=(u,v,c,rot)=>{const g=new THREE.Group(),pm=M(c,{roughness:.25,metalness:.5}),tm=M(0x111214,{roughness:.6});const b=new THREE.Mesh(new THREE.BoxGeometry(1.95,.62,4.5),pm);b.position.y=.55;g.add(b);const cab=new THREE.Mesh(new THREE.BoxGeometry(1.6,.5,2.1),M(0x1c2630,{roughness:.1,metalness:.6}));cab.position.set(0,1.1,-.25);g.add(cab);
       for(const sx of[-.92,.92])for(const sz of[-1.45,1.5]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.26,14),tm);w.rotation.z=PI/2;w.position.set(sx,.34,sz);g.add(w)}g.position.set(u,.12,v);g.rotation.y=rot||0;H.add(g)};
-    car(6.8,16.6,0xff7a1a);car(11,16.6,0x3d9b52);car(15.2,16.6,0xe9e9e9);car(19.4,16.6,0x1f4fa8);
+    {const SL=[19.4,15.2,11,6.8].map(u=>{const g=new THREE.Group();g.position.set(u,.13,16.6);g.rotation.y=PI/2;H.add(g);return g});try{HOMESHOW.attach(W,SL,HM.W(13,16))}catch(e){console.warn('garáž tvůrce',e)}}
     bx(4,22,4.7,4.78,9.2,22.8,deck,false);for(const[a,b,c,d]of[[4,22,9.2,9.32],[4,4.12,9.2,22.8],[21.88,22,9.2,22.8]])bx(a,b,4.78,5.85,c,d,glass,false);
     bx(-1,4,0,3.3,13,21,glass,false);bx(-1,4,3.2,3.45,12.5,21.5,white);bx(-7,4,3.3,3.55,9,12.6,white);bx(1.6,2.6,0,2.5,12.96,13.04,dark);
     bx(-22,-1,0,.12,12,27,floorM,false);bx(-22,-1,.12,3.4,12,24.6,white);bx(-21.6,-1.4,.15,3.25,24.6,25.9,glass,false);bx(-16,-6,.6,2.6,11.94,12.02,glass,false);
@@ -4980,6 +4982,42 @@ function pjDecor(G,W){const J=W.pj;if(!J)return;const tex=(w,h,f)=>{const c=docu
   {const st=tex(256,96,(c,w,h)=>{c.fillStyle='#1f4f8f';c.fillRect(0,0,w,h);c.strokeStyle='#fff';c.lineWidth=5;c.strokeRect(5,5,w-10,h-10);c.fillStyle='#fff';c.font='bold 40px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('Pekařská',w/2,h/2+2)});st.wrapS=st.wrapT=THREE.ClampToEdgeWrapping;
     const m=add(new THREE.PlaneGeometry(1.3,.48),new THREE.MeshStandardMaterial({map:st,roughness:.6}),-J.hw-.4,3.4,J.z0-.03);m.rotation.y=Math.PI;m.castShadow=false}}
 // autosalon: prosklená výloha, bílý interiér, 3 auta na otočných podstavcích (sportovní, rally, offroad) – auta se postaví, až je hráč poblíž
+// ---- homeshow.js: dům tvůrce – auta vystavená v prosklené garáži (vybírá admin, ukládají se na server a vidí je všichni) ----
+var HOMESHOW=(function(){
+  const DEF=['Toro V12 Furia','Raijin V10','Falke RS Rally Special','Bizon Baja 4x4'];let names=null,slots=[],W=null,C=null,ui=null,fetched=false;
+  const carByName=n=>typeof GAR!=='undefined'?GAR.list.find(q=>q.name===n):null;
+  function defaults(){try{const j=JSON.parse(localStorage.getItem('hof.home.v1')||'null');if(Array.isArray(j))return j}catch(e){}const L=DEF.filter(n=>carByName(n));return[0,1,2,3].map(i=>L[i]||'')}
+  const hasKey=()=>{try{return!!localStorage.getItem('hof.adminkey')}catch(e){return false}};
+  async function fetchNames(){try{const r=await fetch('/api/home',{cache:'no-store'});const j=await r.json();if(j&&Array.isArray(j.cars)&&j.cars.length)return j.cars.slice(0,4)}catch(e){}return null}
+  function setNames(L){names=[0,1,2,3].map(i=>L[i]||'');slots.forEach((t,i)=>{if(t.name===names[i]&&t.st>=1&&t.st<=2)return;t.name=names[i];t.st=t.name?0:4;while(t.g.children.length)t.g.remove(t.g.children[0])})}
+  async function build(t){t.st=1;const nm=t.name;try{const v=carByName(nm);if(!v){t.st=3;return}let src;
+      if(v.builtin&&v.builtin.model){const B=v.builtin;if(!B.msrc){const tw=BUILTIN.find(q=>q!==B&&q.model===B.model&&q.msrc);if(tw)B.msrc=tw.msrc}if(!B.msrc){const d=await loadModel(B.model,()=>{});B.msrc={mesh:d.mesh,mtlObj:d.mtl,tex:{}}}src=B.msrc}
+      else if(v.builtin)src=await srcOf(v);else if(v.src)src=v.src;else{t.st=3;return}
+      const cfg=Object.assign(cfgOf(v),{mech:false,maxNodes:220,benched:1});const r=buildVehicle(src,cfg),Sm=r.sim;Sm.world=FLATW;spawn(Sm,0,0,0);Sm.V.fill(0);syncAfterTeleport(r);for(let k=0;k<30;k++)simStep(Sm,1/60,{hand:true});r.p0=r.p1=snapPose(r);applyPose(r,1);
+      if(t.name!==nm)return;const box=new THREE.Box3().setFromObject(r.mesh),off=new THREE.Vector3();box.getCenter(off);const h=new THREE.Group();h.position.set(-off.x,0,-off.z);h.add(r.mesh);r.wm.forEach(w=>{h.add(w);if(w.userData.cal)h.add(w.userData.cal)});
+      h.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});t.g.add(h);t.st=2}catch(e){console.warn('garáž tvůrce: auto',nm,e);t.st=3}}
+  function near(m){if(typeof R==='undefined'||!R||!R.sim||!C)return false;const P=R.sim.P,w0=R.sim.wheels[0].i*3;return Math.hypot(P[w0]-C[0],P[w0+2]-C[1])<m}
+  function attach(w,SL,c){W=w;C=c;slots=SL.map(g=>({g,name:'',st:4}));setNames(names||defaults());if(!fetched){fetched=true;fetchNames().then(L=>{if(L)setNames(L)})}
+    const a0=W.anim;W.anim=function(dt){if(a0)a0(dt);if(slots.some(t=>t.st===0)&&!slots.some(t=>t.st===1)&&near(170)){const t=slots.find(t=>t.st===0);if(t)setTimeout(()=>build(t),30)}
+      const show=typeof isAdm==='function'&&isAdm()&&typeof MAPID!=='undefined'&&MAPID==='mesto'&&WORLD===W&&near(45);if(show||ui)btn().style.display=show&&!(ui&&ui.on)?'block':'none'}}
+  function css(){if(document.getElementById('hsCss'))return;const st=document.createElement('style');st.id='hsCss';st.textContent=
+    '#hsBtn{position:absolute;left:50%;bottom:290px;transform:translateX(-50%);z-index:31;padding:8px 14px;border-radius:999px;border:1px solid rgba(39,224,208,.55);background:rgba(12,16,22,.9);color:#fff;font:700 13px system-ui,sans-serif;cursor:pointer;display:none;white-space:nowrap}'+
+    '#hsPan{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto;background:rgba(12,16,22,.96);border:1px solid rgba(39,224,208,.5);border-radius:14px;padding:16px;color:#fff;font:14px system-ui,sans-serif;display:none}'+
+    '#hsPan h3{margin:0 0 4px;font-size:17px}#hsPan p{margin:0 0 12px;color:#aab3bf;font-size:12.5px}#hsPan label{display:block;margin:8px 0 3px;color:#cfd6df;font-size:12.5px;font-weight:700}#hsPan select{width:100%;padding:8px;border-radius:8px;background:#1a2029;color:#fff;border:1px solid #34404e;font:14px system-ui}'+
+    '#hsPan .row{display:flex;gap:8px;margin-top:14px}#hsPan button{flex:1;padding:9px;border-radius:9px;border:0;font:700 14px system-ui;cursor:pointer}#hsSave{background:#27e0d0;color:#062421}#hsCancel{background:#2a313b;color:#fff}#hsMsg{margin-top:8px;font-size:12.5px;color:#ffb020;min-height:16px}'+
+    '@media (max-width:700px){#hsBtn{bottom:340px}}';document.head.appendChild(st)}
+  function btn(){if(ui)return ui.b;css();const b=document.createElement('button');b.id='hsBtn';b.textContent='🚗 Garáž tvůrce: vystavit auta';document.body.appendChild(b);const p=document.createElement('div');p.id='hsPan';document.body.appendChild(p);ui={b,p,on:false};b.onclick=open;return b}
+  function open(){if(!(typeof isAdm==='function'&&isAdm()))return;btn();const p=ui.p,L=(typeof GAR!=='undefined'?GAR.list:[]).filter(v=>v.name&&(v.builtin||v.src)),esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),
+      opts=n=>'<option value="">— prázdné místo —</option>'+L.map(v=>'<option value="'+esc(v.name)+'"'+(v.name===n?' selected':'')+'>'+esc(v.name)+'</option>').join('');
+    p.innerHTML='<h3>🏠 Garáž tvůrce</h3><p>Auta za prosklenou stěnou garáže v Broumově (Solidarity). Uloží se na server a uvidí je všichni hráči.</p>'+[0,1,2,3].map(i=>'<label>Místo '+(i+1)+(i===0?' (vlevo)':i===3?' (vpravo)':'')+'</label><select id="hsS'+i+'">'+opts((names||[])[i]||'')+'</select>').join('')+(hasKey()?'':'<label>Admin klíč serveru (stejný jako v editoru aut, uloží se jen v tomhle prohlížeči)</label><input id="hsKey" type="password" autocomplete="off" style="width:100%;padding:8px;border-radius:8px;background:#1a2029;color:#fff;border:1px solid #34404e;box-sizing:border-box">')+'<div class="row"><button id="hsCancel">Zavřít</button><button id="hsSave">Vystavit</button></div><div id="hsMsg"></div>';
+    p.style.display='block';ui.on=true;ui.b.style.display='none';
+    document.getElementById('hsCancel').onclick=()=>{p.style.display='none';ui.on=false};
+    document.getElementById('hsSave').onclick=async()=>{const L2=[0,1,2,3].map(i=>document.getElementById('hsS'+i).value),m=document.getElementById('hsMsg');m.textContent='Ukládám…';
+      const ki=document.getElementById('hsKey');if(ki&&ki.value.trim()){try{localStorage.setItem('hof.adminkey',ki.value.trim())}catch(e){}}let k='';try{k=localStorage.getItem('hof.adminkey')||''}catch(e){}
+      try{localStorage.setItem('hof.home.v1',JSON.stringify(L2))}catch(e){}setNames(L2);
+      try{const r=await fetch('/api/home',{method:'POST',headers:{'content-type':'application/json','x-hof-admin':k},body:JSON.stringify({cars:L2})});if(!r.ok){if(r.status===403){try{localStorage.removeItem('hof.adminkey')}catch(e){}}throw new Error(r.status===403?'Auta vidíš vystavená jen ty – server nepřijal admin klíč, ostatní je neuvidí. Zkus klíč zadat znovu.':'Auta vidíš jen ty – chyba serveru '+r.status)}
+        setNames(L2);p.style.display='none';ui.on=false;if(typeof toast==='function')toast('Garáž tvůrce: auta vystavená')}catch(e){m.textContent=e.message||'Uložení se nepovedlo'}}}
+  return{attach,open,get names(){return names}}})();
 const SALON_CARS=[['Toro V12 Furia','SPORT'],['Falke RS Rally Special','RALLY'],['Bizon Baja 4x4','OFFROAD']];
 function salonDecor(G,W,b){const H=b.h,cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,Wd=b.x1-b.x0,D=b.z1-b.z0,S=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:.1},o||{}));
   const add=(geo,m,x,y,z,ry)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(ry)o.rotation.y=ry;o.castShadow=true;o.receiveShadow=true;G.add(o);return o};
@@ -8252,7 +8290,7 @@ function tuneApply(r){const S=r.sim,b=S.base,t=r.tune,TF=TIRES[t.tire]||TIRES.ro
 function gridSpot(k,g){if(g==null||!(g>=0))return{x:TRK.x[k],z:TRK.z[k],yaw:TRK.yaw[k]};const M=TRK.M,row=TRK.hill?g:g>>1,side=TRK.hill?0:(g&1?1:-1),back=row*(TRK.hill?9:8);
   let i=k,d=0;for(let n=0;n<M&&d<back;n++){const j=TRK.hill?Math.max(0,i-1):(i-1+M)%M;if(j===i)break;d+=Math.hypot(TRK.x[i]-TRK.x[j],TRK.z[i]-TRK.z[j]);i=j}
   const y=TRK.yaw[i],lat=side*Math.min(2.4,Math.max(0,(TRK.half||4)-1.4));return{x:TRK.x[i]+Math.sin(y)*lat,z:TRK.z[i]+Math.cos(y)*lat,yaw:y}}
-function placeStart(r){try{svcClear()}catch(e){}try{propsReset()}catch(e){}try{trdClear()}catch(e){}if(typeof SPT!=='undefined')SPT.abort();r.sim.dirtT=r.sim.dirtB=0;r.sim.snowT=r.sim.snowB=0;if(WORLD.clearDig)WORLD.clearDig();const k=TRK.hill?TRK.k0:(TRK.M-5)%TRK.M,ds=MAPID==='derby'&&typeof DBY!=='undefined'?DBY.newRound():null,g0=window.MP?MP.grid():null,msp=TRK.mesto&&WORLD.pickSpawn&&!ds?WORLD.pickSpawn(g0,window.RMP?[...RMP.cars.values()].filter(c=>c.shown&&!c.virt).map(c=>[c.T[0],c.T[2]]):[],r.L):null,tw=!msp&&TRK.hill&&TRK.town&&!ds&&g0==null&&!(typeof RIV!=='undefined'&&RIV.isActive&&RIV.isActive())?TRK.town.sp:null,gs=ds||msp||(tw?{x:tw[0],z:tw[1],yaw:tw[2]}:gridSpot(k,g0));spawn(r.sim,gs.x,gs.z,gs.yaw);for(let f=0;f<45;f++)simStep(r.sim,1/60,{});r.sim.V.fill(0);syncAfterTeleport(r)}
+function placeStart(r){try{svcClear()}catch(e){}try{propsReset()}catch(e){}try{trdClear()}catch(e){}if(typeof SPT!=='undefined')SPT.abort();r.sim.dirtT=r.sim.dirtB=0;r.sim.snowT=r.sim.snowB=0;if(WORLD.clearDig)WORLD.clearDig();const k=TRK.hill?TRK.k0:(TRK.M-5)%TRK.M,ds=MAPID==='derby'&&typeof DBY!=='undefined'?DBY.newRound():null,g0=window.MP?MP.grid():null,avd=window.RMP?[...RMP.cars.values()].filter(c=>c.shown&&!c.virt).map(c=>[c.T[0],c.T[2]]):[],hsp=TRK.mesto&&WORLD.homeSpawn&&!ds&&typeof isAdm==='function'&&isAdm()?WORLD.homeSpawn(avd,r.L):null,msp=hsp||(TRK.mesto&&WORLD.pickSpawn&&!ds?WORLD.pickSpawn(g0,avd,r.L):null),tw=!msp&&TRK.hill&&TRK.town&&!ds&&g0==null&&!(typeof RIV!=='undefined'&&RIV.isActive&&RIV.isActive())?TRK.town.sp:null,gs=ds||msp||(tw?{x:tw[0],z:tw[1],yaw:tw[2]}:gridSpot(k,g0));spawn(r.sim,gs.x,gs.z,gs.yaw);for(let f=0;f<45;f++)simStep(r.sim,1/60,{});r.sim.V.fill(0);syncAfterTeleport(r)}
 function setPaint(hex){if(!R)return;R.cfg.paint=hex;R.mats.forEach(m=>{if(m.userData.paint){if(R.vcm&&R.vcm!==true)m.color.copy(paintTint(hex,R.vcm));else if(R.vcm)m.color.setRGB(1,1,1);else m.color.setHex(hex);m.map=null;m.needsUpdate=true}})}
 // rigid re-pose (keeps damage): put the car back on the track at nearest sample
 function reposeOnTrack(r){const S=r.sim,P=S.P,W=S.wheels;S.tyreGrace=1.2;let cx=0,cy=0,cz=0;for(const w of W){cx+=P[w.i*3];cy+=P[w.i*3+1];cz+=P[w.i*3+2]}cx/=4;cy/=4;cz/=4;
