@@ -34,7 +34,37 @@ cen=[(POI['Mírové náměstí'],120),(POI['Malé náměstí'],70),(POI['Barví�
 def keepP(P):
     xs=P[0::2];zs=P[1::2];cx=sum(xs)/len(xs);cz=sum(zs)/len(zs)
     return any(math.hypot(cx-c[0],cz-c[1])<r for c,r in cen)
-D['plaza']=[P for P in PZ if keepP(P)];D['garden']=json.load(open('garden.json'))
+MQ=json.load(open('square.json'))['mir'];D['mirq']=MQ
+def inq(x,z,Q,m=0.0):
+    n=len(Q)//2;s=None
+    for i in range(n):
+        ax,az,bx,bz=Q[2*i],Q[2*i+1],Q[2*((i+1)%n)],Q[2*((i+1)%n)+1];c=(bx-ax)*(z-az)-(bz-az)*(x-ax)
+        L=math.hypot(bx-ax,bz-az);d=c/L
+        if s is None: s=1 if d>0 else -1
+        if d*s< m: return False
+    return True
+PZ=[P for P in PZ if not inq(sum(P[0::2])/len(P[0::2]),sum(P[1::2])/len(P[1::2]),MQ)]
+# silnice přes vyvýšenou pěší plochu Mírového náměstí rozdělit (uvnitř se nejezdí)
+NR=[]
+for r in D['roads']:
+    p=r[3];run=[]
+    for i in range(0,len(p),3):
+        if inq(p[i],p[i+1],MQ,-1.0):
+            if len(run)>=6: NR.append(r[:3]+[run]+r[4:])
+            run=[]
+        else: run+=p[i:i+3]
+    if len(run)>=6: NR.append(r[:3]+[run]+r[4:])
+print('silnice',len(D['roads']),'->',len(NR));D['roads']=NR
+D['plaza']=[P for P in PZ if keepP(P)];
+import roadfit
+for r in D['roads']:
+    p=r[3];o=[]
+    for i in range(0,len(p)-3,3):
+        x0_,z0_,y0_,x1_,z1_,y1_=p[i:i+6];n=max(1,int(math.ceil(math.hypot(x1_-x0_,z1_-z0_)/3.0)))
+        for k in range(n): t=k/n;o+=[round(x0_+(x1_-x0_)*t,1),round(z0_+(z1_-z0_)*t,1),round(y0_+(y1_-y0_)*t,2)]
+    o+=p[-3:];r[3]=o
+nb,nn=roadfit.clip_buildings(D);st,_=roadfit.fit(D);print('domy oříznuté',nb,'->',nn,'kusů;',st)
+D['garden']=json.load(open('garden.json'))
 TJ=json.load(open('tracks.json'));D['tracks']={'rally':TJ['rally'],'mud':TJ['mud'],'trial':TJ['trial'],'peak':TJ['peak']}
 import sys;sys.path.insert(0,'.');from fr import shot2w
 D['mal']=POI['Malé náměstí'];D['mir']=POI['Mírové náměstí']

@@ -1,7 +1,7 @@
 import numpy as np,cv2,json,math,base64,sys
 sys.path.insert(0,'/home/claude/bro2');from fr import *
 rng=np.random.default_rng(3)
-C=np.load('C.npy');road=np.load('road.npy');main=np.load('main.npy');wm=np.load('wm.npy');riv=np.load('riv.npy')
+C=np.load('C2.npy');road=np.load('road.npy');main=np.load('main.npy');wm=np.load('wm2.npy');riv=np.load('riv.npy')
 H0,W0=C.shape;k=0.9535
 dem=np.load('dem.npy');NX,NZ,X0,X1,Z0,Z1=F['grid']
 # ---- výška: bikubická interpolace DEM (Catmull-Rom)

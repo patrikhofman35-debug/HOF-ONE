@@ -193,6 +193,16 @@ FJ=json.load(open('farm.json'));farm=[]
 for t,P in FJ['tracks']:
     farm.append([t,[round(v,1) for x,z in P for v in (x,z,hs(x,z))]])
 wat=[w for w in wat if (lambda p:rivd(sum(p[0::2])/len(p[0::2]),sum(p[1::2])/len(p[1::2]))[0]>12)(w[1])]
+import cv2 as _cv
+_m=_cv.imread('mos.png').astype(np.float32);_REF=np.array([155,191,218],np.float32)
+def _realwater(P):
+    pts=np.array([w2mos(P[i],P[i+1]) for i in range(0,len(P),2)],np.float32);x0,y0=np.floor(pts.min(0)).astype(int)-2;x1,y1=np.ceil(pts.max(0)).astype(int)+2
+    x0=max(x0,0);y0=max(y0,0);sub=_m[y0:y1,x0:x1];mk=np.zeros(sub.shape[:2],np.uint8);_cv.fillPoly(mk,[(pts-[x0,y0]).astype(np.int32)],1)
+    er=_cv.erode(mk,np.ones((3,3),np.uint8));mk=er if er.sum()>=4 else mk;pix=sub[mk>0]
+    if len(pix)<4: return False
+    mu=pix.mean(0)[::-1];sd=pix.std(0).mean();return abs(mu[0]-_REF[0])<=12 and abs(mu[1]-_REF[1])<=10 and abs(mu[2]-_REF[2])<=10 and sd<=10
+wat=[w for w in wat if w[0] or _realwater(w[1])]
+print('vodní plochy po čištění',len(wat))
 D={'river':{'p':RVP.round(1).flatten().tolist(),'hw':RVW.round(1).tolist(),'lv':RVL.round(2).tolist()},'bridges':bridges,'farm':farm,'roads':roads,'hub':HUB,'prk':PRK,'tracks':{'rally':TJ['rally'][::6],'mud':TJ['mud'][::4],'trial':TJ['trial'],'peak':TJ['peak']},'f':FOR,'hg':HG,'b':out,'w':wat,'t':trees,'poi':poi,'st':streets,'game':game,'lm':lm,'home':H,'air':A,'tex':{'x0':-1750,'x1':1750,'z0':-1300,'z1':1300}}
 if GAME:
     D['ga']=gsites.GA;D['drv']=gsites.DRV;D['gaRoad']=gsites.GA_ROAD

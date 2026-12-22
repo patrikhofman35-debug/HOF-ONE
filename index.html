@@ -3374,7 +3374,8 @@ function buildHillScene(kind){
     const ib=Math.min(NX,ia+TNC),jb=Math.min(NZ,ja+TNC),nx=((ib-ia)/ST|0)+1,nz=((jb-ja)/ST|0)+1,pos=new Float32Array(nx*nz*3),nor=new Float32Array(nx*nz*3),col=new Float32Array(nx*nz*3),uv=new Float32Array(nx*nz*2),idx=[];
     for(let b=0;b<nz;b++)for(let a=0;a<nx;a++){const i=Math.min(NX,ia+a*ST),j=Math.min(NZ,ja+b*ST),k=j*NW+i,x=x0+i*RC,z=z0+j*RC,o=b*nx+a;
       const il=Math.max(0,i-ST),ir=Math.min(NX,i+ST),jl=Math.max(0,j-ST),jr=Math.min(NZ,j+ST),gx=(H[j*NW+ir]-H[j*NW+il])/((ir-il)*RC),gz=(H[jr*NW+i]-H[jl*NW+i])/((jr-jl)*RC),il2=1/Math.sqrt(gx*gx+1+gz*gz);
-      pos[o*3]=x;pos[o*3+1]=H[k]-(ST>1&&RD[k]<=CORR+2*RC?.05:0)-(RA.RB[k]+.19*RA.RM[k]*(1-hsSm(CORR,CORR+3,RD[k])));pos[o*3+2]=z;nor[o*3]=-gx*il2;nor[o*3+1]=il2;nor[o*3+2]=-gz*il2;   // (the ford trench and the soft ground of the fords lie below the road corridor: the mesh has to follow, or it would cover the road strips)
+      let yv=H[k]-(RA.HL?RA.HL[k]:0);if(ST>1&&RA.HL){const rr=ST>>1;for(let dj=-rr;dj<=rr;dj++)for(let di=-rr;di<=rr;di++){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>NX||jj>NZ)continue;const kk=jj*NW+ii;if(RA.HL[kk]>0){const v=H[kk]-RA.HL[kk]-.04;if(v<yv)yv=v}}}
+      pos[o*3]=x;pos[o*3+1]=yv-(ST>1&&RD[k]<=CORR+2*RC?.05:0)-(RA.RB[k]+.19*RA.RM[k]*(1-hsSm(CORR,CORR+3,RD[k])));pos[o*3+2]=z;nor[o*3]=-gx*il2;nor[o*3+1]=il2;nor[o*3+2]=-gz*il2;   // (the ford trench and the soft ground of the fords lie below the road corridor: the mesh has to follow, or it would cover the road strips)
       if(RA.COL){rgb[0]=RA.COL[k*3];rgb[1]=RA.COL[k*3+1];rgb[2]=RA.COL[k*3+2]}else hsTint(RS[k],H[k],Math.hypot(gx,gz),x,z,ySnow,yRock0,rgb);const q=1/.72;col[o*3]=Math.pow(rgb[0]/255,2.2)*q;col[o*3+1]=Math.pow(rgb[1]/255,2.2)*q;col[o*3+2]=Math.pow(rgb[2]/255,2.2)*q;uv[o*2]=x/6;uv[o*2+1]=z/6}
     for(let b=0;b<nz-1;b++)for(let a=0;a<nx-1;a++){const p=b*nx+a;idx.push(p,p+nx,p+1,p+1,p+nx,p+nx+1)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);
@@ -4399,8 +4400,8 @@ function buildBroumov(D){
     for(let a=ia;a<=ib;a++)for(let b=ja;b<=jb;b++){const kk=lk(a+4096,b+4096);let l=LH.get(kk);if(!l)LH.set(kk,l=[]);l.push(s)}};
   const segQ=(x,z,s)=>{const dx=s.bx-s.ax,dz=s.bz-s.az,L2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-s.ax)*dx+(z-s.az)*dz)/L2));return[Math.hypot(s.ax+dx*t-x,s.az+dz*t-z),s.ax+dx*t,s.az+dz*t]};
   const featAt=(x,z)=>{const l=LH.get(lk(Math.floor(x/LC)+4096,Math.floor(z/LC)+4096));if(!l)return null;let best=null,bp=99;for(const s of l){const d=segQ(x,z,s)[0];if(d<=s.hw){const p=s.code===0?0:s.code===6?1:2;if(p<bp||(p===bp&&best&&d<best.d)){bp=p;best={code:s.code,d,s}}}}return best};
-  const ROADS=D.roads.map(r=>{const P=[];for(let i=0;i<r[3].length;i+=3)P.push([r[3][i],r[3][i+1]]);return{w:r[0],main:!!r[1],sw:!!r[2],P}});
-  for(const r of ROADS)for(let i=0;i<r.P.length-1;i++)addSeg(r.P[i][0],r.P[i][1],r.P[i+1][0],r.P[i+1][1],r.w/2+(r.sw?1.9:.35),0,r);
+  const ROADS=D.roads.map(r=>{const P=[];for(let i=0;i<r[3].length;i+=3)P.push([r[3][i],r[3][i+1]]);const HW=r[5]&&r[5].length===P.length?r[5]:P.map(()=>r[0]/2),SW=r[6]&&r[6].length===P.length?r[6]:P.map(()=>r[2]?2:0);return{w:r[0],main:!!r[1],sw:!!r[2],P,HW,SW}});
+  for(const r of ROADS)for(let i=0;i<r.P.length-1;i++){const s2=(r.SW[i]+r.SW[i+1])/2;addSeg(r.P[i][0],r.P[i][1],r.P[i+1][0],r.P[i+1][1],Math.max(r.HW[i],r.HW[i+1])+(s2>.3?s2:.35),0,r)}
   const FARM=D.farm.map(f=>{const P=[];for(let i=0;i<f[1].length;i+=3)P.push([f[1][i],f[1][i+1]]);return{t:f[0],P}});
   for(const f of FARM)for(let i=0;i<f.P.length-1;i++)addSeg(f.P[i][0],f.P[i][1],f.P[i+1][0],f.P[i+1][1],f.t==='p'?2.2:2.5,f.t==='p'?1:2,f);
   const GDN=(D.garden||[]).map(P=>{const o=[];for(let i=0;i<P.length;i+=2)o.push([P[i],P[i+1]]);return o});for(const P of GDN)for(let i=0;i<P.length-1;i++)addSeg(P[i][0],P[i][1],P[i+1][0],P[i+1][1],1.7,1,'garden');
@@ -4416,6 +4417,33 @@ function buildBroumov(D){
   const pip=(x,z,P)=>{let c=false;for(let i=0,j=P.length-2;i<P.length;j=i,i+=2){const xi=P[i],zi=P[i+1],xj=P[j],zj=P[j+1];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c};
   for(const w of D.w){if(w[0])continue;const P=w[1],lv=w[2][0]-Y0;let xa=1e9,xb=-1e9,za=1e9,zb=-1e9;for(let i=0;i<P.length;i+=2){xa=Math.min(xa,P[i]);xb=Math.max(xb,P[i]);za=Math.min(za,P[i+1]);zb=Math.max(zb,P[i+1])}
     for(let jj=Math.max(0,Math.floor((za-z0)/RC));jj<=Math.min(NZ,Math.ceil((zb-z0)/RC));jj++)for(let ii=Math.max(0,Math.floor((xa-x0)/RC));ii<=Math.min(NX,Math.ceil((xb-x0)/RC));ii++){const x=x0+ii*RC,z=z0+jj*RC;if(pip(x,z,P)){const k=jj*NW+ii;WLV[k]=lv;LAKE[k]=1}}}
+  let HLW=null;
+  // ---- 3b) silnice a cesty bez příčného sklonu: napříč vodorovně ve výšce osy (osa vyhlazená podél, jen stoupá/klesá), plynulý přechod do terénu ----
+  {const H0=H.slice(),AT=new Float32Array(NN),AW=new Float32Array(NN),WM=new Float32Array(NN),CD=new Float32Array(NN).fill(1e9),CT=new Float32Array(NN);
+    const nearRiv=(x,z,m)=>{const r=rivNear(x,z);return r[1]>=0&&r[0]<RVW[r[1]]+m&&lerpR(H0,x,z)<RVL[r[1]]+.6};
+    const flat=(P,hwF,bl,win,core,cf)=>{core=core||0;cf=cf||0;const Q=[];for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));for(let k=0;k<n;k++)Q.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}Q.push(P[P.length-1]);
+      const n=Q.length;if(n<2)return;const s=new Float32Array(n),hc=new Float32Array(n),ok=new Uint8Array(n);
+      for(let i=0;i<n;i++){if(i)s[i]=s[i-1]+Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]);ok[i]=nearRiv(Q[i][0],Q[i][1],1.5)?0:1;hc[i]=lerpR(H0,Q[i][0],Q[i][1])}
+      let last=-1;for(let i=0;i<n;i++)if(ok[i]){if(last<0){for(let j=0;j<i;j++)hc[j]=hc[i]}else if(i-last>1){for(let j=last+1;j<i;j++)hc[j]=hc[last]+(hc[i]-hc[last])*(s[j]-s[last])/(s[i]-s[last]||1)}last=i}
+      if(last<0)return;for(let j=last+1;j<n;j++)hc[j]=hc[last];
+      const ps=new Float64Array(n+1);for(let i=0;i<n;i++)ps[i+1]=ps[i]+hc[i];const hz=new Float32Array(n);let a=0,b=0;
+      for(let i=0;i<n;i++){while(s[i]-s[a]>win)a++;if(b<i)b=i;while(b<n-1&&s[b+1]-s[i]<=win)b++;hz[i]=(ps[b+1]-ps[a])/(b-a+1)}
+      const Rr=hwF+bl;
+      for(let i=0;i<n-1;i++){if(!ok[i]||!ok[i+1])continue;const ax=Q[i][0],az=Q[i][1],bx=Q[i+1][0],bz=Q[i+1][1],dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz||1;
+        const ia=Math.max(0,Math.floor((Math.min(ax,bx)-Rr-x0)/RC)),ib=Math.min(NX,Math.ceil((Math.max(ax,bx)+Rr-x0)/RC)),ja=Math.max(0,Math.floor((Math.min(az,bz)-Rr-z0)/RC)),jb=Math.min(NZ,Math.ceil((Math.max(az,bz)+Rr-z0)/RC));
+        for(let jj=ja;jj<=jb;jj++)for(let ii=ia;ii<=ib;ii++){const k=jj*NW+ii;const x=x0+ii*RC,z=z0+jj*RC;let t=((x-ax)*dx+(z-az)*dz)/L2;t=t<0?0:t>1?1:t;
+          const d=Math.hypot(ax+dx*t-x,az+dz*t-z);if(d>Rr)continue;if(LAKE[k]&&H0[k]<WLV[k]+.6&&d>core)continue;const w=d<=hwF?1:1-sm((d-hwF)/bl);if(w<=0)continue;const tg=hz[i]+(hz[i+1]-hz[i])*t;AT[k]+=w*tg;AW[k]+=w;if(w>WM[k])WM[k]=w;if(d<=cf&&d<CD[k]){CD[k]=d;CT[k]=tg}}}};
+    for(const r of ROADS)flat(r.P,r.w/2+(r.sw?2.2:1.5)+4.2,6,12,r.w/2+(r.sw?2.2:1.5)+2.2,r.w/2+(r.sw?2.4:1.2));
+    for(const f of FARM)flat(f.P,2.2+3,4,10);
+    for(let k=0;k<NN;k++)if(CD[k]<1e8)H[k]=CT[k];else if(WM[k]>0)H[k]=H0[k]*(1-WM[k])+AT[k]/AW[k]*WM[k];
+    HLW=new Float32Array(NN);for(let k=0;k<NN;k++)if(WM[k]>.97)HLW[k]=.06}
+  // ---- 3c) Mírové náměstí: vyvýšená pěší plocha uprostřed (obrubník/schod 30 cm), silnice kolem ----
+  const MQ=D.mirq||null,PH=.3,MQE=[];if(MQ){let ar=0;for(let i=0;i<4;i++){const a=i*2,b=(i+1)%4*2;ar+=MQ[a]*MQ[b+1]-MQ[b]*MQ[a+1]}const sg=ar>0?1:-1;
+    for(let i=0;i<4;i++){const a=i*2,b=(i+1)%4*2,dx=MQ[b]-MQ[a],dz=MQ[b+1]-MQ[a+1],L=Math.hypot(dx,dz);MQE.push([MQ[a],MQ[a+1],-dz/L*sg,dx/L*sg])}}
+  const mqIn=(x,z)=>{if(!MQ)return -1;let dm=1e9;for(const e of MQE){const d=(x-e[0])*e[2]+(z-e[1])*e[3];if(d<dm)dm=d}return dm};
+  const mqH=(x,z)=>{const d=mqIn(x,z);return d>0?PH*Math.min(1,d/.35):0};
+  if(MQ){let xa=1e9,xb=-1e9,za=1e9,zb=-1e9;for(let i=0;i<8;i+=2){xa=Math.min(xa,MQ[i]);xb=Math.max(xb,MQ[i]);za=Math.min(za,MQ[i+1]);zb=Math.max(zb,MQ[i+1])}
+    xa-=12;xb+=12;za-=12;zb+=12;for(let jj=Math.max(0,Math.floor((za-z0)/RC));jj<=Math.min(NZ,Math.ceil((zb-z0)/RC));jj++)for(let ii=Math.max(0,Math.floor((xa-x0)/RC));ii<=Math.min(NX,Math.ceil((xb-x0)/RC));ii++){const d=mqIn(x0+ii*RC,z0+jj*RC);if(d>-11)RS[jj*NW+ii]=0}}
   // ---- 4) bahenní trasa: měkké bláto + louže ----
   for(let i=0;i<MUDP.length;i++){const p=MUDP[i],ia=Math.max(0,Math.floor((p[0]-8-x0)/RC)),ib=Math.min(NX,Math.ceil((p[0]+8-x0)/RC)),ja=Math.max(0,Math.floor((p[1]-8-z0)/RC)),jb=Math.min(NZ,Math.ceil((p[1]+8-z0)/RC));
     for(let jj=ja;jj<=jb;jj++)for(let ii=ia;ii<=ib;ii++){const k=jj*NW+ii,x=x0+ii*RC,z=z0+jj*RC,d=Math.hypot(x-p[0],z-p[1]),md=.75*sm((7-d)/3)*(.8+.4*vn(x*.2,z*.2));if(md>RM[k]){RM[k]=md;RK[k]=0;RS[k]=4}
@@ -4431,7 +4459,7 @@ function buildBroumov(D){
     return{ax,az,bx,bz,ay:hRaw(ax,az),by:hRaw(bx,bz),L:L+5,ux,uz,hw:w/2+.9,main:!!main,wl:b[8]-Y0}});
   const deckAt=(x,z)=>{for(const b of BRG){const dx=x-b.ax,dz=z-b.az,t=dx*b.ux+dz*b.uz;if(t<0||t>b.L)continue;const n=Math.abs(-dx*b.uz+dz*b.ux);if(n>b.hw)continue;return{y:b.ay+(b.by-b.ay)*t/b.L,w:sm((b.hw-n)/.4),b}}return null};
   const deckW=(x,z)=>{const d=deckAt(x,z);return d?d.w:0};
-  const hGround=(x,z)=>{let h=hRaw(x,z);const d=deckAt(x,z);if(d&&d.y>h)h+=(d.y-h)*d.w;return h};
+  const hGround=(x,z)=>{let h=hRaw(x,z)+mqH(x,z);const d=deckAt(x,z);if(d&&d.y>h)h+=(d.y-h)*d.w;return h};
   // ---- 6) rally okruh = trať T (uzavřená smyčka v polích západně od města) ----
   const RLP=D.tracks.rally;const pl=RLP.map(p=>[p[0],p[1],p[2]-Y0]);pl.push(pl[0].slice());
   const seg=[];let tot=0;for(let i=0;i<pl.length-1;i++){const d=Math.hypot(pl[i+1][0]-pl[i][0],pl[i+1][1]-pl[i][1]);seg.push(d);tot+=d}
@@ -4460,7 +4488,7 @@ function buildBroumov(D){
   // ---- 8) kvádry (kolize) ----
   const boxes=[],BOX=(cx,cy,cz,hx,hy,hz,yaw)=>{yaw=yaw||0;const b={cx,cy,cz,hx,hy,hz,yaw,c:Math.cos(yaw),s:Math.sin(yaw)};boxes.push(b);return b};
   // budovy: stěny po hranách půdorysu (i dvory), 1 m silné
-  const BLD=D.b;for(const b of BLD){const yb=b[2]-Y0,yt=b[3]-Y0,cy=(yb+yt)/2,hy=(yt-yb)/2+.3;for(const P of[b[9],...(b[10]||[])]){const n=P.length/2;for(let i=0;i<n;i++){const ax=P[i*2],az=P[i*2+1],bx=P[(i+1)%n*2],bz=P[(i+1)%n*2+1],L=Math.hypot(bx-ax,bz-az);if(L<.3)continue;
+  const BLD=D.b;for(const b of BLD){let yb=b[2]-Y0;const yt=b[3]-Y0;{const P=b[9];for(let i=0;i<P.length;i+=2)yb=Math.min(yb,hRaw(P[i],P[i+1])-.5)}const cy=(yb+yt)/2,hy=(yt-yb)/2+.3;for(const P of[b[9],...(b[10]||[])]){const n=P.length/2;for(let i=0;i<n;i++){const ax=P[i*2],az=P[i*2+1],bx=P[(i+1)%n*2],bz=P[(i+1)%n*2+1],L=Math.hypot(bx-ax,bz-az);if(L<.3)continue;
       BOX((ax+bx)/2,cy,(az+bz)/2,L/2+.35,hy,.5,-Math.atan2(bz-az,bx-ax))}}}
   // budovy s vjezdem (Race Hub, Dílna, Autosalon): stěny, vrata do ulice (u otočených staveb na jihu)
   const DRV=D.drv.map(b=>{const o=Object.assign({},b);o.lot=Object.assign({},b.lot);o.y0=b.y-Y0;
@@ -4525,16 +4553,17 @@ function buildBroumov(D){
         h=a*(1-fu)*(1-fv)+b*fu*(1-fv)+c*(1-fu)*fv+d*fu*fv;gx=((b-a)*(1-fv)+(d-c)*fv)/RC;gz=((c-a)*(1-fu)+(d-b)*fu)/RC;
         const r0=RBd[k],r1=RBd[k+1],r2=RBd[k+NW],r3=RBd[k+NW+1];if(r0>0||r1>0||r2>0||r3>0){h-=r0*(1-fu)*(1-fv)+r1*fu*(1-fv)+r2*(1-fu)*fv+r3*fu*fv;gx-=((r1-r0)*(1-fv)+(r3-r2)*fv)/RC;gz-=((r2-r0)*(1-fu)+(r3-r1)*fu)/RC}
         const m0=RM[k],m1=RM[k+1],m2=RM[k+NW],m3=RM[k+NW+1];if(m0>0||m1>0||m2>0||m3>0){h-=DMUD*(m0*(1-fu)*(1-fv)+m1*fu*(1-fv)+m2*(1-fu)*fv+m3*fu*fv);gx-=DMUD*((m1-m0)*(1-fv)+(m3-m2)*fv)/RC;gz-=DMUD*((m2-m0)*(1-fu)+(m3-m1)*fu)/RC}}
+      if(MQ){const di=mqIn(x,z);if(di>0)h+=PH*Math.min(1,di/.35)}
       const dk=deckAt(x,z);if(dk&&dk.y>h-.2&&(y==null||y>dk.y-1.6)){const w=dk.w;h+=(dk.y-h)*w;gx*=1-w;gz*=1-w}
       this.gx=gx;this.gz=gz;return h},
     cell(x,z){return hash.get(key(Math.floor(x/CS)+4096,Math.floor(z/CS)+4096))}};
   W.fell=(x,y,z)=>{const k=nodeAt(x,z);if(k<0||WLV[k]<-1e3||deckW(x,z)>.3)return false;return y<WLV[k]-1.1};
   W.progress=function(x,z){const i=T.nearest(x,z);return i<0?-1:i/(M-1)};
-  W.raster={x0,z0,NX,NZ,NW,RC,H,RS,RD,RI,stones:[],RM,RK,RB:RBd,LAKE,COL};
+  W.raster={x0,z0,NX,NZ,NW,RC,H,RS,RD,RI,stones:[],RM,RK,RB:RBd,LAKE,COL,HL:HLW};
   W.surfName=c=>['asfalt','šotolina','štěrk','tráva','bahno','voda','skála','sníh','led'][c]||'';
   W.alt=hGround;W.hRaw=hRaw;W.deckAt=deckAt;W.deckW=deckW;W.featAt=featAt;W.rivNear=rivNear;
   W.plane=(x,z)=>h6(Math.max(x0,Math.min(x0+NX*RC,x)),Math.max(z0,Math.min(z0+NZ*RC,z)));W.ySnow=1e9;W.yRock0=1e4;W.yRock1=1e4;W.snowF=9;W.lakeE=()=>9;W.LE=[];W.sectors=T.sectors;W.pads=[];
-  W.STR=[];W.town={bl:[],lamps:[],fount:null};W.GA=GA;W.ELV=ELV;W.drv=DRV;W.D=D;W.ROADS=ROADS;W.FARM=FARM;W.BRG=BRG;W.TRL=TRL;W.MUDP=MUDP;W.GDN=GDN;W.RVP=RVP;W.RVW=RVW;W.RVL=RVL;W.PK=[PK[0],PK[1],PKy];W.AIR=AIR;W.HOME=HM;W.pip=pip;
+  W.STR=[];W.town={bl:[],lamps:[],fount:null};W.GA=GA;W.ELV=ELV;W.drv=DRV;W.D=D;W.ROADS=ROADS;W.FARM=FARM;W.BRG=BRG;W.TRL=TRL;W.MUDP=MUDP;W.GDN=GDN;W.MQ=MQ;W.mqIn=mqIn;W.PH=PH;W.RVP=RVP;W.RVW=RVW;W.RVL=RVL;W.PK=[PK[0],PK[1],PKy];W.AIR=AIR;W.HOME=HM;W.pip=pip;
   W.noTree=(x,z)=>true;W.noCow=(x,z)=>Math.hypot(x,z)<1300;W.meet=ELV.meet;
   W.inHouse=(x,z,m)=>false;
   // ---- 10) závody: čtvrtka (tř. Osvobození), uličky starého města, rally okruh, bahenní trasa, trial na Broumovku ----
@@ -4558,9 +4587,9 @@ function buildBroumov(D){
   W.miniFollow=1;W.miniSB=typeof MOB!=='undefined'&&MOB?.55:.85;
   // ---- 12) náhodný start po městě: pravý pruh širších ulic, mimo křižovatky a startovní zóny ----
   {const SP=[],zones=Object.values(W.raceZones),ends=[];for(const r of ROADS){ends.push(r.P[0],r.P[r.P.length-1])}
-    for(const r of ROADS){if(r.w<6)continue;let acc=0;for(let i=0;i<r.P.length-1;i++){const a=r.P[i],b=r.P[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);acc+=l;if(acc<30)continue;acc=0;
-      const fx=(b[0]-a[0])/l,fz=(b[1]-a[1])/l,dir=SP.length&1?1:-1,o=r.w/4,x=(a[0]+b[0])/2+(-fz*dir)*o,z=(a[1]+b[1])/2+(fx*dir)*o,yaw=Math.atan2(-fz*dir,fx*dir);
-      if(ends.some(p=>Math.hypot(p[0]-x,p[1]-z)<16)||zones.some(zn=>Math.hypot(x-zn.x,z-zn.z)<zn.r+12)||deckW(x,z)>0||waterAt(x,z)>0)continue;if(Math.abs(hRaw(x+fx*3,z+fz*3)-hRaw(x-fx*3,z-fz*3))>1.2)continue;SP.push({x,z,yaw})}}
+    for(const r of ROADS){if(r.w<6)continue;let acc=0;for(let i=0;i<r.P.length-1;i++){const a=r.P[i],b=r.P[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);acc+=l;if(acc<30)continue;if(Math.min(r.HW[i],r.HW[i+1])<2.7)continue;acc=0;
+      const fx=(b[0]-a[0])/l,fz=(b[1]-a[1])/l,dir=SP.length&1?1:-1,o=Math.min(r.HW[i],r.HW[i+1])/2,x=(a[0]+b[0])/2+(-fz*dir)*o,z=(a[1]+b[1])/2+(fx*dir)*o,yaw=Math.atan2(-fz*dir,fx*dir);
+      if(mqIn(x,z)>-3||ends.some(p=>Math.hypot(p[0]-x,p[1]-z)<16)||zones.some(zn=>Math.hypot(x-zn.x,z-zn.z)<zn.r+12)||deckW(x,z)>0||waterAt(x,z)>0)continue;if(Math.abs(hRaw(x+fx*3,z+fz*3)-hRaw(x-fx*3,z-fz*3))>1.2)continue;SP.push({x,z,yaw})}}
     let rs=7;const rr=()=>(rs=(rs*16807)%2147483647)/2147483647;for(let i=SP.length-1;i>0;i--){const j=Math.floor(rr()*(i+1)),t=SP[i];SP[i]=SP[j];SP[j]=t}
     W.spawns=SP;W.pickSpawn=(g,avoid,L)=>{const far=p=>!(avoid||[]).some(a=>Math.hypot(a[0]-p.x,a[1]-p.z)<16);let c=SP.filter((p,i)=>(g==null||i%10===g%10)&&far(p));if(!c.length)c=SP.filter(far);if(!c.length)c=SP;
       const p=c[Math.floor(Math.random()*c.length)],f=[Math.cos(p.yaw),-Math.sin(p.yaw)],h=(L||4.5)/2;return{x:p.x-f[0]*h,z:p.z-f[1]*h,yaw:p.yaw}}}
@@ -4584,7 +4613,7 @@ function buildBroumov(D){
     for(const f of FARM){g.strokeStyle=f.t==='p'?'#c7b089':'#8a6c4c';g.lineWidth=Math.max(1,3.6*s);g.beginPath();f.P.forEach((p,i)=>g[i?'lineTo':'moveTo'](X(p[0]),Z(p[1])));g.stroke()}
     g.strokeStyle='#5ea4cf';for(let i=0;i<RVP.length-1;i++){g.lineWidth=Math.max(1.5,RVW[i]*2*s);g.beginPath();g.moveTo(X(RVP[i][0]),Z(RVP[i][1]));g.lineTo(X(RVP[i+1][0]),Z(RVP[i+1][1]));g.stroke()}
     g.fillStyle='rgba(205,150,120,.95)';for(const b of BLD){const P=b[9];g.beginPath();for(let i=0;i<P.length;i+=2)g[i?'lineTo':'moveTo'](X(P[i]),Z(P[i+1]));g.closePath();g.fill()}
-    for(const r of ROADS){g.strokeStyle=r.main?'#f1d27a':'#d9dce2';g.lineWidth=Math.max(1.2,r.w*s);g.beginPath();r.P.forEach((p,i)=>g[i?'lineTo':'moveTo'](X(p[0]),Z(p[1])));g.stroke()}
+    for(const r of ROADS){g.strokeStyle=r.main?'#f1d27a':'#d9dce2';g.lineWidth=Math.max(1.2,2*r.HW[r.HW.length>>1]*s);g.beginPath();r.P.forEach((p,i)=>g[i?'lineTo':'moveTo'](X(p[0]),Z(p[1])));g.stroke()}
     g.strokeStyle='#b8b8b8';for(const b of BRG){g.lineWidth=Math.max(2,b.hw*2*s);g.beginPath();g.moveTo(X(b.ax),Z(b.az));g.lineTo(X(b.bx),Z(b.bz));g.stroke()}
     g.lineWidth=Math.max(2,HALF*s*1.6);g.strokeStyle='#d2b384';g.beginPath();for(let i=0;i<M;i+=3)g[i?'lineTo':'moveTo'](X(T.x[i]),Z(T.z[i]));g.closePath();g.stroke();
     g.strokeStyle='#7a5a3a';g.lineWidth=Math.max(2,8*s);g.beginPath();MUDP.forEach((p,i)=>g[i?'lineTo':'moveTo'](X(p[0]),Z(p[1])));g.closePath();g.stroke();
@@ -4620,8 +4649,8 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
       for(let k=0;k<4;k++){const a=K[k],b=K[(k+1)%4];quad(A,P(a[0],a[1],y0),P(b[0],b[1],y0),P(b[0],b[1],y1),P(a[0],a[1],y1),null,c)}quad(A,P(-1,-1,y1),P(1,-1,y1),P(1,1,y1),P(-1,1,y1),null,c)};
     const PLc=hc(0x77726a),BRc=hc(0x8a4c3a);let hh=0;
     const shp=r=>{const a=[];for(let i=0;i<r.length;i+=2)a.push(new THREE.Vector2(r[i],-r[i+1]));return a};
-    for(const b of D.b){const [t,rt,yb,yt,rh,wc,rc,ins,box,p,hl]=b,y0=yb-Y0,y1=yt-Y0,rings=[p,...(hl||[])];hh=(hh*16807+(b[2]*10|0))%2147483647;
-      let gs=0,gn=0;for(let i=0;i<p.length;i+=2){gs+=hR(p[i],p[i+1]);gn++}const gm=gs/gn,yf=Math.min(y1-2.4,gm+.65),Wc=hc(wc),Rc=hc(rc),hall=t===7,per=hall?8:3;
+    for(const b of D.b){const [t,rt,yb,yt,rh,wc,rc,ins,box,p,hl]=b,y1=yt-Y0,rings=[p,...(hl||[])];let y0=yb-Y0;hh=(hh*16807+(b[2]*10|0))%2147483647;
+      let gs=0,gn=0;for(let i=0;i<p.length;i+=2){const g=hR(p[i],p[i+1]);gs+=g;gn++;if(g-.5<y0)y0=g-.5}const gm=gs/gn,yf=Math.min(y1-2.4,gm+.65),Wc=hc(wc),Rc=hc(rc),hall=t===7,per=hall?8:3;
       for(const r of rings){const n=r.length/2;for(let i=0;i<n;i++){const x0=r[i*2],z0=r[i*2+1],x1=r[(i+1)%n*2],z1=r[(i+1)%n*2+1],L=Math.hypot(x1-x0,z1-z0);if(L<.25)continue;
         const nb=Math.max(1,Math.round(L/per)),nf=hall?1:(y1-yf)/3.1,u0=(hh>>(i%5))%4,v0=(hh>>3)%4;
         quad(WL,[x0,yf,z0],[x1,yf,z1],[x1,y1,z1],[x0,y1,z0],[[u0/4,v0/4],[(u0+nb)/4,v0/4],[(u0+nb)/4,(v0+nf)/4],[u0/4,(v0+nf)/4]],Wc);quad(DT,[x0,y0,z0],[x1,y0,z1],[x1,yf,z1],[x0,yf,z0],null,PLc)}}
@@ -4646,13 +4675,13 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
   const COB=TX(C(256,256,(c,w,h)=>{c.fillStyle='#7d786f';c.fillRect(0,0,w,h);for(let y=0;y<20;y++){let x=-(y&1?6:0);while(x<w){const sw=9+Math.random()*6,v=150+Math.random()*40|0,tt=Math.random()*8|0;c.fillStyle='rgb('+(v+tt)+','+(v+tt-3)+','+(v-8)+')';c.fillRect(x+1,y*12.8+1,sw-1.6,11.2);c.fillStyle='rgba(255,255,255,.07)';c.fillRect(x+2,y*12.8+2,sw-4,3);x+=sw}}}));
   const PO=(f,o)=>Object.assign({polygonOffset:true,polygonOffsetFactor:f,polygonOffsetUnits:f,side:THREE.DoubleSide},o||{});
   const RIB=()=>({p:[],u:[]});
-  const ribbon=(A,P,w,dy,vs,closed)=>{const n=P.length;let s=0;const L=[],R=[];for(let i=0;i<n;i++){const a=P[closed?(i-1+n)%n:Math.max(0,i-1)],c=P[closed?(i+1)%n:Math.min(n-1,i+1)];let tx=c[0]-a[0],tz=c[1]-a[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
+  const ribbon=(A,P,w0,dy,vs,closed)=>{const n=P.length;let s=0;const L=[],R=[];for(let i=0;i<n;i++){const a=P[closed?(i-1+n)%n:Math.max(0,i-1)],c=P[closed?(i+1)%n:Math.min(n-1,i+1)];let tx=c[0]-a[0],tz=c[1]-a[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;const w=typeof w0==='function'?w0(i):w0;
       const lx=P[i][0]-tz*w/2,lz=P[i][1]+tx*w/2,rx=P[i][0]+tz*w/2,rz=P[i][1]-tx*w/2,yc=P[i][2]!=null?P[i][2]:alt(P[i][0],P[i][1]);L.push([lx,Math.max(yc-.25,alt(lx,lz))+dy,lz]);R.push([rx,Math.max(yc-.25,alt(rx,rz))+dy,rz])}
     const m=closed?n:n-1;for(let i=0;i<m;i++){const j=(i+1)%n,s1=s+Math.hypot(P[j][0]-P[i][0],P[j][1]-P[i][1]),v0=s/vs,v1=s1/vs;s=s1;const q=[L[i],R[i],R[j],L[j]],uv=[[0,v0],[1,v0],[1,v1],[0,v1]];for(const k of[0,1,2,0,2,3]){A.p.push(...q[k]);A.u.push(...uv[k])}}};
   const dense=(P,step)=>{const o=[];for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/step));for(let k=0;k<n;k++)o.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}o.push(P[P.length-1]);return o};
   const disk=(A,p,r,dy)=>{const y=alt(p[0],p[1])+dy;for(let k=0;k<12;k++){const a0=k/12*6.283,a1=(k+1)/12*6.283;A.p.push(p[0],y,p[1],p[0]+Math.cos(a1)*r,y,p[1]+Math.sin(a1)*r,p[0]+Math.cos(a0)*r,y,p[1]+Math.sin(a0)*r);A.u.push(.5,.1,.5,.1,.5,.1)}};
-  {const BM=RIB(),BL=RIB(),BS=RIB();let j=0;for(const r of W.ROADS){const P=dense(r.P,3);j++;const dy=.02+(j%5)*.003;ribbon(r.main?BM:BL,P,r.w,dy,12);disk(BL,r.P[0],r.w/2,dy-.002);disk(BL,r.P[r.P.length-1],r.w/2,dy-.002);
-      if(r.sw)ribbon(BS,P,r.w+(r.main?4.2:3.4),.012,4)}
+  {const BM=RIB(),BL=RIB(),BS=RIB();let j=0;for(const r of W.ROADS){const P=r.P,HW=r.HW,SW=r.SW;j++;const dy=.02+(j%5)*.003;ribbon(r.main?BM:BL,P,i=>2*HW[i],dy,12);disk(BL,P[0],HW[0],dy-.002);disk(BL,P[P.length-1],HW[HW.length-1],dy-.002);
+      if(r.sw&&SW.some(v=>v>.3))ribbon(BS,P,i=>2*(HW[i]+SW[i]),.012,4)}
     const mk=(A,map,f)=>{const m=mesh(A,new THREE.MeshStandardMaterial(PO(f,{map,roughness:.92})));return m};mk(BM,ASPH(1),-4);mk(BL,ASPH(0),-4);mk(BS,PAV,-2)}
   {const DIRT=X.dtT||ASPH(0),GRV=X.grT||DIRT,ROCK=X.rkT||GRV,CLAY=X.clT||DIRT,BP=RIB(),BO=RIB(),BT=RIB(),BMu=RIB();
     for(const f of W.FARM)ribbon(f.t==='p'?BP:BO,dense(f.P,3),f.t==='p'?4:4.8,.03,10);
@@ -4694,22 +4723,47 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
     else{const s=add(new THREE.ConeGeometry(w*.75,w*2.4,4),rm,h+w*1.2);s.rotation.y=PI/4;add(new THREE.ConeGeometry(w*.05,w*.8,6),gold,h+w*2.7)}};
   if(LM.tower_vojtech)tower(LM.tower_vojtech,9,40,0xf1e8d2,'onion',0x2f5a4c);if(LM.petr)tower(LM.petr,8,32,0xece4d0,'spire',0x4a4f55);if(LM.vaclav)tower(LM.vaclav,6,24,0xf0e6cf,'onion',0x3c5f52);if(LM.duch)tower(LM.duch,5,20,0xe8e0cc,'spire',0x6b3a2c);
   // Mariánský sloup (J. Brokoff, 1706): podstavec, osm světců, sloup, Madona
-  if(LM.col){const p=LM.col,y=ly(p),g=new THREE.Group(),st=M(0xd8cfbb,{roughness:.8});g.position.set(p[0],y,p[1]);G.add(g);const add=(geo,yy,x,z,m)=>{const o=new THREE.Mesh(geo,m||st);o.position.set(x||0,yy,z||0);o.castShadow=true;g.add(o);return o};
+  if(LM.col){const p=LM.col,y=alt(p[0],p[1]),g=new THREE.Group(),st=M(0xd8cfbb,{roughness:.8});g.position.set(p[0],y,p[1]);G.add(g);const add=(geo,yy,x,z,m)=>{const o=new THREE.Mesh(geo,m||st);o.position.set(x||0,yy,z||0);o.castShadow=true;g.add(o);return o};
     add(new THREE.CylinderGeometry(4.6,4.8,.5,8),.25);add(new THREE.CylinderGeometry(3.8,4,.5,8),.75);add(new THREE.BoxGeometry(3,3,3),2.5);add(new THREE.BoxGeometry(3.4,.4,3.4),4.2);add(new THREE.CylinderGeometry(.75,.95,11,14),4.4+5.5);add(new THREE.BoxGeometry(1.6,.5,1.6),15.1);
     for(let i=0;i<8;i++){const a=i/8*6.283+PI/8,x=Math.cos(a)*3.2,z=Math.sin(a)*3.2;add(new THREE.BoxGeometry(.8,.6,.8),1.3,x,z);add(new THREE.CylinderGeometry(.22,.32,1.5,8),2.35,x,z);add(new THREE.SphereGeometry(.18,8,6),3.2,x,z)}
     add(new THREE.CylinderGeometry(.4,.6,1.8,10),16.2,0,0,M(0xd9c58a,{metalness:.4,roughness:.4}));add(new THREE.SphereGeometry(.28,10,8),17.3,0,0,M(0xd9c58a,{metalness:.4,roughness:.4}));
     for(let k=0;k<12;k++){const a=k/12*6.283;add(new THREE.ConeGeometry(.05,.5,4),17.6,Math.cos(a)*.42,Math.sin(a)*.42,gold)}}
-  if(LM.fountain){const f=LM.fountain,y=ly(f),st=M(0xb9b2a4,{roughness:.85}),g=new THREE.Group();g.position.set(f[0],y,f[1]);G.add(g);const b=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.6,.85,8,1,true),st);b.position.y=.42;g.add(b);
+  if(LM.fountain){const f=LM.fountain,y=alt(f[0],f[1]),st=M(0xb9b2a4,{roughness:.85}),g=new THREE.Group();g.position.set(f[0],y,f[1]);G.add(g);const b=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.6,.85,8,1,true),st);b.position.y=.42;g.add(b);
     const rim=new THREE.Mesh(new THREE.TorusGeometry(3.45,.18,6,8),st);rim.rotation.x=PI/2;rim.position.y=.85;g.add(rim);const wv=new THREE.Mesh(new THREE.CircleGeometry(3.3,24),new THREE.MeshStandardMaterial({color:0x4f8fb8,roughness:.06,metalness:.3,transparent:true,opacity:.85}));wv.rotation.x=-PI/2;wv.position.y=.62;g.add(wv);
     const c=new THREE.Mesh(new THREE.CylinderGeometry(.3,.45,2.6,10),st);c.position.y=1.3;g.add(c);const bw=new THREE.Mesh(new THREE.CylinderGeometry(1.1,.5,.4,12),st);bw.position.y=2.6;g.add(bw);const sp=new THREE.Mesh(new THREE.SphereGeometry(.35,10,8),st);sp.position.y=3.1;g.add(sp)}
   if(LM.wood){const p=LM.wood,y=ly(p)-.5,g=new THREE.Group(),wd=M(0x6b4a30),sh=M(0x4b3a2c);g.position.set(p[0],y,p[1]);g.rotation.y=-.2;const n=new THREE.Mesh(new THREE.BoxGeometry(16,6,8),wd);n.position.y=3;g.add(n);
     const r=new THREE.Mesh(new THREE.CylinderGeometry(0,6.5,6,4,1),sh);r.rotation.y=PI/4;r.scale.set(1.45,1,.75);r.position.y=9;g.add(r);const t=new THREE.Mesh(new THREE.BoxGeometry(5,10,5),wd);t.position.set(-9,5,0);g.add(t);const tr2=new THREE.Mesh(new THREE.ConeGeometry(3.8,7,4),sh);tr2.rotation.y=PI/4;tr2.position.set(-9,13.5,0);g.add(tr2);g.traverse(o=>{o.castShadow=true});G.add(g)}
   if(LM.immac){const p=LM.immac,y=ly(p),c=new THREE.Mesh(new THREE.CylinderGeometry(.45,.6,6,10),M(0xd8cfbb));c.position.set(p[0],y+3.9,p[1]);G.add(c);const b=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.2,2.4),M(0xcfc6b2));b.position.set(p[0],y+.3,p[1]);G.add(b)}
+  // ---------- Mírové náměstí: vyvýšená pěší plocha (dlažba, žulový obrubník – schod 30 cm), stromy, lavičky, lampy a květináče po obvodu ----
+  const PLATF=[];
+  if(W.MQ){const Q=W.MQ,PHh=W.PH,c=[[Q[0],Q[1]],[Q[2],Q[3]],[Q[4],Q[5]],[Q[6],Q[7]]],N=30;
+    const bil=(u,v)=>[(c[0][0]*(1-u)+c[1][0]*u)*(1-v)+(c[3][0]*(1-u)+c[2][0]*u)*v,(c[0][1]*(1-u)+c[1][1]*u)*(1-v)+(c[3][1]*(1-u)+c[2][1]*u)*v];
+    const GRN=TX(C(256,256,(x,w,h)=>{x.fillStyle='#bdb8ad';x.fillRect(0,0,w,h);for(let i=0;i<4000;i++){const v=165+Math.random()*60|0;x.fillStyle='rgba('+v+','+v+','+(v-6)+',.5)';x.fillRect(Math.random()*w,Math.random()*h,2,2)}x.strokeStyle='rgba(70,68,64,.7)';x.lineWidth=3;for(let k=0;k<=2;k++){x.beginPath();x.moveTo(0,k*h/2);x.lineTo(w,k*h/2);x.stroke()}}));
+    {const pos=[],uv=[],idx=[];for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const p=bil(i/N,j/N);pos.push(p[0],hR(p[0],p[1])+PHh+.005,p[1]);uv.push(p[0]/3,p[1]/3)}
+      for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i;idx.push(a,a+N+1,a+1,a+1,a+N+1,a+N+2)}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+      const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:COB,roughness:.85,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));m.receiveShadow=true;G.add(m)}
+    {const A={p:[],u:[]},T2={p:[],u:[]},cx=(Q[0]+Q[2]+Q[4]+Q[6])/4,cz=(Q[1]+Q[3]+Q[5]+Q[7])/4;
+      for(let e=0;e<4;e++){const a=c[e],b=c[(e+1)%4],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/2)),ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;let nx=-uz,nz=ux;if((cx-a[0])*nx+(cz-a[1])*nz<0){nx=-nx;nz=-nz}
+        for(let k=0;k<n;k++){const t0=k/n*L,t1=(k+1)/n*L,p0=[a[0]+ux*t0,a[1]+uz*t0],p1=[a[0]+ux*t1,a[1]+uz*t1],g0=hR(p0[0],p0[1]),g1=hR(p1[0],p1[1]);
+          const q=[[p0[0],g0-.25,p0[1]],[p1[0],g1-.25,p1[1]],[p1[0],g1+PHh+.02,p1[1]],[p0[0],g0+PHh+.02,p0[1]]],u=[[t0,0],[t1,0],[t1,.35],[t0,.35]];for(const i of[0,1,2,0,2,3]){A.p.push(...q[i]);A.u.push(u[i][0],u[i][1])}
+          const r=[[p0[0],g0+PHh+.02,p0[1]],[p1[0],g1+PHh+.02,p1[1]],[p1[0]+nx*.4,g1+PHh+.02,p1[1]+nz*.4],[p0[0]+nx*.4,g0+PHh+.02,p0[1]+nz*.4]],v=[[t0,0],[t1,0],[t1,.4],[t0,.4]];for(const i of[0,1,2,0,2,3]){T2.p.push(...r[i]);T2.u.push(v[i][0],v[i][1])}}}
+      const gm=new THREE.MeshStandardMaterial({map:GRN,roughness:.7,side:THREE.DoubleSide});mesh(A,gm,true);mesh(T2,gm)}
+    // vozovka kolem pěší plochy (asfalt až k domům; domy zbytek zakryjí)
+    {const OFF=11,cx=(Q[0]+Q[2]+Q[4]+Q[6])/4,cz=(Q[1]+Q[3]+Q[5]+Q[7])/4,L=[];for(let e=0;e<4;e++){const a=c[e],b=c[(e+1)%4],len=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/len,uz=(b[1]-a[1])/len;let nx=uz,nz=-ux;if((a[0]-cx)*nx+(a[1]-cz)*nz<0){nx=-nx;nz=-nz}L.push([a[0]+nx*OFF,a[1]+nz*OFF,ux,uz])}
+      const X2=(p,q)=>{const d=p[2]*q[3]-p[3]*q[2];const t=((q[0]-p[0])*q[3]-(q[1]-p[1])*q[2])/d;return[p[0]+p[2]*t,p[1]+p[3]*t]},O=[0,1,2,3].map(i=>X2(L[(i+3)%4],L[i]));
+      const A={p:[],u:[]};for(let e=0;e<4;e++){const a=c[e],b=c[(e+1)%4],A2=O[e],B2=O[(e+1)%4],n=Math.max(2,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2)),m=4,P=(t,s)=>{const ix=a[0]+(b[0]-a[0])*t,iz=a[1]+(b[1]-a[1])*t,ox=A2[0]+(B2[0]-A2[0])*t,oz=A2[1]+(B2[1]-A2[1])*t,x=ix+(ox-ix)*s,z=iz+(oz-iz)*s;return[x,hR(x,z)+.012,z]};
+        for(let i=0;i<n;i++)for(let j=0;j<m;j++){const q=[P(i/n,j/m),P((i+1)/n,j/m),P((i+1)/n,(j+1)/m),P(i/n,(j+1)/m)];for(const k of[0,1,2,0,2,3]){A.p.push(...q[k]);A.u.push(q[k][0]/6,q[k][2]/6)}}}
+      mesh(A,new THREE.MeshStandardMaterial(PO(-3,{map:ASPH(0),roughness:.92})))}
+    // obvod: stromy, lavičky, lampy, květináče 3 m od obrubníku (ne u sloupu a kašny)
+    {const cx=(Q[0]+Q[2]+Q[4]+Q[6])/4,cz=(Q[1]+Q[3]+Q[5]+Q[7])/4,free=(x,z)=>[LM.col,LM.fountain].every(p=>!p||Math.hypot(p[0]-x,p[1]-z)>7);let n=0;
+      for(let e=0;e<4;e++){const a=c[e],b=c[(e+1)%4],L=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L;let nx=-uz,nz=ux;if((cx-a[0])*nx+(cz-a[1])*nz<0){nx=-nx;nz=-nz}
+        for(let t=5;t<L-4;t+=6.5){const x=a[0]+ux*t+nx*3.2,z=a[1]+uz*t+nz*3.2;if(!free(x,z))continue;PLATF.push([x,alt(x,z),z,n%4,-Math.atan2(uz,ux)]);n++}}}}
   // ---------- Mírové a Malé náměstí: průčelí do náměstí (pilastry, římsy, výlohy s markýzami), kavárenské zahrádky, lavičky, květináče, stromy, lampy ----------
   {const Y=new THREE.Vector3(0,1,0),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),sc=new THREE.Vector3(),cl=new THREE.Color();
     const PIL=[],COR=[],SHOP=[],AWN=[],SIGN=[],TAB=[],UMB=[],PLA=[],BEN=[],LAMP=[],TRE=[];
     const AW=[0xb0302a,0x2f5d8a,0x2f6b3a,0x8a5a2a,0x6b2f5d,0xc08a2a];
-    const sqs=[{c:D.mir,r:62,cafe:1},{c:D.mal,r:40,cafe:1},...((D.poi.find(q=>q[0]==='Barvířské náměstí')||[])[1]?[{c:D.poi.find(q=>q[0]==='Barvířské náměstí')[1],r:30}]:[])];
+    const sqs=[{c:D.mir,r:62,cafe:1,plat:1},{c:D.mal,r:40,cafe:1},...((D.poi.find(q=>q[0]==='Barvířské náměstí')||[])[1]?[{c:D.poi.find(q=>q[0]==='Barvířské náměstí')[1],r:30}]:[])];
     for(const Q of sqs){const [qx,qz]=Q.c;let n=0;
       for(const b of D.b){const P=b[9];let cx=0,cz=0;for(let i=0;i<P.length;i+=2){cx+=P[i];cz+=P[i+1]}cx/=P.length/2;cz/=P.length/2;if(Math.hypot(cx-qx,cz-qz)>Q.r+30)continue;const y1=b[3]-Y0;
         const nP=P.length/2;for(let i=0;i<nP;i++){const ax=P[i*2],az=P[i*2+1],bx=P[(i+1)%nP*2],bz=P[(i+1)%nP*2+1],L=Math.hypot(bx-ax,bz-az);if(L<4)continue;const ux=(bx-ax)/L,uz=(bz-az)/L,mx=(ax+bx)/2,mz=(az+bz)/2;
@@ -4720,6 +4774,7 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
             SHOP.push([x+nx*.1,g+1.55,z+nz*.1,wd*.72,2.2,.12,yaw,0x1d2833]);if((n+i)%3!==0){AWN.push([x+nx*.85,g+3.05,z+nz*.85,wd*.8,.08,1.6,yaw,col])}
             if(Q.cafe&&(n%5===0)){for(const d of[3.2,5.6]){const tx=x+nx*d,tz=z+nz*d;if(W.featAt(tx,tz)&&W.featAt(tx,tz).code===0&&!W.pip(tx,tz,D.plaza[0]||[]))continue;TAB.push([tx,alt(tx,tz),tz]);UMB.push([tx,alt(tx,tz),tz,col])}}}}}
       // stromy, lavičky, lampy a květináče po obvodu náměstí (jen na dlažbě, mimo silnici)
+      if(Q.plat){for(const p of PLATF){const [x,y,z,k,yw]=p;if(k===0)TRE.push([x,y,z]);else if(k===1)BEN.push([x,y,z,yw]);else if(k===2)LAMP.push([x,y,z]);else PLA.push([x,y,z])}continue}
       const R0=Q.r*.55;for(let i=0;i<24;i++){const a=i/24*6.283,x=qx+Math.cos(a)*R0,z=qz+Math.sin(a)*R0*.75;const f=W.featAt(x,z);if(f&&f.code===0&&f.d<f.s.hw-1.6)continue;const y=alt(x,z);
         if(i%4===0)TRE.push([x,y,z]);else if(i%4===1)BEN.push([x,y,z,-a]);else if(i%4===2)LAMP.push([x,y,z]);else PLA.push([x,y,z])}}
     const inst=(geo,mt,arr,f,col)=>{if(!arr.length)return;const im=new THREE.InstancedMesh(geo,mt,arr.length);arr.forEach((a,i)=>{f(a);im.setMatrixAt(i,m4);if(col)im.setColorAt(i,cl.setHex(col(a)).convertSRGBToLinear())});im.castShadow=true;im.receiveShadow=true;G.add(im)};
@@ -4827,7 +4882,7 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
   {const rm=new THREE.MeshBasicMaterial({color:0x27e0d0,transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-8});for(const k in W.raceZones){const z=W.raceZones[k],g=new THREE.RingGeometry(z.r-.6,z.r,48);g.rotateX(-PI/2);const m=new THREE.Mesh(g,rm);m.position.set(z.x,alt(z.x,z.z)+.06,z.z);G.add(m)}}
   // ---------- lampy podél hlavních silnic ----------
   const lhM=new THREE.MeshStandardMaterial({color:0xfff4d8,emissive:0xffd890,emissiveIntensity:0,roughness:.4});
-  {const L=[];for(const r of W.ROADS){if(!r.sw||r.w<6)continue;let acc=0,n=0;for(let i=0;i<r.P.length-1;i++){const a=r.P[i],b=r.P[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);acc+=l;if(acc<28)continue;acc=0;n++;const fx=(b[0]-a[0])/l,fz=(b[1]-a[1])/l,s=n&1?1:-1,o=r.w/2+.7,x=a[0]-fz*o*s,z=a[1]+fx*o*s;if(W.deckW(x,z)>0)continue;L.push([x,alt(x,z),z,-(-fz*s)*.6,-(fx*s)*.6])}}
+  {const L=[];for(const r of W.ROADS){if(!r.sw||r.w<6)continue;let acc=0,n=0;for(let i=0;i<r.P.length-1;i++){const a=r.P[i],b=r.P[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);acc+=l;if(acc<28||r.SW[i]<1)continue;acc=0;n++;const fx=(b[0]-a[0])/l,fz=(b[1]-a[1])/l,s=n&1?1:-1,o=r.HW[i]+r.SW[i]-.35,x=a[0]-fz*o*s,z=a[1]+fx*o*s;if(W.deckW(x,z)>0)continue;L.push([x,alt(x,z),z,-(-fz*s)*.6,-(fx*s)*.6])}}
     const lp=M(0x3a4440,{roughness:.5,metalness:.5}),N=L.length,po=new THREE.InstancedMesh(new THREE.CylinderGeometry(.07,.1,5.2,8),lp,N),hd=new THREE.InstancedMesh(new THREE.BoxGeometry(.5,.16,.3),lhM,N),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),s=new THREE.Vector3(1,1,1);
     L.forEach((l,i)=>{m4.compose(v.set(l[0],l[1]+2.6,l[2]),q,s);po.setMatrixAt(i,m4);m4.compose(v.set(l[0]+l[3],l[1]+5.1,l[2]+l[4]),q,s);hd.setMatrixAt(i,m4)});po.castShadow=true;G.add(po);G.add(hd)}
   // ---------- noc a animace (tekoucí voda, rozsvícená okna a lampy) ----------

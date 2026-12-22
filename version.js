@@ -1,7 +1,15 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.15.0';
+window.HOF_VERSION = '1.15.1';
 window.HOF_CHANGES = [
+  {
+    v: '1.15.1', at: '2026-12-22T16:30:00+01:00', items: [
+      ['opravy', 'Broumov: silnice a cesty jsou napříč vodorovné (jen stoupají a klesají podél), terén kolem se plynule dorovná. Silnice se už nepropadají do terénu.'],
+      ['opravy', 'Silnice nevjíždějí do domů: šířka vozovky se zúží podle domů, chodník jen tam, kde je místo; domy, kterými chybně procházela silnice, jsou oříznuté.'],
+      ['opravy', 'Voda je jen v řece Stěnavě a ve skutečných rybnících – zmizely falešné vodní plochy po městě (štítky silnic a ikony z mapy) i jámy v silnicích.'],
+      ['trate', 'Mírové náměstí: vyvýšená pěší plocha uprostřed s 30cm žulovým obrubníkem, dlažbou, stromy, lavičkami a lampami, kolem vozovka až k domům.'],
+    ]
+  },
   {
     v: '1.15.0', at: '2026-12-22T14:30:00+01:00', items: [
       ['trate', 'Lobby je teď skutečný Broumov místo vymyšleného Města: ulice, domy a řeka Stěnava podle mapy, terén ze skutečného výškového modelu (stoupání odpovídá realitě).'],
