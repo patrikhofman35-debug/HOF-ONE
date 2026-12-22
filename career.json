@@ -1,0 +1,323 @@
+{
+ "v": 1,
+ "cur": "Kč",
+ "start": {
+  "money": 10000,
+  "car": "Raijin V10"
+ },
+ "cars": {
+  "Raijin V10": 0,
+  "Bizon XJ 1989": 15000,
+  "Tatran 603 Rally": 35000,
+  "Vlk R5 Rally": 40000,
+  "Strada R5 Rally": 45000,
+  "Rallye Special RX": 55000,
+  "Bizon Baja 4x4": 60000,
+  "Ronin GT-X": 120000,
+  "Falke RS Rally Special": 140000,
+  "Ronin GT-X Rally": 150000,
+  "Rosso V8": 160000,
+  "Toro V8": 180000,
+  "Toro V8 Rally": 210000,
+  "Raijin V10 Widebody": 220000,
+  "Baja Trophy Truck 7600 k (3D model)": 400000,
+  "Toro V12 Furia": 450000,
+  "Zefiro V12": 650000,
+  "Hypercar V12": 800000,
+  "Kestrel K1": 950000,
+  "Tempesta W16": 2000000
+ },
+ "events": [
+  {
+   "id": "okruh_1",
+   "t": 1,
+   "n": "Okruh · Úvodní závod",
+   "d": "3 kola na asfaltovém okruhu. Počítá se nejlepší platné kolo.",
+   "map": "okruh",
+   "mode": "race",
+   "kind": "lap",
+   "laps": 3,
+   "par": [
+    62,
+    70
+   ],
+   "reward": 6000,
+   "req": []
+  },
+  {
+   "id": "mesto_drag",
+   "t": 1,
+   "n": "Čtvrtka",
+   "d": "402 m z místa po průmyslové ulici ve městě.",
+   "map": "mesto",
+   "mode": "msr",
+   "msr": "drag",
+   "kind": "msr",
+   "par": [
+    11.8,
+    13.5
+   ],
+   "reward": 4000,
+   "req": [
+    "okruh_1"
+   ]
+  },
+  {
+   "id": "mesto_city",
+   "t": 1,
+   "n": "Uličky",
+   "d": "2 kola městem přes kontrolní body.",
+   "map": "mesto",
+   "mode": "msr",
+   "msr": "city",
+   "kind": "msr",
+   "par": [
+    95,
+    115
+   ],
+   "reward": 6000,
+   "req": [
+    "okruh_1"
+   ]
+  },
+  {
+   "id": "okruh_2",
+   "t": 2,
+   "n": "Okruh · Sprint",
+   "d": "5 kol. Počítá se nejlepší platné kolo.",
+   "map": "okruh",
+   "mode": "race",
+   "kind": "lap",
+   "laps": 5,
+   "par": [
+    60,
+    66
+   ],
+   "reward": 9000,
+   "req": [
+    "mesto_city"
+   ]
+  },
+  {
+   "id": "rally_1",
+   "t": 2,
+   "n": "Rally · Šotolina",
+   "d": "2 kola po šotolině, bahně a skocích. Hodí se rally nebo terénní auto.",
+   "map": "rally",
+   "mode": "race",
+   "kind": "lap",
+   "laps": 2,
+   "par": [
+    120,
+    145
+   ],
+   "reward": 10000,
+   "req": [
+    "mesto_city"
+   ]
+  },
+  {
+   "id": "mesto_rally",
+   "t": 2,
+   "n": "Rally smyčka",
+   "d": "2,5 km šotoliny za řekou přes bahnobrod.",
+   "map": "mesto",
+   "mode": "msr",
+   "msr": "rally",
+   "kind": "msr",
+   "par": [
+    110,
+    135
+   ],
+   "reward": 8000,
+   "req": [
+    "rally_1"
+   ]
+  },
+  {
+   "id": "mesto_ford",
+   "t": 2,
+   "n": "Bahnobrod",
+   "d": "Projeď velký bahnobrod. Když v něm 6 s stojíš, končíš.",
+   "map": "mesto",
+   "mode": "msr",
+   "msr": "ford",
+   "kind": "msr",
+   "par": [
+    14,
+    18
+   ],
+   "reward": 7000,
+   "req": [
+    "rally_1"
+   ]
+  },
+  {
+   "id": "derby_1",
+   "t": 2,
+   "n": "Derby aréna",
+   "d": "Přežij jako poslední proti AI soupeřům.",
+   "map": "derby",
+   "mode": "derby",
+   "kind": "win",
+   "reward": 12000,
+   "req": [
+    "okruh_2"
+   ]
+  },
+  {
+   "id": "hill_1",
+   "t": 3,
+   "n": "Hillclimb",
+   "d": "Výjezd na horu 2,8 km a +180 m. Chce terénní auto.",
+   "map": "hill",
+   "mode": "race",
+   "kind": "run",
+   "par": [
+    140,
+    170
+   ],
+   "reward": 14000,
+   "req": [
+    "rally_1"
+   ]
+  },
+  {
+   "id": "trial_1",
+   "t": 3,
+   "n": "Nepálský průsmyk",
+   "d": "Technický trial s bránkami (dotek +5 s) a rozbitým mostem.",
+   "map": "trial",
+   "mode": "race",
+   "kind": "run",
+   "par": [
+    110,
+    140
+   ],
+   "reward": 18000,
+   "req": [
+    "hill_1"
+   ]
+  },
+  {
+   "id": "trial_chase",
+   "t": 3,
+   "n": "Honička v průsmyku",
+   "d": "Dožeň a znič auto, které ti ujíždí, než dojede do cíle.",
+   "map": "trial",
+   "mode": "chase",
+   "kind": "win",
+   "reward": 20000,
+   "req": [
+    "trial_1"
+   ]
+  },
+  {
+   "id": "pursuit_1",
+   "t": 3,
+   "n": "Rallye Pursuit",
+   "d": "7 km rallye přes průsmyk a most nad jezerem.",
+   "map": "pursuit",
+   "mode": "race",
+   "kind": "run",
+   "par": [
+    330,
+    390
+   ],
+   "reward": 25000,
+   "req": [
+    "trial_1"
+   ]
+  },
+  {
+   "id": "mis_esc",
+   "t": 4,
+   "n": "Mise: útěk",
+   "d": "Dojeď 7 km k evakuaci, nad tebou loví vrtulník.",
+   "map": "pursuit",
+   "mode": "chase",
+   "kind": "win",
+   "reward": 30000,
+   "req": [
+    "pursuit_1"
+   ]
+  },
+  {
+   "id": "mis_hunt",
+   "t": 4,
+   "n": "Mise: vrtulník",
+   "d": "Pilotuješ Mi-28 a ničíš konvoj.",
+   "map": "pursuit",
+   "mode": "hunt",
+   "kind": "win",
+   "reward": 30000,
+   "req": [
+    "pursuit_1"
+   ]
+  },
+  {
+   "id": "mis_lift",
+   "t": 4,
+   "n": "Mise: převoz",
+   "d": "Pilotuješ CH-47 a převezeš jeep přes řeku.",
+   "map": "pursuit",
+   "mode": "lift",
+   "kind": "win",
+   "reward": 35000,
+   "req": [
+    "mis_hunt"
+   ]
+  }
+ ],
+ "parts": {
+  "motor": {
+   "n": "Motor",
+   "d": "vačky, sání, mapa řídicí jednotky",
+   "max": 3,
+   "mul": {
+    "power": 0.06
+   }
+  },
+  "turbo": {
+   "n": "Turbo a výfuk",
+   "d": "větší turba / sportovní výfuk",
+   "max": 3,
+   "mul": {
+    "power": 0.04
+   }
+  },
+  "pneu": {
+   "n": "Pneumatiky",
+   "d": "měkčí směs, víc přilnavosti",
+   "max": 3,
+   "mul": {
+    "grip": 0.035
+   }
+  },
+  "podvozek": {
+   "n": "Podvozek",
+   "d": "tužší pružiny, tlumiče a přítlak",
+   "max": 3,
+   "mul": {
+    "spring": 0.08,
+    "damp": 0.06,
+    "df": 0.12
+   }
+  }
+ },
+ "upBase": 80000,
+ "upK": 0.06,
+ "upMin": 3000,
+ "medal": {
+  "b": 0.5,
+  "s": 0.75,
+  "g": 1.0
+ },
+ "repeat": 0.2,
+ "tiers": {
+  "1": "Začátky",
+  "2": "Šotolina a aréna",
+  "3": "Hory",
+  "4": "Mise"
+ }
+}

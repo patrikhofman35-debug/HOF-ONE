@@ -12,7 +12,7 @@ module.exports = function (o) {
   const MODELS = (process.env.SFX_MODEL || 'eleven_text_to_sound_v3,eleven_text_to_sound_v2').split(',').map(s => s.trim()).filter(Boolean);
   let SETS = {}; try { SETS = JSON.parse(fs.readFileSync(path.join(o.root, 'sfx', 'sets.json'), 'utf8')); } catch (e) { }
   const CFG = crypto.createHash('sha1').update(JSON.stringify({ m: MODELS, s: SETS })).digest('hex').slice(0, 10);
-  const DIR = path.join(o.dataDir, 'sfx', CFG);
+  const DIR = path.join(o.dataDir, 'sfx', 'm' + crypto.createHash('sha1').update(MODELS.join(',')).digest('hex').slice(0, 8));   // id zvuku už obsahuje hash promptu → nové sady nepřegenerují staré
   const ITEMS = new Map(), PUB = {};
   for (const sk in SETS) {
     PUB[sk] = [];
@@ -21,9 +21,11 @@ module.exports = function (o) {
       ITEMS.set(id, Object.assign({ set: sk }, it)); PUB[sk].push({ k: it.k, id, ref: it.ref || 0, loop: !!it.loop, g: it.g || 1 });
     }
   }
-  const st = { busy: false, err: '', dead: false, model: '', done: 0, fail: 0 }, bad = new Set(), inflight = new Map();
+  const st = { busy: false, err: '', dead: false, deadAt: 0, model: '', done: 0, fail: 0 }, bad = new Set(), inflight = new Map();
   if (KEY) try { fs.mkdirSync(DIR, { recursive: true }); } catch (e) { }
   const file = id => path.join(DIR, id + '.mp3');
+  // klíč bez oprávnění / bez kreditu: po 10 min se zkusí znovu (stačí povolit Sound Effects u klíče, restart není potřeba)
+  const dead = () => { if (st.dead && Date.now() - st.deadAt > 10 * 60e3) { st.dead = false; st.err = ''; } return st.dead; };
 
   function post(model, it) {
     return new Promise((ok, no) => {
@@ -44,7 +46,7 @@ module.exports = function (o) {
       try { const b = await post(m, it); st.model = m; return b; }
       catch (e) {
         last = e;
-        if (e.code === 401 || e.code === 402 || e.code === 429) { st.err = e.code + ' ' + e.msg; if (e.code !== 429) st.dead = true; throw e; }
+        if (e.code === 401 || e.code === 402 || e.code === 429) { st.err = e.code + ' ' + e.msg; if (e.code !== 429) { st.dead = true; st.deadAt = Date.now(); } throw e; }
         if ((e.code === 400 || e.code === 404 || e.code === 422) && /model|loop/i.test(e.msg)) { bad.add(m); continue; }
       }
     }
@@ -52,21 +54,21 @@ module.exports = function (o) {
   }
   function get(id) {
     const f = file(id); if (fs.existsSync(f)) return Promise.resolve(f);
-    const it = ITEMS.get(id); if (!it || !KEY || st.dead) return Promise.reject(new Error('off'));
+    const it = ITEMS.get(id); if (!it || !KEY || dead()) return Promise.reject(new Error('off'));
     if (inflight.has(id)) return inflight.get(id);
     const p = synth(it).then(b => { fs.writeFileSync(f + '.tmp', b); fs.renameSync(f + '.tmp', f); st.done++; return f; }).finally(() => inflight.delete(id));
     inflight.set(id, p); return p;
   }
   async function pregen() {
     if (!KEY || st.busy) return; st.busy = true;
-    try { for (const id of ITEMS.keys()) { if (st.dead) break; if (fs.existsSync(file(id))) continue; try { await get(id); } catch (e) { st.fail++; if (e && e.code === 429) await new Promise(r => setTimeout(r, 20000)); } await new Promise(r => setTimeout(r, 400)); } }
+    try { for (const id of ITEMS.keys()) { if (dead()) break; if (fs.existsSync(file(id))) continue; try { await get(id); } catch (e) { st.fail++; if (e && e.code === 429) await new Promise(r => setTimeout(r, 20000)); } await new Promise(r => setTimeout(r, 400)); } }
     finally { st.busy = false; }
   }
-  if (KEY) setTimeout(() => pregen().catch(() => { }), 3000);
+  if (KEY) { setTimeout(() => pregen().catch(() => { }), 3000); setInterval(() => { if (ready() < ITEMS.size) pregen().catch(() => { }); }, 11 * 60e3).unref(); }
   function ready() { let n = 0; for (const id of ITEMS.keys()) if (fs.existsSync(file(id))) n++; return n; }
 
   async function handle(req, res, parts) {
-    if (parts[2] === 'info') return o.json(res, 200, { on: !!KEY && !st.dead, cfg: CFG, ready: ready(), total: ITEMS.size, busy: st.busy, err: st.err ? st.err.slice(0, 200) : '', model: st.model, sets: PUB });
+    if (parts[2] === 'info') return o.json(res, 200, { on: !!KEY && !dead(), cfg: CFG, ready: ready(), total: ITEMS.size, busy: st.busy, err: st.err ? st.err.slice(0, 200) : '', model: st.model, sets: PUB });
     if (parts[2] === 'a' && parts[3] && req.method === 'GET') {
       const id = parts[3].replace(/\.mp3$/, '');
       if (!ITEMS.has(id)) { res.writeHead(404); res.end(); return; }

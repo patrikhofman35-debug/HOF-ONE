@@ -1,7 +1,19 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.12.0';
+window.HOF_VERSION = '1.13.0';
 window.HOF_CHANGES = [
+  {
+    v: '1.13.0', at: '2026-12-22T12:00:00+01:00', items: [
+      ['nove', 'Kariéra: začínáš s Raijinem V10 a 10 000 Kč a první závod je na okruhu. Za závody dostáváš peníze podle medaile (zlato, stříbro, bronz za dojetí), opakování platí 20 %. Další závody se odemykají postupně: okruh, Čtvrtka a Uličky ve městě, rally, bahnobrod, derby, hory, trial, honička a mise s vrtulníkem.'],
+      ['nove', 'Hlavní menu: Garáž (tvoje auta), Autosalon (auta za peníze) a Dílna (motor, turbo, pneumatiky a podvozek po 3 stupních, k tomu lak). Peníze a postup vidíš v menu, přihlášenému hráči se kariéra ukládá na server.'],
+      ['trate', 'Město: nový Race Hub na Hlavní třídě – vjedeš dovnitř, zastavíš v kruhu a vybereš si závod. Vedle náměstí je Dílna, do které se taky vjíždí jako v GTA.'],
+      ['trate', 'Město: dům s klenutým průjezdem přes Pekařskou uličku, nový ocelový obloukový most přes řeku (oblouky, závěsy, pilíře s ledolamy) a parkovací dům s lamelami na fasádě, vjezdovým portálem, čísly pater, strojovnou výtahu a ukazatelem patra u vrat.'],
+      ['nove', 'Admin má dál všechno odemčené a zdarma, včetně editoru a původního výběru tratí.'],
+      ['nove', 'Editor: nová záložka Světla a výfuky – vyznačená světla svítí ve hře přesně tak, jak je označíš (přední, zadní a brzdová, couvací, blinkry), s náhledem den / noc / brzda / couvání. Výfuky se klikem umístí na koncovky a plamen šlehá přesně odtud, jde nastavit síla a barva plamene.'],
+      ['nove', 'Editor: záložka Díly a povrch – přidáš kvádr, válec, trubku, kouli, desku nebo křídlo a vložíš je do modelu. Štětce vyhladí, vytáhnou nebo vyrovnají povrch, tlačítka zalepí malé díry, odstraní drobné kousky a spojí rozpojené hrany.'],
+      ['auta', 'Zvuky motorů připravené pro všechna auta (šestiválce, V8, V10, V12, W16, rally turbo). Server je vyrobí, jakmile klíč ElevenLabs povolí Sound Effects. Do té doby hraje syntetický zvuk.'],
+    ]
+  },
   {
     v: '1.12.0', at: '2026-12-19T21:30:00+01:00', items: [
       ['auta', 'Tempesta W16 má nahraný zvuk motoru z ElevenLabs: hluboký čtyřturbový šestnáctiválec. Volnoběh, nízké, střední a vysoké otáčky pod plynem i podtočení při ubrání se plynule prolínají a ladí podle otáček. Při ubrání plynu z vysokých otáček syčí turba, na omezovači motor zadrhává.'],

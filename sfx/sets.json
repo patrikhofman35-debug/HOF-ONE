@@ -51,5 +51,469 @@
         "p": "Big turbocharger blow-off valve release, sharp air whoosh followed by fluttering wastegate chatter, close-mic"
       }
     ]
+  },
+  "xj6": {
+    "name": "Bizon XJ (4.0 litre inline-six off-roader)",
+    "items": [
+      {
+        "k": "idle",
+        "ref": 750,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "an old 4.0 litre inline-six SUV engine, gruff and mechanical, slightly uneven with valve tick, idling, close-mic exhaust, perfectly steady rpm, no revving, seamless loop"
+      },
+      {
+        "k": "low",
+        "ref": 1800,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "an old 4.0 litre inline-six SUV engine, gruff and mechanical, slightly uneven with valve tick, under full load at constant low rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "mid",
+        "ref": 3000,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "an old 4.0 litre inline-six SUV engine, gruff and mechanical, slightly uneven with valve tick, under full load at constant mid rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "high",
+        "ref": 4300,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "an old 4.0 litre inline-six SUV engine, gruff and mechanical, slightly uneven with valve tick, at constant high rpm near the redline under full load, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "off",
+        "ref": 2600,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "an old 4.0 litre inline-six SUV engine, gruff and mechanical, slightly uneven with valve tick, off throttle coasting at constant rpm, overrun burble and pops, close-mic exhaust, steady pitch, seamless loop"
+      }
+    ]
+  },
+  "i6race": {
+    "name": "Řadová šestka (závodní)",
+    "items": [
+      {
+        "k": "idle",
+        "ref": 1000,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a race-tuned inline-six with straight-cut gears, smooth raspy howl, motorsport exhaust, idling, close-mic exhaust, perfectly steady rpm, no revving, seamless loop"
+      },
+      {
+        "k": "low",
+        "ref": 3200,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a race-tuned inline-six with straight-cut gears, smooth raspy howl, motorsport exhaust, under full load at constant low rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "mid",
+        "ref": 5200,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a race-tuned inline-six with straight-cut gears, smooth raspy howl, motorsport exhaust, under full load at constant mid rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "high",
+        "ref": 7200,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a race-tuned inline-six with straight-cut gears, smooth raspy howl, motorsport exhaust, at constant high rpm near the redline under full load, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "off",
+        "ref": 4200,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a race-tuned inline-six with straight-cut gears, smooth raspy howl, motorsport exhaust, off throttle coasting at constant rpm, overrun burble and pops, close-mic exhaust, steady pitch, seamless loop"
+      }
+    ]
+  },
+  "zondar": {
+    "name": "Zefiro V12 (otevřené výfuky)",
+    "items": [
+      {
+        "k": "idle",
+        "ref": 1100,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a naturally aspirated V12 supercar with open titanium exhausts, shrieking metallic howl, idling, close-mic exhaust, perfectly steady rpm, no revving, seamless loop"
+      },
+      {
+        "k": "low",
+        "ref": 3500,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a naturally aspirated V12 supercar with open titanium exhausts, shrieking metallic howl, under full load at constant low rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "mid",
+        "ref": 6000,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a naturally aspirated V12 supercar with open titanium exhausts, shrieking metallic howl, under full load at constant mid rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "high",
+        "ref": 8200,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a naturally aspirated V12 supercar with open titanium exhausts, shrieking metallic howl, at constant high rpm near the redline under full load, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "off",
+        "ref": 5000,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a naturally aspirated V12 supercar with open titanium exhausts, shrieking metallic howl, off throttle coasting at constant rpm, overrun burble and pops, close-mic exhaust, steady pitch, seamless loop"
+      }
+    ]
+  },
+  "v12furia": {
+    "name": "Toro V12 Furia",
+    "items": [
+      {
+        "k": "idle",
+        "ref": 1000,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a brutal naturally aspirated V12 supercar, aggressive raw bark and crackle, very loud, idling, close-mic exhaust, perfectly steady rpm, no revving, seamless loop"
+      },
+      {
+        "k": "low",
+        "ref": 3400,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a brutal naturally aspirated V12 supercar, aggressive raw bark and crackle, very loud, under full load at constant low rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "mid",
+        "ref": 5800,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a brutal naturally aspirated V12 supercar, aggressive raw bark and crackle, very loud, under full load at constant mid rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "high",
+        "ref": 8300,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a brutal naturally aspirated V12 supercar, aggressive raw bark and crackle, very loud, at constant high rpm near the redline under full load, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "off",
+        "ref": 5000,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a brutal naturally aspirated V12 supercar, aggressive raw bark and crackle, very loud, off throttle coasting at constant rpm, overrun burble and pops, close-mic exhaust, steady pitch, seamless loop"
+      }
+    ]
+  },
+  "flat6t": {
+    "name": "Plochá šestka biturbo (rally special)",
+    "items": [
+      {
+        "k": "idle",
+        "ref": 950,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a twin-turbo flat-six rally car, raspy boxer growl with turbo spool and flutter, idling, close-mic exhaust, perfectly steady rpm, no revving, seamless loop"
+      },
+      {
+        "k": "low",
+        "ref": 3000,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a twin-turbo flat-six rally car, raspy boxer growl with turbo spool and flutter, under full load at constant low rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "mid",
+        "ref": 5000,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a twin-turbo flat-six rally car, raspy boxer growl with turbo spool and flutter, under full load at constant mid rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "high",
+        "ref": 7000,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a twin-turbo flat-six rally car, raspy boxer growl with turbo spool and flutter, at constant high rpm near the redline under full load, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "off",
+        "ref": 4200,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a twin-turbo flat-six rally car, raspy boxer growl with turbo spool and flutter, off throttle coasting at constant rpm, overrun burble and pops, close-mic exhaust, steady pitch, seamless loop"
+      },
+      {
+        "k": "bov",
+        "loop": false,
+        "d": 1.6,
+        "g": 1,
+        "p": "turbo blow-off valve and wastegate flutter after a gear change, sharp pssh, close-mic, single event"
+      }
+    ]
+  },
+  "v12gt": {
+    "name": "V12 GT",
+    "items": [
+      {
+        "k": "idle",
+        "ref": 800,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a smooth naturally aspirated V12 grand tourer, refined deep silky roar, idling, close-mic exhaust, perfectly steady rpm, no revving, seamless loop"
+      },
+      {
+        "k": "low",
+        "ref": 2600,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a smooth naturally aspirated V12 grand tourer, refined deep silky roar, under full load at constant low rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "mid",
+        "ref": 4400,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a smooth naturally aspirated V12 grand tourer, refined deep silky roar, under full load at constant mid rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "high",
+        "ref": 6300,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a smooth naturally aspirated V12 grand tourer, refined deep silky roar, at constant high rpm near the redline under full load, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "off",
+        "ref": 3800,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a smooth naturally aspirated V12 grand tourer, refined deep silky roar, off throttle coasting at constant rpm, overrun burble and pops, close-mic exhaust, steady pitch, seamless loop"
+      }
+    ]
+  },
+  "v8big": {
+    "name": "Big V8 (trophy truck)",
+    "items": [
+      {
+        "k": "idle",
+        "ref": 800,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a huge American big-block V8 race truck, thunderous uneven cross-plane burble, very deep, idling, close-mic exhaust, perfectly steady rpm, no revving, seamless loop"
+      },
+      {
+        "k": "low",
+        "ref": 2300,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a huge American big-block V8 race truck, thunderous uneven cross-plane burble, very deep, under full load at constant low rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "mid",
+        "ref": 3800,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a huge American big-block V8 race truck, thunderous uneven cross-plane burble, very deep, under full load at constant mid rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "high",
+        "ref": 5600,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a huge American big-block V8 race truck, thunderous uneven cross-plane burble, very deep, at constant high rpm near the redline under full load, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "off",
+        "ref": 3200,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a huge American big-block V8 race truck, thunderous uneven cross-plane burble, very deep, off throttle coasting at constant rpm, overrun burble and pops, close-mic exhaust, steady pitch, seamless loop"
+      }
+    ]
+  },
+  "v10lfa": {
+    "name": "Raijin V10",
+    "items": [
+      {
+        "k": "idle",
+        "ref": 1100,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a high-revving naturally aspirated V10 supercar, clean screaming formula-one-like wail, idling, close-mic exhaust, perfectly steady rpm, no revving, seamless loop"
+      },
+      {
+        "k": "low",
+        "ref": 3600,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a high-revving naturally aspirated V10 supercar, clean screaming formula-one-like wail, under full load at constant low rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "mid",
+        "ref": 6200,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a high-revving naturally aspirated V10 supercar, clean screaming formula-one-like wail, under full load at constant mid rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "high",
+        "ref": 8800,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a high-revving naturally aspirated V10 supercar, clean screaming formula-one-like wail, at constant high rpm near the redline under full load, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "off",
+        "ref": 5200,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a high-revving naturally aspirated V10 supercar, clean screaming formula-one-like wail, off throttle coasting at constant rpm, overrun burble and pops, close-mic exhaust, steady pitch, seamless loop"
+      }
+    ]
+  },
+  "r5turbo": {
+    "name": "Rally R5 1.6 turbo",
+    "items": [
+      {
+        "k": "idle",
+        "ref": 1100,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a 1.6 litre turbocharged four-cylinder rally car with anti-lag, buzzy angry rasp, turbo whistle, idling, close-mic exhaust, perfectly steady rpm, no revving, seamless loop"
+      },
+      {
+        "k": "low",
+        "ref": 3200,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a 1.6 litre turbocharged four-cylinder rally car with anti-lag, buzzy angry rasp, turbo whistle, under full load at constant low rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "mid",
+        "ref": 5200,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a 1.6 litre turbocharged four-cylinder rally car with anti-lag, buzzy angry rasp, turbo whistle, under full load at constant mid rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "high",
+        "ref": 7000,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a 1.6 litre turbocharged four-cylinder rally car with anti-lag, buzzy angry rasp, turbo whistle, at constant high rpm near the redline under full load, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "off",
+        "ref": 4500,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a 1.6 litre turbocharged four-cylinder rally car with anti-lag, buzzy angry rasp, turbo whistle, off throttle coasting at constant rpm, overrun burble and pops, close-mic exhaust, steady pitch, seamless loop"
+      },
+      {
+        "k": "bov",
+        "loop": false,
+        "d": 1.6,
+        "g": 1,
+        "p": "turbo blow-off valve and wastegate flutter after a gear change, sharp pssh, close-mic, single event"
+      }
+    ]
+  },
+  "v8flat": {
+    "name": "Rosso V8 (plochá klika)",
+    "items": [
+      {
+        "k": "idle",
+        "ref": 1000,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a flat-plane crank V8 supercar, high-pitched sharp scream like a superbike, idling, close-mic exhaust, perfectly steady rpm, no revving, seamless loop"
+      },
+      {
+        "k": "low",
+        "ref": 3200,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a flat-plane crank V8 supercar, high-pitched sharp scream like a superbike, under full load at constant low rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "mid",
+        "ref": 5500,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a flat-plane crank V8 supercar, high-pitched sharp scream like a superbike, under full load at constant mid rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "high",
+        "ref": 8200,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a flat-plane crank V8 supercar, high-pitched sharp scream like a superbike, at constant high rpm near the redline under full load, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "off",
+        "ref": 4800,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a flat-plane crank V8 supercar, high-pitched sharp scream like a superbike, off throttle coasting at constant rpm, overrun burble and pops, close-mic exhaust, steady pitch, seamless loop"
+      }
+    ]
   }
 }

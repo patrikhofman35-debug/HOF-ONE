@@ -15,10 +15,10 @@ const DATA = process.env.HOF_DATA || path.join(ROOT, 'data', 'db.json');
 
 // ------------------------------------------------------------ úložiště
 const LIM = { laps: { docs: 5000, bytes: 20e3 }, ghosts: { docs: 800, bytes: 900e3 }, hist: { docs: 5000, bytes: 120e3 } };
-let db = { laps: Object.create(null), ghosts: Object.create(null), hist: Object.create(null), users: Object.create(null), friends: Object.create(null) };
+let db = { laps: Object.create(null), ghosts: Object.create(null), hist: Object.create(null), users: Object.create(null), friends: Object.create(null), career: Object.create(null) };
 try {
   const j = JSON.parse(fs.readFileSync(DATA, 'utf8'));
-  for (const c of [...Object.keys(LIM), 'users', 'friends']) if (j && j[c] && typeof j[c] === 'object') for (const k of Object.keys(j[c])) db[c][k] = j[c][k];
+  for (const c of [...Object.keys(LIM), 'users', 'friends', 'career']) if (j && j[c] && typeof j[c] === 'object') for (const k of Object.keys(j[c])) db[c][k] = j[c][k];
   if (j && Array.isArray(j.chat)) db.chat = j.chat;
   if (j && j.cars && typeof j.cars === 'object') { db.cars = Object.create(null); for (const k of Object.keys(j.cars)) db.cars[k] = j.cars[k]; }   // komunitní auta z editoru (metadata; modely leží v <data>/cars/)                // chat (posledních 100 zpráv) – dřív se po restartu ztrácel
   console.log('Načteno z', DATA, '–', Object.keys(db.laps).length, 'časů');
@@ -52,7 +52,7 @@ function sendFile(req, res, file) {
     h['content-encoding'] = 'gzip'; h['content-length'] = buf.length; h['vary'] = 'accept-encoding'; res.writeHead(200, h); res.end(buf);
   });
 }
-const BLOCK = /(^|\/)(\.|server\.js|mp\.js|voice\.js|sfx\.js|Dockerfile|fly\.toml|FLY\.md|RAILWAY\.md|gitignore\.txt|data\/|tools\/|node_modules\/|README|package)/i;
+const BLOCK = /(^|\/)(\.|server\.js|mp\.js|voice\.js|sfx\.js|career\.js(?!on)|Dockerfile|fly\.toml|FLY\.md|RAILWAY\.md|gitignore\.txt|data\/|tools\/|node_modules\/|README|package)/i;
 function serveStatic(req, res, urlPath) {
   let p = decodeURIComponent(urlPath.split('?')[0]);
   if (p === '/' || p === '' || p === '/editor' || p === '/editor/') p = '/index.html';   // /editor = hra v režimu editoru modelů
@@ -191,6 +191,7 @@ function openStream(req, res, onClose) {
 // ------------------------------------------------------------ multiplayer (přátelé, pozvánky, session)
 const MP = require('./mp.js')({ db, saveSoon, json, body, limited, userOf, slug, dataDir: path.dirname(DATA) });
 const VOICE = require('./voice.js')({ root: ROOT, dataDir: path.dirname(DATA), json, limited, ip: req => ipOf(req) });   // hlasy vysílačky (ElevenLabs)
+const CAREER = require('./career.js')({ root: ROOT, db, save: saveSoon, json, limited, body, userOf });   // kariéra: peníze, auta, úpravy, závody
 const SFXS = require('./sfx.js')({ root: ROOT, dataDir: path.dirname(DATA), json, limited, ip: req => ipOf(req) });   // nahrané zvuky motorů (ElevenLabs Sound Effects)
 
 // ------------------------------------------------------------ komunitní auta z editoru modelů (/editor)
@@ -259,6 +260,7 @@ async function api(req, res, url) {
   if (parts[1] === 'cars') return cars(req, res, parts, ip);
   if (parts[1] === 'voice') return VOICE.handle(req, res, parts, url);
   if (parts[1] === 'sfx') return SFXS.handle(req, res, parts, url);
+  if (parts[1] === 'career') return CAREER.handle(req, res, parts, url);
   if (parts[1] === 'admin' && req.method === 'GET') { if (limited(ip + '/a', 10)) return json(res, 429, { error: 'rate' }); return json(res, 200, { admin: isAdmin(req), set: !!ADMIN_KEY }); }   // ověření admin klíče (hlavička x-hof-admin)
   if (parts[1] === 'db' && LIM[parts[2]]) {
     const c = parts[2];

@@ -6,10 +6,11 @@
 'use strict';
 if(!/^\/editor\/?$/.test(location.pathname))return;
 const $=id=>document.getElementById(id);
-const MN=['paint','glass','tire','rim_alloy','headlight','taillight','plastic_black','carbon_fiber','interior_cabin','amber_lens','trim_grey','metal_exhaust'];
-const MNAME={paint:'Lak',glass:'Sklo',tire:'Pneumatika',rim_alloy:'Disk kola',headlight:'Přední světlo',taillight:'Zadní světlo',plastic_black:'Černý plast',carbon_fiber:'Karbon',interior_cabin:'Interiér',amber_lens:'Blinkr (oranžový)',trim_grey:'Chrom / lišty',metal_exhaust:'Výfuk (kov)'};
-const KD={paint:[.7,.7,.7],glass:[.05,.07,.09],tire:[.05,.05,.05],rim_alloy:[.75,.77,.8],headlight:[.9,.92,.95],taillight:[.6,.05,.06],plastic_black:[.045,.045,.05],carbon_fiber:[.06,.06,.068],interior_cabin:[.17,.16,.15],amber_lens:[.95,.5,.04],trim_grey:[.3,.3,.32],metal_exhaust:[.6,.6,.62]};
-const MAPC={paint:0xd04050,glass:0x3aa0ff,tire:0x222222,rim_alloy:0xc8c8c8,headlight:0xffff66,taillight:0xff00cc,plastic_black:0x555555,carbon_fiber:0x7a5cff,interior_cabin:0xb08850,amber_lens:0xff9900,trim_grey:0xe0e0e0,metal_exhaust:0x40d0a0};
+const MN=['paint','glass','tire','rim_alloy','headlight','taillight','plastic_black','carbon_fiber','interior_cabin','amber_lens','trim_grey','metal_exhaust','reverse_light'];
+const MNAME={paint:'Lak',glass:'Sklo',tire:'Pneumatika',rim_alloy:'Disk kola',headlight:'Přední světlo',taillight:'Zadní světlo',plastic_black:'Černý plast',carbon_fiber:'Karbon',interior_cabin:'Interiér',amber_lens:'Blinkr (oranžový)',trim_grey:'Chrom / lišty',metal_exhaust:'Výfuk (kov)',reverse_light:'Couvací světlo'};
+const KD={paint:[.7,.7,.7],glass:[.05,.07,.09],tire:[.05,.05,.05],rim_alloy:[.75,.77,.8],headlight:[.9,.92,.95],taillight:[.6,.05,.06],plastic_black:[.045,.045,.05],carbon_fiber:[.06,.06,.068],interior_cabin:[.17,.16,.15],amber_lens:[.95,.5,.04],trim_grey:[.3,.3,.32],metal_exhaust:[.6,.6,.62],reverse_light:[.92,.93,.95]};
+const MAPC={paint:0xd04050,glass:0x3aa0ff,tire:0x222222,rim_alloy:0xc8c8c8,headlight:0xffff66,taillight:0xff00cc,plastic_black:0x555555,carbon_fiber:0x7a5cff,interior_cabin:0xb08850,amber_lens:0xff9900,trim_grey:0xe0e0e0,metal_exhaust:0x40d0a0,reverse_light:0x66ffee};
+const LMATS=['headlight','taillight','reverse_light','amber_lens'];   // světla (záložka Světla a výfuky)
 const PARTS=['body','wheel_fl','wheel_fr','wheel_rl','wheel_rr'],PNAME=['Karoserie','Kolo vpředu vlevo','Kolo vpředu vpravo','Kolo vzadu vlevo','Kolo vzadu vpravo'],PSHORT=['Karoserie','Přední levé','Přední pravé','Zadní levé','Zadní pravé'];
 const ED=window.ED={open:true};
 const TOUCH=(()=>{try{return matchMedia('(pointer:coarse)').matches||/#touch/.test(location.hash)}catch(e){return false}})();
@@ -19,7 +20,7 @@ const TOUCH=(()=>{try{return matchMedia('(pointer:coarse)').matches||/#touch/.te
 const M={P:null,C:null,T:null,tm:null,tp:null,del:null,mats:MN.slice(),name:'Nové auto',cfg:null,src:null,commId:null,base:null,raw:null,dirty:false,wheels:[null,null,null,null]};
 const U={stack:[],redo:[]};
 let three=null;   // scéna editoru
-const st={hl:true,tool:'orbit',mat:'glass',color:'#d01020',radius:.08,tol:.12,strength:1,mirror:true,view:'real',wheelSel:0,busy:false};
+const st={lp:'off',prim:'box',pp:null,sstr:.4,inv:false,exhDir:'auto',exhSym:true,psym:true,hl:true,tool:'orbit',mat:'glass',color:'#d01020',radius:.08,tol:.12,strength:1,mirror:true,view:'real',wheelSel:0,busy:false};
 
 // ---------------------------------------------------------------- UI
 const css=`
@@ -43,6 +44,7 @@ const css=`
 .edP .row label{min-width:112px;color:#aab6c3}
 .edP .note{color:#8d9aa8;font-size:12px;margin:6px 0}
 .edP .grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.edP .seg{display:inline-flex;gap:3px;flex-wrap:wrap}.edP .seg button{padding:4px 8px}
 .edP .mb{display:flex;align-items:center;gap:6px;text-align:left}
 .edP .mb i{width:12px;height:12px;border-radius:3px;display:inline-block;flex:none}
 .edList{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow:auto}
@@ -139,11 +141,42 @@ const html=`
   <div class="grid"><button data-tool="cbrush">🖌 Štětec</button><button data-tool="cfill">🪣 Kbelík</button></div>
   <div class="row"><label>Velikost štětce</label><input type="range" class="edRad" min="1" max="60" step="1"><output class="edRadO"></output></div>
   <div class="row"><label>Síla</label><input type="range" id="edStr" min="5" max="100" step="5"><output id="edStrO"></output></div></div>
+ <div class="edP" data-t="fx"><h4>Světla</h4><div class="note">Vyznač světla štětcem nebo kbelíkem. Ve hře pak svítí přesně ta plocha, kterou označíš – reflektory a zadní záře se umístí do středu vyznačených světel. Zrušit světlo = přemalovat ho jiným materiálem (záložka Materiály).</div>
+  <div class="grid" id="edLmats"></div>
+  <div class="grid" style="margin-top:6px"><button data-tool="mbrush">🖌 Štětec</button><button data-tool="mfill">🪣 Kbelík</button></div>
+  <div class="row"><label>Velikost štětce</label><input type="range" class="edRad" min="1" max="60" step="1"><output class="edRadO"></output></div>
+  <div class="row"><label><input type="checkbox" id="edLx" checked> svítí celá vyznačená plocha (přesně)</label></div>
+  <div class="row"><label>Náhled</label><span class="seg"><button data-lp="off">Den</button><button data-lp="night">Noc</button><button data-lp="brake">Brzda</button><button data-lp="rev">Couvání</button></span></div>
+  <div class="note" id="edLinfo"></div>
+  <h4>Výfuky a plameny</h4><div class="note">„Umístit výfuk“: klikni na koncovku výfuku – plamen vyletí přesně odtud. „Najít z materiálu“ vezme koncovky natřené materiálem Výfuk (kov).</div>
+  <div class="grid"><button data-tool="exh">🔥 Umístit výfuk</button><button id="edExhAuto">🔎 Najít z materiálu</button><button id="edExhUndo">↶ Odebrat poslední</button><button id="edExhClr">✕ Smazat výfuky</button></div>
+  <div class="row"><label>Směr plamene</label><select id="edExhDir"><option value="auto">automaticky</option><option value="back">dozadu</option><option value="side">do boku</option><option value="down">dolů</option><option value="up">nahoru</option></select></div>
+  <div class="row"><label><input type="checkbox" id="edExhSym" checked> zrcadlit na druhou stranu</label></div>
+  <div class="row"><label><input type="checkbox" id="edPops"> střílí plameny (řazení, omezovač, ubrání plynu)</label></div>
+  <div class="row"><label>Síla plamene</label><input type="range" id="edFlk" min="50" max="300" step="10"><output id="edFlkO"></output></div>
+  <div class="row"><label>Barva plamene</label><select id="edFlc"><option value="">oranžová</option><option value="violet">fialová</option></select><button id="edExhTest">🔥 Vyzkoušet</button></div>
+  <div class="note" id="edExhInfo"></div></div>
+ <div class="edP" data-t="parts"><h4>Přidat díl</h4><div class="note">Vyber tvar a klikni na místo na autě – díl se postaví na povrch. Uprav velikost, natočení a materiál, pak „Vložit do modelu“.</div>
+  <div class="grid" id="edPrims"></div>
+  <div class="row"><label>Materiál</label><select id="edPMat"></select><input type="color" id="edPCol" value="#202226"></div>
+  <div class="row"><label>Délka (cm)</label><input type="range" id="edPL" min="2" max="320" step="1"><output id="edPLo"></output></div>
+  <div class="row"><label>Šířka (cm)</label><input type="range" id="edPW" min="2" max="250" step="1"><output id="edPWo"></output></div>
+  <div class="row"><label>Výška (cm)</label><input type="range" id="edPH" min="1" max="120" step="1"><output id="edPHo"></output></div>
+  <div class="row"><label>Otočení (°)</label><input type="range" id="edPY" min="-180" max="180" step="1"><output id="edPYo"></output></div>
+  <div class="row"><label>Náklon (°)</label><input type="range" id="edPP" min="-60" max="60" step="1"><output id="edPPo"></output></div>
+  <div class="row"><label>Posun nahoru (cm)</label><input type="range" id="edPO" min="-40" max="40" step="1"><output id="edPOo"></output></div>
+  <div class="row"><label><input type="checkbox" id="edPSym" checked> zrcadlit na druhou stranu</label></div>
+  <div class="row"><button id="edPAdd" class="pri">Vložit do modelu</button><button id="edPCancel">Zrušit</button></div>
+  <h4>Oprava povrchu</h4><div class="note">Štětce vyhladí hrbolatý nebo zubatý povrch, případně ho vytáhnou / zatlačí. Tlačítka opraví celý model najednou (Ctrl+Z vrátí).</div>
+  <div class="grid"><button data-tool="smooth">〰 Vyhladit štětcem</button><button data-tool="inflate">⬆ Vytáhnout / zatlačit</button><button id="edHoles">🩹 Zalepit díry</button><button id="edClean">🧹 Odstranit drobné kusy</button><button id="edWeld">🔗 Spojit rozpojené hrany</button><button id="edFlat">▭ Vyrovnat plochu štětcem</button></div>
+  <div class="row"><label>Velikost štětce</label><input type="range" class="edRad" min="1" max="60" step="1"><output class="edRadO"></output></div>
+  <div class="row"><label>Síla</label><input type="range" id="edSStr" min="5" max="100" step="5"><output id="edSStrO"></output></div>
+  <div class="row"><label><input type="checkbox" id="edInv"> zatlačit dovnitř (u Vytáhnout)</label></div></div>
  <div class="edP" data-t="drive"><div class="note">Jízdní vlastnosti. „Vyzkoušet jízdu“ auto hned postaví na trať.</div><div id="edCfg"></div></div>
 </div>
 <div id="edView"><canvas id="edCv"></canvas><div id="edVb"><button data-v="real" class="on">Vzhled</button><button data-v="mat">Mapa materiálů</button><button data-v="part">Díly</button><button data-cam="side">Bok</button><button data-cam="front">Předek</button><button data-cam="rear">Zadek</button><button data-cam="top">Shora</button><button data-cam="iso">3D</button></div>
  <div id="edHud"></div><button id="edQuick"></button><div id="edMsg"></div><div id="edBusy"><div id="edBusyT"></div></div></div></div>`;
-const TABS=[['open','📂 Otevřít'],['shape','📐 Tvar'],['wheels','⚙ Kola'],['mats','🎨 Materiály'],['colors','🖍 Barvy'],['drive','🏁 Jízda']];
+const TABS=[['open','📂 Otevřít'],['shape','📐 Tvar'],['wheels','⚙ Kola'],['mats','🎨 Materiály'],['colors','🖍 Barvy'],['fx','💡 Světla a výfuky'],['parts','🧩 Díly a povrch'],['drive','🏁 Jízda']];
 
 function ui(){
   const s=document.createElement('style');s.textContent=css;document.head.appendChild(s);
@@ -175,10 +208,14 @@ function ui(){
   for(const[id,f]of[['edWR','R'],['edWW','w'],['edWI','zi'],['edWX','dx'],['edWY','dy']])$(id).oninput=e=>wheelSlider(f,+e.target.value/100);
   window.addEventListener('keydown',e=>{if(!ED.open)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}},true);
   window.addEventListener('beforeunload',e=>{if(M.dirty){e.preventDefault();e.returnValue=''}});
-  tab('open');syncUI();who()}
+  fxUI();tab('open');syncUI();who()}
 function fold(f){$('ed').classList.toggle('fold',f);$('edFold').textContent=f?'▴':'▾'}
 function tab(k){if(k!==st.tab||$('ed').classList.contains('fold'))fold(false);st.tab=k;st.prevTool=null;document.querySelectorAll('#edTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===k));document.querySelectorAll('.edP').forEach(p=>p.classList.toggle('on',p.dataset.t===k));
   if(k==='drive')cfgForm();if(k==='wheels')wheelPanel();
+  if(k==='fx'){if(!/^(mbrush|mfill|exh)$/.test(st.tool)||!LMATS.includes(st.mat)&&st.tool!=='exh'){if(!LMATS.includes(st.mat))st.mat='headlight';setTool('mbrush')}if(st.view!=='real'){st.view='real';rebuildMesh()}}
+  if(k==='parts'){if(!/^(ppart|smooth|inflate|flat)$/.test(st.tool))setTool('ppart');if(st.view!=='real'){st.view='real';rebuildMesh()}}
+  if(k!=='parts'&&st.pp){st.pp=null;drawPP()}
+  if(k!=='fx'&&st.lp!=='off'){st.lp='off';lpApply()}if(three)drawExh();
   if(k==='mats'&&!/^m/.test(st.tool))setTool('mbrush');if(k==='colors'&&!/^c/.test(st.tool))setTool('cbrush');if(k==='open'||k==='drive')setTool('orbit');if(k==='wheels')setTool('wheel');if(k==='shape'&&!/^del/.test(st.tool))setTool('orbit');
   if(k==='mats'&&st.view==='real'){st.view='mat';rebuildMesh()}if(k==='colors'&&st.view!=='real'){st.view='real';rebuildMesh()}if(k==='wheels'&&st.view!=='part'){st.view='part';rebuildMesh()}
   if(three)drawWheels();syncUI()}
@@ -194,14 +231,14 @@ function syncUI(){const d=$('ed');if(!d)return;
   $('edConvBox').style.display=M.raw?'block':'none';
   if($('edName').value!==M.name&&document.activeElement!==$('edName'))$('edName').value=M.name;
   if(M.cfg)$('edPaint').value='#'+((M.cfg.paint>>>0)||0xb3121c).toString(16).padStart(6,'0');
-  hud()}
+  fxSync();hud()}
 function hud(){const h=$('edHud');if(!h)return;if(!M.T){h.textContent='Otevři auto ze hry nebo nahraj soubor (záložka Otevřít).';return}
   let n=0;for(let t=0;t<M.del.length;t++)if(!M.del[t])n++;
-  const tips={orbit:'Levé tlačítko: otáčet · pravé: posun · kolečko: zoom',mbrush:'Maluješ materiál: '+MNAME[st.mat]+' (pravé tlačítko / Alt = otáčet)',mfill:'Kbelík: klikni na plochu → '+MNAME[st.mat],mpick:'Klikni na plochu – zjistí materiál',cbrush:'Maluješ barvou (pravé tlačítko = otáčet)',cfill:'Kbelík barvy: klikni na plochu',cpick:'Kapátko: klikni na plochu',wheel:'Klikni do středu kola: '+PNAME[st.wheelSel+1],delpart:'Klikni na kus, který chceš smazat',delbrush:'Mazací štětec (pravé tlačítko = otáčet)'};
-  if(TOUCH)Object.assign(tips,{orbit:'1 prst: otáčet · 2 prsty: zoom a posun',mbrush:'Maluješ: '+MNAME[st.mat]+' · 2 prsty: otáčet a zoom',cbrush:'Maluješ barvou · 2 prsty: otáčet a zoom',delbrush:'Mazací štětec · 2 prsty: otáčet a zoom',mfill:'Klepni na plochu → '+MNAME[st.mat]+' · 2 prsty: otáčet',cfill:'Kbelík barvy: klepni na plochu',cpick:'Kapátko: klepni na plochu',mpick:'Klepni na plochu – zjistí materiál',wheel:'Klepni do středu kola: '+PNAME[st.wheelSel+1],delpart:'Klepni na kus, který chceš smazat'});
+  const tips={orbit:'Levé tlačítko: otáčet · pravé: posun · kolečko: zoom',mbrush:'Maluješ materiál: '+MNAME[st.mat]+' (pravé tlačítko / Alt = otáčet)',mfill:'Kbelík: klikni na plochu → '+MNAME[st.mat],mpick:'Klikni na plochu – zjistí materiál',cbrush:'Maluješ barvou (pravé tlačítko = otáčet)',cfill:'Kbelík barvy: klikni na plochu',cpick:'Kapátko: klikni na plochu',wheel:'Klikni do středu kola: '+PNAME[st.wheelSel+1],delpart:'Klikni na kus, který chceš smazat',delbrush:'Mazací štětec (pravé tlačítko = otáčet)',exh:'Klikni na koncovku výfuku – odtud bude střílet plamen',ppart:st.pp?'Díl: uprav posuvníky a dej „Vložit do modelu“ (klik = přesunout)':'Klikni na místo, kam chceš díl postavit',smooth:'Vyhlazování povrchu (pravé tlačítko = otáčet)',inflate:'Vytahování / zatlačování povrchu (pravé tlačítko = otáčet)',flat:'Vyrovnání plochy (pravé tlačítko = otáčet)'};
+  if(TOUCH)Object.assign(tips,{orbit:'1 prst: otáčet · 2 prsty: zoom a posun',mbrush:'Maluješ: '+MNAME[st.mat]+' · 2 prsty: otáčet a zoom',cbrush:'Maluješ barvou · 2 prsty: otáčet a zoom',delbrush:'Mazací štětec · 2 prsty: otáčet a zoom',mfill:'Klepni na plochu → '+MNAME[st.mat]+' · 2 prsty: otáčet',cfill:'Kbelík barvy: klepni na plochu',cpick:'Kapátko: klepni na plochu',mpick:'Klepni na plochu – zjistí materiál',wheel:'Klepni do středu kola: '+PNAME[st.wheelSel+1],delpart:'Klepni na kus, který chceš smazat',exh:'Klepni na koncovku výfuku',ppart:'Klepni na místo pro díl'});
   quick();
   h.textContent=(M.raw?'IMPORT – před uložením převeď do hry (záložka Kola) · ':'')+n.toLocaleString('cs')+' trojúhelníků · '+(tips[st.tool]||'')}
-const TNAME={mbrush:'🖌 Malovat',cbrush:'🖌 Malovat',delbrush:'🧽 Mazat',mfill:'🪣 Kbelík',cfill:'🪣 Kbelík',mpick:'💧 Kapátko',cpick:'💧 Kapátko',wheel:'⚙ Kolo',delpart:'✂ Smazat kus'};
+const TNAME={exh:'🔥 Výfuk',ppart:'🧩 Díl',smooth:'〰 Vyhladit',inflate:'⬆ Vytáhnout',flat:'▭ Vyrovnat',mbrush:'🖌 Malovat',cbrush:'🖌 Malovat',delbrush:'🧽 Mazat',mfill:'🪣 Kbelík',cfill:'🪣 Kbelík',mpick:'💧 Kapátko',cpick:'💧 Kapátko',wheel:'⚙ Kolo',delpart:'✂ Smazat kus'};
 function quick(){const q=$('edQuick');if(!q)return;let t='';if(TOUCH&&M.T){if(st.tool!=='orbit')t='✋ Otáčet';else if(st.prevTool)t='↩ '+(TNAME[st.prevTool]||'Nástroj')}
   q.textContent=t;q.classList.toggle('on',!!t)}
 function msg(s,ms){const e=$('edMsg');e.onclick=()=>e.classList.remove('on');e.textContent=s;e.classList.add('on');clearTimeout(msg.t);msg.t=setTimeout(()=>e.classList.remove('on'),ms||4200)}
@@ -212,7 +249,7 @@ const tick=()=>new Promise(r=>setTimeout(r,20));
 function initView(){const cv=$('edCv');const rd=new THREE.WebGLRenderer({canvas:cv,antialias:true});rd.setPixelRatio(Math.min(2,devicePixelRatio||1));rd.outputEncoding=THREE.sRGBEncoding;rd.toneMapping=THREE.ACESFilmicToneMapping;rd.toneMappingExposure=1.05;
   const sc=new THREE.Scene();sc.background=new THREE.Color(0x1a2029);
   const cam=new THREE.PerspectiveCamera(38,1,.02,200);
-  sc.add(new THREE.HemisphereLight(0xe8f0ff,0x3a3530,.75));const dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(4,7,3);sc.add(dl);const dl2=new THREE.DirectionalLight(0xbfd0ff,.5);dl2.position.set(-5,3,-4);sc.add(dl2);
+  const hemi=new THREE.HemisphereLight(0xe8f0ff,0x3a3530,.75);sc.add(hemi);const dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(4,7,3);sc.add(dl);const dl2=new THREE.DirectionalLight(0xbfd0ff,.5);dl2.position.set(-5,3,-4);sc.add(dl2);
   // odrazy: jednoduché studio (světlá obloha, tmavší zem s horizontem)
   try{const es=new THREE.Scene();const g=new THREE.SphereGeometry(50,32,16),cols=[];const pa=g.attributes.position;for(let i=0;i<pa.count;i++){const y=pa.getY(i)/50;const c=y>0?new THREE.Color().setHSL(.58,.25,.55+.4*y):new THREE.Color(.13,.12,.11);cols.push(c.r,c.g,c.b)}
     g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));es.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
@@ -222,14 +259,14 @@ function initView(){const cv=$('edCv');const rd=new THREE.WebGLRenderer({canvas:
   const arrow=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(0,.01,0),1,0xffb41f,.25,.15);sc.add(arrow);
   const grp=new THREE.Group();sc.add(grp);const wg=new THREE.Group();sc.add(wg);
   const brush=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),new THREE.MeshBasicMaterial({color:0xffd24a,transparent:true,opacity:.22,depthWrite:false}));brush.visible=false;sc.add(brush);
-  three={rd,sc,cam,grp,wg,grid,arrow,brush,mesh:null,orb:{yaw:.7,pit:.25,dist:7,tx:0,ty:.6,tz:0},mats:{}};
+  three={hemi,dl,dl2,xg:null,fx:[],rd,sc,cam,grp,wg,grid,arrow,brush,mesh:null,orb:{yaw:.7,pit:.25,dist:7,tx:0,ty:.6,tz:0},mats:{}};
   orbit(cv);
   const loop=()=>{requestAnimationFrame(loop);if(!ED.open)return;const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
     if(cv.width!==Math.floor(w*rd.getPixelRatio())||cv.height!==Math.floor(h*rd.getPixelRatio())){rd.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
     const o=three.orb;cam.position.set(o.tx+o.dist*Math.cos(o.pit)*Math.cos(o.yaw),o.ty+o.dist*Math.sin(o.pit),o.tz+o.dist*Math.cos(o.pit)*Math.sin(o.yaw));cam.lookAt(o.tx,o.ty,o.tz);
     if(three.hlMesh)three.hlMesh.material.opacity=.18+.42*(.5+.5*Math.sin(performance.now()/180));
     if(hlKey){const k=.3+.7*(.5+.5*Math.sin(performance.now()/180));for(const n in three.mats){const m=three.mats[n];if(m.userData&&m.userData.hl)m.emissiveIntensity=k*m.userData.hl}}
-    rd.render(sc,cam)};loop()}
+    fxTick();rd.render(sc,cam)};loop()}
 function camTo(v){const o=three.orb,B=bbox();const L=B?Math.max(B.max[0]-B.min[0],2):4.5;o.tx=B?(B.min[0]+B.max[0])/2:0;o.ty=B?(B.max[1])*.45:.6;o.tz=0;o.dist=L*1.45;
   if(v==='side'){o.yaw=-Math.PI/2;o.pit=.04}else if(v==='front'){o.yaw=0;o.pit=.08;o.dist=L*.9}else if(v==='rear'){o.yaw=Math.PI;o.pit=.08;o.dist=L*.9}else if(v==='top'){o.yaw=-Math.PI/2;o.pit=1.5}else{o.yaw=-.85;o.pit=.3}}
 function orbit(cv){let drag=null;const pts=new Map();let two=null;
@@ -238,7 +275,7 @@ function orbit(cv){let drag=null;const pts=new Map();let two=null;
   const twoInfo=()=>{const[p,q]=[...pts.values()];return{x:(p.x+q.x)/2,y:(p.y+q.y)/2,d:Math.hypot(p.x-q.x,p.y-q.y)||1}};
   cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pts.size>=2){if(drag&&drag.mode==='paint')rebuildMesh(true);drag=null;two=Object.assign(twoInfo(),{rot:st.tool!=='orbit'});three.brush.visible=false;return}
-    const paintTool=/^(mbrush|cbrush|delbrush)$/.test(st.tool),clickTool=/^(mfill|mpick|cfill|cpick|wheel|delpart)$/.test(st.tool);
+    const paintTool=/^(mbrush|cbrush|delbrush|smooth|inflate|flat)$/.test(st.tool),clickTool=/^(mfill|mpick|cfill|cpick|wheel|delpart|exh|ppart)$/.test(st.tool);
     if(e.button===0&&!e.altKey&&M.T&&(paintTool||clickTool)){drag={mode:paintTool?'paint':'click',x:e.clientX,y:e.clientY,moved:0,touch:e.pointerType==='touch'};
       // na dotyku začni malovat až po malém pohybu / chvilce – druhý prst (zoom) pak nic nepokazí
       if(paintTool){if(drag.touch){drag.pend=e;drag.t0=performance.now()}else{snap();strokeAt(e)}}return}
@@ -247,7 +284,7 @@ function orbit(cv){let drag=null;const pts=new Map();let two=null;
     if(two&&pts.size>=2){const n=twoInfo(),o=three.orb,dx=n.x-two.x,dy=n.y-two.y;o.dist=Math.max(.3,Math.min(40,o.dist*two.d/n.d));
       if(two.rot){o.yaw+=dx*.008;o.pit=Math.max(-1.45,Math.min(1.52,o.pit+dy*.008))}else panBy(dx,dy);
       two.x=n.x;two.y=n.y;two.d=n.d;return}
-    if(e.pointerType!=='touch'||(drag&&drag.mode==='paint')){if(/^(mbrush|cbrush|delbrush)$/.test(st.tool)&&M.T)brushCursor(e);else three.brush.visible=false}
+    if(e.pointerType!=='touch'||(drag&&drag.mode==='paint')){if(/^(mbrush|cbrush|delbrush|smooth|inflate|flat)$/.test(st.tool)&&M.T)brushCursor(e);else three.brush.visible=false}
     if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;const o=three.orb;
     if(drag.mode==='rot'){o.yaw+=dx*.008;o.pit=Math.max(-1.45,Math.min(1.52,o.pit+dy*.008))}
     else if(drag.mode==='pan')panBy(dx,dy);
@@ -276,9 +313,9 @@ const hlOn=()=>st.hl&&/^m(brush|fill|pick)$/.test(st.tool)&&!!M.T;
 let hlKey='';
 function hlUpdate(){const k=hlOn()?st.mat+'|'+st.view:'';if(k!==hlKey){hlKey=k;if(three&&M.T)refreshMats()}brushColor()}
 function brushColor(){if(!three)return;const b=three.brush.material;b.color.setHex(st.tool==='delbrush'?0xff3030:st.tool==='cbrush'?parseInt(st.color.slice(1),16):(MAPC[st.mat]!=null?MAPC[st.mat]:0xffd24a));b.opacity=st.tool==='delbrush'?.3:.35}
-function matFor(name){const hl=hlOn(),sel=hl&&name===st.mat,dim=hl&&!sel&&st.view==='mat';const key=st.view+'|'+name+'|'+(M.cfg&&M.cfg.paint)+'|'+(sel?'S':dim?'D':'');if(three.mats[key])return three.mats[key];let m;const cls=typeof matClass==='function'?matClass(name):'paint';
+function matFor(name){const hl=hlOn(),sel=hl&&name===st.mat,dim=hl&&!sel&&st.view==='mat';const key=st.view+'|'+name+'|'+(M.cfg&&M.cfg.paint)+'|'+(sel?'S':dim?'D':'')+'|'+st.lp+'|'+(M.cfg&&M.cfg.lx?1:0);if(three.mats[key])return three.mats[key];let m;const cls=typeof matClass==='function'?matClass(name):'paint';
   if(st.view==='mat'){const c=new THREE.Color(MAPC[name]!=null?MAPC[name]:0x888888);if(dim)c.lerp(new THREE.Color(0x343a42),.84);m=new THREE.MeshLambertMaterial({color:c.convertSRGBToLinear(),side:THREE.DoubleSide})}
-  else{try{const pb=paintBase().map(srgb2lin);m=makeMat(name,cls,{kd:KD[name]||[.6,.6,.6]},null,M.cfg?M.cfg.paint:null,pb);m.vertexColors=true}catch(e){m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5})}
+  else{try{const pb=paintBase().map(srgb2lin);m=makeMat(name,cls,{kd:KD[name]||[.6,.6,.6]},null,M.cfg?M.cfg.paint:null,pb,!!(M.cfg&&M.cfg.lx));m.vertexColors=true;if(cls==='light')m.emissiveIntensity=lpInt(m.userData)}catch(e){m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5})}
     if(m.transparent&&cls==='glass'){m=m.clone();m.opacity=Math.min(m.opacity,.55)}m.side=THREE.DoubleSide}
   if(sel&&st.view==='mat'){m=m.clone();m.emissive=new THREE.Color(MAPC[name]!=null?MAPC[name]:0xffd24a).convertSRGBToLinear();m.emissiveIntensity=.5;if(m.transparent)m.opacity=Math.max(m.opacity,.85);m.userData.hl=st.view==='mat'?.6:1.4}
   return three.mats[key]=m}
@@ -306,12 +343,12 @@ function rebuildMesh(keepGeom){if(!three)return;const g0=three.mesh;
   if(hlOn()&&st.view==='real'){const mi=M.mats.indexOf(st.mat),a=by.get(mi);if(a&&a.length){const hi=new Uint32Array(a.length*3);a.forEach((t,i)=>{hi[i*3]=T[t*3];hi[i*3+1]=T[t*3+1];hi[i*3+2]=T[t*3+2]});
     const hg=new THREE.BufferGeometry();hg.setAttribute('position',geo.attributes.position);hg.setIndex(new THREE.BufferAttribute(hi,1));hg.computeBoundingSphere();
     three.hlMesh=new THREE.Mesh(hg,new THREE.MeshBasicMaterial({color:new THREE.Color(MAPC[st.mat]!=null?MAPC[st.mat]:0xffd24a).convertSRGBToLinear(),transparent:true,opacity:.45,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,toneMapped:false}));three.hlMesh.raycast=()=>{};three.grp.add(three.hlMesh)}}
-  drawWheels();hud()}
+  drawWheels();drawExh();drawPP();hud()}
 
 // ---------------------------------------------------------------- historie
-function snap(){if(!M.T)return;U.stack.push({P:M.P.slice(),C:M.C.slice(),tm:M.tm.slice(),tp:M.tp.slice(),del:M.del.slice(),w:JSON.stringify(M.wheels),mats:M.mats.slice(),paint:M.cfg&&M.cfg.paint,xf:M.xf?M.xf.clone():null,T:M.T.slice()});if(U.stack.length>25)U.stack.shift();U.redo.length=0;M.dirty=true;syncUI()}
-function cur(){return{P:M.P,C:M.C,tm:M.tm,tp:M.tp,del:M.del,w:JSON.stringify(M.wheels),mats:M.mats,paint:M.cfg&&M.cfg.paint,xf:M.xf,T:M.T}}
-function restore(s){M.xf=s.xf;if(s.T)M.T=s.T;adj=null;M.P=s.P;M.C=s.C;M.tm=s.tm;M.tp=s.tp;M.del=s.del;M.wheels=JSON.parse(s.w);M.mats=s.mats;if(M.cfg&&s.paint!=null)M.cfg.paint=s.paint;computeCen();if(three.mesh){three.grp.remove(three.mesh);three.mesh.geometry.dispose();three.mesh=null}refreshMats();syncUI()}
+function snap(){if(!M.T)return;U.stack.push({P:M.P.slice(),C:M.C.slice(),tm:M.tm.slice(),tp:M.tp.slice(),del:M.del.slice(),w:JSON.stringify(M.wheels),mats:M.mats.slice(),paint:M.cfg&&M.cfg.paint,xf:M.xf?M.xf.clone():null,T:M.T.slice(),exh:JSON.stringify(M.exh||[])});if(U.stack.length>25)U.stack.shift();U.redo.length=0;M.dirty=true;syncUI()}
+function cur(){return{P:M.P,C:M.C,tm:M.tm,tp:M.tp,del:M.del,w:JSON.stringify(M.wheels),mats:M.mats,paint:M.cfg&&M.cfg.paint,xf:M.xf,T:M.T,exh:JSON.stringify(M.exh||[])}}
+function restore(s){M.xf=s.xf;if(s.T)M.T=s.T;if(s.exh)M.exh=JSON.parse(s.exh);adj=null;M.P=s.P;M.C=s.C;M.tm=s.tm;M.tp=s.tp;M.del=s.del;M.wheels=JSON.parse(s.w);M.mats=s.mats;if(M.cfg&&s.paint!=null)M.cfg.paint=s.paint;computeCen();if(three.mesh){three.grp.remove(three.mesh);three.mesh.geometry.dispose();three.mesh=null}refreshMats();syncUI()}
 function undo(){if(!U.stack.length)return;U.redo.push(cur());restore(U.stack.pop())}
 function redo(){if(!U.redo.length)return;U.stack.push(cur());restore(U.redo.pop())}
 
@@ -319,6 +356,8 @@ function redo(){if(!U.redo.length)return;U.stack.push(cur());restore(U.redo.pop(
 function trisNear(p,r){const out=[],r2=r*r,n=M.del.length;for(let t=0;t<n;t++){if(M.del[t])continue;const dx=cen[t*3]-p.x,dy=cen[t*3+1]-p.y,dz=cen[t*3+2]-p.z;if(dx*dx+dy*dy+dz*dz<r2)out.push(t)}return out}
 function matIdx(name){let i=M.mats.indexOf(name);if(i<0){M.mats.push(name);i=M.mats.length-1}return i}
 function strokeAt(e){const h=pick(e);if(!h)return;const pts=[h.p];if(st.sym&&st.tool!=='delbrush')pts.push(new THREE.Vector3(h.p.x,h.p.y,-h.p.z));
+  if(/^(smooth|inflate|flat)$/.test(st.tool)){for(const p of pts)surfBrush(p);computeCen();rebuildMesh(true);return}
+  if(st.tool==='mbrush'&&LMATS.includes(st.mat)&&M.cfg&&!M.cfg.lx){M.cfg.lx=true;fxSync()}
   for(const p of pts){const ts=trisNear(p,st.radius);
     if(st.tool==='mbrush'){const mi=matIdx(st.mat);for(const t of ts)M.tm[t]=mi}
     else if(st.tool==='delbrush'){for(const t of ts)M.del[t]=1}
@@ -338,9 +377,11 @@ function clickAt(e){const h=pick(e);if(!h&&st.tool!=='wheel')return;
   if(st.tool==='cpick'){st.color=rgbHex(triCol(h.t));$('edCol').value=st.color;msg('Barva '+st.color);return}
   if(st.tool==='mfill'||st.tool==='cfill'){snap();const seeds=[h.t];if(st.sym){const m=mirrorTri(h.t);if(m>=0&&m!==h.t)seeds.push(m)}let n=0;
     for(const s of seeds){const c0=triCol(s),m0=M.tm[s],p0=M.tp[s];const ts=flood(s,u=>M.tm[u]===m0&&M.tp[u]===p0&&cdist(triCol(u),c0)<st.tol);n+=ts.length;
-      if(st.tool==='mfill'){const mi=matIdx(st.mat);for(const t of ts)M.tm[t]=mi}else{const c=hexRgb(st.color);for(const t of ts)for(let j=0;j<3;j++){const v=M.T[t*3+j]*3;M.C[v]=c[0];M.C[v+1]=c[1];M.C[v+2]=c[2]}}}
+      if(st.tool==='mfill'){const mi=matIdx(st.mat);for(const t of ts)M.tm[t]=mi;if(LMATS.includes(st.mat)&&M.cfg)M.cfg.lx=true}else{const c=hexRgb(st.color);for(const t of ts)for(let j=0;j<3;j++){const v=M.T[t*3+j]*3;M.C[v]=c[0];M.C[v+1]=c[1];M.C[v+2]=c[2]}}}
     rebuildMesh(true);msg((st.tool==='mfill'?'Materiál '+MNAME[st.mat]:'Barva')+': '+n.toLocaleString('cs')+' trojúhelníků');return}
   if(st.tool==='delpart'){snap();const ts=flood(h.t,()=>true);for(const t of ts)M.del[t]=1;rebuildMesh();msg('Smazáno '+ts.length.toLocaleString('cs')+' trojúhelníků (Ctrl+Z vrátí)');return}
+  if(st.tool==='exh'&&h){exhPlace(h);return}
+  if(st.tool==='ppart'&&h){ppPlace(h);return}
   if(st.tool==='wheel'&&h)placeWheel(h.p)}
 
 // ---------------------------------------------------------------- tvar
@@ -349,6 +390,7 @@ function xform(f){snap();const P=M.P,v=new THREE.Vector3();
   if(M.raw){const O=new THREE.Vector3(0,0,0);f(O);const X=new THREE.Vector3(1,0,0);f(X);const Y=new THREE.Vector3(0,1,0);f(Y);const Z=new THREE.Vector3(0,0,1);f(Z);
     const m=new THREE.Matrix4().set(X.x-O.x,Y.x-O.x,Z.x-O.x,O.x, X.y-O.y,Y.y-O.y,Z.y-O.y,O.y, X.z-O.z,Y.z-O.z,Z.z-O.z,O.z, 0,0,0,1);M.xf=(M.xf||new THREE.Matrix4()).premultiply(m)}for(let i=0;i<P.length;i+=3){v.set(P[i],P[i+1],P[i+2]);f(v);P[i]=v.x;P[i+1]=v.y;P[i+2]=v.z}
   for(const w of M.wheels)if(w){v.set(w.x,w.y,w.z);f(v);w.x=v.x;w.y=v.y;w.z=v.z}
+  for(const e of(M.exh||[])){const a=new THREE.Vector3(...e.p),b=a.clone().add(new THREE.Vector3(...e.d));f(a);f(b);b.sub(a).normalize();e.p=[a.x,a.y,a.z];e.d=[b.x,b.y,b.z]}
   computeCen();adj=adj;rebuildMesh()}
 function flipWinding(){const T=M.T;for(let t=0;t<T.length;t+=3){const a=T[t+1];T[t+1]=T[t+2];T[t+2]=a}}
 function shapeOp(k){if(!M.T)return;const B=bbox();
@@ -500,7 +542,7 @@ function autoOrient(R){const P=R.P,n=P.length/3;let mn=[1e30,1e30,1e30],mx=[-1e3
   R.P=out}
 function setFromRaw(prev,name){M.P=prev.P;M.T=prev.T;const n=M.T.length/3;M.C=new Float32Array(M.P.length);const vmap=prev.vmap;for(let i=0;i<M.P.length/3;i++){const o=vmap[i]*3;M.C[i*3]=M.raw.C[o];M.C[i*3+1]=M.raw.C[o+1];M.C[i*3+2]=M.raw.C[o+2]}
   M.tm=new Uint8Array(n);M.tp=new Uint8Array(n);M.del=new Uint8Array(n);M.rawOf=prev.A;M.xf=null;M.mats=MN.slice();M.wheels=[null,null,null,null];M.name=name||'Nové auto';M.commId=null;M.base=null;
-  M.cfg=Object.assign({},DEF_CFG,{name:M.name});U.stack.length=0;U.redo.length=0;adj=null;computeCen();autoMats();
+  M.cfg=Object.assign({},DEF_CFG,{name:M.name});M.exh=[];U.stack.length=0;U.redo.length=0;adj=null;computeCen();autoMats();
   // materiály z názvů v souboru (glass, tire, light…), pokud tam jsou
   const cls=M.raw.matNames.map(nm=>stdFromName(nm));for(let t=0;t<n;t++){const s=cls[M.raw.A[M.rawOf[t]]];if(s)M.tm[t]=M.mats.indexOf(s)}
   M.dirty=true;rebuildMesh();camTo('iso');dims();syncUI()}
@@ -576,9 +618,159 @@ async function openUrl(url,name,cfg,o){if(M.dirty&&M.T&&!confirm('Otevřít jin�
     if(M.cfg.paint==null&&h.paint)M.cfg.paint=(h.paint[0]<<16)|(h.paint[1]<<8)|h.paint[2];
     // model mohl být uložený v jiném rámci (např. x od 0 do L) – pro editor ho vycentrujeme a postavíme na zem
     U.stack.length=0;U.redo.length=0;adj=null;computeCen();const B=bbox();const cx=(B.min[0]+B.max[0])/2,cz=(B.min[2]+B.max[2])/2,y0=B.min[1];for(let i=0;i<M.P.length;i+=3){M.P[i]-=cx;M.P[i+1]-=y0;M.P[i+2]-=cz}computeCen();
-    M.wheels=wheelFromParts();M.dirty=false;refreshMats();camTo('iso');dims();busy('');tab('mats');msg(name+' otevřeno. Úpravy se uloží jako '+(M.commId?'nová verze tvého auta':'tvoje vlastní auto (originál zůstane)'),6000)}
+    M.wheels=wheelFromParts();exhFromCfg();M.dirty=false;refreshMats();camTo('iso');dims();busy('');tab('mats');msg(name+' otevřeno. Úpravy se uloží jako '+(M.commId?'nová verze tvého auta':'tvoje vlastní auto (originál zůstane)'),6000)}
   catch(e){console.error(e);busy('');msg('Otevření se nepovedlo: '+(e.message||e),7000)}}
 
+
+// ---------------------------------------------------------------- světla, výfuky, díly, oprava povrchu
+// náhled svícení – stejné jasy jako ve hře (updateLights): den / noc / brzda / couvání
+function lpInt(ud){const n=st.lp!=='off';if(ud.rev)return st.lp==='rev'?2.6:.04;if(ud.tail)return st.lp==='brake'?3.2:n?1.1:.12;return n?2.4:.18}
+function lpApply(){if(!three)return;const n=st.lp!=='off';three.hemi.intensity=n?.1:.75;three.dl.intensity=n?.12:1.6;three.dl2.intensity=n?.05:.5;three.sc.background.setHex(n?0x07090c:0x1a2029);if(three.env===undefined)three.env=three.sc.environment;three.sc.environment=n?null:three.env;three.rd.toneMappingExposure=n?1.25:1.05;refreshMats()}
+function fxUI(){
+  const lg=$('edLmats');for(const k of LMATS){const b=document.createElement('button');b.className='mb';b.dataset.mat=k;b.innerHTML='<i style="background:#'+MAPC[k].toString(16).padStart(6,'0')+'"></i>'+MNAME[k];b.onclick=()=>{st.mat=k;if(!/^m(brush|fill)$/.test(st.tool))setTool('mbrush');hlUpdate();syncUI()};lg.appendChild(b)}
+  document.querySelectorAll('[data-lp]').forEach(b=>b.onclick=()=>{st.lp=b.dataset.lp;lpApply();syncUI()});
+  $('edLx').onchange=e=>{if(!M.cfg)return;M.cfg.lx=e.target.checked;M.dirty=true;refreshMats()};
+  $('edExhAuto').onclick=exhAuto;$('edExhClr').onclick=()=>{if(!M.T)return;snap();M.exh=[];drawExh();fxSync()};$('edExhUndo').onclick=()=>{if(!M.exh||!M.exh.length)return;snap();M.exh.pop();drawExh();fxSync()};
+  $('edExhDir').onchange=e=>{st.exhDir=e.target.value};$('edExhSym').onchange=e=>{st.exhSym=e.target.checked};
+  $('edPops').onchange=e=>{if(!M.cfg)return;M.cfg.pops=e.target.checked;M.dirty=true};
+  $('edFlk').oninput=e=>{if(!M.cfg)return;M.cfg.flk=+e.target.value/100;if(Math.abs(M.cfg.flk-1)<.01)delete M.cfg.flk;M.dirty=true;fxSync()};
+  $('edFlc').onchange=e=>{if(!M.cfg)return;if(e.target.value)M.cfg.flc=e.target.value;else delete M.cfg.flc;M.dirty=true};
+  $('edExhTest').onclick=flameTest;
+  const pg=$('edPrims');for(const[k,n]of PRIMS){const b=document.createElement('button');b.dataset.prim=k;b.textContent=n;b.onclick=()=>{st.prim=k;const d=PDEF[k];if(st.pp){st.pp.kind=k;Object.assign(st.pp,{L:d[0],W:d[1],H:d[2]});drawPP()}setTool('ppart');syncUI()};pg.appendChild(b)}
+  const pm=$('edPMat');for(const k of MN){const o=document.createElement('option');o.value=k;o.textContent=MNAME[k];pm.appendChild(o)}pm.value='plastic_black';
+  pm.onchange=()=>{const k=pm.value,c=KD[k]||[.5,.5,.5];$('edPCol').value=rgbHex(c.map(x=>Math.pow(x,1/2.2)));drawPP()};$('edPCol').oninput=()=>drawPP();
+  for(const[id,f,sc]of[['edPL','L',.01],['edPW','W',.01],['edPH','H',.01],['edPY','yaw',1],['edPP','pit',1],['edPO','off',.01]])$(id).oninput=e=>{if(!st.pp)return;st.pp[f]=+e.target.value*sc;drawPP();fxSync()};
+  $('edPSym').onchange=e=>{st.psym=e.target.checked;drawPP()};
+  $('edPAdd').onclick=ppAdd;$('edPCancel').onclick=()=>{st.pp=null;drawPP();fxSync();hud()};
+  $('edSStr').oninput=e=>{st.sstr=+e.target.value/100;fxSync()};$('edInv').onchange=e=>{st.inv=e.target.checked};
+  $('edHoles').onclick=fillHoles;$('edClean').onclick=cleanMesh;$('edWeld').onclick=()=>{if(!M.T)return;if(M.raw)return msg('Nejdřív převeď import do hry (záložka Kola).');snap();const n=weld();rebuildMesh();msg('Spojeno '+n.toLocaleString('cs')+' zdvojených vrcholů – povrch je teď souvislý (vyhlazování a lepení děr fungují lépe).',7000)};
+  $('edFlat').onclick=()=>setTool('flat')}
+function fxSync(){if(!$('edLx'))return;const c=M.cfg||{};$('edLx').checked=!!c.lx;$('edPops').checked=c.pops!=null?!!c.pops:false;$('edFlk').value=Math.round((c.flk||1)*100);$('edFlkO').textContent=Math.round((c.flk||1)*100)+' %';$('edFlc').value=c.flc||'';
+  document.querySelectorAll('[data-lp]').forEach(b=>b.classList.toggle('on',b.dataset.lp===st.lp));
+  document.querySelectorAll('[data-prim]').forEach(b=>b.classList.toggle('on',b.dataset.prim===(st.pp?st.pp.kind:st.prim)));
+  $('edSStr').value=Math.round(st.sstr*100);$('edSStrO').textContent=Math.round(st.sstr*100)+' %';
+  const p=st.pp||Object.assign({kind:st.prim,yaw:0,pit:0,off:0},(([L,W,H])=>({L,W,H}))(PDEF[st.prim]));
+  for(const[id,v,u]of[['edPL',p.L*100,' cm'],['edPW',p.W*100,' cm'],['edPH',p.H*100,' cm'],['edPY',p.yaw,'°'],['edPP',p.pit,'°'],['edPO',p.off*100,' cm']]){$(id).value=Math.round(v);$(id+'o').textContent=Math.round(v)+u;$(id).disabled=!st.pp}
+  $('edPAdd').disabled=!st.pp;$('edPCancel').disabled=!st.pp;
+  // přehled světel
+  if(M.T){const cnt={};for(let t=0;t<M.del.length;t++){if(M.del[t])continue;const m=M.mats[M.tm[t]];if(LMATS.includes(m))cnt[m]=(cnt[m]||0)+1}
+    $('edLinfo').textContent=LMATS.map(k=>MNAME[k]+': '+(cnt[k]||0).toLocaleString('cs')).join(' · ')+(c.lx?' · svítí přesně vyznačená plocha':' · svítí jen světlá místa vyznačené plochy');
+    const n=(M.exh||[]).length;$('edExhInfo').textContent=n?'Výfuků: '+n+(c.pops?'':' · zapni „střílí plameny“, aby plameny šlehaly i při jízdě'):'Žádné výfuky – hra je odhadne podle rozměrů (dvě koncovky vzadu).'}}
+// výfuky: M.exh = [{p:[x,y,z], d:[dx,dy,dz]}] v rámci editoru
+function exhFromCfg(){M.exh=[];const c=M.cfg;if(!c||!Array.isArray(c.exh))return;const B=bbox();if(!B)return;
+  for(const t of c.exh){if(!Array.isArray(t)||t.length<3)continue;const d=t.length>=6?[t[3],t[4],t[5]]:[-1,0,0],l=Math.hypot(...d)||1;M.exh.push({p:[t[0]+B.min[0],t[1]+B.min[1],t[2]],d:d.map(x=>x/l)})}delete c.exh}
+function exhDirAt(p,mode){const B=bbox(),hw=Math.max(Math.abs(B.min[2]),Math.abs(B.max[2])),L=B.max[0]-B.min[0];
+  if(mode==='back')return[-1,0,0];if(mode==='down')return[0,-1,0];if(mode==='up')return[0,1,0];if(mode==='side')return[0,0,p[2]<0?-1:1];
+  return(Math.abs(p[2])>hw*.72&&p[0]>B.min[0]+L*.22)?[0,0,p[2]<0?-1:1]:[-1,0,0]}
+function exhPlace(h){snap();if(!M.exh)M.exh=[];const p=[h.p.x,h.p.y,h.p.z],d=exhDirAt(p,st.exhDir);M.exh.push({p,d});
+  if(st.exhSym&&Math.abs(p[2])>.03)M.exh.push({p:[p[0],p[1],-p[2]],d:[d[0],d[1],-d[2]]});
+  if(M.cfg&&M.cfg.pops==null)M.cfg.pops=true;drawExh();fxSync();flameTest();msg('Výfuk přidán ('+M.exh.length+'). Plamen vyletí přesně odtud.',3500)}
+function exhAuto(){if(!M.T)return;const mi=M.mats.indexOf('metal_exhaust');if(mi<0)return msg('Na modelu není materiál Výfuk (kov) – natři koncovky v záložce Materiály, nebo použij „Umístit výfuk“.',8000);
+  const n=M.del.length,seen=new Uint8Array(n),out=[];for(let t=0;t<n;t++){if(seen[t]||M.del[t]||M.tm[t]!==mi)continue;const ts=flood(t,u=>M.tm[u]===mi);for(const u of ts)seen[u]=1;if(ts.length<3)continue;
+    let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(const u of ts)for(let c=0;c<3;c++){mn[c]=Math.min(mn[c],cen[u*3+c]);mx[c]=Math.max(mx[c],cen[u*3+c])}
+    const mid=[(mn[0]+mx[0])/2,(mn[1]+mx[1])/2,(mn[2]+mx[2])/2],d=exhDirAt(mid,st.exhDir);
+    // koncovka = nejvzdálenější konec ve směru plamene (průměr bodů do 2,5 cm od kraje)
+    let best=-1e9;for(const u of ts){const pr=cen[u*3]*d[0]+cen[u*3+1]*d[1]+cen[u*3+2]*d[2];if(pr>best)best=pr}
+    let a=[0,0,0],k=0;for(const u of ts){const pr=cen[u*3]*d[0]+cen[u*3+1]*d[1]+cen[u*3+2]*d[2];if(pr>best-.025){a[0]+=cen[u*3];a[1]+=cen[u*3+1];a[2]+=cen[u*3+2];k++}}
+    out.push({p:a.map(x=>x/k),d,sz:ts.length})}
+  if(!out.length)return msg('Materiál Výfuk (kov) je jen na pár ploškách – koncovky se nepodařilo najít.',7000);
+  out.sort((a,b)=>b.sz-a.sz);snap();M.exh=out.slice(0,8).map(e=>({p:e.p,d:e.d}));if(M.cfg&&M.cfg.pops==null)M.cfg.pops=true;drawExh();fxSync();flameTest();msg('Nalezeno výfuků: '+M.exh.length,4000)}
+function drawExh(){if(!three)return;if(three.xg){three.sc.remove(three.xg);three.xg.traverse(o=>{if(o.geometry)o.geometry.dispose()})}const g=three.xg=new THREE.Group();three.sc.add(g);
+  const show=st.tab==='fx'||st.tool==='exh';if(!show||!M.exh)return;
+  const mat=new THREE.MeshBasicMaterial({color:0xff7a1a,depthTest:false,transparent:true,opacity:.9}),cg=new THREE.ConeGeometry(.035,.14,10),sg=new THREE.SphereGeometry(.028,10,8);cg.translate(0,.07,0);
+  for(const e of M.exh){const s=new THREE.Mesh(sg,mat);s.position.set(...e.p);s.renderOrder=5;g.add(s);const c=new THREE.Mesh(cg,mat);c.position.set(...e.p);c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(...e.d));c.renderOrder=5;g.add(c)}}
+// náhled plamene: jiskry a plamínky z koncovek (aditivní body)
+let flTex=null;
+function flameTest(){if(!three||!M.exh||!M.exh.length)return msg('Nejdřív umísti výfuk.');if(!flTex){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,200,120,.8)');g.addColorStop(1,'rgba(255,90,10,0)');x.fillStyle=g;x.fillRect(0,0,64,64);flTex=new THREE.CanvasTexture(c)}
+  const fk=(M.cfg&&M.cfg.flk)||1,vio=M.cfg&&M.cfg.flc==='violet',N=M.exh.length*Math.round(40*fk),P=new Float32Array(N*3),V=new Float32Array(N*3),C=new Float32Array(N*3);
+  let i=0;for(const e of M.exh)for(let j=0;j<Math.round(40*fk);j++,i++){P.set(e.p,i*3);const sp=(2+Math.random()*4)*fk;V[i*3]=e.d[0]*sp+(Math.random()-.5)*.8;V[i*3+1]=e.d[1]*sp+Math.random()*.5;V[i*3+2]=e.d[2]*sp+(Math.random()-.5)*.8;
+    const core=j<12;const c=vio?(core?[.9,.7,1]:[.6,.15,1]):(core?[.45,.65,1]:[1,.45+Math.random()*.3,.1]);C.set(c,i*3)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));
+  const m=new THREE.PointsMaterial({size:.09*fk,map:flTex,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}),pts=new THREE.Points(g,m);three.sc.add(pts);three.fx.push({pts,V,t:0})}
+function fxTick(){if(!three||!three.fx.length)return;const dt=1/60;for(let k=three.fx.length-1;k>=0;k--){const f=three.fx[k];f.t+=dt;const a=f.pts.geometry.attributes.position,P=a.array;for(let i=0;i<P.length;i++)P[i]+=f.V[i]*dt;a.needsUpdate=true;f.pts.material.opacity=Math.max(0,1-f.t/.55);f.pts.material.size*=1.02;
+  if(f.t>.6){three.sc.remove(f.pts);f.pts.geometry.dispose();f.pts.material.dispose();three.fx.splice(k,1)}}}
+// ---- díly: jednoduché tvary, které se vloží do modelu (karoserie) ----
+const PRIMS=[['box','▭ Kvádr'],['cyl','⬭ Válec'],['pipe','◎ Trubka / koncovka'],['sphere','● Koule'],['wing','✈ Křídlo'],['plate','▬ Deska']];
+const PDEF={box:[.4,.3,.15],cyl:[.4,.12,.12],pipe:[.2,.1,.1],sphere:[.2,.2,.2],wing:[.32,1.4,.25],plate:[.6,.5,.02]};
+function primGeo(k,L,W,H){const P=[],T=[];const v=(x,y,z)=>{P.push(x,y,z);return P.length/3-1},q=(a,b,c,d)=>{T.push(a,b,c,a,c,d)};
+  const box=(x0,x1,y0,y1,z0,z1)=>{const F=[[[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]],[[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[x0,y0,z0]],[[x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0]],[[x0,y0,z1],[x0,y0,z0],[x1,y0,z0],[x1,y0,z1]],[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],[[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]]];
+    for(const f of F){const i=f.map(p=>v(...p));q(i[0],i[1],i[2],i[3])}};
+  const tube=(r1,r0,cy,cap)=>{const n=24,o=[],u=[],ky=H/W;for(let j=0;j<n;j++){const a=j/n*Math.PI*2,c=Math.cos(a),s=Math.sin(a);o.push([v(-L/2,cy+s*r1*ky,c*r1),v(L/2,cy+s*r1*ky,c*r1)]);if(r0>0)u.push([v(-L/2,cy+s*r0*ky,c*r0),v(L/2,cy+s*r0*ky,c*r0)])}
+    for(let j=0;j<n;j++){const a=o[j],b=o[(j+1)%n];q(a[0],a[1],b[1],b[0]);if(r0>0){const c=u[j],d=u[(j+1)%n];q(c[0],d[0],d[1],c[1]);q(a[1],c[1],d[1],b[1]);q(a[0],b[0],d[0],c[0])}}
+    if(cap&&!(r0>0)){const c0=v(-L/2,cy,0),c1=v(L/2,cy,0);for(let j=0;j<n;j++){const a=o[j],b=o[(j+1)%n];T.push(c0,a[0],b[0],c1,b[1],a[1])}}};
+  if(k==='box'||k==='plate')box(-L/2,L/2,0,H,-W/2,W/2);
+  else if(k==='cyl')tube(W/2,0,H/2,true);
+  else if(k==='pipe')tube(W/2,W/2*.78,H/2,false);
+  else if(k==='sphere'){const nu=24,nv=14,ix=[];for(let j=0;j<=nv;j++){const b=j/nv*Math.PI,row=[];for(let i=0;i<nu;i++){const a=i/nu*Math.PI*2;row.push(v(Math.cos(a)*Math.sin(b)*L/2,H/2+Math.cos(b)*H/2,Math.sin(a)*Math.sin(b)*W/2))}ix.push(row)}
+    for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=ix[j][i],b=ix[j][(i+1)%nu],c=ix[j+1][(i+1)%nu],d=ix[j+1][i];q(a,b,c,d)}}
+  else if(k==='wing'){// profil křídla (tětiva L, rozpětí W), nahoře ve výšce H, dvě nožky a bočnice
+    const th=Math.max(.02,L*.12),yb=H-th,N=10,top=[],bot=[];for(let i=0;i<=N;i++){const u=i/N,x=L/2-u*L,tk=th*(u<.3?Math.sqrt(u/.3):1-(u-.3)/.7*.75);top.push([x,yb+tk,0]);bot.push([x,yb+(u<.3?0:-tk*.05),0])}
+    const ring=top.concat(bot.slice(1,-1).reverse()),nr=ring.length,A=ring.map(p=>v(p[0],p[1],-W/2)),Bq=ring.map(p=>v(p[0],p[1],W/2));for(let i=0;i<nr;i++){const j=(i+1)%nr;q(A[i],A[j],Bq[j],Bq[i])}
+    const ca=v(0,yb+th*.4,-W/2),cb=v(0,yb+th*.4,W/2);for(let i=0;i<nr;i++){const j=(i+1)%nr;T.push(ca,A[j],A[i],cb,Bq[i],Bq[j])}
+    for(const z of[-W/2,W/2])box(-L*.55,L*.55,yb-th*.8,H+th*1.2,z-.006,z+.006);
+    for(const z of[-W*.3,W*.3])box(-L*.12,L*.12,0,yb+.01,z-.008,z+.008)}
+  return{P,T}}
+function ppPlace(h){if(M.raw)return msg('Nejdřív převeď import do hry (záložka Kola).');const d=PDEF[st.prim];if(!st.pp)st.pp={kind:st.prim,L:d[0],W:d[1],H:d[2],yaw:0,pit:0,off:0,col:null};st.pp.p=[h.p.x,h.p.y,h.p.z];drawPP();fxSync();hud()}
+function ppMats(pp,mirror){const m=new THREE.Matrix4(),e=new THREE.Euler(0,(mirror?-1:1)*pp.yaw*Math.PI/180,pp.pit*Math.PI/180,'YZX');m.makeRotationFromEuler(e);m.setPosition(pp.p[0],pp.p[1]+pp.off,(mirror?-1:1)*pp.p[2]);return m}
+function ppList(){const pp=st.pp;if(!pp||!pp.p)return[];const L=[ppMats(pp,false)];if(st.psym&&Math.abs(pp.p[2])>.02)L.push(ppMats(pp,true));return L}
+function drawPP(){if(!three)return;if(three.pg){three.sc.remove(three.pg);three.pg.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose()})}three.pg=null;const pp=st.pp;if(!pp||!pp.p)return;
+  const G=primGeo(pp.kind,pp.L,pp.W,pp.H),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(G.P,3));g.setIndex(G.T);g.computeVertexNormals();
+  const c=new THREE.Color($('edPCol').value).convertSRGBToLinear(),mat=new THREE.MeshStandardMaterial({color:c,roughness:.45,metalness:.3,emissive:0xffb41f,emissiveIntensity:.12,side:THREE.DoubleSide});
+  const grp=three.pg=new THREE.Group();for(const m of ppList()){const me=new THREE.Mesh(g,mat);me.matrixAutoUpdate=false;me.matrix.copy(m);grp.add(me)}three.sc.add(grp)}
+// přidání trojúhelníků do modelu (karoserie): P místa, T indexy, barva (sRGB 0..1), materiál
+function appendGeo(P,T,col,mat){const nv0=M.P.length/3,nt0=M.T.length/3,nv=P.length/3,nt=T.length/3;
+  const P2=new Float32Array(M.P.length+P.length);P2.set(M.P);P2.set(P,M.P.length);const C2=new Float32Array(M.C.length+P.length);C2.set(M.C);for(let i=0;i<nv;i++)C2.set(col,(nv0+i)*3);
+  const T2=new Uint32Array(M.T.length+T.length);T2.set(M.T);for(let i=0;i<T.length;i++)T2[M.T.length+i]=T[i]+nv0;
+  const ext=(a,v)=>{const b=new a.constructor(a.length+nt);b.set(a);if(v)b.fill(v,a.length);return b};const mi=matIdx(mat);
+  M.tm=ext(M.tm,mi);M.tp=ext(M.tp,0);M.del=ext(M.del,0);if(M.vis)M.vis=ext(M.vis,0);M.P=P2;M.C=C2;M.T=T2;adj=null;computeCen();return nt0}
+function ppAdd(){const pp=st.pp;if(!pp||!pp.p||!M.T)return;snap();const G=primGeo(pp.kind,pp.L,pp.W,pp.H),col=hexRgb($('edPCol').value),mat=$('edPMat').value,v=new THREE.Vector3();let n=0;
+  for(const m of ppList()){const P=new Float32Array(G.P.length);for(let i=0;i<G.P.length;i+=3){v.set(G.P[i],G.P[i+1],G.P[i+2]).applyMatrix4(m);P[i]=v.x;P[i+1]=v.y;P[i+2]=v.z}
+    let T=G.T;if(m.determinant()<0){T=G.T.slice();for(let i=0;i<T.length;i+=3){const a=T[i+1];T[i+1]=T[i+2];T[i+2]=a}}appendGeo(P,T,col,mat);n+=T.length/3}
+  if(LMATS.includes(mat)&&M.cfg)M.cfg.lx=true;st.pp=null;if(three.mesh){three.grp.remove(three.mesh);three.mesh.geometry.dispose();three.mesh=null}rebuildMesh();fxSync();msg('Díl vložen do modelu (+'+n+' trojúhelníků). Ctrl+Z vrátí.',5000)}
+// ---- oprava povrchu: štětce pracují nad polohami (zdvojené vrcholy na švech se hýbou spolu) ----
+const pkey=(x,y,z)=>Math.round(x*1000)+','+Math.round(y*1000)+','+Math.round(z*1000);
+function surfBrush(p){if(M.raw)return;const ts=trisNear(p,st.radius*1.15);if(!ts.length)return;const T=M.T,P=M.P,r2=st.radius*st.radius,s=st.sstr;
+  const K=new Map();const kOf=v=>{const k=pkey(P[v*3],P[v*3+1],P[v*3+2]);let o=K.get(k);if(!o)K.set(k,o={vs:[],ax:0,ay:0,az:0,n:0,nx:0,ny:0,nz:0});if(!o.vs.includes(v))o.vs.push(v);return o};
+  let fx=0,fy=0,fz=0,ac=[0,0,0],an=0;
+  for(const t of ts){const a=T[t*3],b=T[t*3+1],c=T[t*3+2],A=kOf(a),B=kOf(b),C=kOf(c);
+    const ux=P[b*3]-P[a*3],uy=P[b*3+1]-P[a*3+1],uz=P[b*3+2]-P[a*3+2],wx=P[c*3]-P[a*3],wy=P[c*3+1]-P[a*3+1],wz=P[c*3+2]-P[a*3+2],nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx;fx+=nx;fy+=ny;fz+=nz;
+    ac[0]+=cen[t*3];ac[1]+=cen[t*3+1];ac[2]+=cen[t*3+2];an++;
+    for(const[o,i,j]of[[A,b,c],[B,a,c],[C,a,b]]){o.ax+=P[i*3]+P[j*3];o.ay+=P[i*3+1]+P[j*3+1];o.az+=P[i*3+2]+P[j*3+2];o.n+=2;o.nx+=nx;o.ny+=ny;o.nz+=nz}}
+  const fl=Math.hypot(fx,fy,fz)||1;fx/=fl;fy/=fl;fz/=fl;ac=ac.map(x=>x/Math.max(1,an));
+  for(const o of K.values()){const v=o.vs[0],x=P[v*3],y=P[v*3+1],z=P[v*3+2],d2=(x-p.x)**2+(y-p.y)**2+(z-p.z)**2;if(d2>r2)continue;const w=s*(1-d2/r2);let nx=x,ny=y,nz=z;
+    if(st.tool==='smooth'&&o.n){nx+=(o.ax/o.n-x)*w*.8;ny+=(o.ay/o.n-y)*w*.8;nz+=(o.az/o.n-z)*w*.8}
+    else if(st.tool==='inflate'){const l=Math.hypot(o.nx,o.ny,o.nz)||1,k=(st.inv?-1:1)*w*.004;nx+=o.nx/l*k;ny+=o.ny/l*k;nz+=o.nz/l*k}
+    else if(st.tool==='flat'){const dd=(x-ac[0])*fx+(y-ac[1])*fy+(z-ac[2])*fz;nx-=fx*dd*w*.6;ny-=fy*dd*w*.6;nz-=fz*dd*w*.6}
+    for(const u of o.vs){P[u*3]=nx;P[u*3+1]=ny;P[u*3+2]=nz}}}
+// spojit vrcholy na stejném místě (do 1 mm) – indexy trojúhelníků přejdou na jeden vrchol
+function weld(){const P=M.P,T=M.T,nv=P.length/3,map=new Map(),rep=new Int32Array(nv);let n=0;for(let v=0;v<nv;v++){const k=pkey(P[v*3],P[v*3+1],P[v*3+2]);const r=map.get(k);if(r==null){map.set(k,v);rep[v]=v}else{rep[v]=r;n++}}
+  for(let i=0;i<T.length;i++)T[i]=rep[T[i]];adj=null;return n}
+// zalepit díry: okrajové hrany (patří jen jednomu trojúhelníku) → smyčky → vějíř ze středu
+function fillHoles(){if(!M.T)return;if(M.raw)return msg('Nejdřív převeď import do hry (záložka Kola).');snap();weld();const T=M.T,P=M.P,n=M.del.length,E=new Map();
+  for(let t=0;t<n;t++){if(M.del[t])continue;for(let j=0;j<3;j++){const a=T[t*3+j],b=T[t*3+(j+1)%3];if(a===b)continue;const k=a<b?a+'_'+b:b+'_'+a,e=E.get(k);if(e)e.c++;else E.set(k,{a,b,t,c:1})}}
+  const nx=new Map();for(const e of E.values())if(e.c===1)nx.set(e.a,e);   // okrajová hrana a→b (směr podle trojúhelníku)
+  const used=new Set(),loops=[];for(const[a0,e0]of nx){if(used.has(a0))continue;const L=[];let a=a0,ok=false;for(let s=0;s<400;s++){const e=nx.get(a);if(!e||used.has(a))break;used.add(a);L.push(e);a=e.b;if(a===a0){ok=true;break}}if(ok&&L.length>=3)loops.push(L)}
+  let filled=0,tris=0;const B=bbox(),Lm=Math.max(1.5,(B.max[0]-B.min[0])*.35);
+  for(const L of loops){let per=0;for(const e of L)per+=Math.hypot(P[e.a*3]-P[e.b*3],P[e.a*3+1]-P[e.b*3+1],P[e.a*3+2]-P[e.b*3+2]);if(per>Lm||L.length>160)continue;
+    let cx=0,cy=0,cz=0,cr=0,cg=0,cb=0;for(const e of L){cx+=P[e.a*3];cy+=P[e.a*3+1];cz+=P[e.a*3+2];cr+=M.C[e.a*3];cg+=M.C[e.a*3+1];cb+=M.C[e.a*3+2]}const k=L.length;
+    const t0=L[0].t,ci=M.P.length/3,P2=new Float32Array(M.P.length+3);P2.set(M.P);P2.set([cx/k,cy/k,cz/k],M.P.length);const C2=new Float32Array(M.C.length+3);C2.set(M.C);C2.set([cr/k,cg/k,cb/k],M.C.length);M.P=P2;M.C=C2;
+    const nt=k,Tx=new Uint32Array(nt*3);for(let i=0;i<nt;i++){Tx[i*3]=L[i].b;Tx[i*3+1]=L[i].a;Tx[i*3+2]=ci}
+    const T3=new Uint32Array(M.T.length+Tx.length);T3.set(M.T);T3.set(Tx,M.T.length);const ext=(a,v)=>{const b=new a.constructor(a.length+nt);b.set(a);if(v)b.fill(v,a.length);return b};
+    M.tm=ext(M.tm,M.tm[t0]);M.tp=ext(M.tp,M.tp[t0]);M.del=ext(M.del,0);if(M.vis)M.vis=ext(M.vis,0);M.T=T3;filled++;tris+=nt}
+  adj=null;computeCen();if(three.mesh){three.grp.remove(three.mesh);three.mesh.geometry.dispose();three.mesh=null}rebuildMesh();
+  msg(filled?'Zalepeno děr: '+filled+' (+'+tris+' trojúhelníků). Velké otvory (podvozek, okna bez skla) se nechávají.':'Žádné malé díry nenalezeny'+(loops.length?' (jen velké otvory – ty se nelepí)':'')+'.',7000)}
+// odstranit vadné plochy (nulová plocha) a drobné oddělené kousky (< 24 trojúhelníků a menší než 6 cm)
+function cleanMesh(){if(!M.T)return;if(M.raw)return msg('Nejdřív převeď import do hry (záložka Kola).');snap();const T=M.T,P=M.P,n=M.del.length;let bad=0,small=0;
+  for(let t=0;t<n;t++){if(M.del[t])continue;const a=T[t*3]*3,b=T[t*3+1]*3,c=T[t*3+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],wx=P[c]-P[a],wy=P[c+1]-P[a+1],wz=P[c+2]-P[a+2];
+    const ar=Math.hypot(uy*wz-uz*wy,uz*wx-ux*wz,ux*wy-uy*wx);if(ar<1e-9){M.del[t]=1;bad++}}
+  // souvislé kusy přes polohy vrcholů
+  const K=new Map(),par=[];const kid=v=>{const k=pkey(P[v*3],P[v*3+1],P[v*3+2]);let i=K.get(k);if(i==null){i=par.length;par.push(i);K.set(k,i)}return i};
+  const find=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i};const tk=new Int32Array(n*3);
+  for(let t=0;t<n;t++){if(M.del[t])continue;for(let j=0;j<3;j++)tk[t*3+j]=kid(T[t*3+j]);const r=find(tk[t*3]);for(let j=1;j<3;j++){const q=find(tk[t*3+j]);if(q!==r)par[q]=r}}
+  const G=new Map();for(let t=0;t<n;t++){if(M.del[t])continue;const r=find(tk[t*3]);let g=G.get(r);if(!g)G.set(r,g={ts:[],mn:[1e9,1e9,1e9],mx:[-1e9,-1e9,-1e9]});g.ts.push(t);for(let c=0;c<3;c++){g.mn[c]=Math.min(g.mn[c],cen[t*3+c]);g.mx[c]=Math.max(g.mx[c],cen[t*3+c])}}
+  for(const g of G.values()){if(g.ts.length>=24)continue;const d=Math.hypot(g.mx[0]-g.mn[0],g.mx[1]-g.mn[1],g.mx[2]-g.mn[2]);if(d>.06)continue;if(g.ts.some(t=>M.tp[t]))continue;for(const t of g.ts){M.del[t]=1;small++}}
+  rebuildMesh();msg('Odstraněno: '+bad+' vadných plošek, '+small+' trojúhelníků drobných kousků.',6000)}
+ED._t={M,st,get three(){return three},exhPlace,exhAuto,flameTest,lpApply,ppPlace,ppAdd,surfBrush,fillHoles,cleanMesh,weld,gameCfg:()=>gameCfg(),tab:k=>tab(k),setTool:t=>setTool(t),openUrl:(...a)=>openUrl(...a),testDrive:()=>testDrive(),bbox:()=>bbox(),encode:()=>encode()};   // pro testy
 // ---------------------------------------------------------------- jízdní nastavení
 const CFGF=[['mass','Hmotnost (kg)','n',600,4000,10],['power','Výkon (kW)','n',30,1200,5],['drive','Pohon','s',[['RWD','Zadní (RWD)'],['FWD','Přední (FWD)'],['AWD','4x4 (AWD)']]],['engine','Motor','s',[['front','Vpředu'],['mid','Uprostřed'],['rear','Vzadu']]],
   ['diff','Diferenciál','s',[['lsd','Samosvorný (LSD)'],['open','Otevřený'],['fixed','Pevný']]],['redline','Max. otáčky','n',3000,10000,100],['mu','Přilnavost pneu','n',.8,1.6,.01],['fs','Váha na přední nápravě','n',.3,.7,.01],['cdA','Odpor vzduchu (cdA)','n',.3,1.4,.01],
@@ -608,7 +800,8 @@ function encode(){const n=M.del.length,parts=[];const groups=[[],[],[],[],[]];fo
   let js=JSON.stringify(hdr);const te=new TextEncoder();while((8+te.encode(js).length)%4)js+=' ';const jb=te.encode(js),buf=new Uint8Array(8+jb.length+off);buf.set([79,75,77,49]);new DataView(buf.buffer).setUint32(4,jb.length,true);buf.set(jb,8);let o=8+jb.length;for(const c of chunks){buf.set(c,o);o+=c.length}
   return buf}
 function b64(u8){let s='';const CH=0x8000;for(let i=0;i<u8.length;i+=CH)s+=String.fromCharCode.apply(null,u8.subarray(i,i+CH));return btoa(s)}
-function gameCfg(){const c=Object.assign({},M.cfg);const B=bbox();c.L=Math.round((B.max[0]-B.min[0])*100)/100;if(!c.idle)c.idle=850;if(c.vmax==null)delete c.vmax;return c}
+function gameCfg(){const c=Object.assign({},M.cfg);const B=bbox();c.L=Math.round((B.max[0]-B.min[0])*100)/100;
+  if(M.exh&&M.exh.length){const zc=(B.min[2]+B.max[2])/2,r=x=>Math.round(x*1000)/1000;c.exh=M.exh.map(e=>[r(e.p[0]-B.min[0]),r(e.p[1]-B.min[1]),r(e.p[2]-zc),r(e.d[0]),r(e.d[1]),r(e.d[2])])}else delete c.exh;if(!c.lx)delete c.lx;if(!c.idle)c.idle=850;if(c.vmax==null)delete c.vmax;return c}
 
 // ---------------------------------------------------------------- zkušební jízda a uložení
 let testIdx=-1;
