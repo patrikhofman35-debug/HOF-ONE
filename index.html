@@ -33,7 +33,8 @@ button.pri{background:var(--ac);color:#04201d;border-color:transparent;font-weig
 #spw{bottom:14px;left:50%;transform:translateX(-50%);text-align:center;min-width:190px}
 #spd{font-size:46px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}#spw small{color:var(--dim)}#gear{font-size:18px;font-weight:700;color:var(--ac);margin-left:8px}#xmode,#tcmode,#dirt,#smash{font-size:12px;font-weight:700;color:#ffd24a;margin-left:8px}#gmode{font-size:10px;letter-spacing:.08em;color:var(--dim);margin-left:6px;vertical-align:3px}
 #rpmw{height:6px;background:rgba(255,255,255,.1);border-radius:3px;margin-top:6px;overflow:hidden}#rpm{height:100%;width:0;background:var(--ac)}
-#mini{position:fixed;left:12px;bottom:14px;width:230px;height:140px;background:var(--pn);border:1px solid var(--ln);border-radius:12px}
+#mini{position:fixed;left:12px;bottom:14px;width:230px;height:140px;background:var(--pn);border:1px solid var(--ln);border-radius:12px;cursor:zoom-in}
+body.mmbig #mini{width:min(920px,calc(100vw - 24px));height:min(560px,calc(100vh - 120px));z-index:30;cursor:zoom-out;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 /* ---- main menu + roles ---- */
 body.mmon #top,body.mmon #tb,body.mmon #dmg,body.mmon #tele,body.mmon #spw,body.mmon #mini,body.mmon #help,body.mmon #spt,body.mmon #tc,body.mmon #tsk,body.mmon #tMenu,body.mmon #tVeh,body.mmon #toast{visibility:hidden!important}
 body:not(.adm) .ao{display:none!important}body:not(.real) .rl{display:none!important}
@@ -289,6 +290,7 @@ body.touch #top h1,body.touch #top>div:last-child,body.touch #top .lt>:nth-child
 body.touch #cname{font-size:12px;margin-bottom:3px;max-width:34vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.touch .lt{gap:0 8px;font-size:11px}body.touch .lt b{font-size:12px;white-space:nowrap}
 body.touch #mini{left:max(8px,env(safe-area-inset-left,0px));bottom:auto;top:calc(max(8px,env(safe-area-inset-top,0px)) + 100px);width:110px;height:67px;border-radius:10px}
+body.touch.mmbig #mini{width:min(440px,calc(100vw - 16px));height:min(268px,calc(100vh - 116px))}
 body.touch #tb{display:none;position:fixed;z-index:7;top:calc(max(8px,env(safe-area-inset-top,0px)) + 52px);left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));max-width:none;justify-content:flex-start;gap:8px;padding:10px;max-height:calc(100vh - 70px);overflow:auto}
 body.touch.menuopen #tb{display:flex}
 body.touch #tb button{font-size:14px;padding:11px 14px;min-height:44px}
@@ -4400,7 +4402,7 @@ function buildBroumov(D){
     for(let a=ia;a<=ib;a++)for(let b=ja;b<=jb;b++){const kk=lk(a+4096,b+4096);let l=LH.get(kk);if(!l)LH.set(kk,l=[]);l.push(s)}};
   const segQ=(x,z,s)=>{const dx=s.bx-s.ax,dz=s.bz-s.az,L2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-s.ax)*dx+(z-s.az)*dz)/L2));return[Math.hypot(s.ax+dx*t-x,s.az+dz*t-z),s.ax+dx*t,s.az+dz*t]};
   const featAt=(x,z)=>{const l=LH.get(lk(Math.floor(x/LC)+4096,Math.floor(z/LC)+4096));if(!l)return null;let best=null,bp=99;for(const s of l){const d=segQ(x,z,s)[0];if(d<=s.hw){const p=s.code===0?0:s.code===6?1:2;if(p<bp||(p===bp&&best&&d<best.d)){bp=p;best={code:s.code,d,s}}}}return best};
-  const ROADS=D.roads.map(r=>{const P=[];for(let i=0;i<r[3].length;i+=3)P.push([r[3][i],r[3][i+1]]);const HW=r[5]&&r[5].length===P.length?r[5]:P.map(()=>r[0]/2),SW=r[6]&&r[6].length===P.length?r[6]:P.map(()=>r[2]?2:0);return{w:r[0],main:!!r[1],sw:!!r[2],P,HW,SW}});
+  const ROADS=D.roads.map(r=>{const P=[];for(let i=0;i<r[3].length;i+=3)P.push([r[3][i],r[3][i+1]]);const HW=r[5]&&r[5].length===P.length?r[5]:P.map(()=>r[0]/2),SW=r[6]&&r[6].length===P.length?r[6]:P.map(()=>r[2]?2:0);return{w:r[0],main:!!r[1],sw:!!r[2],P,HW,SW,z19:r[4]===2}});
   for(const r of ROADS)for(let i=0;i<r.P.length-1;i++){const s2=(r.SW[i]+r.SW[i+1])/2;addSeg(r.P[i][0],r.P[i][1],r.P[i+1][0],r.P[i+1][1],Math.max(r.HW[i],r.HW[i+1])+(s2>.3?s2:.35),0,r)}
   const FARM=D.farm.map(f=>{const P=[];for(let i=0;i<f[1].length;i+=3)P.push([f[1][i],f[1][i+1]]);return{t:f[0],P}});
   for(const f of FARM)for(let i=0;i<f.P.length-1;i++)addSeg(f.P[i][0],f.P[i][1],f.P[i+1][0],f.P[i+1][1],f.t==='p'?2.2:2.5,f.t==='p'?1:2,f);
@@ -4711,7 +4713,7 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
   const disk=(A,p,r,dy)=>{const y=alt(p[0],p[1])+dy;for(let k=0;k<12;k++){const a0=k/12*6.283,a1=(k+1)/12*6.283;A.p.push(p[0],y,p[1],p[0]+Math.cos(a1)*r,y,p[1]+Math.sin(a1)*r,p[0]+Math.cos(a0)*r,y,p[1]+Math.sin(a0)*r);A.u.push(.5,.1,.5,.1,.5,.1)}};
   const GCOB=TX(C(512,512,(x,w,h)=>{x.fillStyle='#4e4c49';x.fillRect(0,0,w,h);const n=40,sz=w/n;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const v=92+Math.random()*44|0,t=Math.random()*10-5|0,ox=(j&1?sz/2:0);x.fillStyle='rgb('+(v+t)+','+(v+t-2)+','+(v-4)+')';x.fillRect(i*sz+ox+1,j*sz+1,sz-2,sz-2);x.fillStyle='rgba(255,255,255,.06)';x.fillRect(i*sz+ox+2,j*sz+2,sz-5,3)}}));
   const OLDT=(x,z)=>Math.hypot(x+420,z+90)<185||(D.mal&&Math.hypot(x-D.mal[0],z-D.mal[1])<75);
-  {const BM=RIB(),BL=RIB(),BS=RIB(),BC=RIB();let j=0;for(const r of W.ROADS){const P=r.P,HW=r.HW,SW=r.SW;j++;const dy=.02+(j%5)*.003,ot=!r.main&&P.filter(p=>OLDT(p[0],p[1])).length>P.length/2,BB=r.main?BM:ot?BC:BL;ribbon(BB,P,i=>2*HW[i],dy,12);disk(ot?BC:BL,P[0],HW[0],dy-.002);disk(ot?BC:BL,P[P.length-1],HW[HW.length-1],dy-.002);
+  {const BM=RIB(),BL=RIB(),BS=RIB(),BC=RIB();let j=0;for(const r of W.ROADS){const P=r.P,HW=r.HW,SW=r.SW;j++;const dy=.02+(j%5)*.003,ot=!r.main&&P.filter(p=>OLDT(p[0],p[1])).length>P.length/2,BB=r.main?BM:ot?BC:BL;ribbon(BB,P,i=>2*HW[i],dy,12);if(!r.z19){disk(ot?BC:BL,P[0],HW[0],dy-.002);disk(ot?BC:BL,P[P.length-1],HW[HW.length-1],dy-.002)}else{disk(BB,P[0],HW[0]*.98,dy-.002);disk(BB,P[P.length-1],HW[HW.length-1]*.98,dy-.002)}
       if(r.sw&&SW.some(v=>v>.3))ribbon(BS,P,i=>2*(HW[i]+SW[i]),.012,4)}
     const mk=(A,map,f)=>{const m=mesh(A,new THREE.MeshStandardMaterial(PO(f,{map,roughness:.92})));return m};mk(BM,ASPH(1),-4);mk(BL,ASPH(0),-4);{const m=mesh(BC,new THREE.MeshStandardMaterial(PO(-4,{map:GCOB,roughness:.9})));if(m)m.geometry.attributes.uv.array.forEach((v,i,a)=>{a[i]=v*(i%2?2.5:1.25)})}mk(BS,PAV,-2)}
   {const DIRT=X.dtT||ASPH(0),GRV=X.grT||DIRT,ROCK=X.rkT||GRV,CLAY=X.clT||DIRT,BP=RIB(),BO=RIB(),BT=RIB(),BMu=RIB();
@@ -9161,7 +9163,13 @@ function buildMini(){const c=MM.c,w=c.width,h=c.height,T=TRK,B=WORLD.bog||WORLD.
 buildMini();
 // Město: minimapa sleduje auto (sever nahoře), 3 přiblížení kliknutím na mapu (blízko / daleko / celá mapa), ikony míst (POI)
 MM.zl=(()=>{try{return +(localStorage.getItem('hof.minizoom')||0)%3}catch(e){return 0}})();
-MM.c.addEventListener('click',()=>{if(!MM.big)return;MM.zl=(MM.zl+1)%3;try{localStorage.setItem('hof.minizoom',MM.zl)}catch(e){}drawMini();if(typeof toast==='function')toast('Mapa: '+['blízko','daleko','celé město'][MM.zl])});
+// klik na mapu = zvětšení 4× (znovu klik = zpět); kolečkem myši nad mapou se přepíná přiblížení (blízko / daleko / celá mapa)
+MM.W0=MM.c.width;MM.H0=MM.c.height;
+function miniResize(){const big=document.body.classList.contains('mmbig');requestAnimationFrame(()=>{const cw=MM.c.clientWidth||230,ch=MM.c.clientHeight||140,k=big?Math.min(2,2048/cw):0;
+  MM.c.width=big?Math.round(cw*k):MM.W0;MM.c.height=big?Math.round(ch*k):MM.H0;try{buildMini()}catch(e){}drawMini()})}
+MM.c.addEventListener('click',()=>{document.body.classList.toggle('mmbig');miniResize()});
+MM.c.addEventListener('wheel',e=>{if(!MM.big)return;e.preventDefault();MM.zl=(MM.zl+(e.deltaY>0?1:2))%3;try{localStorage.setItem('hof.minizoom',MM.zl)}catch(e){}drawMini();if(typeof toast==='function')toast('Mapa: '+['blízko','daleko','celé město'][MM.zl])},{passive:false});
+addEventListener('resize',()=>{if(document.body.classList.contains('mmbig'))miniResize()});
 function miniPoi(g,full){const L=WORLD.poi;if(!L)return;const w=MM.c.width,h=MM.c.height,cw=MM.c.clientWidth||230,lab=cw>=180,sc=Math.max(1,w/cw*.55),r=9*sc,used=[];g.textAlign='center';g.textBaseline='middle';
   for(const p of L){let x=p.x*MM.s+MM.ox,z=p.z*MM.s+MM.oz;const out=x<r||x>w-r||z<r||z>h-r;if(out&&!p.key)continue;let a=1;if(out){x=Math.max(r+2,Math.min(w-r-2,x));z=Math.max(r+2,Math.min(h-r-2,z));a=.75}
     g.globalAlpha=a;g.fillStyle='rgba(8,10,14,.82)';g.beginPath();g.arc(x,z,r,0,7);g.fill();g.strokeStyle=p.c;g.lineWidth=1.6*sc;g.stroke();g.fillStyle=p.c;g.font='bold '+Math.round(r*1.15)+'px system-ui,sans-serif';g.fillText(p.ic,x,z+.5);

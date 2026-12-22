@@ -1,7 +1,12 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.15.2';
+window.HOF_VERSION = '1.15.3';
 window.HOF_CHANGES = [
+  {
+    v: '1.15.3', at: '2026-12-22T17:30:00+01:00', items: [
+      ['nove', 'Minimapa: klik na mapu ji zvětší 4× (na telefonu taky), další klik ji vrátí. Přiblížení (blízko / daleko / celá mapa) se na počítači přepíná kolečkem myši nad mapou.'],
+    ]
+  },
   {
     v: '1.15.2', at: '2026-12-22T17:10:00+01:00', items: [
       ['trate', 'Mírové a Malé náměstí podle panoramat Mapy.cz: trávníky s cestami a záhony, stromořadí, lavičky, šikmé stání aut u pěší plochy, stará radnice s věží v severozápadním rohu, barevné 3–4patrové domy. Malé náměstí s vyvýšeným trávníkem a stromy.'],
