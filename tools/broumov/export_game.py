@@ -34,7 +34,7 @@ cen=[(POI['Mírové náměstí'],120),(POI['Malé náměstí'],70),(POI['Barví�
 def keepP(P):
     xs=P[0::2];zs=P[1::2];cx=sum(xs)/len(xs);cz=sum(zs)/len(zs)
     return any(math.hypot(cx-c[0],cz-c[1])<r for c,r in cen)
-MQ=json.load(open('square.json'))['mir'];D['mirq']=MQ
+SQJ=json.load(open('square.json'));MQ=SQJ['mir'];D['mirq']=MQ;D['malq']=SQJ['mal']
 def inq(x,z,Q,m=0.0):
     n=len(Q)//2;s=None
     for i in range(n):
@@ -49,7 +49,7 @@ NR=[]
 for r in D['roads']:
     p=r[3];run=[]
     for i in range(0,len(p),3):
-        if inq(p[i],p[i+1],MQ,-1.0):
+        if inq(p[i],p[i+1],MQ,-1.0) or inq(p[i],p[i+1],SQJ['mal'],-0.5):
             if len(run)>=6: NR.append(r[:3]+[run]+r[4:])
             run=[]
         else: run+=p[i:i+3]

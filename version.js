@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.15.1';
+window.HOF_VERSION = '1.15.2';
 window.HOF_CHANGES = [
+  {
+    v: '1.15.2', at: '2026-12-22T17:10:00+01:00', items: [
+      ['trate', 'Mírové a Malé náměstí podle panoramat Mapy.cz: trávníky s cestami a záhony, stromořadí, lavičky, šikmé stání aut u pěší plochy, stará radnice s věží v severozápadním rohu, barevné 3–4patrové domy. Malé náměstí s vyvýšeným trávníkem a stromy.'],
+      ['opravy', 'Terén už nikde nevykukuje nad silnice, polňačky, trial ani cesty v zahradě (ani na strmých svazích u řeky).'],
+    ]
+  },
   {
     v: '1.15.1', at: '2026-12-22T16:30:00+01:00', items: [
       ['opravy', 'Broumov: silnice a cesty jsou napříč vodorovné (jen stoupají a klesají podél), terén kolem se plynule dorovná. Silnice se už nepropadají do terénu.'],
