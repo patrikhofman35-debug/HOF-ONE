@@ -4118,7 +4118,7 @@ function buildMesto(){
   // ---- 1) ulice: [x0, z0, x1, z1, půlšířka vozovky, chodník, druh, výška, jméno]; druh 0 ulice, 1 ulička (dlažba, bez chodníku), 2 průmyslová (čtvrtka), 3 silnice za mostem ----
   const STR=[[-300,0,330,0,5.5,3.5,0,0,'Hlavní třída'],[-140,-200,-140,330,4,3,0,0,'Západní'],[140,-200,140,220,4,3,0,0,'Východní'],[-300,-200,296,-200,4,3,0,0,'Severní'],[-300,220,296,220,4,3,0,0,'Jižní'],
     [290,-200,290,330,4,3,0,0,'Nábřeží'],[-320,330,300,330,6,3,2,0,'Průmyslová'],[0,-200,0,-24,2.8,0,1,0,'Kostelní'],[0,24,0,220,2.8,0,1,0,'Pekařská'],[-140,-100,0,-100,2.8,0,1,0,'Úzká'],[0,110,140,110,2.8,0,1,0,'Kovářská'],
-    [459,0,506,0,4.5,0,3,1.5,'K brodu']].map(s=>{const[x0,z0,x1,z1,hw,sw,k,y,n]=s;return{x0:Math.min(x0,x1),z0:Math.min(z0,z1),x1:Math.max(x0,x1),z1:Math.max(z0,z1),hw,sw,k,y,n,h:z0===z1}});
+    [459,0,506,0,4.5,0,3,1.5,'K brodu'],[124.3,-133,140,-133,5,0,4,0,'Vjezd do garáží']].map(s=>{const[x0,z0,x1,z1,hw,sw,k,y,n]=s;return{x0:Math.min(x0,x1),z0:Math.min(z0,z1),x1:Math.max(x0,x1),z1:Math.max(z0,z1),hw,sw,k,y,n,h:z0===z1}});
   const SQ={x0:-36,z0:-24,x1:36,z1:24};
   // budovy, do kterých se vjíždí: Race Hub (výběr závodů kariéry) a Dílna (úpravy, lak) – na jižní straně Hlavní třídy u náměstí; vrata do ulice (sever), uvnitř spouštěcí zóna
   const DRV=[{id:'hub',n:'RACE HUB',lot:{x0:42,z0:9.6,x1:74,z1:38.5},x0:44,x1:72,z0:12,z1:37,d0:52,d1:64,h:8.5},{id:'ws',n:'DÍLNA',lot:{x0:-84,z0:9.6,x1:-52,z1:36.5},x0:-82,x1:-54,z0:12,z1:35,d0:-74,d1:-62,h:7}];
@@ -4223,7 +4223,7 @@ function buildMesto(){
   TWN.bl.push({x:-20,z:-48,w:11,d:20,hh:9.5,yaw:0,lo:0,fs:0,kind:1,col:0,roof:0,u0:0,v0:0,ch:false});BOX(-20,9.5/2-.6,-48,5.5,9.5/2+.6,10,0);TWN.tower={x:-20,z:-30.5,s:5,h:21,y:0};BOX(-20,10,-30.5,2.5,10.6,2.5,0);
   TWN.fount={x:17,z:-14,r:2.6};BOX(17,.45,-14,2.4,.45,2.4,0);
   // řadové domy podél ulic (centrum vyšší), haly podél průmyslové ulice
-  for(const s of STR){if(s.k===3)continue;const off=s.hw+s.sw+.6,L0=s.h?s.x0:s.z0,L1=s.h?s.x1:s.z1;
+  for(const s of STR){if(s.k>=3)continue;const off=s.hw+s.sw+.6,L0=s.h?s.x0:s.z0,L1=s.h?s.x1:s.z1;
     for(const sg of[-1,1]){let p=L0+4;while(p<L1-6){const hall=s.k===2,w=hall?26+rnd()*18:7.5+rnd()*5.5,d=hall?24+rnd()*10:s.k===1?7.5+rnd()*2:9+rnd()*3,
         cen=s.h?Math.hypot(p+w/2,s.z0):Math.hypot(s.x0,p+w/2),fl=hall?0:cen<190?3+(rnd()<.45?1:0):2+(rnd()<.4?1:0),hh=hall?7+rnd()*2.5:fl*3.1+.5;
       const c=s.h?[p+w/2,s.z0+sg*(off+d/2)]:[s.x0+sg*(off+d/2),p+w/2],fs=s.h?(sg<0?1:-1):(sg>0?1:-1);
@@ -4232,7 +4232,7 @@ function buildMesto(){
   for(const[e,h,c0,c1,sg]of[[SQ.z0,true,SQ.x0,SQ.x1,-1],[SQ.z1,true,SQ.x0,SQ.x1,1],[SQ.x0,false,SQ.z0,SQ.z1,-1],[SQ.x1,false,SQ.z0,SQ.z1,1]]){let p=c0;while(p<c1-5){const w=7.5+rnd()*4,d=10+rnd()*2,hh=(3+(rnd()<.5?1:0))*3.1+.5,
       c=h?[p+w/2,e+sg*(.6+d/2)]:[e+sg*(.6+d/2),p+w/2],fs=h?(sg<0?1:-1):(sg>0?1:-1);if(put(c[0],c[1],w,d,hh,!h,fs,0))p+=w;else p+=2}}
   // lampy podél ulic (střídavě po stranách), pevné sloupy
-  for(const s of STR){if(s.k===1)continue;const L0=s.h?s.x0:s.z0,L1=s.h?s.x1:s.z1;let n=0;for(let p=L0+10;p<L1-6;p+=26,n++){const sg=n&1?1:-1,o=s.hw+.55,x=s.h?p:s.x0+sg*o,z=s.h?s.z0+sg*o:p;
+  for(const s of STR){if(s.k===1||s.k===4)continue;const L0=s.h?s.x0:s.z0,L1=s.h?s.x1:s.z1;let n=0;for(let p=L0+10;p<L1-6;p+=26,n++){const sg=n&1?1:-1,o=s.hw+.55,x=s.h?p:s.x0+sg*o,z=s.h?s.z0+sg*o:p;
       let ok=true;for(let q=0;q<STR.length;q++){if(STR[q]===s)continue;const r=SR[q];if(rectD(x,z,r)<3){ok=false;break}}if(!ok||rectD(x,z,SQ)<2||DRV.some(b=>x>b.d0-3&&x<b.d1+3&&z>b.z0-9&&z<b.z0+1))continue;
       TWN.lamps.push([x,z,sg,s.h?0:1]);BOX(x,2.5+s.y,z,.12,2.5,.12,0)}}
   // parkovací dům: sloupy, obvodové zídky po patrech, plná severní stěna, stěna rampového pruhu, zarážka pod první rampou, šachta výtahu s vraty
@@ -4314,7 +4314,7 @@ function buildMesto(){
   // náhodný start po městě: místa v pravém pruhu hlavních ulic (mimo křižovatky, náměstí, čtvrtku a startovní zóny závodů), promíchaná;
   // hráč s gridem g bere jen místa s indexem ≡ g (mod 10) → dva hráči se nikdy nespawnou na stejné místo, navíc ≥ 16 m od ostatních aut
   {const SP=[];let rs=7;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647,zones=Object.values(W.raceZones);
-    for(let q=0;q<STR.length;q++){const st=STR[q];if(st.k===1||st.k===3)continue;const L0=st.h?st.x0:st.z0,L1=st.h?st.x1:st.z1;let n=0;
+    for(let q=0;q<STR.length;q++){const st=STR[q];if(st.k===1||st.k>=3)continue;const L0=st.h?st.x0:st.z0,L1=st.h?st.x1:st.z1;let n=0;
       for(let p=L0+12;p<=L1-12;p+=17,n++){const dir=(n&1)?1:-1,o=st.hw/2,x=st.h?p:st.x0+(dir>0?-o:o),z=st.h?st.z0+(dir>0?o:-o):p,yaw=st.h?(dir>0?0:Math.PI):(dir>0?-Math.PI/2:Math.PI/2);
         let ok=rectD(x,z,SQ)>6&&!(st.k===2&&x<W.drag.x1+25);for(let j=0;ok&&j<STR.length;j++){if(j===q)continue;if(rectD(x,z,SR[j])<STR[j].hw+9)ok=false}
         for(const zn of zones)if(Math.hypot(x-zn.x,z-zn.z)<zn.r+12)ok=false;

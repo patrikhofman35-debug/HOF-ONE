@@ -1,7 +1,12 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.13.0';
+window.HOF_VERSION = '1.13.1';
 window.HOF_CHANGES = [
+  {
+    v: '1.13.1', at: '2026-12-22T08:40:00+01:00', items: [
+      ['trate', 'Město: k parkovacímu domu vede z Východní ulice asfaltová příjezdová cesta až k vjezdu, takže se k němu už nejezdí přes trávu.'],
+    ]
+  },
   {
     v: '1.13.0', at: '2026-12-22T12:00:00+01:00', items: [
       ['nove', 'Kariéra: začínáš s Raijinem V10 a 10 000 Kč a první závod je na okruhu. Za závody dostáváš peníze podle medaile (zlato, stříbro, bronz za dojetí), opakování platí 20 %. Další závody se odemykají postupně: okruh, Čtvrtka a Uličky ve městě, rally, bahnobrod, derby, hory, trial, honička a mise s vrtulníkem.'],
