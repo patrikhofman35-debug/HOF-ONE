@@ -1,7 +1,15 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.13.1';
+window.HOF_VERSION = '1.13.2';
 window.HOF_CHANGES = [
+  {
+    v: '1.13.2', at: '2026-12-22T09:45:00+01:00', items: [
+      ['opravy', 'Kola už nezapadají do silnice: ulice, chodníky, náměstí a podlahy budov ve Městě leží přesně na povrchu, po kterém auto jezdí (dřív byly o 5 cm výš). Silnice na horských tratích jsou taky níž.'],
+      ['trate', 'Most je na straně města plynule napojený: silnice stoupá po nájezdu s opěrnými zdmi, už se tam neskáče. Cedule MĚSTO má zezadu plech místo zrcadlového nápisu.'],
+      ['trate', 'Cesta z mostu na venkov je štěrková polňačka stejné šířky a vzhledu jako rally okruh, na který navazuje (dřív asfaltka, která do okruhu nepasovala), bez pouličních lamp.'],
+      ['nove', 'Minimapa ve Městě sleduje auto (sever nahoře, šipka ukazuje směr jízdy) a ukazuje místa: Race Hub, Dílna, parkovací dům se srazem, Čtvrtka, Uličky, Rally smyčka, Bahnobrod, průjezd, most a náměstí. Klik na mapu přepíná blízko / daleko / celé město, důležitá místa jsou vidět na okraji mapy, i když jsou mimo výřez.'],
+    ]
+  },
   {
     v: '1.13.1', at: '2026-12-22T08:40:00+01:00', items: [
       ['trate', 'Město: k parkovacímu domu vede z Východní ulice asfaltová příjezdová cesta až k vjezdu, takže se k němu už nejezdí přes trávu.'],
