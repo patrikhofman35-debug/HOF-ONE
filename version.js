@@ -1,7 +1,17 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.16.1';
+window.HOF_VERSION = '1.17.0';
 window.HOF_CHANGES = [
+  { v: '1.17.0', at: '2026-12-23T18:30:00+01:00', items: [
+    ['nove', 'Letiště: každých 20 minut (v celou, :20 a :40) přilétá C-17 Globemaster. Přilétá od západu nad městem, za Broumovem udělá velkou zatáčku na přistání, dosedne asi po 1,5 minuty, pojede po pojížděcí dráze a zaparkuje na stání vedle exponátů. V :11, :31 a :51 vycouvá, dojede na začátek dráhy, kolem :14 / :34 / :54 vzlétne a odletí nad severem města.'],
+    ['nove', 'Stíhačka F-22: každých 10 minut (v :04:40, :14:40, :24:40 …) se otevřou vrata hangáru 3, tahač ji vytáhne a otočí, stíhačka dojede na dráhu a s přídavným spalováním vzlétne. Rychle a nízko proletí nad městem, udělá smyčku, přistane, dojede zpátky do hangáru a vrata se zavřou.'],
+    ['nove', 'Letadla jsou slyšet po celém městě: zvuk přichází se zpožděním podle vzdálenosti, mění výšku při přibližování a vzdalování a z dálky je tlumený. Za šera a v noci svítí poziční světla, majáky, záblesky a přistávací světla.'],
+    ['nove', 'Hangár 3 je hangár stíhačky: posuvná vrata, osvětlený vnitřek, žluté čáry na podlaze a vlastní pojížděcí pás. Letadlo na zemi, tahač i zavřená vrata mají kolize.'],
+    ['nove', 'Ukazatele po Broumově: na křižovatkách hlavních silnic směrovky do centra, ke klášteru, na nádraží, do nemocnice, na letiště, do Race Hubu, dílny, autosalonu a parkovacího domu, na okruh a trialové trasy a do okolních obcí s kilometry (Hejtmánkovice, Martínkovice, Meziměstí). Na rozích ulic jsou modré cedule s názvy ulic, na okrajích města tabule Broumov (začátek a konec obce) a u slepých ulic značka slepé ulice.'],
+    ['opravy', 'Slepé ulice končí normálně: vozovka i chodníky rovně s obrubníkem napříč, žádné půlkruhy ani zvláštní tvary. Krátké nesmyslné výběžky silnic jsou pryč.'],
+    ['trate', 'Silnice z města pokračují ven až na okraj mapy, místo aby končily uprostřed pole.'],
+    ['trate', 'Mapa vzhledově: zahrady před rodinnými domy mimo centrum mají ploty (dřevěné laťkové, kovové, nízká zídka s plotem nebo živý plot) s mezerou pro vjezd a na zahradách rostou stromy. Ploty i stromy mají kolize.'],
+  ] },
   { v: '1.16.1', at: '2026-12-23T03:00:00+01:00', items: [
     ['opravy', 'Parkovací dům: výstavní místa na střeše leží na podlaze (byla o patro výš ve vzduchu).'],
     ['trate', 'K parkovacímu domu vede příjezdová silnice od hlavní silnice až k vjezdu.'],

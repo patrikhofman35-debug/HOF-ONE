@@ -98,7 +98,7 @@
       for (let it = 0; it < 3; it++) { const deg = new Map(), inc = (n) => deg.set(n, (deg.get(n) || 0) + 1); out.forEach(p => { if (p) { inc(p.n0); inc(p.n1) } }); let ch = 0;
         out.forEach((p, i) => { if (!p) return; const d0 = deg.get(p.n0), d1 = deg.get(p.n1), hw = Math.max(p.HW[0], p.HW[p.HW.length - 1]);
           if (p.n0 === p.n1 && p.L < 30) { out[i] = null; ch++; return }
-          if ((d0 === 1 || d1 === 1) && !(d0 === 1 && d1 === 1) && p.L < Math.max(7, hw + 4)) { out[i] = null; ch++; return }
+          if ((d0 === 1 || d1 === 1) && !(d0 === 1 && d1 === 1) && p.L < Math.max(15, hw + 4)) { out[i] = null; ch++; return }   // krátké slepé výběžky z křižovatky (< 15 m) pryč
           if (p.L < 5 && p.n0 !== p.n1 && d0 >= 3 && d1 >= 3 && nodes[p.n0].alias == null && nodes[p.n1].alias == null) { const a = nodes[p.n0], b = nodes[p.n1]; a.x = (a.x + b.x) / 2; a.z = (a.z + b.z) / 2; a.y = (a.y + b.y) / 2; b.alias = p.n0; out[i] = null; ch++ } });
         let moved = false; out.forEach(p => { if (!p) return; const a = res(p.n0), b = res(p.n1); if (a !== p.n0 || b !== p.n1) { p.n0 = a; p.n1 = b; moved = true } });
         if (moved) { const touched = new Set(); nodes.forEach((nd, ni) => { if (nd.alias != null) touched.add(res(ni)) }); out.forEach(p => { if (p && (touched.has(p.n0) || touched.has(p.n1))) fixEnds(p) }) }
@@ -192,9 +192,12 @@
       const B = [];   // obrys plochy (proti směru hodinových ručiček)
       const eL = (A, t, off) => [O[0] + A.n[0] * (A.w + (off || 0)) + A.d[0] * t, O[1] + A.n[1] * (A.w + (off || 0)) + A.d[1] * t];
       const eR = (A, t, off) => [O[0] - A.n[0] * (A.w + (off || 0)) + A.d[0] * t, O[1] - A.n[1] * (A.w + (off || 0)) + A.d[1] * t];
-      if (n === 1) {   // slepý konec: půlkruh o poloměru půlky vozovky
-        const A = arms[0], a0 = Math.atan2(A.mn[1], A.mn[0]), m = Math.max(6, Math.ceil(Math.PI * A.mw / 1.2)); B.push(A.mR, A.mL); for (let q = 1; q < m; q++) { const aa = a0 + Math.PI * q / m; B.push([A.mc[0] + Math.cos(aa) * A.mw, A.mc[1] + Math.sin(aa) * A.mw]) }
-      } else for (let k = 0; k < n; k++) {
+      if (n === 1) {   // slepá ulice: vozovka i chodníky končí rovně, napříč obrubník
+        const A = arms[0], w = A.mw + (A.msw > 0 && !noSW[A.pi] ? A.msw : 0), c = A.mc, nn = A.mn, t = A.mt;
+        const a = [c[0] - nn[0] * w, c[1] - nn[1] * w], b = [c[0] + nn[0] * w, c[1] + nn[1] * w], o = .22;
+        if (!onDeck(c[0], c[1])) quad(G.k, a, b, [b[0] - t[0] * o, b[1] - t[1] * o], [a[0] - t[0] * o, a[1] - t[1] * o], DY.c);
+        continue;
+      } for (let k = 0; k < n; k++) {
         const c = nd.corners[k], A = c.A, Bn = c.B; B.push(A.mR, A.mL);
         if (c.kind === 'f') { for (const q of c.arc) B.push(q) }
         else if (c.kind === 'r') { const a0 = Math.atan2(A.n[1], A.n[0]), a1 = Math.atan2(-Bn.n[1], -Bn.n[0]); let da = a1 - a0; while (da < 0) da += 2 * Math.PI; const m = Math.max(2, Math.ceil(da * Math.max(A.w, Bn.w) / 1.2)); for (let q = 0; q <= m; q++) { const t = q / m, aa = a0 + da * t, rr = A.w + (Bn.w - A.w) * t; B.push([O[0] + Math.cos(aa) * rr, O[1] + Math.sin(aa) * rr]) } }
@@ -212,9 +215,7 @@
           if (Math.abs(d0) > 1e-6) { const rep = (c) => M.map((row, i) => row.map((x, j) => j === c ? v[i] : x)); a = det(rep(0)) / d0; bx = det(rep(1)) / d0; bz = det(rep(2)) / d0 } }
         G.patches.push({ poly: B, x: O[0], z: O[1], y: nd.y, a, bx, bz, r: mr }) }
       // chodníky a obrubníky kolem rohů
-      if (n === 1) { const A = arms[0], Q = A.mc; if (A.msw > 0 && !noSW[A.pi]) { const a0 = Math.atan2(A.mn[1], A.mn[0]), m = Math.max(6, Math.ceil(Math.PI * (A.mw + A.msw) / 1.2)); for (let q = 0; q < m; q++) { const a1 = a0 + Math.PI * q / m, a2 = a0 + Math.PI * (q + 1) / m, c1 = [Math.cos(a1), Math.sin(a1)], c2 = [Math.cos(a2), Math.sin(a2)], w = A.mw, s = A.msw;
-            const p1 = [Q[0] + c1[0] * w, Q[1] + c1[1] * w], p2 = [Q[0] + c2[0] * w, Q[1] + c2[1] * w]; if (onDeck(p1[0], p1[1])) continue; quad(G.s, p1, [Q[0] + c1[0] * (w + s), Q[1] + c1[1] * (w + s)], [Q[0] + c2[0] * (w + s), Q[1] + c2[1] * (w + s)], p2, DY.s); quad(G.k, p1, [Q[0] + c1[0] * (w + .18), Q[1] + c1[1] * (w + .18)], [Q[0] + c2[0] * (w + .18), Q[1] + c2[1] * (w + .18)], p2, DY.c) } } }
-      else for (const c of nd.corners) {
+      for (const c of nd.corners) {
         const A = c.A, Bn = c.B, sa = A.msw, sb = Bn.msw; if (!(sa > 0 && sb > 0) || noSW[A.pi] || noSW[Bn.pi]) continue;   // chodník kolem rohu jen když ho mají obě ramena
         // cesta obrubníku od ústí A k ústí B a normála ven (ke zdem)
         const path = [];
