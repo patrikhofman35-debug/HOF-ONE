@@ -174,13 +174,15 @@
     for (const [ri, e] of E.roads.entries()) {
       if (!e.S || e.S.length < 2 || MB.len(e.S) < 1) continue;
       const P = MB.densify(e.S, 2), C = MB.CLS[e.cls] || MB.CLS[2], hw0 = C.hw, sw0 = e.sw ? C.sw : 0, n = P.length;
-      const cap = P.map(p => WI.dist(p[0], p[1], hw0 + sw0 + 1.5) - .4), cm = cap.map((c, i) => { let m = c; for (let k = Math.max(0, i - 2); k <= Math.min(n - 1, i + 2); k++)m = Math.min(m, cap[k]); return m });
-      const cs = cm.map((c, i) => { let s = 0, m = 0; for (let k = Math.max(0, i - 2); k <= Math.min(n - 1, i + 2); k++) { s += cm[k]; m++ } return Math.min(s / m, cap[i]) });
+      // šířka u zdí: nejdřív minimum v okně ±12 m, pak klouzavý průměr ±12 m → zúžení i chodník se mění plynule (náběh ~24 m), nikdy ne víc než dovolí zeď
+      const WN = 6, cap = P.map(p => WI.dist(p[0], p[1], hw0 + sw0 + 1.5) - .4), cm = cap.map((c, i) => { let m = c; for (let k = Math.max(0, i - WN); k <= Math.min(n - 1, i + WN); k++)m = Math.min(m, cap[k]); return m });
+      const cs = cm.map((c, i) => { let s = 0, m = 0; for (let k = Math.max(0, i - WN); k <= Math.min(n - 1, i + WN); k++) { s += cm[k]; m++ } return Math.min(s / m, cap[i]) });
       const HW = [], SW = []; let bad = null;
-      for (let i = 0; i < n; i++) { const h = Math.max(1.6, Math.min(hw0, cs[i])); let s = Math.max(0, Math.min(sw0, cs[i] - h)); if (s < .3) s = 0; HW.push(h); SW.push(s);
+      for (let i = 0; i < n; i++) { const h = Math.max(1.6, Math.min(hw0, cs[i])); let s = Math.max(0, Math.min(sw0, cs[i] - h)); if (s < .5) s = 0; HW.push(h); SW.push(s);
         const short = h < hw0 - .05 || (sw0 > 0 && s < sw0 - .05);
         if (short && !bad) bad = { ri, i0: i, x: P[i][0], z: P[i][1], k: h < hw0 - .05 ? 'vozovka' : 'chodník' }; if (!short && bad) { bad.i1 = i; conflicts.push(bad); bad = null } }
       if (bad) { bad.i1 = n - 1; conflicts.push(bad) }
+      { let i = 0; while (i < n) { if (!SW[i]) { i++; continue } let j = i; while (j < n && SW[j]) j++; if (j - i < 5) for (let k = i; k < j; k++)SW[k] = 0; i = j } }   // krátké kousky chodníku (< 10 m) ne
       R.push({ ri, e, P, HW, SW, cls: e.cls });
     }
     log('osy a šířky', R.length);

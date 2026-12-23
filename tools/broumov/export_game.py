@@ -52,7 +52,8 @@ REC=img0.astype(np.float32).copy()
 for k,c in PAL.items(): REC[CL==k]=c
 img=np.clip(img0*(1-WF[...,None])+REC*WF[...,None],0,255).astype(np.uint8)
 print('z19 paleta',{k:[int(v) for v in c] for k,c in PAL.items()})
-cv2.imwrite('/home/claude/hof-one/maps/broumov-ground.jpg',img,[cv2.IMWRITE_JPEG_QUALITY,80])
+import deroad;img=deroad.deroad(img)   # silnice z podkladu pryč – ve hře je kreslí síť silnic (roadnet.js)
+cv2.imwrite('/home/claude/hof-one/maps/broumov-ground.jpg',img,[cv2.IMWRITE_JPEG_QUALITY,82])
 D['ga']=G;D['drv']=gsites.DRV
 D['hgrid']={'x0':x0,'z0':z0,'cell':cell,'nx':int(nx),'nz':int(nz),'hmin':round(hmin,2),'b64':base64.b64encode(Q.tobytes()).decode()}
 D['tex']={'x0':-1750,'x1':1750,'z0':-1300,'z1':1300}

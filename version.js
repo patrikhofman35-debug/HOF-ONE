@@ -1,7 +1,16 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.16.0';
+window.HOF_VERSION = '1.16.1';
 window.HOF_CHANGES = [
+  { v: '1.16.1', at: '2026-12-23T03:00:00+01:00', items: [
+    ['opravy', 'Parkovací dům: výstavní místa na střeše leží na podlaze (byla o patro výš ve vzduchu).'],
+    ['trate', 'K parkovacímu domu vede příjezdová silnice od hlavní silnice až k vjezdu.'],
+    ['opravy', 'Broumov: silnice znovu předělané a sjednocené ve 3 třídách. Silnice 1. třídy mají 7,5 m a chodníky 2 m, vedlejší silnice 6 m a chodníky 1,5 m, uličky 4 m. Šířka se po celé délce nemění a u domů se zužuje jen plynule.'],
+    ['opravy', 'Skutečné křižovatky: zaoblené rohy s obrubníky, chodníky pokračují kolem rohu, všechna ramena mají v křižovatce stejnou výšku. Slepé ulice končí půlkruhem. Zmizely kulaté placky na koncích a v křižovatkách i značení rozházené přes křižovatky.'],
+    ['opravy', 'Vodorovné značení jen mezi křižovatkami: 1. třída má krajnice a přerušovanou osu, vedlejší silnice osu, uličky jsou bez čar.'],
+    ['opravy', 'Síť silnic vyčištěná: přerušené silnice jsou spojené, konce dotažené do křižovatek, osy bez klikatých vlnek a esíček. Zmizely krátké slepé výběžky, smyčky kolem domů a zdvojené kousky cest, spleť obslužných cest je vydlážděná jako jedna plocha.'],
+    ['opravy', 'Pod silnicemi už neprosvítají šedé pásy z podkladové mapy a stromy ani domy nestojí ve vozovce.'],
+  ] },
   {
     v: '1.16.0', at: '2026-12-23T01:00:00+01:00', items: [
       ['nove', 'Editor mapy Broumova na www.hof-one.com/mapa (jen pro admina, stejný admin klíč jako editor aut; odkaz „🗺 editor mapy“ dole v menu). Mapa shora s podkladem, domy, silnicemi, řekou, stromy a popisky ulic.'],
