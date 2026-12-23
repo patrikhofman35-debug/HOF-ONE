@@ -2,11 +2,12 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1c2027">
 <title>HOF-ONE · Editor mapy Broumova</title>
 <style>
 :root{--bg:#14171c;--pan:#1c2027;--pan2:#252a33;--tx:#e8ebef;--mu:#9aa3ad;--ac:#27e0d0;--ac2:#f2b632;--bad:#ff5a4f;--bd:#323844}
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--tx);font:14px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
 button,select,input{font:inherit;color:inherit}
 #top{position:fixed;left:0;right:0;top:0;height:48px;display:flex;align-items:center;gap:6px;padding:0 10px;background:var(--pan);border-bottom:1px solid var(--bd);z-index:5}
 #top h1{font-size:15px;margin:0 10px 0 0;white-space:nowrap}#top h1 b{color:var(--ac)}
@@ -40,16 +41,64 @@ input[type=range]{width:100%}input[type=number]{width:70px;background:var(--pan2
 #busy{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:25;font-size:15px}
 @media (max-width:900px){#side{width:240px}#wrap{right:240px}#top h1 span{display:none}}
 @media (max-width:640px){#top{overflow-x:auto;scrollbar-width:none}#top h1{display:none}.btn .tx{display:none}.btn{padding:6px 10px;font-size:16px}#side{top:auto;height:38vh;width:auto;left:58px;border-left:0;border-top:1px solid var(--bd)}#wrap{right:0;bottom:calc(38vh + 28px)}#st{display:none}}
+/* ---------- telefon (body.ph; na šířku body.ph.land) ---------- */
+.tl small{display:none}#bMore,#cfChip,#fab{display:none}
+#fab{position:fixed;left:50%;transform:translateX(-50%);width:max-content;gap:8px;z-index:6;pointer-events:none;bottom:44px;max-width:96vw;flex-wrap:wrap;justify-content:center}
+#fab button{pointer-events:auto;background:#0b0d10;border:1px solid var(--bd);border-radius:22px;padding:9px 15px;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap}
+#fab button.pri{background:var(--ac);color:#071a18;border-color:var(--ac);font-weight:600}#fab button.bad{border-color:#6b2a26;color:#ffb4ae}#fab button:disabled{opacity:.45}
+.mlist button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--pan2);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin:6px 0;font-size:15px;cursor:pointer}
+.mlist button small{display:block;color:var(--mu);font-size:12px}.mlist button i{font-style:normal;font-size:20px;width:26px;text-align:center}
+.fres{max-height:50vh;overflow:auto;margin-top:8px}.fres button{display:block;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--bd);padding:11px 4px;font-size:15px;cursor:pointer}.fres button small{color:var(--mu);margin-left:6px}
+#fIn{width:100%;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--pan2);font-size:16px}
+#bSave.dirty{border-color:var(--ac2);position:relative}#bSave.dirty::after{content:'';position:absolute;right:-3px;top:-3px;width:10px;height:10px;border-radius:5px;background:var(--ac2)}
+body.ph{--tp:env(safe-area-inset-top,0px);--tb:calc(62px + env(safe-area-inset-bottom,0px));--smin:56px;-webkit-user-select:none;user-select:none}
+body.ph #top{height:calc(54px + var(--tp));padding:var(--tp) 8px 0;gap:6px;overflow:visible}
+body.ph #top h1,body.ph #st,body.ph #bar,body.ph #bTry,body.ph #bPub,body.ph #bVer{display:none}
+body.ph .btn{min-height:42px;min-width:44px;font-size:17px;padding:6px 10px;border-radius:11px}
+body.ph .btn .tx{display:none}body.ph #bSave .tx{display:inline;font-size:14px}body.ph .tx2{display:none}
+body.ph #bMore{display:inline-block}body.ph #bFind{margin-left:auto}body.ph #cfChip.on{display:inline-block;color:#ffb4ae;border-color:#6b2a26;font-size:14px}
+body.ph #fab.on{display:flex}
+body.ph #side{font-size:15px;padding:0 14px 14px;box-shadow:0 -6px 22px rgba(0,0,0,.4);transition:height .18s ease;overscroll-behavior:contain}
+body.ph #side.smin{overflow:hidden}body.ph #side .shd{position:sticky;top:0;z-index:2;background:var(--pan);display:flex;align-items:center;gap:8px;height:56px;margin:0 -14px 4px;padding:6px 14px 0;cursor:grab;touch-action:none}
+body.ph #side .shd::before{content:'';position:absolute;left:50%;top:6px;width:40px;height:4px;border-radius:2px;background:#4a5262;transform:translateX(-50%)}
+body.ph #side .shd h2{margin:0;flex:1;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.ph #side .shd .chev{background:var(--pan2);border:1px solid var(--bd);border-radius:10px;width:40px;height:34px;font-size:16px;cursor:pointer}
+body.ph .seg button{min-height:42px;font-size:14px}body.ph .sw i{width:34px;height:34px;border-radius:8px}body.ph .sw{gap:7px}
+body.ph .row{margin:9px 0}body.ph .row label{flex-basis:80px;font-size:14px}
+body.ph input[type=number]{width:62px;font-size:16px;padding:8px;text-align:center}
+body.ph select{font-size:16px;padding:9px;border-radius:10px;background:var(--pan2);border:1px solid var(--bd);max-width:100%;flex:1}
+body.ph .pal button{min-height:44px;font-size:14px}body.ph input[type=checkbox]{width:24px;height:24px}
+body.ph .lay label{font-size:15px;margin:10px 0}body.ph .hint{font-size:13.5px}
+body.ph #side .btn{width:100%;margin-top:10px}body.ph .row .btn{width:auto;margin-top:0}
+body.ph input[type=range]{height:34px}
+body.ph #mod{align-items:flex-end}body.ph #mod .box{width:100%;max-height:88vh;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+body.ph #mod input[type=password]{font-size:16px;padding:11px}body.ph #mod .btn{min-height:44px}
+body.ph #toast{top:calc(62px + var(--tp));bottom:auto;font-size:14px}
+body.ph:not(.land) #tools{top:auto;left:0;right:0;bottom:0;width:auto;height:var(--tb);flex-direction:row;justify-content:space-around;align-items:flex-start;padding:5px 2px env(safe-area-inset-bottom,0px);border-right:0;border-top:1px solid var(--bd);gap:0}
+body.ph:not(.land) #tools>div{display:none}
+body.ph:not(.land) .tl{width:62px;height:52px;font-size:21px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0}
+body.ph .tl span{display:none}body.ph:not(.land) .tl small{display:block;font-size:10.5px;color:var(--mu);line-height:1}body.ph .tl.on small{color:var(--ac)}
+body.ph:not(.land) #wrap{left:0;right:0;top:calc(54px + var(--tp));bottom:calc(var(--tb) + var(--smin))}
+body.ph:not(.land) #side{left:0;right:0;top:auto;bottom:var(--tb);width:auto;height:var(--sh,56px);border-left:0;border-top:1px solid var(--bd);border-radius:16px 16px 0 0}
+body.ph:not(.land) #fab{bottom:calc(var(--tb) + var(--smin) + 12px)}
+body.ph.land #tools{top:calc(54px + var(--tp));bottom:0;width:60px;padding-left:env(safe-area-inset-left,0px)}
+body.ph.land .tl{width:46px;height:46px}
+body.ph.land #wrap{left:60px;right:0;top:calc(54px + var(--tp));bottom:0}
+body.ph.land #side{top:calc(54px + var(--tp));right:0;bottom:auto;width:min(320px,46vw);height:var(--sh,56px);border-radius:0 0 0 16px;border-left:1px solid var(--bd);border-bottom:1px solid var(--bd)}
+body.ph.land #fab{bottom:12px;left:calc(30px + 50%)}body.ph.land #toast{top:auto;bottom:72px}
 </style>
 </head>
 <body>
 <div id="top">
   <h1>🗺 <b>Editor mapy</b> <span>Broumov</span></h1>
   <button class="btn" id="bUndo" title="Zpět (Ctrl+Z)">↶</button><button class="btn" id="bRedo" title="Znovu (Ctrl+Y)">↷</button>
-  <button class="btn" id="bSave" title="Uložit koncept (Ctrl+S)">💾<span class="tx"> Uložit koncept</span></button>
+  <button class="btn" id="bSave" title="Uložit koncept (Ctrl+S)">💾<span class="tx"> Uložit<span class="tx2"> koncept</span></span></button>
   <button class="btn" id="bTry" title="Otevře hru s konceptem mapy">🚗<span class="tx"> Vyzkoušet ve hře</span></button>
   <button class="btn warn" id="bPub" title="Koncept se stane mapou pro všechny hráče">🌍<span class="tx"> Zveřejnit</span></button>
   <button class="btn" id="bVer">🕘<span class="tx"> Verze</span></button>
+  <button class="btn" id="cfChip" title="Místa, kde se silnice u domu zužuje">⚠</button>
+  <button class="btn" id="bFind" title="Najít ulici nebo místo">🔍<span class="tx"> Najít</span></button>
+  <button class="btn" id="bMore" title="Další akce">⋯</button>
   <div id="st">Načítám…</div>
 </div>
 <div id="tools">
@@ -65,6 +114,7 @@ input[type=range]{width:100%}input[type=number]{width:70px;background:var(--pan2
 <div id="side"></div>
 <div id="bar"><span>x <b id="bx">–</b> z <b id="bz">–</b> výška <b id="by">–</b> m n. m.</span><span id="bcnt"></span><span id="bcf"></span></div>
 <div id="mod"><div class="box" id="modBox"></div></div>
+<div id="fab"></div>
 <div id="toast"></div>
 <div id="busy">⏳ <span id="busyT" style="margin-left:8px">Počítám…</span></div>
 <script src="mapbuild.js"></script>

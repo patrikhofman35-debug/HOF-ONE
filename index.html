@@ -13352,6 +13352,7 @@ var MENU=(function(){
     gs.style.display='none';if(!real)return;const W=$('mmAdmB');W.innerHTML='';
     const add=(t,fn,c)=>{const b=el('button',c||'',t);b.onclick=fn;W.appendChild(b)};
     if(isAdm()){add('Garáž · výběr vozu a import .OBJ (G)',()=>{M.hide();toggleGarage(true)});add('Dílna · plné úpravy (U)',()=>{M.hide();toggleWs(true)})}
+    if(isAdm()){add('🗺 Editor mapy Broumova',()=>{location.href='/mapa'},'pri');add('🛠 Editor aut',()=>{location.href='/editor'})}
     add(ADM.asPlayer?'Zpět do režimu admin':'Zobrazit jako hráč',()=>{M.setAsPlayer(!ADM.asPlayer)},ADM.asPlayer?'pri':'');
     $('mmAdmT').textContent=ADM.asPlayer?'Vidíš hru očima hráče (bez garáže a dílny).':'Plný přístup: dílna, import vozů, všechna auta, vlastní nastavení, všechny mapy a režimy.'}
   function render(){renderAdm();renderHome();renderRace();setView(M.view,true);$('mmPlay').disabled=false}

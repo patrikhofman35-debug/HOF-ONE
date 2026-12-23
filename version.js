@@ -1,7 +1,14 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.20.0';
+window.HOF_VERSION = '1.20.1';
 window.HOF_CHANGES = [
+  { v: '1.20.1', at: '2026-12-24T00:30:00+01:00', items: [
+    ['web', 'Editor mapy Broumova jde pohodlně ovládat na telefonu (jen pro admina). Nástroje Výběr, Silnice, Most, Dům, Objekt a Celá mapa jsou na spodní liště. Vlastnosti vybrané věci ukazuje panel zespodu: tažením nebo ťuknutím na horní okraj ho zvětšíš, nebo stáhneš, aby byla vidět mapa. Na šířku jsou nástroje vlevo a panel vpravo.'],
+    ['web', 'Ovládání prstem: tažení jedním prstem posouvá mapu, dvěma prsty přibližuješ. Ťuknutí vybere silnici, dům, most nebo objekt a vybraný dům nebo objekt pak přetáhneš prstem. Úchyty jsou větší a dají se chytit i nepřesně. Při posouvání mapy se nic omylem nepřesune ani nepřidá.'],
+    ['web', 'Místo klávesnice jsou na telefonu tlačítka nad mapou: ✓ Hotovo, ↶ Bod a ✕ Zrušit při kreslení silnice nebo domu, 🗑 Bod a ✂ Rozdělit u bodu silnice, 🗑 Smazat a ⧉ Kopie u domu a objektu. Nahoře jsou Zpět, Znovu a Uložit.'],
+    ['web', 'Nové hledání 🔍 najde ulici, náměstí nebo místo ze hry a přenese tě k němu (i na počítači). V menu ⋯: Vyzkoušet ve hře, Zveřejnit, Verze, Vrstvy mapy, Celá mapa, zúžení u domů, Ovládání a Zpět do hry.'],
+    ['web', 'V hlavní nabídce hry jsou v Nástrojích admina velká tlačítka 🗺 Editor mapy Broumova a 🛠 Editor aut.'],
+  ] },
   { v: '1.20.0', at: '2026-12-23T23:30:00+01:00', items: [
     ['trate', 'Silnice v Broumově jsou teď podle Mapy.cz. Úseky, které neseděly se skutečností, jsou pryč: rovné „prodloužené“ silnice napříč poli a čtvrtěmi, zubaté konce a silnice skrz domy. Chybějící ulice přibyly ve skutečné poloze a zalomení.'],
     ['trate', 'Nové čtvrti podle skutečnosti: Spořilov na severu (Konečná, Polní, Slunečná, Spořilovská, Strmá, Bratří Čapků, Šikmá, Pionýrská, Československé armády a Komenského až nahoru) a Kolonie 5. května na jihu (Smetanova, Dřevařská a ulice u rybníka). K tomu nové ulice ve Velké Vsi u Lidické a Kladská a třída Osvobození vedou dál k okraji mapy.'],
