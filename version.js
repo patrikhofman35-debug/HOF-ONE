@@ -1,7 +1,15 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.17.0';
+window.HOF_VERSION = '1.17.1';
 window.HOF_CHANGES = [
+  { v: '1.17.1', at: '2026-12-23T21:00:00+01:00', items: [
+    ['trate', 'Letiště má majestátní příjezd. Od města vede rovný bulvár Letecká třída přímo na střed terminálu. Má dva jízdní pásy po dvou pruzích, zelený střední pás se stromy a dvouramennými lampami s prapory, široké chodníky a stromořadí po obou stranách.'],
+    ['trate', 'Na začátku bulváru stojí brána se žulovými pylony a nápisem LETIŠTĚ BROUMOV, v noci nápis svítí.'],
+    ['trate', 'Před terminálem je kruhový objezd. Na ostrůvku s trávníkem, záhonem a živým plotem stojí na žulovém podstavci pomník stíhačky F-22 ve stoupání, v noci nasvícený.'],
+    ['trate', 'Předprostor terminálu je dlážděný, s vlajkami (ČR, EU, HOF-ONE), lavičkami a květináči. Nad vchodem je markýza, vstupní fasáda je nově prosklená a na střeše svítí nápis LETIŠTĚ BROUMOV. Z objezdu vede silnice k vrátnici se závorou a dál na letištní plochu.'],
+    ['opravy', 'Silnice od města k letišti se už nelomí do ostrého úhlu, plynule navazuje na bulvár.'],
+    ['web', 'Editor mapy ukazuje bulvár i kruhový objezd ve skutečné šířce se středním pásem a při úpravách je zachová.'],
+  ] },
   { v: '1.17.0', at: '2026-12-23T18:30:00+01:00', items: [
     ['nove', 'Letiště: každých 20 minut (v celou, :20 a :40) přilétá C-17 Globemaster. Přilétá od západu nad městem, za Broumovem udělá velkou zatáčku na přistání, dosedne asi po 1,5 minuty, pojede po pojížděcí dráze a zaparkuje na stání vedle exponátů. V :11, :31 a :51 vycouvá, dojede na začátek dráhy, kolem :14 / :34 / :54 vzlétne a odletí nad severem města.'],
     ['nove', 'Stíhačka F-22: každých 10 minut (v :04:40, :14:40, :24:40 …) se otevřou vrata hangáru 3, tahač ji vytáhne a otočí, stíhačka dojede na dráhu a s přídavným spalováním vzlétne. Rychle a nízko proletí nad městem, udělá smyčku, přistane, dojede zpátky do hangáru a vrata se zavřou.'],

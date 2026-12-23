@@ -23,7 +23,7 @@
   const setDirty = () => { S.dirty = true; status() };
 
   // ---------------------------------------------------------------- historie (zpět / znovu)
-  const clone = (col, a) => a == null ? null : col === 'roads' ? { cls: a.cls, sw: a.sw, z19: a.z19, S: a.S.map(p => p.slice()) } : JSON.parse(JSON.stringify(a));
+  const clone = (col, a) => a == null ? null : col === 'roads' ? Object.assign({ cls: a.cls, sw: a.sw, z19: a.z19, S: a.S.map(p => p.slice()) }, a.bv ? { bv: JSON.parse(JSON.stringify(a.bv)) } : {}) : JSON.parse(JSON.stringify(a));
   function commit(ch) { if (!ch.length) return; S.hist.push(ch); if (S.hist.length > 80) S.hist.shift(); S.fut = []; setDirty() }
   function applyCh(ch, dir) {
     const L = dir < 0 ? ch.slice().reverse() : ch;
@@ -91,9 +91,9 @@
     // silnice: chodníky, obrys, vozovka
     if (L.roads) {
       const RD = E.roads.map((r, i) => { const P = dens(r); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of P) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < z0) z0 = p[1]; if (p[1] > z1) z1 = p[1] } return vis(x0 - 10, z0 - 10, x1 + 10, z1 + 10) ? i : -1 }).filter(i => i >= 0);
-      for (const i of RD) { const r = E.roads[i], C = MB.CLS[r.cls]; if (r.sw && C.sw) { ctx.strokeStyle = '#c9c4b8'; ctx.lineWidth = 2 * (C.hw + C.sw); polyPath(dens(r)); ctx.stroke() } }
-      for (const i of RD) { const r = E.roads[i], C = MB.CLS[r.cls]; ctx.strokeStyle = S.sel && S.sel.k === 'road' && S.sel.i === i ? '#27e0d0' : '#26292d'; ctx.lineWidth = 2 * C.hw + Math.max(.6, 2.5 * px); polyPath(dens(r)); ctx.stroke() }
-      for (const c of [3, 2, 1]) for (const i of RD) { const r = E.roads[i]; if (r.cls !== c) continue; const C = MB.CLS[c]; ctx.strokeStyle = C.col; ctx.lineWidth = 2 * C.hw; polyPath(dens(r)); ctx.stroke() }
+      for (const i of RD) { const r = E.roads[i], hw = MB.rhw(r), sw = MB.rsw(r); if (r.sw && sw) { ctx.strokeStyle = '#c9c4b8'; ctx.lineWidth = 2 * (hw + sw); polyPath(dens(r)); ctx.stroke() } }
+      for (const i of RD) { const r = E.roads[i]; ctx.strokeStyle = S.sel && S.sel.k === 'road' && S.sel.i === i ? '#27e0d0' : '#26292d'; ctx.lineWidth = 2 * MB.rhw(r) + Math.max(.6, 2.5 * px); polyPath(dens(r)); ctx.stroke() }
+      for (const c of [3, 2, 1]) for (const i of RD) { const r = E.roads[i]; if (r.cls !== c) continue; const C = MB.CLS[c]; ctx.strokeStyle = C.col; ctx.lineWidth = 2 * MB.rhw(r); polyPath(dens(r)); ctx.stroke(); if (r.bv && r.bv.med) { ctx.strokeStyle = '#5f9a4a'; ctx.lineWidth = 2 * r.bv.med; polyPath(dens(r)); ctx.stroke() } }
       if (k > 1.5) { ctx.strokeStyle = 'rgba(40,40,40,.45)'; ctx.lineWidth = .15; ctx.setLineDash([3, 3]); for (const i of RD) { const r = E.roads[i]; if (r.cls === 3) continue; polyPath(dens(r)); ctx.stroke() } ctx.setLineDash([]) }
       // mosty: automatické (nad vodou, z posledního výpočtu) a ručně přidané
       for (const b of D.bridges || []) { ctx.strokeStyle = 'rgba(120,84,50,.95)'; ctx.lineWidth = b[6] + 1.2; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(b[3], b[4]); ctx.stroke(); ctx.strokeStyle = '#d7d2c8'; ctx.lineWidth = b[6] - .6; ctx.stroke(); ctx.lineCap = 'round' }
@@ -143,7 +143,7 @@
     const px = 1 / S.v.k, E = S.E;
     if (S.lay.objs || S.lay.trees) { let best = null; E.objs.forEach((o, i) => { const tr = o[0] === 'tree' || o[0] === 'pine'; if (tr ? !S.lay.trees : !S.lay.objs) return; const d = Math.hypot(o[1] - x, o[2] - z), r = tr ? 2.2 * (o[4] || 1) : Math.max(1, 7 * px); if (d < r && (!best || d < best[0])) best = [d, i] }); if (best && !(E.objs[best[1]][0] === 'tree' || E.objs[best[1]][0] === 'pine')) return { k: 'obj', i: best[1] }; var tb = best }
     for (let i = E.mbr.length - 1; i >= 0; i--) { const b = E.mbr[i]; if (segD(x, z, b[0], b[1], b[2], b[3])[0] < 5) return { k: 'mbr', i } }
-    if (S.lay.roads) { let best = null; E.roads.forEach((r, i) => { const P = dens(r), hw = Math.max(MB.CLS[r.cls].hw, 5 * px); for (let j = 0; j < P.length - 1; j++) { const d = segD(x, z, P[j][0], P[j][1], P[j + 1][0], P[j + 1][1])[0]; if (d < hw && (!best || d < best[0])) best = [d, i] } }); if (best) return { k: 'road', i: best[1] } }
+    if (S.lay.roads) { let best = null; E.roads.forEach((r, i) => { const P = dens(r), hw = Math.max(MB.rhw(r), 5 * px); for (let j = 0; j < P.length - 1; j++) { const d = segD(x, z, P[j][0], P[j][1], P[j + 1][0], P[j + 1][1])[0]; if (d < hw && (!best || d < best[0])) best = [d, i] } }); if (best) return { k: 'road', i: best[1] } }
     if (S.lay.houses) for (let i = E.houses.length - 1; i >= 0; i--) if (MB.inPoly(x, z, E.houses[i][9])) return { k: 'house', i };
     if (tb) return { k: 'obj', i: tb[1] };
     return null;
@@ -273,9 +273,9 @@
     if (s && s.k === 'road' && E.roads[s.i]) { const r = E.roads[s.i];
       P.append(h('h2', '🛣 Silnice'), row('Třída', seg([[1, '1. třída'], [2, 'Vedlejší'], [3, 'Ulička']], r.cls, v => { const c = modBegin('roads', s.i); r.cls = v; if (v === 3) r.sw = false; commit([modEnd(c)]); panel(); draw() })));
       const cb = h('input'); cb.type = 'checkbox'; cb.checked = r.sw && r.cls < 3; cb.disabled = r.cls === 3; cb.onchange = () => { const c = modBegin('roads', s.i); r.sw = cb.checked; commit([modEnd(c)]); draw() }; P.append(row('Chodníky', cb));
-      const C = MB.CLS[r.cls]; P.append(row('Šířka', `${(2 * C.hw).toFixed(1)} m${r.sw && C.sw ? ' + chodníky 2 × ' + C.sw + ' m' : ''}`), row('Délka', MB.len(dens(r)).toFixed(0) + ' m'), row('Body', String(r.S.length)));
+      const rhw = MB.rhw(r), rsw = MB.rsw(r); if (r.bv) P.append(row('Typ', r.bv.rb ? 'kruhový objezd' : 'bulvár se středním pásem ' + (2 * (r.bv.med || 0)).toFixed(1) + ' m')); P.append(row('Šířka', `${(2 * rhw).toFixed(1)} m${r.sw && rsw ? ' + chodníky 2 × ' + rsw + ' m' : ''}`), row('Délka', MB.len(dens(r)).toFixed(0) + ' m'), row('Body', String(r.S.length)));
       P.append(h('div', 'Táhni čtvercové body, kruhový bod mezi nimi přidá nový. <kbd>Alt</kbd>+klik nebo <kbd>Delete</kbd> smaže vybraný bod. Konec silnice se přichytí na jinou silnici.', 'hint'));
-      if (s.v != null && s.v > 0 && s.v < r.S.length - 1) P.append(btn('✂ Rozdělit silnici v bodě', () => { const a = r.S.slice(0, s.v + 1), b = r.S.slice(s.v), c = modBegin('roads', s.i); r.S = a; r._d = null; const ch = [modEnd(c)]; E.roads.push({ cls: r.cls, sw: r.sw, z19: r.z19, S: b }); ch.push({ col: 'roads', i: E.roads.length - 1, op: 'add', after: clone('roads', E.roads[E.roads.length - 1]) }); commit(ch); S.sel = { k: 'road', i: s.i }; panel(); draw() }));
+      if (s.v != null && s.v > 0 && s.v < r.S.length - 1) P.append(btn('✂ Rozdělit silnici v bodě', () => { const a = r.S.slice(0, s.v + 1), b = r.S.slice(s.v), c = modBegin('roads', s.i); r.S = a; r._d = null; const ch = [modEnd(c)]; E.roads.push(Object.assign({ cls: r.cls, sw: r.sw, z19: r.z19, S: b }, r.bv ? { bv: JSON.parse(JSON.stringify(r.bv)) } : {})); ch.push({ col: 'roads', i: E.roads.length - 1, op: 'add', after: clone('roads', E.roads[E.roads.length - 1]) }); commit(ch); S.sel = { k: 'road', i: s.i }; panel(); draw() }));
       P.append(btn('🗑 Smazat silnici', () => delSel())); return }
     if (s && s.k === 'house' && E.houses[s.i]) { const b = E.houses[s.i], fl = MB.floorsOf(b, S.hs), ch = o => { const c = modBegin('houses', s.i); houseRebuild(s.i, o); commit([modEnd(c)]); panel(); draw() };
       P.append(h('h2', '🏠 Dům'), row('Druh', seg([[5, 'Dům'], [6, 'Veřejná'], [7, 'Garáž / hala']], b[0], v => ch({ t: v }))));

@@ -10,6 +10,9 @@
     2: { hw: 3.0, sw: 1.5, name: 'Vedlejší silnice', col: '#f4f4f0' },
     3: { hw: 2.0, sw: 0, name: 'Městská ulička', col: '#b9b4aa' }
   };
+  // bulvár / kruhový objezd: silnice s vlastní šířkou (bv {hw, sw, med, he, se, t0, t1, rb}) – med = polovina středního pásu, he/se = šířka na koncích, t0/t1 = délka náběhu na začátku/konci, rb = okruh kruhového objezdu (bez osy)
+  MB.rhw = r => (r && r.bv && r.bv.hw) || (MB.CLS[r.cls] || MB.CLS[2]).hw;
+  MB.rsw = r => (r && r.bv && r.bv.sw != null) ? r.bv.sw : (MB.CLS[r.cls] || MB.CLS[2]).sw;
   // objekty, které jde v editoru přidat (typ → název, kolize [polovina šířky, polovina hloubky, výška] nebo null)
   MB.OBJ = {
     tree: { n: 'Listnatý strom', col: [.3, .3, 6] },
@@ -100,7 +103,7 @@
       const P = []; for (let i = 0; i < r[3].length; i += 3)P.push([r[3][i], r[3][i + 1]]);
       let S; if (r[8] && r[8].length >= 4) { S = []; for (let i = 0; i < r[8].length; i += 2)S.push([r[8][i], r[8][i + 1]]) } else S = MB.dp(P, .3);
       let cls = r[7]; if (!cls) { if (r[1]) cls = 1; else { const hw = (r[5] && r[5].length ? r[5].slice().sort((a, b) => a - b)[r[5].length >> 1] : r[0] / 2); cls = 2 * hw >= 5.2 ? 2 : 3 } }
-      E.roads.push({ cls, sw: !!r[2], S, z19: r[4] === 2 });
+      const e = { cls, sw: !!r[2], S, z19: r[4] === 2 }; if (r[9] && typeof r[9] === 'object') e.bv = JSON.parse(JSON.stringify(r[9])); E.roads.push(e);
     }
     for (const o of D.obj || []) E.objs.push(o.slice());
     for (const t of D.t || []) E.objs.push(['tree', t[0], t[1], 0, 1]);
@@ -173,14 +176,18 @@
     const WI = MB.wallIndex(D.b), conflicts = [], R = [];
     for (const [ri, e] of E.roads.entries()) {
       if (!e.S || e.S.length < 2 || MB.len(e.S) < 1) continue;
-      const P = MB.densify(e.S, 2), C = MB.CLS[e.cls] || MB.CLS[2], hw0 = C.hw, sw0 = e.sw ? C.sw : 0, n = P.length;
+      const P = MB.densify(e.S, 2), C = MB.CLS[e.cls] || MB.CLS[2], bv = e.bv, hw0 = MB.rhw(e), sw0 = e.sw ? MB.rsw(e) : 0, n = P.length;
+      // bulvár: šířka po vrcholech s náběhem na koncích (he/se → hw/sw na délce t0, na konci t1)
+      const SL = [0]; for (let i = 1; i < n; i++)SL.push(SL[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+      const tap = (i, full, end) => { if (!bv) return full; const L = SL[n - 1], a = bv.t0 ? Math.min(1, SL[i] / bv.t0) : 1, b = bv.t1 ? Math.min(1, (L - SL[i]) / bv.t1) : 1, k = sm(Math.min(a, b)); return end + (full - end) * k };
+      const HWT = P.map((p, i) => tap(i, hw0, bv && bv.he != null ? bv.he : hw0)), SWT = P.map((p, i) => tap(i, sw0, bv && bv.se != null && e.sw ? bv.se : sw0));
       // šířka u zdí: nejdřív minimum v okně ±12 m, pak klouzavý průměr ±12 m → zúžení i chodník se mění plynule (náběh ~24 m), nikdy ne víc než dovolí zeď
-      const WN = 6, cap = P.map(p => WI.dist(p[0], p[1], hw0 + sw0 + 1.5) - .4), cm = cap.map((c, i) => { let m = c; for (let k = Math.max(0, i - WN); k <= Math.min(n - 1, i + WN); k++)m = Math.min(m, cap[k]); return m });
+      const WN = 6, cap = P.map((p, i) => WI.dist(p[0], p[1], HWT[i] + SWT[i] + 1.5) - .4), cm = cap.map((c, i) => { let m = c; for (let k = Math.max(0, i - WN); k <= Math.min(n - 1, i + WN); k++)m = Math.min(m, cap[k]); return m });
       const cs = cm.map((c, i) => { let s = 0, m = 0; for (let k = Math.max(0, i - WN); k <= Math.min(n - 1, i + WN); k++) { s += cm[k]; m++ } return Math.min(s / m, cap[i]) });
       const HW = [], SW = []; let bad = null;
-      for (let i = 0; i < n; i++) { const h = Math.max(1.6, Math.min(hw0, cs[i])); let s = Math.max(0, Math.min(sw0, cs[i] - h)); if (s < .5) s = 0; HW.push(h); SW.push(s);
-        const short = h < hw0 - .05 || (sw0 > 0 && s < sw0 - .05);
-        if (short && !bad) bad = { ri, i0: i, x: P[i][0], z: P[i][1], k: h < hw0 - .05 ? 'vozovka' : 'chodník' }; if (!short && bad) { bad.i1 = i; conflicts.push(bad); bad = null } }
+      for (let i = 0; i < n; i++) { const hm = HWT[i], sm0 = SWT[i], h = Math.max(1.6, Math.min(hm, cs[i])); let s = Math.max(0, Math.min(sm0, cs[i] - h)); if (s < .5) s = 0; HW.push(h); SW.push(s);
+        const short = h < hm - .05 || (sm0 > 0 && s < sm0 - .05);
+        if (short && !bad) bad = { ri, i0: i, x: P[i][0], z: P[i][1], k: h < hm - .05 ? 'vozovka' : 'chodník' }; if (!short && bad) { bad.i1 = i; conflicts.push(bad); bad = null } }
       if (bad) { bad.i1 = n - 1; conflicts.push(bad) }
       { let i = 0; while (i < n) { if (!SW[i]) { i++; continue } let j = i; while (j < n && SW[j]) j++; if (j - i < 5) for (let k = i; k < j; k++)SW[k] = 0; i = j } }   // krátké kousky chodníku (< 10 m) ne
       R.push({ ri, e, P, HW, SW, cls: e.cls });
@@ -215,7 +222,7 @@
     // 4) zápis silnic
     D.roads = R.map((r, ri) => { const o = off[ri], tri = []; r.P.forEach((p, i) => tri.push(Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, Math.round(Y[o + i] * 100) / 100));
       const C = MB.CLS[r.cls], hasSW = r.SW.some(v => v > .3);
-      return [2 * C.hw, r.cls === 1 ? 1 : 0, hasSW ? 1 : 0, tri, r.e.z19 ? 2 : 0, r.HW.map(v => Math.round(v * 100) / 100), r.SW.map(v => Math.round(v * 100) / 100), r.cls, r.e.S.flat().map(v => Math.round(v * 10) / 10)] });
+      const out = [2 * MB.rhw(r.e), r.cls === 1 ? 1 : 0, hasSW ? 1 : 0, tri, r.e.z19 ? 2 : 0, r.HW.map(v => Math.round(v * 100) / 100), r.SW.map(v => Math.round(v * 100) / 100), r.cls, r.e.S.flat().map(v => Math.round(v * 10) / 10)]; if (r.e.bv) out.push(JSON.parse(JSON.stringify(r.e.bv))); return out });
     items.forEach((it, ii) => { const o = off[ii]; if (it.farm) { const f = D.farm[F.indexOf(it.farm)]; const tri = []; it.P.forEach((p, i) => tri.push(p[0], p[1], Math.round(Y[o + i] * 100) / 100)); f[1] = tri } });
     if (G.length) D.gardenY = G.map((g, gi) => { const ii = R.length + F.length + gi, o = off[ii]; return g.P.map((p, i) => Math.round(Y[o + i] * 100) / 100) });
     // 5) mosty: úseky silnic nad vodou + ručně přidané mosty (konce mostu ve výšce profilu)

@@ -82,7 +82,7 @@
         while (P.length > 2 && hyp(P[1][0] - na.x, P[1][1] - na.z) < 1.2) { P.splice(1, 1); Y.splice(1, 1); HW.splice(1, 1); SW.splice(1, 1) }
         while (P.length > 2 && hyp(P[P.length - 2][0] - nb.x, P[P.length - 2][1] - nb.z) < 1.2) { const j = P.length - 2; P.splice(j, 1); Y.splice(j, 1); HW.splice(j, 1); SW.splice(j, 1) }
         P[0] = [na.x, na.z]; P[P.length - 1] = [nb.x, nb.z];
-        const pc = { P, Y, HW, SW, cls: r.cls, main: r.main, sw: r.sw, w: r.w, z19: r.z19, src: r.src != null ? r.src : r, n0: A.n, n1: B.n }; arcl(pc); if (pc.L < .3) continue;
+        const pc = { P, Y, HW, SW, cls: r.cls, main: r.main, sw: r.sw, w: r.w, z19: r.z19, bv: r.bv || null, src: r.src != null ? r.src : r, n0: A.n, n1: B.n }; arcl(pc); if (pc.L < .3) continue;
         const da = na.y - ya, db = nb.y - yb; for (let i = 0; i < P.length; i++) { pc.Y[i] += da * (1 - sm(pc.s[i] / 10)) + db * (1 - sm((pc.L - pc.s[i]) / 10)) }
         pc.Y[0] = na.y; pc.Y[P.length - 1] = nb.y; out.push(pc);
       }
@@ -108,7 +108,7 @@
       // 5) plynulé pokračování stejné silnice (uzel jen se 2 rameny, stejná třída, úhel > 120°) spojit do jedné
       for (let it = 0; it < 6; it++) { armsOf(); let ch = 0;
         nodes.forEach((nd, ni) => { if (nd.arms.length !== 2) return; const [[pa, ea], [pb, eb]] = nd.arms; if (pa === pb) return; const A = out[pa], B = out[pb]; if (!A || !B) return;
-          if (A.cls !== B.cls || A.main !== B.main) return; const da = dirAt(A, ea), db = dirAt(B, eb); if (da[0] * db[0] + da[1] * db[1] > -.5) return;
+          if (A.cls !== B.cls || A.main !== B.main || JSON.stringify(A.bv || 0) !== JSON.stringify(B.bv || 0)) return; const da = dirAt(A, ea), db = dirAt(B, eb); if (da[0] * db[0] + da[1] * db[1] > -.5) return;
           const rev = q => ({ P: q.P.slice().reverse(), Y: q.Y.slice().reverse(), HW: q.HW.slice().reverse(), SW: q.SW.slice().reverse() });
           const a = ea === 1 ? A : rev(A), b = eb === 0 ? B : rev(B), n0 = ea === 1 ? A.n0 : A.n1, n1 = eb === 0 ? B.n1 : B.n0;
           const pc = Object.assign({}, A, { P: a.P.concat(b.P.slice(1)), Y: a.Y.concat(b.Y.slice(1)), HW: a.HW.concat(b.HW.slice(1)), SW: a.SW.concat(b.SW.slice(1)), n0, n1, sw: A.sw || B.sw }); arcl(pc);
@@ -124,8 +124,8 @@
   // o: { alt(x,z), mat(road) → 'a'|'c', onDeck(x,z) → bool, dy:{a,s,c,m} }
   RN.geom = function (net, o) {
     const alt = o.alt, onDeck = o.onDeck || (() => false), roads = net.roads, nodes = net.nodes;
-    const DY = Object.assign({ a: .02, s: .036, c: .044, m: .027 }, o.dy || {});
-    const G = { a: { p: [], u: [] }, c: { p: [], u: [] }, s: { p: [], u: [] }, k: { p: [], u: [] }, m: { p: [], u: [] }, patches: [], feat: [] };
+    const DY = Object.assign({ a: .02, s: .036, c: .044, m: .027, g: .03 }, o.dy || {});
+    const G = { a: { p: [], u: [] }, c: { p: [], u: [] }, s: { p: [], u: [] }, k: { p: [], u: [] }, m: { p: [], u: [] }, g: { p: [], u: [] }, patches: [], feat: [], med: [] };
     const UV = 1 / 6, put = o.noMesh ? () => { } : (A, pts, dy, uvs) => { for (let k = 0; k < pts.length; k++) { const q = pts[k]; A.p.push(q[0], alt(q[0], q[1]) + dy, q[1]); if (uvs) A.u.push(uvs[k][0], uvs[k][1]); else A.u.push(q[0] * UV, q[1] * UV) } };
     const tri = (A, a, b, c, dy) => put(A, [a, b, c], dy), quad = (A, a, b, c, d, dy) => put(A, [a, b, c, a, c, d], dy);
     const trims = roads.map(() => [0, 0]), mouths = roads.map(() => [null, null]);
@@ -135,7 +135,7 @@
       if (nd.dead || !nd.arms.length) continue; const O = [nd.x, nd.z];
       const arms = nd.arms.map(a => { const p = roads[a.pi], D = Math.min(p.L * .5, (p.HW[a.e ? p.HW.length - 1 : 0]) + 6), f = frame(p, a.e ? p.L - D : D);
         let dx = f.x - nd.x, dz = f.z - nd.z; const l = hyp(dx, dz) || 1; dx /= l; dz /= l; const w = a.e ? p.HW[p.HW.length - 1] : p.HW[0], sw = a.e ? p.SW[p.SW.length - 1] : p.SW[0];
-        return { pi: a.pi, e: a.e, p, d: [dx, dz], n: [-dz, dx], ang: Math.atan2(dz, dx), w, sw: sw > .3 ? sw : 0, r: RN.CLS[p.cls] ? RN.CLS[p.cls].r : 4, tL: 0, tR: 0, L: p.L } });
+        return { pi: a.pi, e: a.e, p, d: [dx, dz], n: [-dz, dx], ang: Math.atan2(dz, dx), w, sw: sw > .3 ? sw : 0, r: (p.bv && p.bv.r) || (RN.CLS[p.cls] ? RN.CLS[p.cls].r : 4), tL: 0, tR: 0, L: p.L } });
       arms.sort((a, b) => a.ang - b.ang); const n = arms.length;
       const eL = (A, t, off) => [O[0] + A.n[0] * (A.w + (off || 0)) + A.d[0] * t, O[1] + A.n[1] * (A.w + (off || 0)) + A.d[1] * t];
       const eR = (A, t, off) => [O[0] - A.n[0] * (A.w + (off || 0)) + A.d[0] * t, O[1] - A.n[1] * (A.w + (off || 0)) + A.d[1] * t];
@@ -249,6 +249,19 @@
       const line = (off, dash, minW) => { let s = ms0; while (s < ms1) { let e = dash ? Math.min(ms1, s + 3) : ms1; const m2 = Math.max(1, Math.ceil((e - s) / 1.5)); let pv = null;
           for (let q = 0; q <= m2; q++) { const f = frame(p, s + (e - s) * q / m2), nx = -f.tz, nz = f.tx, oo = typeof off === 'function' ? off(f) : off; if (Math.abs(oo) > f.w - .1 || f.w < (minW || 0)) { pv = null; continue } const a = [f.x + nx * (oo - .06), f.z + nz * (oo - .06)], b = [f.x + nx * (oo + .06), f.z + nz * (oo + .06)]; if (pv) quad(G.m, pv[0], pv[1], b, a, DY.m); pv = [a, b] }
           s = dash ? s + 9 : ms1 } };
+      if (p.bv) {   // bulvár: střední zelený pás s obrubou, u pásu plné čáry, mezi pruhy přerušované, krajnice; okruh objezdu jen krajnice
+        const bv = p.bv, M = f => bv.med ? Math.max(0, Math.min(bv.med, f.w - ((bv.hw || f.w) - bv.med))) : 0;
+        line(f => f.w - .3, 0, 3.2); line(f => -(f.w - .3), 0, 3.2); if (bv.rb) return;
+        line(f => M(f) > .35 ? M(f) + .3 : 99, 0); line(f => M(f) > .35 ? -(M(f) + .3) : 99, 0); line(f => M(f) > .35 ? 99 : 0, 1, 2.6);
+        line(f => { const m = M(f); return f.w - m >= 6 ? (m + f.w) / 2 : 99 }, 1); line(f => { const m = M(f); return f.w - m >= 6 ? -(m + f.w) / 2 : 99 }, 1);
+        if (bv.med) { const m2 = Math.max(1, Math.ceil((ms1 - ms0) / 1.5)); let pv = null; const seg = [];
+          for (let q = 0; q <= m2; q++) { const sq = ms0 + (ms1 - ms0) * q / m2, f = frame(p, sq), m = M(f), nx = -f.tz, nz = f.tx;
+            if (m < .25 || onDeck(f.x, f.z)) { pv = null; continue } const at = o2 => [f.x + nx * o2, f.z + nz * o2], e = Math.min(.22, m * .4);
+            const cur = [at(-m), at(-m + e), at(m - e), at(m)];
+            if (pv) { quad(G.k, pv[0], pv[1], cur[1], cur[0], DY.g + .002); quad(G.g, pv[1], pv[2], cur[2], cur[1], DY.g); quad(G.k, pv[2], pv[3], cur[3], cur[2], DY.g + .002) }
+            pv = cur; seg.push([f.x, f.z, nx, nz, m, sq]) }
+          if (seg.length > 1) G.med.push({ pi, pts: seg }) }
+        return }
       if (p.cls === 1) { line(0, 1, 2.6); line(f => f.w - .3, 0, 3.2); line(f => -(f.w - .3), 0, 3.2) } else if (p.cls === 2) line(0, 1, 2.8);
     });
     G.trims = trims; G.mouths = mouths;
