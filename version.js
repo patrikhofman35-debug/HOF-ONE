@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.19.0';
+window.HOF_VERSION = '1.20.0';
 window.HOF_CHANGES = [
+  { v: '1.20.0', at: '2026-12-23T23:30:00+01:00', items: [
+    ['trate', 'Silnice v Broumově jsou teď podle Mapy.cz. Úseky, které neseděly se skutečností, jsou pryč: rovné „prodloužené“ silnice napříč poli a čtvrtěmi, zubaté konce a silnice skrz domy. Chybějící ulice přibyly ve skutečné poloze a zalomení.'],
+    ['trate', 'Nové čtvrti podle skutečnosti: Spořilov na severu (Konečná, Polní, Slunečná, Spořilovská, Strmá, Bratří Čapků, Šikmá, Pionýrská, Československé armády a Komenského až nahoru) a Kolonie 5. května na jihu (Smetanova, Dřevařská a ulice u rybníka). K tomu nové ulice ve Velké Vsi u Lidické a Kladská a třída Osvobození vedou dál k okraji mapy.'],
+    ['nove', 'V nových čtvrtích stojí 423 domů podle půdorysů budov z mapy: rodinné domy, paneláky na Spořilově a řadové garáže. Nové ulice mají cedule s názvy.'],
+    ['trate', 'Polňačky vedou po skutečných polních cestách z Mapy.cz. Rovné vymyšlené cesty už nevedou přes zástavbu a silnice. Centrum, náměstí, klášter, letiště a všechna místa ze hry zůstala, jak byla.'],
+  ] },
   { v: '1.19.0', at: '2026-12-23T21:55:00+01:00', items: [
     ['trate', 'Klášterem se dá projet jako ve skutečnosti. Z Klášterní ulice vede trasa přes dlážděné vstupní nádvoří a průjezdem pod prelaturou (pod rizalitem s obloučkovým štítem) na západní nádvoří s kašnou. Odtud vede branou v severním křídle ven.'],
     ['trate', 'Za severní branou vede kamenný most se dvěma oblouky přes bývalý hradební příkop do Klášterní zahrady. Brány mají bílé portály s obloukem a klenákem, průjezdy jsou omítnuté a v noci svítí.'],
