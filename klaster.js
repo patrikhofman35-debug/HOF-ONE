@@ -33,7 +33,25 @@
   const CLEAR = [[-410, -336, -325, -306], [-319, -312, -301, -224], [-394, -220, -343, -201]];
   const BAL = { a: [-373, -219.4], b: [-345, -219.4], n: 7 };
   const TURRETS = [{ x: -372, z: -299, w: 'sever' }, { x: -331, z: -242.9, w: 'kostel' }, { x: -327, z: -252.5, w: 'vychod' }];
-  const RISALIT = { x: -388, z: -251, w: 8.5, d: 1.3 };
+  // ---------------------------------------------------------------- průjezd klášterem a přehlídka v zahradě
+  // Skutečná trasa: z Klášterní ulice na vstupní nádvoří, průjezdem pod prelaturou (rizalit s obloučkovým štítem) na západní
+  // nádvoří s kašnou, branou v severním křídle na kamenný most (1705) přes bývalý hradební příkop a do Velké klášterní zahrady.
+  // Výšky v m n. m.; z = jih (záporné = sever).
+  const AX = -387.5, GW = 2.3, GH = 4.4;            // osa průjezdu, polovina šířky brány, světlá výška nad podlahou
+  const ENTRY = { zS: -194, zN: -204 };              // vjezd z ulice
+  const C1 = { x0: -394, x1: -373.5, zN: -230.4, zS: -204, yN: 414.45, yS: 414.95 };   // vstupní nádvoří
+  const C2 = { x0: -401, x1: -371, zN: -292.6, zS: -252.3, yN: 413.25, yS: 413.55 };   // západní nádvoří
+  const GATES = [{ w: 'prelatura', zS: -230.3, zN: -252.3, yS: 414.45, yN: 413.55, faces: [-230.3, -251] },
+                 { w: 'sever', zS: -292.5, zN: -305.5, yS: 413.25, yN: 413.2, faces: [-292.5, -305.5] }];
+  // most: viditelný od brány po terasu (zS..zN), paluba pro fyziku o 4 m delší na obě strany (do průjezdu a na terasu), výška po přímce
+  const BRIDGE = { zS: -305.2, zN: -333.4, pS: -301.2, pN: -337.4, yS: 413.2, yN: 411.4, hw: 3.2 };
+  const deckY = z => BRIDGE.yS + (z - BRIDGE.pS) * (BRIDGE.yS - BRIDGE.yN) / (BRIDGE.pS - BRIDGE.pN);
+  const MOAT = { x0: -426, x1: -342, zS: -312, zN: -328, d: 3.6 };   // uzly rastru 4 m (x ≡ 2, z ≡ 0 mod 4)
+  const TER = { x0: -416.5, x1: -383, zN: -374.5, zS: -331.6, y: 411.4, lane: [-391, -384] };   // přehlídková terasa
+  const FOUNT = { x: -379, z: -273, r: 2.3 };
+  const ROWS = [{ zN: -341, zS: -335, f: 'N' }, { zN: -354, zS: -348, f: 'S' }, { zN: -360, zS: -354, f: 'N' }, { zN: -373, zS: -367, f: 'S' }];
+  const SPW = 3.5, SPX0 = -416, SPN = 7, SP1 = 21;   // 4 řady × 7 míst, čísla 21–48 (1–20 má sraz na střeše)
+  const RISALIT = { x: AX, z: -251, w: 8.5, d: 1.3 };
   // komíny: [x, z, křídlo]
   const CHIM = [];
   for (let x = -401; x <= -338; x += 7) CHIM.push([x, -296.6, 'sever']);
@@ -54,7 +72,53 @@
   // dosavadní domy kláštera z mapy (těžiště uvnitř půdorysu nebo víc než polovina rohů) – hra je nekreslí ani nekoliduje
   const inClear = (x, z) => CLEAR.some(c => x >= c[0] && x <= c[2] && z >= c[1] && z <= c[3]);
   K.filter = D => { const keep = [], gone = []; for (const b of D.b) { const P = b[9]; let cx = 0, cz = 0, ins = 0, n = P.length / 2; for (let i = 0; i < P.length; i += 2) { cx += P[i]; cz += P[i + 1]; if (K.inMask(P[i], P[i + 1], 2) || inClear(P[i], P[i + 1])) ins++ } cx /= n; cz /= n;
-      if (K.inMask(cx, cz, 2.5) || inClear(cx, cz) || ins > n * .5) gone.push(b); else keep.push(b) } D.b = keep; K.gone = gone.length; return gone.length };
+      if (K.inMask(cx, cz, 2.5) || inClear(cx, cz) || ins > n * .5) gone.push(b); else keep.push(b) } D.b = keep; K.gone = gone.length;
+    // štěrkové cesty zahrady: kusy na terase, v příkopu a na nádvoří pryč (zbytek zůstane i s výškami)
+    if (D.garden) { const G2 = [], Y2 = []; D.garden.forEach((P, k) => { const Y = D.gardenY && D.gardenY[k]; let cur = [], cy = [];
+        const flush = () => { if (cur.length >= 4) { G2.push(cur); Y2.push(Y ? cy : null) } cur = []; cy = [] };
+        for (let i = 0; i < P.length; i += 2) { if (gardenCut(P[i], P[i + 1])) flush(); else { cur.push(P[i], P[i + 1]); if (Y) cy.push(Y[i / 2]) } } flush() });
+      D.garden = G2; if (D.gardenY) D.gardenY = Y2 }
+    return gone.length };
+  const inR = (x, z, r, m) => x > r.x0 - m && x < r.x1 + m && z > r.zN - m && z < r.zS + m;
+  const gateFloor = (G, z) => { const t = Math.max(0, Math.min(1, (G.zS - z) / (G.zS - G.zN))); return G.yS + (G.yN - G.yS) * t };
+  // plochy, kde nesmí stát stromy a objekty (trasa, nádvoří, příkop, most, terasa)
+  K.clearAt = (x, z) => inR(x, z, C1, 1) || (Math.abs(x - AX) < 5 && z < ENTRY.zS + 1 && z > ENTRY.zN - 1) || inR(x, z, C2, 0) || inR(x, z, TER, 3)
+    || (x > MOAT.x0 - 3 && x < MOAT.x1 + 3 && z > MOAT.zN - 5 && z < MOAT.zS + 5) || (Math.abs(x - AX) < BRIDGE.hw + 2 && z < BRIDGE.zS + 1 && z > BRIDGE.zN - 1);
+  const gardenCut = (x, z) => inR(x, z, TER, 3) || (x > MOAT.x0 - 4 && x < MOAT.x1 + 4 && z > MOAT.zN - 6 && z < MOAT.zS + 5) || inR(x, z, C2, 0);
+  // terén a jemná mřížka pod trasou: čáry {P, Y, R0, sh, bl} jako silnice (napříč vodorovně); roadY(x,z) = výška ulice u vjezdu
+  K.lins = (Y0, roadY) => { const L = [], g = v => v - Y0, line = (P, Y, R0, sh, bl) => L.push({ P, Y: Y.map(g), R0: P.map(() => R0), sh, bl });
+    const yr = roadY ? roadY(AX, ENTRY.zS) : null;
+    L.push({ P: [[AX, ENTRY.zS], [AX, ENTRY.zN]], Y: [yr != null ? yr : g(C1.yS), g(C1.yS)], R0: [3.4, 3.4], sh: 1, bl: 2 });
+    const cols = (x0, x1, n) => { const o = []; for (let i = 0; i < n; i++) o.push(x0 + (x1 - x0) * i / (n - 1)); return o };
+    for (const x of cols(C1.x0 + 2.3, C1.x1 - 2.3, 5)) line([[x, C1.zS], [x, C1.zN]], [C1.yS, C1.yN], 2.3, .5, 1.5);
+    line([[AX, -229.8], [AX, -253]], [414.45, 413.55], 2.2, .3, 1);
+    for (const x of cols(C2.x0 + 2.3, C2.x1 - 2.3, 7)) line([[x, C2.zS - .5], [x, C2.zN + .4]], [C2.yS, C2.yN], 2.3, .5, 1.5);
+    line([[AX, -291.8], [AX, -305.4]], [413.25, deckY(-305.4)], 2.2, .3, 1);
+    const tx = cols(TER.x0 + 2.4, TER.x1 - 2.4, 8);
+    for (const x of tx) line([[x, TER.zS - 2.4], [x, TER.zN + 2.4]], [TER.y, TER.y], 2.4, .5, 1.5);
+    for (const z of [TER.zS - 2.4, TER.zN + 2.4]) line([[tx[0], z], [tx[tx.length - 1], z]], [TER.y, TER.y], 2.4, .5, 1.5);
+    return L };
+  // povrch pro fyziku (featAt): úseky [ax, az, bx, bz, hw]
+  K.segs = () => { const S = [[AX, ENTRY.zS, AX, ENTRY.zN, 3.6], [AX, -229.8, AX, -253, 2.4], [AX, -291.8, AX, -305.4, 2.4]];
+    for (let z = C1.zS - 1; z > C1.zN; z -= 4) S.push([C1.x0, z, C1.x1, z, 2.2]);
+    for (let z = C2.zS - 1; z > C2.zN; z -= 4) S.push([C2.x0, z, C2.x1, z, 2.2]);
+    for (let z = TER.zS - 1; z > TER.zN; z -= 4) S.push([TER.x0, z, TER.x1, z, 2.2]);
+    return S };
+  // bývalý hradební příkop: uzly rastru mezi okraji se sníží o hloubku pod nižší z obou břehů
+  K.carve = (H, R) => { const { x0, z0, RC, NW, NX, NZ } = R, at = (x, z) => { const i = Math.round((x - x0) / RC), j = Math.round((z - z0) / RC); return i < 0 || j < 0 || i > NX || j > NZ ? -1 : j * NW + i }; let n = 0;
+    for (let x = MOAT.x0; x <= MOAT.x1 + .01; x += RC) { const kS = at(x, MOAT.zS + RC), kN = at(x, MOAT.zN - RC); if (kS < 0 || kN < 0) continue;
+      const bot = Math.min(H[kS], H[kN]) - MOAT.d; for (let z = MOAT.zS; z >= MOAT.zN - .01; z -= RC) { const k = at(x, z); if (k >= 0 && H[k] > bot) { H[k] = bot; n++ } } } return n };
+  // kamenný most přes příkop jako paluba (formát W.BRG)
+  K.bridge = Y0 => { const L = BRIDGE.pS - BRIDGE.pN; return { ax: AX, az: BRIDGE.pS, bx: AX, bz: BRIDGE.pN, ay: BRIDGE.yS - Y0, by: BRIDGE.yN - Y0, L, ux: 0, uz: -1, hw: BRIDGE.hw, main: false, kl: 1, wl: -1e4 } };
+  // výstavní místa přehlídky (MEET): přídí do uličky, spawn staví auto zádí na bod (x, rz)
+  K.showSpots = Y0 => { const o = []; ROWS.forEach((r, ri) => { for (let k = 0; k < SPN; k++) { const x0 = SPX0 + k * SPW, x1 = x0 + SPW;
+      o.push({ n: SP1 + ri * SPN + k, x0, x1, z0: r.zN, z1: r.zS, cx: (x0 + x1) / 2, cz: (r.zN + r.zS) / 2, y: TER.y - Y0, yaw: r.f === 'N' ? Math.PI / 2 : -Math.PI / 2, rz: r.f === 'N' ? r.zS - .5 : r.zN + .5, row: ri, g: 1 }) } }); return o };
+  K.TER = TER; K.AX = AX;
+  // minimapa: zpevněné plochy a půdorys kláštera
+  K.mini = (g, X, Z, s) => { g.fillStyle = 'rgba(214,206,186,.95)'; const rect = (x0, z0, x1, z1) => g.fillRect(X(x0), Z(z0), (x1 - x0) * s, (z1 - z0) * s);
+    rect(C1.x0, C1.zN, C1.x1, C1.zS); rect(C2.x0, C2.zN, C2.x1, C2.zS); rect(TER.x0, TER.zN, TER.x1, TER.zS); rect(AX - 3, ENTRY.zN, AX + 3, ENTRY.zS);
+    g.fillStyle = 'rgba(196,128,104,.98)'; for (const w of W) { g.beginPath(); w.p.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](X(p[0]), Z(p[1]))); g.closePath(); g.fill() }
+    g.fillStyle = 'rgba(214,206,186,.98)'; rect(AX - GW, -305.5, AX + GW, -292.5); rect(AX - GW, -252.3, AX + GW, -230.3) };
   const minmax = (P, hR) => { let lo = 1e9, hi = -1e9; const xs = P.map(p => p[0]), zs = P.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
     for (let x = x0; x <= x1 + .01; x += Math.max(1.5, (x1 - x0) / 12))for (let z = z0; z <= z1 + .01; z += Math.max(1.5, (z1 - z0) / 12)) { if (!pip(x, z, P) && !P.some(p => Math.hypot(p[0] - x, p[1] - z) < .1)) continue; const h = hR(x, z); lo = Math.min(lo, h); hi = Math.max(hi, h) }
     for (const p of P) { const h = hR(p[0], p[1]); lo = Math.min(lo, h); hi = Math.max(hi, h) } return [lo, hi] };
@@ -64,10 +128,23 @@
     const am = (a0 + a1) / 2, bm = (b0 + b1) / 2; return { cx: am * ux - bm * uz, cz: am * uz + bm * ux, hl: (a1 - a0) / 2, hd: (b1 - b0) / 2, yaw: Math.atan2(-uz, ux) } };
   // kolize: každé křídlo jako kvádr od nejnižšího terénu po římsu, věž, balustráda se sochami
   K.colliders = (BOX, hR, Y0) => { let n = 0;
-    for (const w of W) { const [lo] = minmax(w.p, hR), top = lcOf(w) + w.e - Y0, o = obb(w.p); BOX(o.cx, (lo - 1 + top) / 2, o.cz, o.hl, (top - lo + 1) / 2, o.hd, o.yaw); n++ }
+    for (const w of W) { const [lo] = minmax(w.p, hR), top = lcOf(w) + w.e - Y0, G = GATES.find(q => q.w === w.n);
+      if (G) { // křídlo s průjezdem: dva bloky po stranách a strop nad bránou
+        const xs = w.p.map(p => p[0]), zs = w.p.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), zc = (z0 + z1) / 2, hz = (z1 - z0) / 2, gl = AX - GW - .35, gr = AX + GW + .35, ceil = Math.max(G.yS, G.yN) + GH - Y0;
+        const bx = (a, b, ya, yb) => BOX((a + b) / 2, (ya + yb) / 2, zc, (b - a) / 2, (yb - ya) / 2, hz, 0); bx(x0, gl, lo - 1, top); bx(gr, x1, lo - 1, top); bx(gl, gr, ceil, top); n += 3; continue }
+      const o = obb(w.p); BOX(o.cx, (lo - 1 + top) / 2, o.cz, o.hl, (top - lo + 1) / 2, o.hd, o.yaw); n++ }
     { const [lo] = minmax(towerP(), hR), top = LC + TOWER.h2 - Y0; BOX(TOWER.x, (lo - 1 + top) / 2, TOWER.z, TOWER.s1 / 2, (top - lo + 1) / 2, TOWER.s1 / 2, 0); n++ }
     { const a = BAL.a, b = BAL.b, n2 = 4, L = (b[0] - a[0]) / n2; for (let k = 0; k < n2; k++) { const x = a[0] + L * (k + .5), y = hR(x, a[1]); BOX(x, y + 1, a[1], L / 2, 1.6, .45, 0); n++ } }
-    { const z = RISALIT.z - RISALIT.d / 2, y = lcOf(W.find(w => w.n === 'prelatura')) - Y0; BOX(RISALIT.x, y + 9, z, RISALIT.w / 2, 10, RISALIT.d / 2, 0) }
+    { const Rz = RISALIT, z = Rz.z - Rz.d / 2, y = lcOf(W.find(w => w.n === 'prelatura')) - Y0, ceil = Math.max(GATES[0].yS, GATES[0].yN) + GH - Y0, xl = Rz.x - Rz.w / 2, xr = Rz.x + Rz.w / 2, gl = AX - GW - .35, gr = AX + GW + .35, yt = y + 19;
+      BOX((xl + gl) / 2, (yt + 30) / 2, z, (gl - xl) / 2, (yt - 30) / 2, Rz.d / 2, 0); BOX((gr + xr) / 2, (yt + 30) / 2, z, (xr - gr) / 2, (yt - 30) / 2, Rz.d / 2, 0); BOX(AX, (ceil + yt) / 2, z, GW + .35, (yt - ceil) / 2, Rz.d / 2, 0); n += 3 }
+    { const n4 = 4, L = BRIDGE.zS - BRIDGE.zN; for (let k = 0; k < n4; k++) { const za = BRIDGE.zS - L * k / n4, zb = BRIDGE.zS - L * (k + 1) / n4, ya = deckY(za) - Y0, yb = deckY(zb) - Y0, lo = Math.min(ya, yb) - .5, hi = Math.max(ya, yb) + 1.1;
+        for (const sg of [-1, 1]) BOX(AX + sg * (BRIDGE.hw - .22), (lo + hi) / 2, (za + zb) / 2, .24, (hi - lo) / 2, (za - zb) / 2, 0); n += 2 } }
+    // kašna na západním nádvoří (dva pootočené kvádry ≈ osmiboká nádrž)
+    { const y = hR(FOUNT.x, FOUNT.z); BOX(FOUNT.x, y + .4, FOUNT.z, FOUNT.r * .9, .7, FOUNT.r * .9, 0); BOX(FOUNT.x, y + .4, FOUNT.z, FOUNT.r * .9, .7, FOUNT.r * .9, Math.PI / 4); n += 2 }
+    // terasa přehlídky: balustrády nad příkopem, na východě a severu, opěrná zeď na západě
+    { const y = TER.y - Y0, B = (x0, z0, x1, z1, ya, yb) => { BOX((x0 + x1) / 2, (ya + yb) / 2, (z0 + z1) / 2, Math.max(.2, (x1 - x0) / 2), (yb - ya) / 2, Math.max(.2, (z1 - z0) / 2), 0); n++ };
+      B(TER.x0, TER.zS - .25, AX - BRIDGE.hw - .15, TER.zS + .25, y - 3, y + 1.15); B(AX + BRIDGE.hw + .15, TER.zS - .25, TER.x1 + .25, TER.zS + .25, y - 3, y + 1.15);
+      B(TER.x1 - .25, TER.zN, TER.x1 + .25, TER.zS, y - 4, y + 1.15); B(TER.x0, TER.zN - .25, TER.x1, TER.zN + .25, y - 4, y + 1.15); B(TER.x0 - .7, TER.zN, TER.x0, TER.zS, y - 1, y + 3.6) }
     return n };
   // ---------------------------------------------------------------- stavba modelu
   K.build = function (o) {
@@ -122,9 +199,18 @@
     const triUp = (m, a, b, c, uvf) => { const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]); if (ny < 0) tri(m, a, c, b, uvf(a), uvf(c), uvf(b)); else tri(m, a, b, c, uvf(a), uvf(b), uvf(c)) };
     const cen = P => { let x = 0, z = 0; for (const p of P) { x += p[0]; z += p[1] } return [x / P.length, z / P.length] };
     // stěna z bodu p do q, výška y0..y1, vnější normála od středu c; mat + uv (u po délce / šířka textury, v po výšce)
-    const wall = (p, q, y0, y1, c, m, tw, v0, v1, u0) => { let a = p, b = q; const mx = (p[0] + q[0]) / 2 - c[0], mz = (p[1] + q[1]) / 2 - c[1], dx = q[0] - p[0], dz = q[1] - p[1];
+    const wall = (p, q, y0, y1, c, m, tw, v0, v1, u0, hole) => { let a = p, b = q; const mx = (p[0] + q[0]) / 2 - c[0], mz = (p[1] + q[1]) / 2 - c[1], dx = q[0] - p[0], dz = q[1] - p[1];
       if (-dz * mx + dx * mz < 0) { a = q; b = p } const L = Math.hypot(dx, dz), U0 = u0 || 0, U1 = U0 + L / tw;
+      if (hole) { // otvor brány: stěna se rozdělí na kusy vlevo, vpravo, pod a nad otvorem (textura navazuje)
+        const ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, sc = (hole.x - a[0]) * ux + (hole.z - a[1]) * uz, dp = Math.abs(-(hole.x - a[0]) * uz + (hole.z - a[1]) * ux), s0 = sc - hole.hw, s1 = sc + hole.hw, h0 = Math.max(y0, hole.y0), h1 = Math.min(y1, hole.y1);
+        if (dp < .6 && s0 > 0 && s1 < L && h1 > h0) { const Pt = t => [a[0] + ux * t, a[1] + uz * t], V = y => v0 + (v1 - v0) * (y - y0) / (y1 - y0), U = t => U0 + t / tw;
+          const pc = (t0, t1, ya, yb) => { if (t1 - t0 < 1e-3 || yb - ya < 1e-3) return; const A = Pt(t0), B = Pt(t1); quad(m, [A[0], ya, A[1]], [B[0], ya, B[1]], [B[0], yb, B[1]], [A[0], yb, A[1]], [U(t0), V(ya)], [U(t1), V(ya)], [U(t1), V(yb)], [U(t0), V(yb)]) };
+          pc(0, s0, y0, y1); pc(s1, L, y0, y1); pc(s0, s1, y0, h0); pc(s0, s1, h1, y1); return } }
       quad(m, [a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]], [U0, v0], [U1, v0], [U1, v1], [U0, v1]) };
+    // otvor brány na hraně křídla (hrana kolmá na osu průjezdu)
+    const holeOf = (wn, p, q) => { const G = GATES.find(g => g.w === wn); if (!G || Math.abs(p[1] - q[1]) > .01) return null; const z = p[1];
+      if (!G.faces.some(f => Math.abs(f - z) < .35) || AX < Math.min(p[0], q[0]) || AX > Math.max(p[0], q[0])) return null;
+      return { x: AX, z, hw: GW, y0: Math.min(G.yS, G.yN) - .45 - Y0, y1: Math.max(G.yS, G.yN) + GH - Y0 } };
     // valbová střecha nad konvexním mnohoúhelníkem: hřeben A–B (body uvnitř), přesah ov
     const hipRoof = (P, y0, rise, axU, ov) => { const c = cen(P), Pq = P.map(p => { const dx = p[0] - c[0], dz = p[1] - c[1], l = Math.hypot(dx, dz) || 1; return [p[0] + dx / l * ov * 1.41, p[1] + dz / l * ov * 1.41] });
       let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9; const ux = axU[0], uz = axU[1]; for (const p of Pq) { const a = (p[0] - c[0]) * ux + (p[1] - c[1]) * uz, b = -(p[0] - c[0]) * uz + (p[1] - c[1]) * ux; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b) }
@@ -146,8 +232,9 @@
       // sokl od nejnižšího terénu po podlahu přízemí, nad ním fasáda (u konventu 4 patra textury = 17,5 m, jižní budova 2 patra)
       const yF = Math.min(Lw, yE - 2);
       for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length];
-        if (y0 < yF) wall(p, q, y0, yF, c, baseM, 12, (y0 - yF) / 4, 0);
-        wall(p, q, yF, yE, c, facMat[w.fac], tw, 0, 1) }
+        const hl = holeOf(w.n, p, q);
+        if (y0 < yF) wall(p, q, y0, yF, c, baseM, 12, (y0 - yF) / 4, 0, 0, hl);
+        wall(p, q, yF, yE, c, facMat[w.fac], tw, 0, 1, 0, hl) }
       // římsa: tenký bílý pás kolem
       { const Pq = P.map(p => { const dx = p[0] - c[0], dz = p[1] - c[1], l = Math.hypot(dx, dz) || 1; return [p[0] + dx / l * .5, p[1] + dz / l * .5] });
         for (let i = 0; i < Pq.length; i++) { const p = Pq[i], q = Pq[(i + 1) % Pq.length]; wall(p, q, yE - .55, yE + .05, c, whiteM, 4, 0, 1) } }
@@ -197,11 +284,12 @@
       K.towerTop = yl + 8.7 }
     // --- rizalit s obloučkovým štítem na západním nádvoří (jižní strana nádvoří = sever prelatury)
     { const Rz = RISALIT, z = Rz.z - Rz.d, Lp = lcOf(W.find(w => w.n === 'prelatura')) - Y0, yE = Lp + 17.5, [lo] = minmax(R(Rz.x - Rz.w / 2, Rz.z - Rz.d, Rz.x + Rz.w / 2, Rz.z), hR), y0 = lo - .5, c = [Rz.x, Rz.z + 3];
-      const P = R(Rz.x - Rz.w / 2, z, Rz.x + Rz.w / 2, Rz.z + .2); for (let i = 0; i < 4; i++) { const p = P[i], q = P[(i + 1) % 4]; wall(p, q, y0, yE, c, i === 0 ? facMat.k : whiteM, BAY * 4, 0, 1) }
+      const P = R(Rz.x - Rz.w / 2, z, Rz.x + Rz.w / 2, Rz.z + .2), G0 = GATES[0], rh = { x: AX, z, hw: GW, y0: G0.yN - .45 - Y0, y1: Math.max(G0.yS, G0.yN) + GH - Y0 };
+      for (let i = 0; i < 4; i++) { const p = P[i], q = P[(i + 1) % 4]; wall(p, q, y0, yE, c, i === 0 ? facMat.k : whiteM, BAY * 4, 0, 1, 0, i === 0 ? rh : i === 2 ? Object.assign({}, rh, { z: Rz.z + .2 }) : null) }
       const sh = new THREE.Shape(); sh.moveTo(-Rz.w / 2 - .4, 0); sh.absarc(0, -Rz.w * .25, Rz.w * .62, PI - .35, .35, true); sh.lineTo(Rz.w / 2 + .4, 0); sh.closePath();
       const me = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: Rz.d + .6, bevelEnabled: false }), whiteM); me.position.set(Rz.x, yE - .4, z - .3); me.castShadow = true; g.add(me);
       const ge = new THREE.CircleGeometry(.75, 18), ov = new THREE.Mesh(ge, glassM); ov.position.set(Rz.x, yE + 1.2, z - .32); ov.rotation.y = PI; g.add(ov);
-      const gate = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 4.2), glassM); gate.position.set(Rz.x, Math.max(y0 + .5, Lp) + 2.1, z - .02); gate.rotation.y = PI; g.add(gate) }
+    }
     // --- balustráda se sochami světců před jižní budovou: terén tu klesá k východu, pole mezi podstavci jsou proto odstupňovaná
     { const a = BAL.a, b = BAL.b, L = b[0] - a[0], N = BAL.n, xs = []; for (let k = 0; k < N; k++) xs.push(a[0] + 1 + k * (L - 2) / (N - 1));
       const bal = new THREE.LatheGeometry([[.001, 0], [.12, 0], [.08, .2], [.13, .45], [.07, .75], [.12, .9], [.001, .9]].map(p => new THREE.Vector2(p[0], p[1])), 6), BL = [];
@@ -212,6 +300,96 @@
         const fig = new THREE.Group(); fig.position.set(x, y + 2.8, a[1]); g.add(fig);
         const body = new THREE.Mesh(new THREE.CylinderGeometry(.22, .38, 1.5, 7), stoneM); body.position.y = .75; fig.add(body); const head = new THREE.Mesh(new THREE.SphereGeometry(.19, 8, 6), stoneM); head.position.y = 1.7; fig.add(head);
         const arm = new THREE.Mesh(new THREE.BoxGeometry(.14, .65, .14), stoneM); arm.position.set(.28, 1.15, .1); arm.rotation.z = (k % 2 ? -.7 : .5); fig.add(arm); fig.rotation.y = PI + (k - 3) * .08; fig.traverse(m => { m.castShadow = true }) } }
+
+    // ================================================================ průjezd, nádvoří, most, příkop, přehlídka
+    const alt = o.alt || hR, yG = v => v - Y0;
+    const cobT = TX(C(256, 256, (c, w, h) => { c.fillStyle = '#7d7a73'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) { const of = (y / 16) % 2 ? 8 : 0; for (let x = -of; x < w; x += 16) { const v = 118 + Math.random() * 40 | 0; c.fillStyle = 'rgb(' + v + ',' + (v - 3) + ',' + (v - 10) + ')'; c.beginPath(); c.roundRect ? c.roundRect(x + 1.5, y + 1.5, 13, 13, 4) : c.rect(x + 1.5, y + 1.5, 13, 13); c.fill() } } }));
+    const cobM = new THREE.MeshStandardMaterial({ map: cobT, roughness: .92, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    const gvT = TX(C(256, 256, (c, w, h) => { c.fillStyle = '#bba987'; c.fillRect(0, 0, w, h); for (let i = 0; i < 6000; i++) { const v = 150 + Math.random() * 70 | 0; c.fillStyle = 'rgba(' + v + ',' + (v - 10) + ',' + (v - 34) + ',.55)'; c.fillRect(Math.random() * w, Math.random() * h, 2, 2) } }));
+    const gvM = new THREE.MeshStandardMaterial({ map: gvT, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    const ssT = TX(C(256, 128, (c, w, h) => { c.fillStyle = '#b9ab8c'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 32) { const of = (y / 32) % 2 ? 32 : 0; for (let x = -of; x < w; x += 64) { const v = 165 + Math.random() * 30 | 0; c.fillStyle = 'rgb(' + v + ',' + (v - 8) + ',' + (v - 28) + ')'; c.fillRect(x + 1.5, y + 1.5, 61, 29) } } }));
+    const sandM = new THREE.MeshStandardMaterial({ map: ssT, roughness: .95 });   // pískovcové kvádry (most, zdi terasy)
+    const plasM = new THREE.MeshStandardMaterial({ color: 0xe9e0cb, roughness: .9, side: THREE.DoubleSide });
+    const lampM = new THREE.MeshStandardMaterial({ color: 0xfff1cf, emissive: 0xffd590, emissiveIntensity: 0, roughness: .4 }); NEM.push([lampM, 1.6]);
+    const ironM = new THREE.MeshStandardMaterial({ color: 0x2a2d30, roughness: .55, metalness: .5 });
+    // kvádr (osově rovnoběžný) do sloučených bufferů
+    const bbox = (m, cx, cy, cz, sx, sy, sz) => { const x0 = cx - sx / 2, x1 = cx + sx / 2, y0 = cy - sy / 2, y1 = cy + sy / 2, z0 = cz - sz / 2, z1 = cz + sz / 2, u = [0, 0], U = [1, 0], V = [1, 1], W2 = [0, 1];
+      quad(m, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], u, U, V, W2); quad(m, [x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], u, U, V, W2);
+      quad(m, [x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], u, U, V, W2); quad(m, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], u, U, V, W2);
+      quad(m, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], u, U, V, W2); quad(m, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], u, U, V, W2) };
+    // dlažba po buňkách 1 m po skutečném povrchu (alt = terén + jemná mřížka trasy + most)
+    { const HC = new Map(), hy = (x, z) => { const k = x * 4096 + z; let v = HC.get(k); if (v == null) HC.set(k, v = Math.max(alt(x, z), hR(x, z)) + .04); return v };
+      const cob = (x, z) => (inR(x, z, C1, 0) && !K.inMask(x, z, 0)) || (Math.abs(x - AX) < 4 && z < ENTRY.zS - .8 && z > ENTRY.zN - .5) || (Math.abs(x - AX) < GW + .1 && ((z < -229.8 && z > -252.8) || (z < -292 && z > -305.8)))
+        || (inR(x, z, C2, 0) && !K.inMask(x, z, 0)) || (x > TER.lane[0] && x < TER.lane[1] && z > TER.zN && z < TER.zS);
+      const grv = (x, z) => x > TER.x0 && x < TER.x1 && z > TER.zN && z < TER.zS && !(x > TER.lane[0] && x < TER.lane[1]);
+      for (let x = -420; x < -369; x++) for (let z = -376; z < -196; z++) { const cx = x + .5, cz = z + .5, m = cob(cx, cz) ? cobM : grv(cx, cz) ? gvM : null; if (!m) continue; const sc = m === cobM ? 3 : 4;
+        quad(m, [x, hy(x, z), z], [x, hy(x, z + 1), z + 1], [x + 1, hy(x + 1, z + 1), z + 1], [x + 1, hy(x + 1, z), z], [x / sc, z / sc], [x / sc, (z + 1) / sc], [(x + 1) / sc, (z + 1) / sc], [(x + 1) / sc, z / sc]) } }
+    // brány: portály s obloukem a klenákem, vnitřek průjezdu (omítka, strop, světla)
+    const portal = (G, z, dir) => { const fl = gateFloor(G, z) - Y0, top = Math.max(G.yS, G.yN) + GH - Y0, zc = z + dir * .22, b0 = fl - .5;
+      for (const sg of [-1, 1]) { bbox(whiteM, AX + sg * (GW + .38), (b0 + top + .7) / 2, zc, .76, top + .7 - b0, .44); bbox(whiteM, AX + sg * (GW + .38), b0 + .3, zc + dir * .05, .9, .6, .54) }
+      const sh = new THREE.Shape(), r = (GW * GW + 1) / 2, cy0 = -1 + 1 - r, a0 = Math.asin(GW / r); sh.moveTo(-GW - .76, -1); sh.lineTo(-GW, -1);
+      for (let k = 0; k <= 10; k++) { const a = -a0 + 2 * a0 * k / 10; sh.lineTo(Math.sin(a) * r, cy0 + Math.cos(a) * r) } sh.lineTo(GW + .76, -1); sh.lineTo(GW + .76, .7); sh.lineTo(-GW - .76, .7); sh.closePath();
+      const me = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: .44, bevelEnabled: false }), whiteM); me.position.set(AX, top, zc - .22); me.castShadow = true; g.add(me);
+      bbox(whiteM, AX, top + .1, zc + dir * .08, .7, 1.1, .6); bbox(stoneM, AX, top + 1.05, zc + dir * .05, 3.2, .5, .5) };
+    portal(GATES[0], GATES[0].zS, 1); portal(GATES[0], RISALIT.z - RISALIT.d, -1); portal(GATES[1], GATES[1].zS, 1); portal(GATES[1], GATES[1].zN, -1);
+    for (const G of GATES) { const zA = G === GATES[0] ? G.zS : G.zS, zB = G === GATES[0] ? RISALIT.z - RISALIT.d : G.zN, ceil = Math.max(G.yS, G.yN) + GH - Y0, f0 = Math.min(G.yS, G.yN) - .6 - Y0, zc = (zA + zB) / 2;
+      wall([AX - GW, zA], [AX - GW, zB], f0, ceil, [AX - GW - 5, zc], plasM, 6, 0, 1); wall([AX + GW, zA], [AX + GW, zB], f0, ceil, [AX + GW + 5, zc], plasM, 6, 0, 1);
+      quad(plasM, [AX - GW, ceil, zA], [AX + GW, ceil, zA], [AX + GW, ceil, zB], [AX - GW, ceil, zB], [0, 0], [1, 0], [1, 1], [0, 1]);
+      for (let z = zA - 3; z > zB + 1; z -= 6) bbox(lampM, AX, ceil - .08, z, .5, .12, .9) }
+    // kašna na západním nádvoří: osmiboká nádrž, sloup s miskou
+    { const y = hR(FOUNT.x, FOUNT.z) - .1; lathe([[.001, 0], [FOUNT.r, 0], [FOUNT.r, .75], [FOUNT.r - .3, .75], [FOUNT.r - .3, .35], [.001, .35]], 8, sandM, FOUNT.x, y, FOUNT.z, PI / 8);
+      const wv = new THREE.Mesh(new THREE.CircleGeometry(FOUNT.r - .3, 16), new THREE.MeshStandardMaterial({ color: 0x4f8fb8, roughness: .06, metalness: .3 })); wv.rotation.x = -PI / 2; wv.position.set(FOUNT.x, y + .62, FOUNT.z); g.add(wv);
+      lathe([[.001, 0], [.35, 0], [.25, .3], [.22, 1.6], [.9, 1.75], [.95, 1.95], [.001, 1.9]], 10, sandM, FOUNT.x, y + .35, FOUNT.z); lathe([[.001, 0], [.18, 0], [.12, .5], [.22, .7], [.001, .9]], 8, stoneM, FOUNT.x, y + 2.25, FOUNT.z) }
+    // kamenný most přes příkop: bok se dvěma oblouky (profil vytažený přes šířku mostu), paluba z kostek, plné zábradlí s krycí deskou, podstavce s vázami
+    { const B = BRIDGE, L = B.zS - B.zN, dy = s2 => yG(deckY(B.zS - s2)), ya = dy(0), yb = dy(L), sh = new THREE.Shape();
+      sh.moveTo(0, ya); sh.lineTo(L, yb); const bot = []; for (let s2 = L; s2 >= -.01; s2 -= 1) bot.push([s2, Math.min(hR(AX - B.hw, B.zS - s2), hR(AX + B.hw, B.zS - s2)) - .8]);
+      for (const p of bot) sh.lineTo(Math.max(0, p[0]), p[1]); sh.closePath();
+      const hb = (s0, s1) => { let m = -1e9; for (const p of bot) if (p[0] >= s0 && p[0] <= s1) m = Math.max(m, p[1]); return m + .8 + .35 };
+      for (const [s0, s1] of [[6.2, 13.6], [16.0, 23.4]]) { const r = (s1 - s0) / 2, mid = (s0 + s1) / 2, crown = Math.min(dy(s0), dy(s1)) - 1.0, spr = crown - r, h0 = hb(s0, s1); if (spr <= h0 + .3) continue;
+        const ho = new THREE.Path(); ho.moveTo(s0, h0); ho.lineTo(s1, h0); ho.lineTo(s1, spr); for (let k = 1; k < 12; k++) { const a = PI * k / 12; ho.lineTo(mid + Math.cos(a) * r, spr + Math.sin(a) * r) } ho.lineTo(s0, spr); ho.closePath(); sh.holes.push(ho) }
+      const ge = new THREE.ExtrudeGeometry(sh, { depth: 2 * B.hw, bevelEnabled: false }), bm = new THREE.Mesh(ge, sandM); bm.position.set(AX - B.hw, 0, B.zS); bm.rotation.y = PI / 2; bm.castShadow = bm.receiveShadow = true; g.add(bm);
+      const zt = s2 => B.zS - s2;
+      quad(cobM, [AX - B.hw + .45, dy(0) + .03, zt(0)], [AX - B.hw + .45, dy(L) + .03, zt(L)], [AX + B.hw - .45, dy(L) + .03, zt(L)], [AX + B.hw - .45, dy(0) + .03, zt(0)], [0, 0], [0, L / 3], [(2 * B.hw - .9) / 3, L / 3], [(2 * B.hw - .9) / 3, 0]);
+      for (const sg of [-1, 1]) { const xi = AX + sg * (B.hw - .45), xo = AX + sg * B.hw, A = dy(0), Bq = dy(L);
+        quad(sandM, [xi, A, zt(0)], [xo, A, zt(0)], [xo, Bq, zt(L)], [xi, Bq, zt(L)], [0, 0], [.2, 0], [.2, 4], [0, 4]);
+        for (const [x, n] of [[xi, -sg], [xo, sg]]) { const pts = n > 0 ? [[x, A, zt(0)], [x, Bq, zt(L)], [x, Bq + 1.05, zt(L)], [x, A + 1.05, zt(0)]] : [[x, Bq, zt(L)], [x, A, zt(0)], [x, A + 1.05, zt(0)], [x, Bq + 1.05, zt(L)]];
+          quad(sandM, pts[0], pts[1], pts[2], pts[3], [0, 0], [L / 4, 0], [L / 4, .5], [0, .5]) }
+        quad(whiteM, [xi - sg * .06, A + 1.05, zt(0)], [xo + sg * .06, A + 1.05, zt(0)], [xo + sg * .06, Bq + 1.05, zt(L)], [xi - sg * .06, Bq + 1.05, zt(L)], [0, 0], [1, 0], [1, 1], [0, 1]);
+        for (const s2 of [0, L]) { const yy = dy(s2); bbox(sandM, AX + sg * (B.hw - .22), yy + .7, zt(s2) + (s2 ? -.35 : .35), .8, 1.4, .8); lathe([[.001, 0], [.3, .05], [.2, .35], [.34, .6], [.12, .85], [.001, .95]], 8, stoneM, AX + sg * (B.hw - .22), yy + 1.4, zt(s2) + (s2 ? -.35 : .35)) } } }
+    // přehlídková terasa: štěrk, opěrná zeď na západě, kamenné zdi s balustrádou nad příkopem, na východě a severu, lucerny, prapory, cedule
+    { const T = TER, y = yG(T.y), BLS = [];
+      const swall = (p, q, ya, yb, c) => wall(p, q, ya, yb, c, sandM, 4, 0, (yb - ya) / 2);
+      swall([T.x0, T.zS], [AX - BRIDGE.hw, T.zS], y - 7, y, [AX, T.zS - 5]); swall([AX + BRIDGE.hw, T.zS], [T.x1, T.zS], y - 7, y, [AX, T.zS - 5]);
+      swall([T.x1, T.zS], [T.x1, T.zN], y - 6, y, [T.x1 - 5, (T.zS + T.zN) / 2]); swall([T.x0, T.zN], [T.x1, T.zN], y - 5, y, [(T.x0 + T.x1) / 2, T.zN + 5]);
+      wall([T.x0, T.zS], [T.x0, T.zN], y - .3, y + 3.2, [T.x0 - 5, (T.zS + T.zN) / 2], sandM, 4, 0, 1.75); bbox(whiteM, T.x0 - .25, y + 3.3, (T.zS + T.zN) / 2, .8, .25, T.zS - T.zN);
+      const balu = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, n = Math.max(1, Math.round(L / 3)), seg = L / n, ax = Math.abs(ux) > .5;
+        bbox(whiteM, (x0 + x1) / 2, y + .12, (z0 + z1) / 2, ax ? L : .55, .24, ax ? .55 : L); bbox(whiteM, (x0 + x1) / 2, y + 1.03, (z0 + z1) / 2, ax ? L : .5, .16, ax ? .5 : L);
+        for (let k = 0; k <= n; k++) { const x = x0 + ux * seg * k, z = z0 + uz * seg * k; bbox(whiteM, x, y + .55, z, .48, 1.1, .48); if (k < n) for (let t = .45; t < seg - .3; t += .42) BLS.push([x + ux * t, z + uz * t]) } };
+      balu(T.x0 + .3, T.zS, AX - BRIDGE.hw - .1, T.zS); balu(AX + BRIDGE.hw + .1, T.zS, T.x1, T.zS); balu(T.x1, T.zS, T.x1, T.zN); balu(T.x1, T.zN, T.x0 + .3, T.zN);
+      const bg = new THREE.LatheGeometry([[.001, 0], [.1, 0], [.07, .16], [.11, .36], [.06, .6], [.1, .72], [.001, .72]].map(p => new THREE.Vector2(p[0], p[1])), 5), im = new THREE.InstancedMesh(bg, whiteM, BLS.length), m4 = new THREE.Matrix4();
+      BLS.forEach((q, i) => { m4.makeTranslation(q[0], y + .24, q[1]); im.setMatrixAt(i, m4) }); g.add(im);
+      // vázy na rozích, lucerny na sloupech
+      for (const [x, z] of [[T.x0 + .3, T.zS], [T.x1, T.zS], [T.x1, T.zN], [T.x0 + .3, T.zN]]) lathe([[.001, 0], [.28, .05], [.18, .3], [.32, .55], [.1, .8], [.001, .9]], 8, stoneM, x, y + 1.1, z);
+      for (const [x, z] of [[T.x0 + 1.2, T.zS - 1.2], [T.x0 + 1.2, T.zN + 1.2], [T.x1 - 1.2, T.zN + 1.2], [T.x1 - 1.2, -352.5], [T.lane[0] - .6, T.zS - 1.2], [T.x0 + 1.2, -351]]) {
+        bbox(ironM, x, y + 1.6, z, .16, 3.2, .16); bbox(ironM, x, y + .15, z, .5, .3, .5); bbox(lampM, x, y + 3.45, z, .42, .55, .42); bbox(ironM, x, y + 3.82, z, .55, .18, .55) }
+      // prapory u příjezdu z mostu
+      const ban = TX(C(128, 512, (c, w, h) => { c.fillStyle = '#7b1f24'; c.fillRect(0, 0, w, h); c.fillStyle = '#d8b04a'; c.fillRect(8, 8, w - 16, 6); c.fillRect(8, h - 14, w - 16, 6); c.save(); c.translate(w / 2, h / 2); c.rotate(-PI / 2); c.fillStyle = '#f4ead0'; c.font = 'bold 54px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PŘEHLÍDKA', 0, 0); c.restore() }));
+      const banM = new THREE.MeshStandardMaterial({ map: ban, roughness: .8 });
+      for (const sg of [-1, 1]) { const x = AX + sg * (BRIDGE.hw + 1.1), z = T.zS - 1.0; bbox(ironM, x, y + 3.2, z, .14, 6.4, .14); bbox(goldM, x, y + 6.5, z, .22, .22, .22);
+        for (const fz of [1, -1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 3.6), banM); p.position.set(x - sg * .62, y + 4.3, z + fz * .02); p.rotation.y = fz > 0 ? 0 : PI; g.add(p) } }
+      // cedule na severním konci uličky (vidět z mostu)
+      const sgT = TX(C(512, 192, (c, w, h) => { c.fillStyle = '#f2ede2'; c.fillRect(0, 0, w, h); c.strokeStyle = '#8f7a4f'; c.lineWidth = 8; c.strokeRect(10, 10, w - 20, h - 20); c.fillStyle = '#3a3226'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.font = 'bold 66px Georgia'; c.fillText('PŘEHLÍDKA', w / 2, h * .42); c.font = 'italic 32px Georgia'; c.fillText('Klášterní zahrada · výstava aut', w / 2, h * .74) }));
+      bbox(sandM, AX, y + .9, T.zN + .9, 4.6, 1.8, .7); const pl = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.58), new THREE.MeshStandardMaterial({ map: sgT, roughness: .7 })); pl.position.set(AX, y + 2.65, T.zN + 1.0); g.add(pl);
+      bbox(whiteM, AX, y + 1.85, T.zN + .9, 4.9, .12, .9); bbox(whiteM, AX, y + 3.5, T.zN + .9, 4.9, .14, .5); for (const sg of [-1, 1]) bbox(whiteM, AX + sg * 2.3, y + 2.65, T.zN + .9, .3, 1.7, .5);
+      // výstavní místa: kamenné rámy a čísla (atlas 7 × 4)
+      const CL = SPN, RW = ROWS.length, aT = TX(C(128 * CL, 192 * RW, (c, w, h) => { c.clearRect(0, 0, w, h); for (let i = 0; i < CL * RW; i++) { const ox = (i % CL) * 128, oy = Math.floor(i / CL) * 192;
+          c.fillStyle = 'rgba(96,90,78,.97)'; c.fillRect(ox, oy, 10, 192); c.fillRect(ox + 118, oy, 10, 192); c.fillRect(ox, oy + 182, 128, 10); c.fillStyle = 'rgba(238,232,218,.97)'; c.fillRect(ox + 28, oy + 112, 72, 64);
+          c.strokeStyle = 'rgba(96,90,78,.97)'; c.lineWidth = 4; c.strokeRect(ox + 28, oy + 112, 72, 64); c.fillStyle = '#2f2a24'; c.font = 'bold 50px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(SP1 + i), ox + 64, oy + 149) } }));
+      const aM = new THREE.MeshStandardMaterial({ map: aT, transparent: true, roughness: .85, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
+      ROWS.forEach((r, ri) => { for (let k = 0; k < CL; k++) { const x0 = SPX0 + k * SPW, x1 = x0 + SPW, i = ri * CL + k, cu = i % CL, cr = Math.floor(i / CL), N = r.f === 'N', yy = y + .05;
+          const uv = (x, z) => { const uu = N ? (x1 - x) / SPW : (x - x0) / SPW, vl = N ? (r.zS - z) / (r.zS - r.zN) : (z - r.zN) / (r.zS - r.zN); return [(cu + uu) / CL, 1 - (cr + 1 - (1 - vl)) / RW] };
+          quad(aM, [x0, yy, r.zN], [x0, yy, r.zS], [x1, yy, r.zS], [x1, yy, r.zN], uv(x0, r.zN), uv(x0, r.zS), uv(x1, r.zS), uv(x1, r.zN)) } }) }
     // --- sestavení bufferů
     for (const [m, B] of BUF) { const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(B.u, 2)); ge.computeVertexNormals(); const me = new THREE.Mesh(ge, m); me.castShadow = true; me.receiveShadow = true; g.add(me) }
     return { group: g, night: NEM }

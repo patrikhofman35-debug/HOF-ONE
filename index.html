@@ -4420,6 +4420,7 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
   const FARM=D.farm.map(f=>{const P=[],Yp=[];for(let i=0;i<f[1].length;i+=3){P.push([f[1][i],f[1][i+1]]);Yp.push(f[1][i+2]-Y0)}return{t:f[0],P,Y:D.rprof?Yp:null}});
   for(const f of FARM)for(let i=0;i<f.P.length-1;i++)addSeg(f.P[i][0],f.P[i][1],f.P[i+1][0],f.P[i+1][1],f.t==='p'?2.2:2.5,f.t==='p'?1:2,f);
   const GDN=(D.garden||[]).map(P=>{const o=[];for(let i=0;i<P.length;i+=2)o.push([P[i],P[i+1]]);return o});for(const P of GDN)for(let i=0;i<P.length-1;i++)addSeg(P[i][0],P[i][1],P[i+1][0],P[i+1][1],1.7,1,'garden');
+  if(KL&&KL.segs)try{for(const q of KL.segs())addSeg(q[0],q[1],q[2],q[3],q[4],0,'klaster')}catch(e){console.warn('klášter – povrch',e)}
   const TRL=D.tracks.trial.map(p=>[p[0],p[1],p[2]-Y0]),MUDP=D.tracks.mud.map(p=>[p[0],p[1],p[2]-Y0]);
   for(let i=0;i<TRL.length-1;i++)addSeg(TRL[i][0],TRL[i][1],TRL[i+1][0],TRL[i+1][1],3.2,6,'trial');
   for(let i=0;i<MUDP.length;i++){const a=MUDP[i],b=MUDP[(i+1)%MUDP.length];addSeg(a[0],a[1],b[0],b[1],5.2,4,'mud')}
@@ -4445,6 +4446,8 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
     for(const r of ROADS)if(!r.Y)r.Y=profY(r.P,12);for(const f of FARM)if(!f.Y)f.Y=profY(f.P,10);
     const LIN=[];for(const r of ROADS)LIN.push({P:r.P,Y:r.Y,R0:r.P.map((p,i)=>r.HW[i]+(r.SW[i]>.3?r.SW[i]:0)),sh:4.2,bl:6});
     for(const f of FARM)LIN.push({P:f.P,Y:f.Y,R0:f.P.map(()=>f.t==='p'?2.2:2.5),sh:3,bl:4});GDN.forEach((P,k)=>LIN.push({P,Y:D.gardenY&&D.gardenY[k]&&D.gardenY[k].length===P.length?D.gardenY[k].map(v=>v-Y0):profY(P,8),R0:P.map(()=>1.7),sh:1.5,bl:3}));
+    // průjezd klášterem: vjezd, nádvoří, průjezdy branami, přehlídková terasa (vodorovně napříč jako silnice)
+    if(KL&&KL.lins)try{const ry=(x,z)=>{let b=null;for(const r of ROADS)for(let i=0;i<r.P.length;i++){const d=Math.hypot(r.P[i][0]-x,r.P[i][1]-z);if(!b||d<b[0])b=[d,r.Y[i]]}return b&&b[0]<12?b[1]:null};for(const l of KL.lins(Y0,ry))LIN.push(l)}catch(e){console.warn('klášter – plochy',e)}
     // příjezd k domu tvůrce: plynulá rampa z chodníku na úroveň pozemku (16 m široký vjezd do garáže) a pěšina k brance
     {const Hd=D.home,Wp=(u,v)=>[Hd.ox+Hd.dx*u+Hd.nx*v,Hd.oz+Hd.dz*u+Hd.nz*v],yh=Hd.y-Y0,m=Wp(13,-6);let best=null;for(const r of ROADS)for(let i=0;i<r.P.length;i++){const d=Math.hypot(r.P[i][0]-m[0],r.P[i][1]-m[1]);if(!best||d<best[0])best=[d,r,i]}
       if(best&&best[0]<12){const r=best[1],i=best[2],yr=r.Y[i],ve=(r.P[i][0]-Hd.ox)*Hd.nx+(r.P[i][1]-Hd.oz)*Hd.nz+r.HW[i]+(r.SW[i]>.3?r.SW[i]:0);Hd.ve=ve;
@@ -4483,6 +4486,7 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
       for(let iz=Math.floor(za);iz<=Math.ceil(zb);iz++)for(let ix=Math.floor(xa);ix<=Math.ceil(xb);ix++){if(!pip(ix,iz,pf)||onB(ix,iz))continue;const tx=Math.floor(ix/RGT),tz=Math.floor(iz/RGT),T=tile(tx,tz),qq=(iz-tz*RGT)*RGN+(ix-tx*RGT);if(T.m[qq]<1)put(ix,iz,1-T.m[qq],yP(ix,iz))}
       for(let jj=Math.max(0,Math.floor((za-z0)/RC));jj<=Math.min(NZ,Math.ceil((zb-z0)/RC));jj++)for(let ii=Math.max(0,Math.floor((xa-x0)/RC));ii<=Math.min(NX,Math.ceil((xb-x0)/RC));ii++){const x=x0+ii*RC,z=z0+jj*RC;if(!pip(x,z,pf))continue;const k=jj*NW+ii;if(PROT[k]||onB(x,z))continue;const c=Math.max(0,1-CW[k]);if(c>0){CS[k]+=c*yP(x,z);CW[k]+=c}if(AW[k]<=0){AT[k]=yP(x,z);AW[k]=1;WM[k]=1}}}
     for(let k=0;k<NN;k++)if(AW[k]>0){let h=H0[k]*(1-WM[k])+AT[k]/AW[k]*WM[k];if(CW[k]>0){const c=Math.min(1,CW[k]);h=h*(1-c)+CS[k]/CW[k]*c}H[k]=h}
+    if(KL&&KL.carve)try{KL.carve(H,{x0,z0,RC,NW,NX,NZ})}catch(e){console.warn('klášter – příkop',e)}
     for(const[kk,T]of RG){T.co=T.ow=null;const tx=Math.floor(kk/1024)-512,tz=kk%1024-512;for(let lz=0;lz<RGN;lz++)for(let lx=0;lx<RGN;lx++){const q=lz*RGN+lx,w=T.m[q];if(w>0){T.h[q]/=w;T.m[q]=Math.min(1,w)}else{T.h[q]=lerpR(H,tx*RGT+lx,tz*RGT+lz);T.m[q]=0}}}
     HLW=new Float32Array(NN);for(let k=0;k<NN;k++)if(WM[k]>.97)HLW[k]=.06}
   // povrch silnice v bodě: h = výška z terénního rastru, vrací dorovnanou výšku (a do RGG gradient silnice a váhu)
@@ -4515,6 +4519,7 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
   // ---- 5) mosty: paluba nad řekou (ground vrací výšku paluby) ----
   const BRG=D.bridges.map(b=>{let [ax,az,ay,bx,bz,by,w,main]=b;const L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,sl=(by-ay)/L;ax-=ux*2.5;az-=uz*2.5;bx+=ux*2.5;bz+=uz*2.5;
     return{ax,az,bx,bz,ay:D.rprof?ay-Y0-sl*2.5:hRaw(ax,az),by:D.rprof?by-Y0+sl*2.5:hRaw(bx,bz),L:L+5,ux,uz,hw:w/2+.9,main:!!main,wl:b[8]-Y0}});
+  if(KL&&KL.bridge)try{BRG.push(KL.bridge(Y0))}catch(e){console.warn('klášter – most',e)}
   const deckAt=(x,z)=>{for(const b of BRG){const dx=x-b.ax,dz=z-b.az,t=dx*b.ux+dz*b.uz;if(t<0||t>b.L)continue;const n=Math.abs(-dx*b.uz+dz*b.ux);if(n>b.hw)continue;return{y:b.ay+(b.by-b.ay)*t/b.L,w:sm((b.hw-n)/.4),b,t}}return null};
   const deckW=(x,z)=>{const d=deckAt(x,z);return d?d.w:0};
   const deckMix=(d,m)=>d.w*(1-m*(1-sm(Math.min(d.t,d.b.L-d.t)/4)));
@@ -4568,7 +4573,7 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
     sp.forEach((q,i)=>{q.n=i+1;q.x0=X(q.a0);q.x1=X(q.a1);q.z0=Z(q.b0);q.z1=Z(q.b1);q.cx=(q.x0+q.x1)/2;q.cz=(q.z0+q.z1)/2});
     ELV.meet={y:GY+yR,spots:sp,lamps:[[.9,12],[.9,24],[63.1,12],[63.1,21],[6,.9],[58,.9]].map(q=>[X(q[0]),Z(q[1])])};for(const l of ELV.meet.lamps)BOX(l[0],GY+yR+2.5,l[1],.13,2.5,.13,0)}
   // zábradlí mostů
-  for(const b of BRG){const n=Math.max(1,Math.ceil(b.L/6)),len=b.L/n,yaw=-Math.atan2(b.uz,b.ux);for(let q=0;q<n;q++){const t=(q+.5)*len,cx=b.ax+b.ux*t,cz=b.az+b.uz*t,y=b.ay+(b.by-b.ay)*t/b.L;for(const sg of[-1,1])BOX(cx-b.uz*sg*(b.hw-.15),y+.55,cz+b.ux*sg*(b.hw-.15),len/2+.05,.55,.12,yaw)}}
+  for(const b of BRG){if(b.kl)continue;const n=Math.max(1,Math.ceil(b.L/6)),len=b.L/n,yaw=-Math.atan2(b.uz,b.ux);for(let q=0;q<n;q++){const t=(q+.5)*len,cx=b.ax+b.ux*t,cz=b.az+b.uz*t,y=b.ay+(b.by-b.ay)*t/b.L;for(const sg of[-1,1])BOX(cx-b.uz*sg*(b.hw-.15),y+.55,cz+b.ux*sg*(b.hw-.15),len/2+.05,.55,.12,yaw)}}
   // dominanty a drobnosti na náměstí
   const LM=D.lm,ly=p=>hRaw(p[0],p[1]);
   for(const[k,w,h]of[['tower_vojtech',9,40],['petr',8,32],['vaclav',6,24],['duch',5,20]])if(LM[k]&&!(KL&&k==='tower_vojtech')){const p=LM[k];BOX(p[0],ly(p)+h/2,p[1],w/2,h/2+1,w/2,0)}
@@ -4597,7 +4602,7 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
   const nearFeat=(x,z,m)=>{const l=LH.get(lk(Math.floor(x/LC)+4096,Math.floor(z/LC)+4096));if(l)for(const s of l)if(segQ(x,z,s)[0]<s.hw+m)return true;return false};
   const onRally=(x,z)=>{const n=T.nearest(x,z);return n>=0&&T.nd<HALF+3};
   for(const t of D.t){const x=t[0],z=t[1];if(nearFeat(x,z,1.2)||deckW(x,z)>0)continue;const sz=.7+rnd()*.6;T.trees.push([x,z,sz,0]);boxes.push({cx:x,cy:hRaw(x,z)+2.7,cz:z,hx:.32*sz,hy:3,hz:.32*sz,yaw:0,c:1,s:0})}
-  const OBJS=[];for(const o of D.obj||[]){const ty=o[0],x=o[1],z=o[2],yaw=o[3]||0,s=o[4]||1;if(KL&&KL.inMask(x,z,1.5))continue;if((ty==='tree'||ty==='pine'||ty==='bush')&&(deckW(x,z)>0||nearFeat(x,z,1.2)))continue;
+  const OBJS=[];for(const o of D.obj||[]){const ty=o[0],x=o[1],z=o[2],yaw=o[3]||0,s=o[4]||1;if(KL&&(KL.inMask(x,z,1.5)||KL.clearAt(x,z)))continue;if((ty==='tree'||ty==='pine'||ty==='bush')&&(deckW(x,z)>0||nearFeat(x,z,1.2)))continue;
     if(ty==='tree'||ty==='pine'){if(nearFeat(x,z,.8))continue;T.trees.push([x,z,s,0,ty==='pine'?0:1]);boxes.push({cx:x,cy:hRaw(x,z)+2.7,cz:z,hx:.32*s,hy:3,hz:.32*s,yaw:0,c:1,s:0});continue}
     const C=OBJC[ty];if(C===undefined)continue;OBJS.push([ty,x,z,yaw,s]);if(C){const y=hGround(x,z);boxes.push({cx:x,cy:y+C[2]*s/2,cz:z,hx:C[0]*s,hy:C[2]*s/2,hz:C[1]*s,yaw,c:Math.cos(yaw),s:Math.sin(yaw)})}}
   W_OBJS=OBJS;
@@ -4661,7 +4666,7 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
         const f=fr(GR,bs);apr.gate={x:f.x,z:f.z,yaw:f.yaw,tx:f.tx,tz:f.tz,w:f.w,y:hGround(f.x,f.z)};const o=f.w+2.6,bx=f.x+f.tz*o,bz=f.z-f.tx*o;apr.gate.bx=bx;apr.gate.bz=bz;BOX(bx,apr.gate.y+1.4,bz,1.6,1.4,1.3,f.yaw);
         for(const sg of[-1,1]){const x=f.x-f.tz*sg*(f.w+.5),z=f.z+f.tx*sg*(f.w+.5);BOX(x,apr.gate.y+.6,z,.2,.6,.2,0)}}}
       W_APR=apr}}catch(e){console.warn('příjezd k letišti',e)}
-  for(const t of D.f){const x=t[0],z=t[1];if(nearFeat(x,z,2)||onRally(x,z)||(KL&&KL.inMask(x,z,2)))continue;const sz=.9+rnd()*.6;T.trees.push([x,z,sz,1]);boxes.push({cx:x,cy:hRaw(x,z)+2.7,cz:z,hx:.36*sz,hy:3,hz:.36*sz,yaw:0,c:1,s:0})}
+  for(const t of D.f){const x=t[0],z=t[1];if(nearFeat(x,z,2)||onRally(x,z)||(KL&&(KL.inMask(x,z,2)||KL.clearAt(x,z))))continue;const sz=.9+rnd()*.6;T.trees.push([x,z,sz,1]);boxes.push({cx:x,cy:hRaw(x,z)+2.7,cz:z,hx:.36*sz,hy:3,hz:.36*sz,yaw:0,c:1,s:0})}
   for(let i=6;i<TRL.length-6;i+=5){if(rnd()>.5)continue;const a=TRL[i],b=TRL[i+1],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,s=rnd()<.5?-1:1,off=3.6+rnd()*3,x=a[0]-dz/l*off*s,z=a[1]+dx/l*off*s,sz=.5+rnd()*.9,yaw=rnd()*6.28;
     T.rocks.push([x,z,sz,yaw,0]);boxes.push({cx:x,cy:hRaw(x,z)+sz*.55,cz:z,hx:sz*.95,hy:sz*.7,hz:sz*.85,yaw,c:Math.cos(yaw),s:Math.sin(yaw)})}
   const CS=10,hash=new Map(),key=(a,b)=>a*8192+b;
@@ -4706,7 +4711,7 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
   W.alt=hGround;W.hRaw=hRaw;W.OBJS=W_OBJS;W.rgAt=(x,z)=>{const h=rgAt(x,z,hRaw(x,z));return RGG.m>0?h:null};W.LIN=W_LIN;W.RG=RG;W.deckAt=deckAt;W.deckW=deckW;W.featAt=featAt;W.rivNear=rivNear;
   W.plane=(x,z)=>h6(Math.max(x0,Math.min(x0+NX*RC,x)),Math.max(z0,Math.min(z0+NZ*RC,z)));W.ySnow=1e9;W.yRock0=1e4;W.yRock1=1e4;W.snowF=9;W.lakeE=()=>9;W.LE=[];W.sectors=T.sectors;W.pads=[];
   W.STR=[];W.town={bl:[],lamps:[],fount:null};W.GA=GA;W.ELV=ELV;W.drv=DRV;W.D=D;W.ROADS=ROADS;W.NET=NET;W.APR=W_APR;W.FENCE=W_FENCE;W.GTREES=W_GTREES;W.FARM=FARM;W.BRG=BRG;W.TRL=TRL;W.MUDP=MUDP;W.GDN=GDN;W.MQ=MQ;W.mqIn=mqIn;W.PH=PH;W.RAISE=RAISE;W.PARKED=PARKED;W.rIn=rIn;W.RVP=RVP;W.RVW=RVW;W.RVL=RVL;W.PK=[PK[0],PK[1],PKy];W.AIR=AIR;W.HOME=HM;W.pip=pip;
-  W.noTree=(x,z)=>true;W.noCow=(x,z)=>Math.hypot(x,z)<1300;W.meet=ELV.meet;
+  W.noTree=(x,z)=>true;W.noCow=(x,z)=>Math.hypot(x,z)<1300;W.meet=ELV.meet;W.meetX=KL&&KL.showSpots?KL.showSpots(Y0):null;
   W.inHouse=(x,z,m)=>false;
   // admin: spawn doma – na příjezdu před proskleně garáží, čelem k bráně do ulice
   W.homeSpawn=(avoid,L)=>{const p=HM.W(13,6.2),yaw=Math.atan2(HM.nz,-HM.nx),f=[Math.cos(yaw),-Math.sin(yaw)],h=(L||4.5)/2;if((avoid||[]).some(a=>Math.hypot(a[0]-p[0],a[1]-p[1])<6))return null;return{x:p[0]-f[0]*h,z:p[1]-f[1]*h,yaw}};
@@ -4727,7 +4732,8 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
     W.poi=[Object.assign(dc(h),{ic:'🏁',n:'Race Hub',c:'#27e0d0',key:1}),Object.assign(dc(w),{ic:'🔧',n:'Dílna',c:'#f2b705',key:1}),{x:GA.x+GA.L+3,z:GA.z+17,ic:'P',n:'Parkovací dům · sraz',c:'#3b7be0',key:1},Object.assign(dc(s),{ic:'🚗',n:'Autosalon',c:'#e8e8ff',key:1}),
       {x:Z.drag.x,z:Z.drag.z,ic:'⏱',n:'Čtvrtka',c:'#ff6a3d'},{x:Z.city.x,z:Z.city.z,ic:'🏙',n:'Uličky',c:'#ff6a3d'},{x:Z.rally.x,z:Z.rally.z,ic:'🌲',n:'Rally okruh',c:'#ff6a3d'},{x:Z.ford.x,z:Z.ford.z,ic:'💧',n:'Bahno',c:'#ff6a3d'},{x:Z.trial.x,z:Z.trial.z,ic:'⛰',n:'Trial',c:'#ff6a3d'},
       {x:PK[0],z:PK[1],ic:'▲',n:'Broumovka 800 m',c:'#d6c9a8'},{x:AIR.x-200,z:AIR.z,ic:'✈',n:'Letiště',c:'#ffb020'},{x:HM.W(0,23)[0],z:HM.W(0,23)[1],ic:'★',n:'Dům tvůrce',c:'#27e0d0'},
-      ...(PO('Mírové náměstí')?[{x:PO('Mírové náměstí')[0],z:PO('Mírové náměstí')[1],ic:'⛪',n:'Mírové nám.',c:'#d6c9a8'}]:[]),...(PO('Benediktinský klášter')?[{x:PO('Benediktinský klášter')[0],z:PO('Benediktinský klášter')[1],ic:'✝',n:'Klášter',c:'#d6c9a8'}]:[])]}
+      ...(PO('Mírové náměstí')?[{x:PO('Mírové náměstí')[0],z:PO('Mírové náměstí')[1],ic:'⛪',n:'Mírové nám.',c:'#d6c9a8'}]:[]),...(PO('Benediktinský klášter')?[{x:PO('Benediktinský klášter')[0],z:PO('Benediktinský klášter')[1],ic:'✝',n:'Klášter',c:'#d6c9a8'}]:[]),
+      ...(KL&&KL.TER?[{x:(KL.TER.x0+KL.TER.x1)/2,z:(KL.TER.zN+KL.TER.zS)/2,ic:'🏛',n:'Přehlídka · zahrada',c:'#d8b04a',key:1}]:[])]}
   W.miniFollow=1;W.miniSB=typeof MOB!=='undefined'&&MOB?.55:.85;
   // ---- 12) náhodný start po městě: pravý pruh širších ulic, mimo křižovatky a startovní zóny ----
   {const SP=[],zones=Object.values(W.raceZones),ends=[];for(const r of ROADS){ends.push(r.P[0],r.P[r.P.length-1])}
@@ -4757,6 +4763,7 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
     for(const f of FARM){g.strokeStyle=f.t==='p'?'#c7b089':'#8a6c4c';g.lineWidth=Math.max(1,3.6*s);g.beginPath();f.P.forEach((p,i)=>g[i?'lineTo':'moveTo'](X(p[0]),Z(p[1])));g.stroke()}
     g.strokeStyle='#5ea4cf';for(let i=0;i<RVP.length-1;i++){g.lineWidth=Math.max(1.5,RVW[i]*2*s);g.beginPath();g.moveTo(X(RVP[i][0]),Z(RVP[i][1]));g.lineTo(X(RVP[i+1][0]),Z(RVP[i+1][1]));g.stroke()}
     g.fillStyle='rgba(205,150,120,.95)';for(const b of BLD){const P=b[9];g.beginPath();for(let i=0;i<P.length;i+=2)g[i?'lineTo':'moveTo'](X(P[i]),Z(P[i+1]));g.closePath();g.fill()}
+    if(KL&&KL.mini)try{KL.mini(g,X,Z,s)}catch(e){}
     for(const r of ROADS){g.strokeStyle=r.main?'#f1d27a':'#d9dce2';g.lineWidth=Math.max(1.2,2*r.HW[r.HW.length>>1]*s);g.beginPath();r.P.forEach((p,i)=>g[i?'lineTo':'moveTo'](X(p[0]),Z(p[1])));g.stroke()}
     g.strokeStyle='#b8b8b8';for(const b of BRG){g.lineWidth=Math.max(2,b.hw*2*s);g.beginPath();g.moveTo(X(b.ax),Z(b.az));g.lineTo(X(b.bx),Z(b.bz));g.stroke()}
     g.lineWidth=Math.max(2,HALF*s*1.6);g.strokeStyle='#d2b384';g.beginPath();for(let i=0;i<M;i+=3)g[i?'lineTo':'moveTo'](X(T.x[i]),Z(T.z[i]));g.closePath();g.stroke();
@@ -4895,7 +4902,7 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
     for(const w of D.w){if(w[0])continue;const Pp=w[1],pts=[];for(let i=0;i<Pp.length;i+=2)pts.push(new THREE.Vector2(Pp[i],-Pp[i+1]));let gg;try{gg=new THREE.ShapeGeometry(new THREE.Shape(pts))}catch(e){continue}gg.rotateX(-PI/2);gg.translate(0,w[2][0]-Y0+.1,0);G.add(new THREE.Mesh(gg,pm))}}
   // ---------- mosty: deska, chodníky, zábradlí, pilíře, opěry; na hlavních silnicích ocelové oblouky ----------
   {const conc=M(0xa9a59c),dk=M(0x8a877f),rl=M(0x6f767d,{metalness:.5,roughness:.45}),st=M(0x4f6f8a,{metalness:.55,roughness:.4});
-    for(const b of W.BRG){const cx=b.ax+b.ux*b.L/2,cz=b.az+b.uz*b.L/2,yt=(b.ay+b.by)/2,g=new THREE.Group();g.position.set(cx,yt,cz);g.rotation.y=-Math.atan2(b.uz,b.ux);g.rotation.z=Math.atan2(b.by-b.ay,b.L);G.add(g);
+    for(const b of W.BRG){if(b.kl)continue;const cx=b.ax+b.ux*b.L/2,cz=b.az+b.uz*b.L/2,yt=(b.ay+b.by)/2,g=new THREE.Group();g.position.set(cx,yt,cz);g.rotation.y=-Math.atan2(b.uz,b.ux);g.rotation.z=Math.atan2(b.by-b.ay,b.L);G.add(g);
       const bx=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o);return o};const Wd=b.hw*2,L=b.L;
       bx(L,.9,Wd,0,-.47,0,conc);for(const s of[-1,1]){bx(L,.35,.35,0,-.2,s*Wd/2,dk);bx(L,.08,.08,0,1.05,s*(Wd/2-.1),rl);bx(L,.06,.06,0,.6,s*(Wd/2-.1),rl);for(let x=-L/2+.5;x<=L/2-.4;x+=2)bx(.1,1.1,.1,x,.5,s*(Wd/2-.1),rl)}
       const bed=b.wl-2.6,np=L>20?2:L>11?1:0;for(let k=1;k<=np;k++){const x=-L/2+L*k/(np+1),h=yt-.9-bed;if(h>.5){bx(1.2,h,Wd-1,x,-.9-h/2,0,conc);bx(2.2,.6,Wd+.4,x,-.9-h-.1,0,conc)}}
@@ -5175,7 +5182,7 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
       if(ty==='container'){part(L,new THREE.BoxGeometry(2.2,1.3,1.5),M(0xffffff,{roughness:.6,metalness:.4}),[0,.75,0],0,(a,i)=>[0x2f6b3a,0x2c4f8a,0x6b6f73,0xb8892d][i%4]);part(L,new THREE.BoxGeometry(2.25,.08,1.55),dk,[0,1.44,0]);continue}
       if(ty==='statue'){const st=M(0xb9b2a4,{roughness:.9});part(L,new THREE.BoxGeometry(1,1,1),st,[0,.5,0]);part(L,new THREE.CylinderGeometry(.22,.26,2.2,10),st,[0,2.1,0]);part(L,new THREE.SphereGeometry(.32,10,8),st,[0,3.4,0]);continue}}}
   // ---------- Broumovský klášter: low-poly model podle skutečné předlohy (klaster.js) ----------
-  if(window.KLASTER)try{const KR=KLASTER.build({THREE,G,hR:W.hRaw,Y0,TX,C});W.KLM=KR.group;const a1=W.anim;W.anim=function(dt){if(a1)a1(dt);let el=30;try{el=TODS[tod].el}catch(e){}const nl=Math.max(0,Math.min(1,(5-el)/12));for(const[m,k]of KR.night)m.emissiveIntensity=nl*k}}catch(e){console.warn('klášter – model',e)}
+  if(window.KLASTER)try{const KR=KLASTER.build({THREE,G,hR:W.hRaw,alt:W.alt,Y0,TX,C});W.KLM=KR.group;const a1=W.anim;W.anim=function(dt){if(a1)a1(dt);let el=30;try{el=TODS[tod].el}catch(e){}const nl=Math.max(0,Math.min(1,(5-el)/12));for(const[m,k]of KR.night)m.emissiveIntensity=nl*k}}catch(e){console.warn('klášter – model',e)}
   // ---------- příjezd k letišti (W.APR z buildBroumov): lampy s prapory ve středním pásu, brána LETIŠTĚ BROUMOV, ostrůvek objezdu s pomníkem F-22, předprostor s vlajkami, markýza, prosklená fasáda a nápis terminálu, vrátnice ----------
   if(W.APR)try{const AP=W.APR,A=W.AIR,gA=new THREE.Group();G.add(gA);const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0),v3=new THREE.Vector3(),one=new THREE.Vector3(1,1,1),cl=new THREE.Color();
     const inst=(L,geo,mt,cast,colf)=>{if(!L.length)return null;const im=new THREE.InstancedMesh(geo,mt,L.length);L.forEach((a,i)=>{q.setFromAxisAngle(UP,a[2]||0);m4.compose(v3.set(a[0],a[3]!=null?a[3]:alt(a[0],a[1]),a[1]),q,one);im.setMatrixAt(i,m4);if(colf)im.setColorAt(i,cl.setHex(colf(i)).convertSRGBToLinear())});im.castShadow=!!cast;im.receiveShadow=true;gA.add(im);return im};
@@ -5664,13 +5671,13 @@ var MSR=(function(){
   function mk(){if(ui)return;css();const d=document.createElement('div');d.innerHTML='<button id="msrBtn">🏁 Závody · 🅿 Sraz</button><div id="msrPan"></div><div id="msrHud"></div><div id="msrCd"></div><div id="msrZone"></div><div id="msrInv"></div><div id="msrRes"></div>';
     while(d.firstChild)document.body.appendChild(d.firstChild);ui=1;
     $('msrBtn').onclick=()=>panel(!S.pan);
-    $('msrPan').onclick=e=>{if(e.target.closest('[data-meet]')){panel(false);if(typeof MEET!=='undefined')MEET.goMeet();return}const b=e.target.closest('[data-go]');if(b){panel(false);start(b.dataset.go,true)}if(e.target.closest('.msrX'))panel(false)};
+    $('msrPan').onclick=e=>{const dm=e.target.closest('[data-meet]');if(dm){panel(false);if(typeof MEET!=='undefined')MEET.goMeet(dm.dataset.meet);return}const b=e.target.closest('[data-go]');if(b){panel(false);start(b.dataset.go,true)}if(e.target.closest('.msrX'))panel(false)};
     $('msrZone').onclick=e=>{if(e.target.closest('[data-go]'))start(S.zone,false)};
     $('msrInv').onclick=e=>{if(e.target.closest('[data-j]'))join()};
     $('msrHud').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;const a=b.dataset.h;if(a==='go')netGo();else if(a==='x')leave()};
     $('msrRes').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;$('msrRes').style.display='none';if(a==='again'&&S.res)start(S.res.id,true)}}
   function panel(on){mk();S.pan=on;const p=$('msrPan');if(!on){p.style.display='none';return}const D=defs();if(!D)return;
-    p.innerHTML='<button class="msrX">×</button><h3>🏁 Závody ve městě</h3><div class="r"><div><b>🅿 Sraz na střeše</b><small>parkovací dům: přenese tě na volné výstavní místo, ostatní si tvé auto prohlédnou</small></div><button class="msrGo" data-meet="1">Na sraz</button></div>'+D.list.map(r=>{const b=getBest(r.id);return'<div class="r"><div><b>'+r.n+'</b><small>'+r.d+'</small></div><span class="bt">'+(b?fmtT(b):'–')+'</span><button class="msrGo" data-go="'+r.id+'">Start</button></div>'}).join('')+
+    p.innerHTML='<button class="msrX">×</button><h3>🏁 Závody ve městě</h3><div class="r"><div><b>🅿 Sraz na střeše</b><small>parkovací dům: přenese tě na volné výstavní místo, ostatní si tvé auto prohlédnou</small></div><button class="msrGo" data-meet="1">Na sraz</button></div>'+(WORLD&&WORLD.meetX&&WORLD.meetX.length?'<div class="r"><div><b>🏛 Přehlídka v klášterní zahradě</b><small>terasa za mostem přes příkop: přenese tě na volné výstavní místo (28 míst)</small></div><button class="msrGo" data-meet="g">Na přehlídku</button></div>':'')+D.list.map(r=>{const b=getBest(r.id);return'<div class="r"><div><b>'+r.n+'</b><small>'+r.d+'</small></div><span class="bt">'+(b?fmtT(b):'–')+'</span><button class="msrGo" data-go="'+r.id+'">Start</button></div>'}).join('')+
       '<div class="s" style="color:#9aa6b2;font-size:12px;margin-top:6px">Start přenese auto na start. U startu ve městě stačí zastavit a dát Start (klávesa 2). Rekordy se ukládají pro každé auto.</div>';p.style.display='block'}
   // ---- průběh ----
   const pos=()=>{const Sm=R.sim,P=Sm.P;let x=0,y=0,z=0;for(const w of Sm.wheels){x+=P[w.i*3];y+=P[w.i*3+1];z+=P[w.i*3+2]}return[x/4,y/4,z/4]};
@@ -5913,7 +5920,8 @@ var MEET=(function(){
     if((c.engine||'front')!=='front')pos=mb&&G&&(mb.x0+mb.x1)/2>G.xwr+.05?'uprostřed':'vzadu';
     return{name:(c.name||r.name||'Auto').replace(/ \(3D model\)/,''),kw:Math.round(c.power||0),mass:Math.round(c.mass||0),drive:c.drive||'',eng:ENGN[ei.e]||ei.e,short:ei.e==='F6'?'flat-6':ei.e,asp:ei.turbo?(ei.e==='W16'?'čtyři turba':/V|F6/.test(ei.e)?'biturbo':'turbo'):'atmosférický',pos,vmax:c.vmax?Math.round(c.vmax*3.6):0,red:c.redline||0}}
   // ---- výstava: detekce místa, zprávy ----
-  function spotAt(x,y,z){const M=WORLD.meet;if(Math.abs(y-M.y-.5)>1.7)return null;for(const q of M.spots)if(x>q.x0-.3&&x<q.x1+.3&&z>q.z0-.3&&z<q.z1+.3)return q;return null}
+  function spotAt(x,y,z){const M=WORLD.meet,In=q=>x>q.x0-.3&&x<q.x1+.3&&z>q.z0-.3&&z<q.z1+.3;if(Math.abs(y-M.y-.5)<=1.7)for(const q of M.spots)if(In(q))return q;
+    for(const q of WORLD.meetX||[])if(Math.abs(y-q.y-.5)<=1.7&&In(q))return q;return null}
   function setMy(n){if(n===S.my)return;S.my=n;tx(['meet','sp',n,S.likes]);S.snd=wall()+4000;
     if(n){toast('🅿 Vystavuješ auto na místě '+n+' – ostatní u něj uvidí popisek a můžou si ho prohlédnout (3)');try{beep(880,.12,.12)}catch(e){}}}
   function msg(u,d){const a=d[1];if(a==='sp'){const n=+d[2]||0;if(n)S.peers.set(u,{n,likes:+d[3]||0,at:wall()});else S.peers.delete(u);return}
@@ -5970,12 +5978,12 @@ var MEET=(function(){
     const cb=!S.insp&&can();$('meetBtn').style.display=cb?'block':'none';if(cb){const l=cands();$('meetBtn').textContent=l[0]!=='me'?'👀 Prohlédnout auto: '+nickOf(l[0])+' (3)':'👀 Prohlédnout své auto (3)'}
     if(S.insp){if(!rOf(S.insp.t))close();else if(S.insp.t==='me'&&C.speed>2)close()}
     labels()}
-  function goMeet(){if(!on()||(typeof MSR!=='undefined'&&/cd|run|gather/.test(MSR.state().st)))return false;const M=WORLD.meet,used=new Set([...S.peers.values()].map(p=>p.n)),cars=[];
+  function goMeet(zone){if(!on()||(typeof MSR!=='undefined'&&/cd|run|gather/.test(MSR.state().st)))return false;const M=WORLD.meet,G=zone==='g'&&WORLD.meetX&&WORLD.meetX.length,SP=G?WORLD.meetX:M.spots,yq=q=>q.y!=null?q.y:M.y,used=new Set([...S.peers.values()].map(p=>p.n)),cars=[];
     if(window.RMP)for(const rc of RMP.cars.values())if(rc.shown&&!rc.virt)cars.push([rc.T[0],rc.T[1],rc.T[2]]);
-    const free=M.spots.filter(q=>!used.has(q.n)&&!cars.some(c=>Math.abs(c[1]-M.y)<2.5&&c[0]>q.x0-1.5&&c[0]<q.x1+1.5&&c[2]>q.z0-1&&c[2]<q.z1+1));if(!free.length){toast('Všechna výstavní místa jsou obsazená');return false}
-    const q=free[Math.floor(Math.random()*Math.min(4,free.length))],Sm=R.sim,L=R.L||4.5,yaw=q.row?-Math.PI/2:Math.PI/2,rz=q.row?q.z0+.5:q.z1-.5;   // přídí do uličky
-    if(S.insp)close();WORLD.spY=M.y+1;try{spawn(Sm,q.cx,rz,yaw)}finally{WORLD.spY=null}for(let f=0;f<45;f++)simStep(Sm,1/60,{});Sm.V.fill(0);syncAfterTeleport(R);S.hold=0;
-    toast('🅿 Sraz na střeše · místo '+q.n+' – zastav a vystavuješ');return true}
+    const free=SP.filter(q=>!used.has(q.n)&&!cars.some(c=>Math.abs(c[1]-yq(q))<2.5&&c[0]>q.x0-1.5&&c[0]<q.x1+1.5&&c[2]>q.z0-1&&c[2]<q.z1+1));if(!free.length){toast('Všechna výstavní místa jsou obsazená');return false}
+    const q=free[Math.floor(Math.random()*Math.min(4,free.length))],Sm=R.sim,L=R.L||4.5,yaw=q.yaw!=null?q.yaw:q.row?-Math.PI/2:Math.PI/2,rz=q.rz!=null?q.rz:q.row?q.z0+.5:q.z1-.5;   // přídí do uličky
+    if(S.insp)close();WORLD.spY=yq(q)+1;try{spawn(Sm,q.cx,rz,yaw)}finally{WORLD.spY=null}for(let f=0;f<45;f++)simStep(Sm,1/60,{});Sm.V.fill(0);syncAfterTeleport(R);S.hold=0;
+    toast(G?'🏛 Přehlídka v klášterní zahradě · místo '+q.n+' – zastav a vystavuješ':'🅿 Sraz na střeše · místo '+q.n+' – zastav a vystavuješ');return true}
   function hold(){return!!S.insp}
   function key(e){if(typeof MAPID==='undefined'||MAPID!=='mesto')return false;const c=e.code;
     if(S.insp){if(c==='Escape'||c==='Digit3'||c==='Numpad3'){close();return true}if(c==='KeyH'){hood();return true}if(c==='ArrowRight'||c==='KeyD'){next(1);return true}if(c==='ArrowLeft'||c==='KeyA'){next(-1);return true}if(c==='KeyJ'){like();return true}

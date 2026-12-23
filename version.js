@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.18.0';
+window.HOF_VERSION = '1.19.0';
 window.HOF_CHANGES = [
+  { v: '1.19.0', at: '2026-12-23T21:55:00+01:00', items: [
+    ['trate', 'Klášterem se dá projet jako ve skutečnosti. Z Klášterní ulice vede trasa přes dlážděné vstupní nádvoří a průjezdem pod prelaturou (pod rizalitem s obloučkovým štítem) na západní nádvoří s kašnou. Odtud vede branou v severním křídle ven.'],
+    ['trate', 'Za severní branou vede kamenný most se dvěma oblouky přes bývalý hradební příkop do Klášterní zahrady. Brány mají bílé portály s obloukem a klenákem, průjezdy jsou omítnuté a v noci svítí.'],
+    ['nove', 'Přehlídka v klášterní zahradě: za mostem je kamenná terasa s balustrádou nad příkopem, lucernami, prapory a cedulí PŘEHLÍDKA. Má 28 výstavních míst (č. 21–48) a funguje stejně jako sraz na střeše parkovacího domu: zastav na místě a ostatní uvidí popisek a můžou si auto prohlédnout.'],
+    ['nove', 'V nabídce závodů ve městě přibylo tlačítko „Na přehlídku“, které tě přenese na volné místo na terase. Na minimapě je přehlídka označená 🏛 a klášter je teď vidět i s nádvořími.'],
+  ] },
   { v: '1.18.0', at: '2026-12-23T22:30:00+01:00', items: [
     ['trate', 'Broumovský klášter je nově postavený podle skutečné předlohy jako low-poly model. Půdorys je obkreslený z leteckého snímku: obě nádvoří, nárožní pavilony, prelatura, knihovní křídlo, kostel sv. Vojtěcha a jižní budova.'],
     ['trate', 'Fasády mají korálově červená pole mezi bílými pilastry, bílá ostění, oválná okna pod římsou a rustikované přízemí. Střechy jsou vysoké břidlicové valby s bílými komíny a měděnými sanktusníky, nárožní pavilony mají štíty a stanové střechy s lucernou.'],
