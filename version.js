@@ -1,7 +1,15 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.20.1';
+window.HOF_VERSION = '1.21.0';
 window.HOF_CHANGES = [
+  { v: '1.21.0', at: '2026-12-24T02:30:00+01:00', items: [
+    ['nove', 'Hlavní menu je samostatná obrazovka. Když do něj přejdeš z mapy, jízda skončí a mapa se zavře: závod, mise, závod kariéry i multiplayer session (také lobby Města) se ukončí. Menu už neleží přes běžící trať.'],
+    ['nove', 'Tlačítko Hrát spustí vybranou mapu znovu od startu. Tlačítko Pokračovat zmizelo. Při přechodu na jinou mapu zůstane obrázek menu, dokud se mapa nepostaví, takže stará mapa neproblikne.'],
+    ['web', 'Nový vzhled menu: pozadí s autem v týmové garáži a velké tlačítko Hrát s mapou a autem. Pod ním jsou Město a Multiplayer, pak Garáž, Autosalon a Dílna jako dlaždice a Hráči a časy. Na počítači je menu vlevo, chat a nástroje admina vpravo. Na telefonu je vše pod sebou a hlavní tlačítka se vejdou na první obrazovku.'],
+    ['web', 'Garáž, Autosalon a Dílna otevřené z menu ukazují auto ve studiu na točně se světelnými pruhy, ne na trati. Žebříček a Multiplayer se otevírají nad menu a po zavření jsi zpátky v menu.'],
+    ['opravy', 'V menu se nic nesimuluje ani nekreslí a zvuk motoru je ztlumený, takže telefon méně hřeje a šetří baterii. Výběr trasy a auta je karta uprostřed obrazovky.'],
+    ['opravy', 'Pauza (Esc) zůstává překryvem během jízdy. Tlačítko „Ukončit jízdu · hlavní menu“ při běžícím závodě, misi nebo závodu kariéry chce druhé klepnutí. Klávesy G, U a N u hráče během jízdy otevřou pauzu místo menu.'],
+  ] },
   { v: '1.20.1', at: '2026-12-24T00:30:00+01:00', items: [
     ['web', 'Editor mapy Broumova jde pohodlně ovládat na telefonu (jen pro admina). Nástroje Výběr, Silnice, Most, Dům, Objekt a Celá mapa jsou na spodní liště. Vlastnosti vybrané věci ukazuje panel zespodu: tažením nebo ťuknutím na horní okraj ho zvětšíš, nebo stáhneš, aby byla vidět mapa. Na šířku jsou nástroje vlevo a panel vpravo.'],
     ['web', 'Ovládání prstem: tažení jedním prstem posouvá mapu, dvěma prsty přibližuješ. Ťuknutí vybere silnici, dům, most nebo objekt a vybraný dům nebo objekt pak přetáhneš prstem. Úchyty jsou větší a dají se chytit i nepřesně. Při posouvání mapy se nic omylem nepřesune ani nepřidá.'],
