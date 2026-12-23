@@ -1,7 +1,14 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.17.1';
+window.HOF_VERSION = '1.18.0';
 window.HOF_CHANGES = [
+  { v: '1.18.0', at: '2026-12-23T22:30:00+01:00', items: [
+    ['trate', 'Broumovský klášter je nově postavený podle skutečné předlohy jako low-poly model. Půdorys je obkreslený z leteckého snímku: obě nádvoří, nárožní pavilony, prelatura, knihovní křídlo, kostel sv. Vojtěcha a jižní budova.'],
+    ['trate', 'Fasády mají korálově červená pole mezi bílými pilastry, bílá ostění, oválná okna pod římsou a rustikované přízemí. Střechy jsou vysoké břidlicové valby s bílými komíny a měděnými sanktusníky, nárožní pavilony mají štíty a stanové střechy s lucernou.'],
+    ['trate', 'Věž kostela má červený spodek, balustrádu s vázami, krémový dřík se čtyřmi hodinami a tmavou cibulovou báň s lucernou, makovicí a křížem. Kostel má okosený východní závěr a půlkruhová okna.'],
+    ['trate', 'Před jižní budovou stojí balustráda se sochami světců, na západním nádvoří rizalit s obloučkovým štítem a průjezdem. Klášter stojí ve svahu: na západě je přízemí v úrovni terénu, směrem k řece vyrůstá z kopce vysoký kamenný sokl.'],
+    ['trate', 'V noci se v klášteře rozsvítí část oken. Do budov se nedá vjet, mají vlastní kolize.'],
+  ] },
   { v: '1.17.1', at: '2026-12-23T21:00:00+01:00', items: [
     ['trate', 'Letiště má majestátní příjezd. Od města vede rovný bulvár Letecká třída přímo na střed terminálu. Má dva jízdní pásy po dvou pruzích, zelený střední pás se stromy a dvouramennými lampami s prapory, široké chodníky a stromořadí po obou stranách.'],
     ['trate', 'Na začátku bulváru stojí brána se žulovými pylony a nápisem LETIŠTĚ BROUMOV, v noci nápis svítí.'],

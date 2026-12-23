@@ -572,6 +572,7 @@ console.warn=function(){ow.apply(console,arguments);try{var t=Array.prototype.sl
 <script src="roadnet.js"></script>
 <script src="airshow.js"></script>
 <script src="signs.js"></script>
+<script src="klaster.js"></script>
 <script src="config.js"></script>
 <script>
 // ---- standalone.js ----
@@ -4387,6 +4388,8 @@ function brmLoad(cb){if(BRMD){cb(true);return}const v='b1';
 const OBJC={bush:null,lamp:[.12,.12,5],bench:[.9,.3,.5],bin:[.25,.25,1],stop:[2,.8,2.6],sign:[.06,.06,2.4],hydrant:[.15,.15,.8],cone:null,barrier:[1,.2,1],car:[2.25,.95,1.5],container:[1.1,.8,1.5],statue:[.5,.5,3]};
 function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
   const Y0=380,HALF=4,DS=2,RC=4,SB=[1,.8,.68,.62,.5,.5,.88,.38,.16],PI=Math.PI;
+  // Broumovský klášter jako vlastní model (klaster.js): dosavadní domy kláštera z mapy se nekreslí ani nekolidují
+  const KL=window.KLASTER||null;if(KL)try{KL.filter(D)}catch(e){console.warn('klášter',e)}
   const sm=t=>{t=t<0?0:t>1?1:t;return t*t*(3-2*t)};
   const hs=(a,b)=>{let h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
   const vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);return hs(i,j)*(1-u)*(1-v)+hs(i+1,j)*u*(1-v)+hs(i,j+1)*(1-u)*v+hs(i+1,j+1)*u*v};
@@ -4568,7 +4571,8 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
   for(const b of BRG){const n=Math.max(1,Math.ceil(b.L/6)),len=b.L/n,yaw=-Math.atan2(b.uz,b.ux);for(let q=0;q<n;q++){const t=(q+.5)*len,cx=b.ax+b.ux*t,cz=b.az+b.uz*t,y=b.ay+(b.by-b.ay)*t/b.L;for(const sg of[-1,1])BOX(cx-b.uz*sg*(b.hw-.15),y+.55,cz+b.ux*sg*(b.hw-.15),len/2+.05,.55,.12,yaw)}}
   // dominanty a drobnosti na náměstí
   const LM=D.lm,ly=p=>hRaw(p[0],p[1]);
-  for(const[k,w,h]of[['tower_vojtech',9,40],['petr',8,32],['vaclav',6,24],['duch',5,20]])if(LM[k]){const p=LM[k];BOX(p[0],ly(p)+h/2,p[1],w/2,h/2+1,w/2,0)}
+  for(const[k,w,h]of[['tower_vojtech',9,40],['petr',8,32],['vaclav',6,24],['duch',5,20]])if(LM[k]&&!(KL&&k==='tower_vojtech')){const p=LM[k];BOX(p[0],ly(p)+h/2,p[1],w/2,h/2+1,w/2,0)}
+  if(KL)try{KL.colliders(BOX,hRaw,Y0)}catch(e){console.warn('klášter – kolize',e)}
   if(LM.col){const p=LM.col;BOX(p[0],ly(p)+2,p[1],2.6,2.4,2.6,0)}if(LM.fountain){const p=LM.fountain;BOX(p[0],ly(p)+.4,p[1],3.4,.5,3.4,0)}
   // dům tvůrce: dům, garáž (otevřený vjezd přes skleněnou bránu ne – stěny), plot s vjezdem
   const HM=D.home;HM.y0=HM.y-Y0;{const Wp=(u,v)=>[HM.ox+HM.dx*u+HM.nx*v,HM.oz+HM.dz*u+HM.nz*v],yaw=-Math.atan2(HM.dz,HM.dx),bx=(u0,u1,v0,v1,y0,y1)=>{const c=Wp((u0+u1)/2,(v0+v1)/2);BOX(c[0],HM.y0+(y0+y1)/2,c[1],(u1-u0)/2,(y1-y0)/2,(v1-v0)/2,yaw)};
@@ -4593,7 +4597,7 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
   const nearFeat=(x,z,m)=>{const l=LH.get(lk(Math.floor(x/LC)+4096,Math.floor(z/LC)+4096));if(l)for(const s of l)if(segQ(x,z,s)[0]<s.hw+m)return true;return false};
   const onRally=(x,z)=>{const n=T.nearest(x,z);return n>=0&&T.nd<HALF+3};
   for(const t of D.t){const x=t[0],z=t[1];if(nearFeat(x,z,1.2)||deckW(x,z)>0)continue;const sz=.7+rnd()*.6;T.trees.push([x,z,sz,0]);boxes.push({cx:x,cy:hRaw(x,z)+2.7,cz:z,hx:.32*sz,hy:3,hz:.32*sz,yaw:0,c:1,s:0})}
-  const OBJS=[];for(const o of D.obj||[]){const ty=o[0],x=o[1],z=o[2],yaw=o[3]||0,s=o[4]||1;if((ty==='tree'||ty==='pine'||ty==='bush')&&(deckW(x,z)>0||nearFeat(x,z,1.2)))continue;
+  const OBJS=[];for(const o of D.obj||[]){const ty=o[0],x=o[1],z=o[2],yaw=o[3]||0,s=o[4]||1;if(KL&&KL.inMask(x,z,1.5))continue;if((ty==='tree'||ty==='pine'||ty==='bush')&&(deckW(x,z)>0||nearFeat(x,z,1.2)))continue;
     if(ty==='tree'||ty==='pine'){if(nearFeat(x,z,.8))continue;T.trees.push([x,z,s,0,ty==='pine'?0:1]);boxes.push({cx:x,cy:hRaw(x,z)+2.7,cz:z,hx:.32*s,hy:3,hz:.32*s,yaw:0,c:1,s:0});continue}
     const C=OBJC[ty];if(C===undefined)continue;OBJS.push([ty,x,z,yaw,s]);if(C){const y=hGround(x,z);boxes.push({cx:x,cy:y+C[2]*s/2,cz:z,hx:C[0]*s,hy:C[2]*s/2,hz:C[1]*s,yaw,c:Math.cos(yaw),s:Math.sin(yaw)})}}
   W_OBJS=OBJS;
@@ -4657,7 +4661,7 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
         const f=fr(GR,bs);apr.gate={x:f.x,z:f.z,yaw:f.yaw,tx:f.tx,tz:f.tz,w:f.w,y:hGround(f.x,f.z)};const o=f.w+2.6,bx=f.x+f.tz*o,bz=f.z-f.tx*o;apr.gate.bx=bx;apr.gate.bz=bz;BOX(bx,apr.gate.y+1.4,bz,1.6,1.4,1.3,f.yaw);
         for(const sg of[-1,1]){const x=f.x-f.tz*sg*(f.w+.5),z=f.z+f.tx*sg*(f.w+.5);BOX(x,apr.gate.y+.6,z,.2,.6,.2,0)}}}
       W_APR=apr}}catch(e){console.warn('příjezd k letišti',e)}
-  for(const t of D.f){const x=t[0],z=t[1];if(nearFeat(x,z,2)||onRally(x,z))continue;const sz=.9+rnd()*.6;T.trees.push([x,z,sz,1]);boxes.push({cx:x,cy:hRaw(x,z)+2.7,cz:z,hx:.36*sz,hy:3,hz:.36*sz,yaw:0,c:1,s:0})}
+  for(const t of D.f){const x=t[0],z=t[1];if(nearFeat(x,z,2)||onRally(x,z)||(KL&&KL.inMask(x,z,2)))continue;const sz=.9+rnd()*.6;T.trees.push([x,z,sz,1]);boxes.push({cx:x,cy:hRaw(x,z)+2.7,cz:z,hx:.36*sz,hy:3,hz:.36*sz,yaw:0,c:1,s:0})}
   for(let i=6;i<TRL.length-6;i+=5){if(rnd()>.5)continue;const a=TRL[i],b=TRL[i+1],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,s=rnd()<.5?-1:1,off=3.6+rnd()*3,x=a[0]-dz/l*off*s,z=a[1]+dx/l*off*s,sz=.5+rnd()*.9,yaw=rnd()*6.28;
     T.rocks.push([x,z,sz,yaw,0]);boxes.push({cx:x,cy:hRaw(x,z)+sz*.55,cz:z,hx:sz*.95,hy:sz*.7,hz:sz*.85,yaw,c:Math.cos(yaw),s:Math.sin(yaw)})}
   const CS=10,hash=new Map(),key=(a,b)=>a*8192+b;
@@ -4905,7 +4909,7 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
     for(const[a,b]of[[0,1],[0,-1],[1,0],[-1,0]]){const ck=new THREE.Mesh(new THREE.CircleGeometry(w*.22,24),M(0xf3efe4));ck.position.set(a*(w/2+.02),h*.82,b*(w/2+.02));ck.lookAt(a*9,h*.82,b*9);g.add(ck)}
     const rm=M(rc,{metalness:.3,roughness:.5});if(roof==='onion'){add(new THREE.CylinderGeometry(w*.42,w*.5,w*.5,8),rm,h+w*.3);add(new THREE.SphereGeometry(w*.55,16,12),rm,h+w*.95,1,1.2,1);add(new THREE.CylinderGeometry(w*.16,w*.22,w*.8,8),rm,h+w*1.75);add(new THREE.SphereGeometry(w*.26,12,10),rm,h+w*2.3);add(new THREE.ConeGeometry(w*.07,w*1.1,6),gold,h+w*3)}
     else{const s=add(new THREE.ConeGeometry(w*.75,w*2.4,4),rm,h+w*1.2);s.rotation.y=PI/4;add(new THREE.ConeGeometry(w*.05,w*.8,6),gold,h+w*2.7)}};
-  if(LM.tower_vojtech)tower(LM.tower_vojtech,9,40,0xf1e8d2,'onion',0x2f5a4c);if(LM.petr)tower(LM.petr,8,32,0xece4d0,'spire',0x4a4f55);if(LM.vaclav)tower(LM.vaclav,6,24,0xf0e6cf,'onion',0x3c5f52);if(LM.duch)tower(LM.duch,5,20,0xe8e0cc,'spire',0x6b3a2c);
+  if(LM.tower_vojtech&&!window.KLASTER)tower(LM.tower_vojtech,9,40,0xf1e8d2,'onion',0x2f5a4c);if(LM.petr)tower(LM.petr,8,32,0xece4d0,'spire',0x4a4f55);if(LM.vaclav)tower(LM.vaclav,6,24,0xf0e6cf,'onion',0x3c5f52);if(LM.duch)tower(LM.duch,5,20,0xe8e0cc,'spire',0x6b3a2c);
   // Mariánský sloup (J. Brokoff, 1706): podstavec, osm světců, sloup, Madona
   if(LM.col){const p=LM.col,y=alt(p[0],p[1]),g=new THREE.Group(),st=M(0xd8cfbb,{roughness:.8});g.position.set(p[0],y,p[1]);G.add(g);const add=(geo,yy,x,z,m)=>{const o=new THREE.Mesh(geo,m||st);o.position.set(x||0,yy,z||0);o.castShadow=true;g.add(o);return o};
     add(new THREE.CylinderGeometry(4.6,4.8,.5,8),.25);add(new THREE.CylinderGeometry(3.8,4,.5,8),.75);add(new THREE.BoxGeometry(3,3,3),2.5);add(new THREE.BoxGeometry(3.4,.4,3.4),4.2);add(new THREE.CylinderGeometry(.75,.95,11,14),4.4+5.5);add(new THREE.BoxGeometry(1.6,.5,1.6),15.1);
@@ -5008,7 +5012,7 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
   // ---------- klášter: barokní fasády (pilastry, římsy, mansardové střechy), kostel sv. Vojtěcha, klášterní zahrada (cesty, živé ploty, kašna, zídka) ----------
   {const kp=(D.poi.find(q=>q[0]==='Benediktinský klášter')||[0,[0,0]])[1],gp=(D.poi.find(q=>q[0]==='Klášterní zahrada')||[0,[kp[0],kp[1]-120]])[1],pil=M(0xe9e1cc,{roughness:.8}),cor=M(0xd8cdb4,{roughness:.8});
     // pilastry a římsy na budovách kláštera (vybereme budovy do 70 m od středu kláštera)
-    const PIL=[],COR=[];for(const b of D.b){const P=b[9];let cx=0,cz=0;for(let i=0;i<P.length;i+=2){cx+=P[i];cz+=P[i+1]}cx/=P.length/2;cz/=P.length/2;if(Math.hypot(cx-kp[0],cz-kp[1])>75)continue;const y1=b[3]-Y0;
+    const PIL=[],COR=[];if(!window.KLASTER)for(const b of D.b){const P=b[9];let cx=0,cz=0;for(let i=0;i<P.length;i+=2){cx+=P[i];cz+=P[i+1]}cx/=P.length/2;cz/=P.length/2;if(Math.hypot(cx-kp[0],cz-kp[1])>75)continue;const y1=b[3]-Y0;
       for(const R of[P,...(b[10]||[])]){const n=R.length/2;for(let i=0;i<n;i++){const ax=R[i*2],az=R[i*2+1],bx=R[(i+1)%n*2],bz=R[(i+1)%n*2+1],L=Math.hypot(bx-ax,bz-az);if(L<3)continue;const ux=(bx-ax)/L,uz=(bz-az)/L,yaw=-Math.atan2(uz,ux);
         COR.push([(ax+bx)/2,y1-.3,(az+bz)/2,L+.4,.5,.9,yaw]);COR.push([(ax+bx)/2,y1-6.6,(az+bz)/2,L+.2,.3,.6,yaw]);for(let t=0;t<=L;t+=4.2){const x=ax+ux*t,z=az+uz*t,g=hR(x,z);PIL.push([x,(g+y1)/2,z,.7,y1-g,.5,yaw])}}}}
     const inst=(arr,mt)=>{if(!arr.length)return;const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mt,arr.length),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),s=new THREE.Vector3();arr.forEach((a,i)=>{q.setFromAxisAngle(new THREE.Vector3(0,1,0),a[6]);m4.compose(v.set(a[0],a[1],a[2]),q,s.set(a[3],a[4],a[5]));im.setMatrixAt(i,m4)});im.castShadow=true;G.add(im)};
@@ -5170,6 +5174,8 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
         part(L,new THREE.BoxGeometry(2.25,.45,1.62),M(0x1c2530,{roughness:.1,metalness:.6}),[-.2,1.24,0]);for(const x of[-1.35,1.35])for(const z of[-.82,.82])part(L,new THREE.CylinderGeometry(.33,.33,.22,12),M(0x1b1b1b,{roughness:.9}),[x,.33,z],0);continue}
       if(ty==='container'){part(L,new THREE.BoxGeometry(2.2,1.3,1.5),M(0xffffff,{roughness:.6,metalness:.4}),[0,.75,0],0,(a,i)=>[0x2f6b3a,0x2c4f8a,0x6b6f73,0xb8892d][i%4]);part(L,new THREE.BoxGeometry(2.25,.08,1.55),dk,[0,1.44,0]);continue}
       if(ty==='statue'){const st=M(0xb9b2a4,{roughness:.9});part(L,new THREE.BoxGeometry(1,1,1),st,[0,.5,0]);part(L,new THREE.CylinderGeometry(.22,.26,2.2,10),st,[0,2.1,0]);part(L,new THREE.SphereGeometry(.32,10,8),st,[0,3.4,0]);continue}}}
+  // ---------- Broumovský klášter: low-poly model podle skutečné předlohy (klaster.js) ----------
+  if(window.KLASTER)try{const KR=KLASTER.build({THREE,G,hR:W.hRaw,Y0,TX,C});W.KLM=KR.group;const a1=W.anim;W.anim=function(dt){if(a1)a1(dt);let el=30;try{el=TODS[tod].el}catch(e){}const nl=Math.max(0,Math.min(1,(5-el)/12));for(const[m,k]of KR.night)m.emissiveIntensity=nl*k}}catch(e){console.warn('klášter – model',e)}
   // ---------- příjezd k letišti (W.APR z buildBroumov): lampy s prapory ve středním pásu, brána LETIŠTĚ BROUMOV, ostrůvek objezdu s pomníkem F-22, předprostor s vlajkami, markýza, prosklená fasáda a nápis terminálu, vrátnice ----------
   if(W.APR)try{const AP=W.APR,A=W.AIR,gA=new THREE.Group();G.add(gA);const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0),v3=new THREE.Vector3(),one=new THREE.Vector3(1,1,1),cl=new THREE.Color();
     const inst=(L,geo,mt,cast,colf)=>{if(!L.length)return null;const im=new THREE.InstancedMesh(geo,mt,L.length);L.forEach((a,i)=>{q.setFromAxisAngle(UP,a[2]||0);m4.compose(v3.set(a[0],a[3]!=null?a[3]:alt(a[0],a[1]),a[1]),q,one);im.setMatrixAt(i,m4);if(colf)im.setColorAt(i,cl.setHex(colf(i)).convertSRGBToLinear())});im.castShadow=!!cast;im.receiveShadow=true;gA.add(im);return im};
