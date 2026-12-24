@@ -329,7 +329,7 @@ var AIRSHOW = (function () {
   function setBox(W, i, x, y, z, yaw) { const b = W.boxes[i]; b.cx = x; b.cy = y; b.cz = z; b.yaw = yaw; b.c = Math.cos(yaw); b.s = Math.sin(yaw) }
 
   function init(W, G, alt) {
-    const A = W.AIR; if (!A || !A.hg3 || typeof HELI === 'undefined') return; S.W = W; S.alt = alt; S.Y0 = alt(A.x, A.z); S.A = A;
+    const A = W.AIR; if (!A || !A.hg3 || typeof HELI === 'undefined') return; S.W = W; S.G = G; S.alt = alt; S.Y0 = alt(A.x, A.z); S.A = A;
     const RT = routes(A), C17 = HELI._c17Build(); C17.g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false } }); C17.ramp.rotation.z = -.672; C17.door.rotation.z = -.435; if (C17.ig) C17.ig.visible = false; C17.g.visible = false; G.add(C17.g);
     const arr = mkPath(RT.c17arr, .37), dep = mkPath(RT.c17dep, .37);
     PL.c17 = { g: C17.g, arr, dep, lamps: [], boxes: [box(W, 28.5, 3.3, 3.4)] };
@@ -359,12 +359,13 @@ var AIRSHOW = (function () {
     W.cell = function (x, z) { const l = c0.call(W, x, z), D = S.dyn; if (!D.length) return l; let n = 0, any = false;
       for (const d of D) { const dx = x - d.x, dz = z - d.z; if (dx * dx + dz * dz < d.r * d.r) { if (!any) { any = true; if (l) for (let i = 0; i < l.length; i++)tmp[n++] = l[i] } for (const i of d.ix) tmp[n++] = i } }
       if (!any) return l; tmp.length = n; return tmp };
+    try { cxInit(W, G) } catch (e) { console.warn('c17x', e) }
     S.on = true; S.last = performance.now();
     const a0 = W.anim; W.anim = function (dt) { if (a0) a0(dt); try { tick(dt) } catch (e) { if (!S.err) { S.err = 1; console.warn('letový provoz', e) } } };
     if (!S.iv) S.iv = setInterval(() => { if (performance.now() - S.last > 400) mute() }, 300);
   }
 
-  function mute() { for (const k of ['c17', 'jet']) { const v = PL[k] && PL[k].vc; if (v) try { v.g.gain.setTargetAtTime(0, AU.ac.currentTime, .15) } catch (e) { } } if (SRA.st > 0) try { SRA.bus.gain.setTargetAtTime(0, SRA.ac.currentTime, .15); SRA.far.gain.setTargetAtTime(0, SRA.ac.currentTime, .15) } catch (e) { } }
+  function mute() { for (const k of ['c17', 'jet']) { const v = PL[k] && PL[k].vc; if (v) try { v.g.gain.setTargetAtTime(0, AU.ac.currentTime, .15) } catch (e) { } } if (SRA.st > 0) try { SRA.bus.gain.setTargetAtTime(0, SRA.ac.currentTime, .15); SRA.far.gain.setTargetAtTime(0, SRA.ac.currentTime, .15) } catch (e) { } if (CXA.st > 0) try { CXA.bus.gain.setTargetAtTime(0, CXA.ac.currentTime, .15) } catch (e) { } const v = PL.cx && PL.cx.vc; if (v) try { v.g.gain.setTargetAtTime(0, AU.ac.currentTime, .15) } catch (e) { } }
 
   const pp = {}, pe = {}, ps = {};
   function tick(dt) {
@@ -403,6 +404,8 @@ var AIRSHOW = (function () {
         const H = W.HG4; if (H && H.doors) { const k4 = door4(Tab); H.doors.forEach((d, i) => { const sg = i ? 1 : -1, z = H.z + sg * (6.1 + 12.1 * k4); d.position.z = z; setBox(W, S.door4B[i], d.position.x, H.y + 4.3, z, 0) }); S.dyn.push({ x: H.x + 22, z: H.z, r: 32, ix: S.door4B });
           if (H.lm) H.lm.emissiveIntensity = P && Tab > P.t0 && Tab < P.tEnd ? 1.3 : .12 } }
       srSound(Tab, dt, camp) }
+    // --- havárie C-17 (událost serveru)
+    try { cxTick(Tab, dt, camp, ft, night) } catch (e) { if (!S.cxErr) { S.cxErr = 1; console.warn('c17x', e) } }
   }
   // pozemní technika a posádka podle plánu akce (mimo akci stojí na svých místech u stání)
   const vq = {}, cq = {};
@@ -512,9 +515,288 @@ var AIRSHOW = (function () {
 
   // testy a ladění
   function at(sec) { S.off += sec - cyc() }
+  // ================================================================ havárie Globemasteru C-17 (událost serveru /api/c17x)
+  // Server pošle začátek t0 a seed. Z čísla si každý hráč stejně spočítá místo dopadu: volné pole bez domů, silnic, vody a skoro bez stromů, skoro rovina
+  // a volný sestupový koridor. Průběh: C-17 přilétá s hořícím levým vnitřním motorem a černou vlečkou kouře, klesá přes Broumov, dosedne na břicho,
+  // ~220 m se smýká a stáčí, levé křídlo se utrhne a převalí, motory 1 a 4 odletí, vybuchne palivo, rozletí se trosky, zůstane brázda,
+  // hoří a z vraku stoupá sloup kouře viditelný z celého města. Trup zůstane pomačkaný, ale v celku. Vrak leží do konce akce (30 min od začátku).
+  const CXE = { ev: null, plan: null, sk: 0 }, CXK = { SL: 6.2, LEN: 1800, R: 40 }; let MOBL = false, SMK = 1;
+  function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+  function cxEv(ev, sk) { if (sk != null && isFinite(sk)) SRE.sk = sk; const e = ev && isFinite(ev.t0) ? { id: ev.id, t0: ev.t0 / 1000, seed: ev.seed >>> 0, win: ev.win || null } : null;
+    if (!e && !CXE.ev) return; if (e && CXE.ev && e.id === CXE.ev.id && Math.abs(e.t0 - CXE.ev.t0) < .01) { CXE.ev.win = e.win; return } CXE.ev = e; CXE.plan = null }
+  // překážky po čtvercích 10 m: domy 100, ostatní objekty 5, stromy 1
+  let CXG = null;
+  function cxGrid() { const W = S.W; if (CXG && CXG.W === W) return CXG; const D = W.D || {}, m = new Map(), k = (x, z) => (Math.floor(x / 10) + 4096) * 8192 + Math.floor(z / 10) + 4096, add = (x, z, v) => { const q = k(x, z); m.set(q, (m.get(q) || 0) + v) };
+    for (const b of D.b || []) { const p = b[8]; if (!p || p.length < 6) continue; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]) }
+      for (let x = x0 - 9; x <= x1 + 9; x += 5) for (let z = z0 - 9; z <= z1 + 9; z += 5) add(x, z, 100) }
+    for (const f of D.f || []) add(f[0], f[1], 1); for (const o of D.obj || []) add(o[1], o[2], o[0] === 'tree' ? 1 : 5);
+    for (const p of W.PARK || []) if (p) add(p[0], p[1], 100);
+    CXG = { W, m, k }; return CXG }
+  function cxSite(seed) { const W = S.W, A = S.A, mb = W.miniBox || [-1500, 1500, -1100, 1100], r = rng(seed ^ 0x5bd1e995), G = cxGrid(), g = (x, z) => W.ground(x, z) - S.Y0;
+    for (let k = 0; k < 2500; k++) { const x = mb[0] + 280 + r() * (mb[1] - mb[0] - 560), z = mb[2] + 280 + r() * (mb[3] - mb[2] - 560), h = r() * 2 * PI, side = r() < .5 ? -1 : 1;
+      if (Math.abs(x - A.x) < 520 && Math.abs(z - A.z) < 820) continue;
+      const fx = Math.cos(h), fz = -Math.sin(h), px = -fz, pz = fx; let ok = true, lo = 1e9, hi = -1e9, tr = 0, trR = 0;
+      for (let s = -30; s <= 270 && ok; s += 10) for (let l = -40; l <= 40; l += 10) { const X = x + fx * s + px * l, Z = z + fz * s + pz * l, o = G.m.get(G.k(X, Z)) || 0;
+        if (o >= 100) { ok = false; break } tr += o; if (s >= 160) trR += o; const y = g(X, Z); lo = Math.min(lo, y); hi = Math.max(hi, y);
+        if (W.rivNear && W.rivNear(X, Z)[0] < 34) { ok = false; break } if (W.inFord && W.inFord(X, Z)) { ok = false; break }
+        if (s > 140 && W.featAt) { const f = W.featAt(X, Z); if (f && (f.code === 0 || f.code === 4 || f.code === 6)) { ok = false; break } } }   // silnice, bahenní trasa, trial (polňačky a offroad nevadí)
+      if (!ok || tr > 30 || trR > 4 || hi - lo > 10) continue;
+      const yI = g(x, z); for (let s = 40; s <= 2600 && ok; s += 40) if (g(x - fx * s, z - fz * s) > yI + .085 * s - Math.min(18, 3 + .015 * s)) ok = false;   // sestup ~5°: terén pod ním
+      if (!ok) continue;
+      const P2 = (s, l, y, v, rr, gg) => ({ x: x - fx * s + px * l, z: z - fz * s + pz * l, y: yI + y, v, r: rr, g: gg, thr: .75 }),
+        wp = [P2(5200, side * 1700, 820, 140), P2(3000, side * 650, 470, 130, 1300), P2(1500, 0, 190, 112, 800), P2(560, 0, 54, 94), P2(120, 0, 8, 84), P2(0, 0, 0, 80, 0, 1)];
+      for (let i = 0; i < 2 && ok; i++) { const a = wp[i], b = wp[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z); for (let s = 0; s <= L; s += 200) { const f = s / L; if (g(a.x + (b.x - a.x) * f, a.z + (b.z - a.z) * f) > a.y + (b.y - a.y) * f - 90) { ok = false; break } } }
+      if (!ok) continue;
+      return { x, z, h, yI, wp, side, fx, fz, px, pz, k } }
+    return null }
+  // trup po dopadu: zpomalování, stáčení na stranu utrženého křídla, náklon na levý bok
+  function cxBody(P, T, o) { const S0 = P.site, u = clamp((T - P.tI) / CXK.SL, 0, 1), s = 218 * (1 - (1 - u) * (1 - u)), q = sm(u);
+    o.x = S0.x + S0.fx * s + S0.px * 7 * q * q * S0.side; o.z = S0.z + S0.fz * s + S0.pz * 7 * q * q * S0.side; o.yaw = S0.h + .48 * q * S0.side;
+    const c = Math.cos(o.yaw), s2 = Math.sin(o.yaw), gr = (lx, lz) => S.W.ground(o.x + c * lx + s2 * lz, o.z - s2 * lx + c * lz), gn = gr(20, 0), gt = gr(-20, 0), gl = gr(0, -4), gd = gr(0, 4), g0 = S.W.ground(o.x, o.z);
+    o.pit = -.05 * Math.sin(PI * u) * (1 - u) - .012 + Math.atan((gn - gt) / 40); o.rol = .07 * Math.sin(u * 9) * (1 - u) - .055 * q + Math.atan((gl - gd) / 8); o.y = Math.min(g0, (gn + gt) / 2) - S.Y0; o.u = u; return o }
+  const cxM4 = new THREE.Matrix4(), cxQ = new THREE.Quaternion(), cxQ2 = new THREE.Quaternion(), cxE = new THREE.Euler(), cxV = new THREE.Vector3(), cxV2 = new THREE.Vector3(), cxS1 = new THREE.Vector3(1, 1, 1);
+  function bodyMat(b, m) { cxE.set(b.rol, b.yaw, b.pit, 'YZX'); cxQ.setFromEuler(cxE); cxV.set(b.x, S.Y0 + b.y, b.z); return m.compose(cxV, cxQ, cxS1) }
+  // utržené díly: [kdy po dopadu, doba letu, výška skoku, otočky, osa otáčení, klidová poloha v rámci trupu v klidu (x, z), natočení (yaw, rol, pit), výška středu]
+  const CXP = [null, [.9, 4.6, 7, 1, 'z', -10, -34, 2.3, .06, .03, 1.0], [.35, 3.6, 9, 3, 'z', 46, -17, 1.1, .4, .2, 1.25], [1.6, 3.3, 6, 2, 'z', 39, 23, -.7, -.5, .1, 1.25]];
+  function cxPlan() { const ev = CXE.ev; if (!ev || !S.W || !PL.cx) return null; if (CXE.plan && CXE.plan.id === ev.id && CXE.plan.t0 === ev.t0) return CXE.plan;
+    const site = cxSite(ev.seed); if (!site) return null; const P = { id: ev.id, t0: ev.t0, site, seed: ev.seed };
+    P.fly = mkPath(site.wp, .37); P.tI = ev.t0 + P.fly.T; P.tRest = P.tI + CXK.SL; P.tEnd = ev.t0 + CXK.LEN; P.tBoom = P.tI + 1.4;
+    P.rest = cxBody(P, P.tRest, {}); P.restM = bodyMat(P.rest, new THREE.Matrix4());
+    // klidové polohy dílů
+    P.pr = CXP.map((c, i) => { if (!c) return null; const b = P.rest, cs = Math.cos(b.yaw), sn = Math.sin(b.yaw), x = b.x + cs * c[5] + sn * c[6], z = b.z - sn * c[5] + cs * c[6];
+      cxE.set(c[8], b.yaw + c[7], c[9], 'YZX'); return { p: new THREE.Vector3(x, S.W.ground(x, z) + c[10], z), q: new THREE.Quaternion().setFromEuler(cxE) } });
+    CXE.plan = P; cxScene(P); return P }
+  function cxInfo() { const P = cxPlan(); if (!P) return null; const T = now(), b = T < P.tI ? P.fly.at(clamp(T - P.t0, 0, P.fly.T), {}) : cxBody(P, T, {});
+    return { id: P.id, t0: P.t0, tI: P.tI, tRest: P.tRest, tEnd: P.tEnd, x: b.x, z: b.z, wx: P.rest.x, wz: P.rest.z, ix: P.site.x, iz: P.site.z, win: CXE.ev && CXE.ev.win, ph: T < P.t0 ? 'wait' : T < P.tI ? 'fly' : T < P.tRest ? 'slide' : T < P.tEnd ? 'down' : 'end' } }
+
+  // ---------------------------------------------------------------- model vraku: C-17 rozdělený na díly, pomačkaný a ohořelý
+  let CXB = null;
+  const nz3 = (x, y, z) => Math.sin(x * 1.7 + Math.sin(z * 1.3)) * Math.cos(y * 2.1 + x * .4) + .5 * Math.sin(z * 3.1 + y * 1.9) * Math.cos(x * 2.7 - z * .6) + .25 * Math.sin(x * 6.3 + y * 5.1 + z * 4.7);
+  function cxBuild() { if (CXB) return CXB; const C = HELI._c17Build(), g0 = C.g; C.ramp.rotation.z = -.672; C.door.rotation.z = -.435; g0.updateMatrixWorld(true);
+    const skip = new Set(); if (C.ig) C.ig.traverse(o => skip.add(o)); for (const f of g0.userData.fl || []) skip.add(f);
+    const WY = z => 7.55 - .052 * Math.max(0, Math.abs(z) - 3.2), EZ = [-15.6, -8.6, 8.6, 15.6];
+    const cls = (x, y, z) => { for (let e = 0; e < 4; e++) if (Math.abs(z - EZ[e]) < 1.9 && y < WY(z) - .75 && y > 2.6 && x < 7 && x > -8) return e === 0 ? 2 : e === 3 ? 3 : e === 1 ? 1 : 0; if (z < -3.55 && y > 5.3) return 1; return 0 };
+    const buck = [new Map(), new Map(), new Map(), new Map()], mats = new Map();
+    g0.traverse(o => { if (!o.isMesh || skip.has(o) || !o.geometry || !o.geometry.attributes.position) return; let geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); if (geo.index) geo = geo.toNonIndexed();
+      const P = geo.attributes.position.array, N = geo.attributes.normal ? geo.attributes.normal.array : null, U = geo.attributes.uv ? geo.attributes.uv.array : null;
+      let mt = mats.get(o.material); if (!mt) { mt = o.material.clone(); mt.vertexColors = true; mats.set(o.material, mt) }
+      for (let t = 0; t < P.length; t += 9) { const c = cls((P[t] + P[t + 3] + P[t + 6]) / 3, (P[t + 1] + P[t + 4] + P[t + 7]) / 3, (P[t + 2] + P[t + 5] + P[t + 8]) / 3), B = buck[c];
+        let L = B.get(mt); if (!L) { L = { p: [], n: [], u: [] }; B.set(mt, L) } for (let j = 0; j < 9; j++) { L.p.push(P[t + j]); L.n.push(N ? N[t + j] : 0) } if (U) { const ui = t / 3 * 2; for (let j = 0; j < 6; j++) L.u.push(U[ui + j]) } else for (let j = 0; j < 6; j++) L.u.push(0) } });
+    // výška břicha: trup leží na zemi (podvozek je zalomený)
+    let bel = 9; for (const [, L] of buck[0]) for (let i = 0; i < L.p.length; i += 3) if (Math.abs(L.p[i]) < 14 && Math.abs(L.p[i + 2]) < 1.6) bel = Math.min(bel, L.p[i + 1]);
+    const ys = -(bel - .1), FP = [[0, 6.8, -3.7, 7], [-2, 5, 8.6, 5.5], [21, 3, 0, 5], [-9, 7.6, -2.2, 6]];
+    const def = (c, x, y, z) => { const n = nz3(x * .35, y * .5, z * .5); let X = x, Y = y, Z = z;
+      if (c === 0) { const ry = Y - 4.4, rl = Math.hypot(ry, Z) || 1, bk = .32 * Math.exp(-Math.pow((X - 12) / .9, 2)) + .4 * Math.exp(-Math.pow((X + 2.5) / 1.1, 2)) + .5 * Math.exp(-Math.pow((X + 11.5) / .8, 2)),
+          dn = (.2 * Math.max(0, n) + .1 * n + bk * (.6 + .4 * Math.sin(Math.atan2(ry, Z) * 3 + X))) * (rl < 4.2 ? 1 : .3); Y -= ry / rl * dn; Z -= Z / rl * dn;
+        if (X < -11.5) { const a = -11.5 - X; Y += a * .05; Z += a * .035 * (rl < 4.2 ? 1 : 1) }   // záď za zlomem trochu nahoru a do strany
+        if (X > 16.5) { const f = (X - 16.5) / 10.2; X -= 2.6 * f * f; Y -= .75 * f * f + .2 * f * nz3(x, y * 2, z); Z += .25 * f * nz3(z, x, y) }
+        if (X > -7 && X < 7 && Z < -1.2 && Y > 4) { const w = (1 - Math.abs(X) / 7) * clamp((Y - 4) / 2, 0, 1); Z += .55 * w; Y -= .25 * w }
+        if (Y < 1.9 && Math.abs(Z) < 3.3) Y = 1.9 - (1.9 - Y) * .4 + .08 * n;
+        if (Math.abs(Z) > 3.2 && Y < 3.3 && Math.abs(Z) < 4.6) Y = 1.4 + (Y - 1.4) * .5;
+        if (X < -19 && Y > 8.5) { Y -= .11 * (-19 - X) * sm((Y - 8.5) / 2); Z += .05 * (-19 - X) }
+        if (Y > 15 && Z < -1) Y -= .17 * (-Z);
+        if (Z > 3.6 && Y > 5.2) { const a = Z - 3.6; Y -= .0066 * a * a + .12 * n * a / 22; if (a > 15) X -= .03 * (a - 15) * (a - 15) * .2 } }
+      else if (c === 1) { if (Z > -6) { Y += .35 * n; X += .3 * nz3(z, y, x) } const a = -3.6 - Z; Y += .0035 * a * a; Y += .1 * n }
+      else { Y += .14 * n; X += .1 * nz3(y, z, x) }
+      return [X, Y + ys, Z] };
+    const out = [];
+    for (let c = 0; c < 4; c++) { const grp = new THREE.Group(); let sx = 0, sy = 0, sz = 0, sn = 0; const geos = [];
+      for (const [mt, L] of buck[c]) { const p = new Float32Array(L.p.length), col = new Float32Array(L.p.length);
+        for (let i = 0; i < L.p.length; i += 3) { const d = def(c, L.p[i], L.p[i + 1], L.p[i + 2]); p[i] = d[0]; p[i + 1] = d[1]; p[i + 2] = d[2]; sx += d[0]; sy += d[1]; sz += d[2]; sn++;
+          let bu = 0; for (const f of FP) { const dx = L.p[i] - f[0], dy = L.p[i + 1] - f[1], dz = L.p[i + 2] - f[2]; bu += Math.exp(-(dx * dx + dy * dy + dz * dz) / (f[3] * f[3])) } if (c === 1) bu += .55 * Math.exp(-Math.pow((L.p[i + 2] + 4) / 9, 2)) + .3; if (c > 1) bu += .35;
+          bu += .22 + .5 * Math.max(0, nz3(L.p[i] * .2, L.p[i + 1] * .3, L.p[i + 2] * .2)) + (L.p[i + 1] > 6 ? .25 * Math.max(0, Math.sin(L.p[i] * .9 + nz3(L.p[i + 2], 0, L.p[i]) * 2)) : 0); const k = 1 - .86 * clamp(bu, 0, 1); col[i] = k; col[i + 1] = k * .96; col[i + 2] = k * .92 }
+        const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.BufferAttribute(p, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(L.u, 2)); ge.setAttribute('color', new THREE.BufferAttribute(col, 3)); ge.computeVertexNormals(); geos.push([ge, mt]) }
+      const ctr = c === 0 ? new THREE.Vector3() : new THREE.Vector3(sx / sn, sy / sn, sz / sn);
+      for (const [ge, mt] of geos) { if (c) ge.translate(-ctr.x, -ctr.y, -ctr.z); const m = new THREE.Mesh(ge, mt); m.castShadow = true; m.receiveShadow = true; grp.add(m) }
+      grp.userData.ctr = ctr; grp.visible = false; grp.matrixAutoUpdate = false; out.push(grp) }
+    // roztržené nosníky v kořeni levého křídla (na trupu i na utrženém křídle)
+    { const mS = MS(0x3a3c3e, { metalness: .7, roughness: .5 }), r = rng(77); for (let i = 0; i < 9; i++) { const b = bxm(out[0], .12 + r() * .1, .1 + r() * .15, .9 + r() * 1.8, -4 + r() * 8, 7.0 + r() * .5 + ys, -3.9 - r() * .8, mS); b.rotation.set(r() - .5, r() - .5, 0) }
+      const c1 = out[1].userData.ctr; for (let i = 0; i < 7; i++) { const b = bxm(out[1], .12, .12, .8 + r() * 1.4, -4 + r() * 8 - c1.x, 7.1 + ys - c1.y, -3.4 + r() * .6 - c1.z, mS); b.rotation.set(r() - .5, r() - .5, 0) } }
+    CXB = { parts: out, ys }; return CXB }
+
+  // ---------------------------------------------------------------- částice (oheň, kouř, prach): instancované plošky natočené ke kameře, s mlhou
+  const PSV = `attribute vec3 ofs; attribute vec4 dat; attribute vec3 col; varying vec2 vUv; varying float vA; varying vec3 vC;
+    #include <fog_pars_vertex>
+    void main(){ vUv = uv; vC = col; vec4 mvPosition = modelViewMatrix * vec4(ofs, 1.0); float dz = -mvPosition.z, sz = dat.x * clamp(dz / (dat.x * 1.4), .3, 1.);
+      vA = dat.y * smoothstep(.15, .9, dz / dat.x); float c = cos(dat.z), s = sin(dat.z); vec2 q = vec2(c * position.x - s * position.y, s * position.x + c * position.y) * sz;
+      mvPosition.xy += q; gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }`;
+  const PSF = `uniform sampler2D map; uniform float uAdd; varying vec2 vUv; varying float vA; varying vec3 vC;
+    #include <fog_pars_fragment>
+    void main(){ vec4 t = texture2D(map, vUv); gl_FragColor = vec4(vC * t.rgb, t.a * vA); if (gl_FragColor.a < .004) discard;
+      #ifdef USE_FOG
+        #ifdef FOG_EXP2
+          float fogFactor = 1.0 - exp(- fogDensity * fogDensity * fogDepth * fogDepth);
+        #else
+          float fogFactor = smoothstep(fogNear, fogFar, fogDepth);
+        #endif
+        if (uAdd > .5) gl_FragColor.a *= 1.0 - fogFactor; else gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor * .85);
+      #endif
+    }`;
+  function psTex(kind) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), r = rng(kind === 'fire' ? 3 : 9);
+    if (kind === 'fire') { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128) }
+    else { for (let i = 0; i < 26; i++) { const px = 64 + (r() - .5) * 60, py = 64 + (r() - .5) * 60, rr = 18 + r() * 30, g = x.createRadialGradient(px, py, 0, px, py, rr); g.addColorStop(0, 'rgba(255,255,255,.34)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128) }
+      x.globalCompositeOperation = 'destination-in'; const g = x.createRadialGradient(64, 64, 20, 64, 64, 64); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128) }
+    return new THREE.CanvasTexture(c) }
+  function mkPS(N, add) { const q = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
+    const aO = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3), aD = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4), aC = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3);
+    for (const a of [aO, aD, aC]) a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('ofs', aO); g.setAttribute('dat', aD); g.setAttribute('col', aC); g.instanceCount = 0;
+    const m = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { map: { value: null }, uAdd: { value: add ? 1 : 0 } }]), vertexShader: PSV, fragmentShader: PSF, transparent: true, depthWrite: false, fog: true, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending });
+    m.uniforms.map.value = psTex(add ? 'fire' : 'smoke'); const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = add ? 4 : 3;
+    return { mesh, g, aO, aD, aC, N, i: 0, x: new Float32Array(N * 3), v: new Float32Array(N * 3), age: new Float32Array(N).fill(1e9), life: new Float32Array(N).fill(1), p: new Float32Array(N * 8), c: new Float32Array(N * 6) } }
+  // p: s0, s1, a0, rot, rv, buoy, drag, -; c: barva na začátku a na konci
+  function emit(P, x, y, z, vx, vy, vz, life, s0, s1, a0, c0, c1, buoy, drag) { const i = P.i; P.i = (P.i + 1) % P.N; P.x[i * 3] = x; P.x[i * 3 + 1] = y; P.x[i * 3 + 2] = z; P.v[i * 3] = vx; P.v[i * 3 + 1] = vy; P.v[i * 3 + 2] = vz; P.age[i] = 0; P.life[i] = life;
+    const p = P.p, o = i * 8; p[o] = s0; p[o + 1] = s1; p[o + 2] = a0; p[o + 3] = Math.random() * 6.28; p[o + 4] = (Math.random() - .5) * .6; p[o + 5] = buoy || 0; p[o + 6] = drag || 0;
+    const c = P.c, q = i * 6; c[q] = c0[0]; c[q + 1] = c0[1]; c[q + 2] = c0[2]; c[q + 3] = c1[0]; c[q + 4] = c1[1]; c[q + 5] = c1[2] }
+  function psStep(P, dt, wx, wz, write) { let n = 0; const O = P.aO.array, D = P.aD.array, C = P.aC.array;
+    for (let i = 0; i < P.N; i++) { const a = P.age[i] += dt, L = P.life[i]; if (a >= L) continue; const o = i * 8, k = i * 3, p = P.p, dr = Math.exp(-p[o + 6] * dt);
+      P.v[k] = (P.v[k] - wx) * dr + wx; P.v[k + 2] = (P.v[k + 2] - wz) * dr + wz; P.v[k + 1] = P.v[k + 1] * dr + p[o + 5] * dt; P.x[k] += P.v[k] * dt; P.x[k + 1] += P.v[k + 1] * dt; P.x[k + 2] += P.v[k + 2] * dt;
+      if (!write) continue; const f = a / L, s = p[o] + (p[o + 1] - p[o]) * Math.pow(f, .55), al = p[o + 2] * Math.min(1, f * 8) * (f > .45 ? 1 - (f - .45) / .55 : 1), c = P.c, q = i * 6;
+      O[n * 3] = P.x[k]; O[n * 3 + 1] = P.x[k + 1]; O[n * 3 + 2] = P.x[k + 2]; D[n * 4] = s; D[n * 4 + 1] = al; D[n * 4 + 2] = p[o + 3] + p[o + 4] * a; D[n * 4 + 3] = 0;
+      C[n * 3] = c[q] + (c[q + 3] - c[q]) * f; C[n * 3 + 1] = c[q + 1] + (c[q + 4] - c[q + 1]) * f; C[n * 3 + 2] = c[q + 2] + (c[q + 5] - c[q + 2]) * f; n++ }
+    if (write) { P.g.instanceCount = n; P.aO.needsUpdate = P.aD.needsUpdate = P.aC.needsUpdate = true } }
+  function psClear(P) { P.age.fill(1e9); P.g.instanceCount = 0 }
+  const FC = { y: [1, .72, .32], o: [1, .42, .1], r: [.5, .1, .03], d: [.08, .07, .065], s: [.16, .15, .14], g: [.42, .41, .4], u: [.46, .38, .28], u2: [.62, .55, .45] };
+
+  // ---------------------------------------------------------------- scéna akce: letící C-17, vrak, trosky, brázda, ohniska
+  function cxInit(W, G) { try { MOBL = typeof MOB !== 'undefined' && !!MOB } catch (e) { } SMK = MOBL ? .5 : 1; const C = HELI._c17Build(); C.g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false } }); C.ramp.rotation.z = -.672; C.door.rotation.z = -.435; if (C.ig) C.ig.visible = false; C.g.visible = false; G.add(C.g);
+    const L = []; L.push(lamp(C.g, -11, 4.7, -26.3, 0xff2a2a, 1.4), lamp(C.g, -11, 4.7, 26.3, 0x22ff55, 1.4), lamp(C.g, -11.5, 4.7, -26.4, 0xffffff, 2.2, 1), lamp(C.g, -11.5, 4.7, 26.4, 0xffffff, 2.2, 1), lamp(C.g, -2, 8.2, 0, 0xff3020, 1.6, 2));
+    PL.cx = { g: C.g, lamps: L, boxes: [box(W, 26.5, 3, 3.4), box(W, 4.5, .9, 11), box(W, 3, 1.3, 1.3), box(W, 3, 1.3, 1.3)], fire: mkPS(MOBL ? 260 : 420, true), smoke: mkPS(MOBL ? 700 : 1400, false), last: null, emA: {}, scene: null };
+    G.add(PL.cx.fire.mesh, PL.cx.smoke.mesh); try { cxBuild() } catch (e) { console.warn('c17x vrak', e) } }   // model vraku se staví při načítání mapy (jinak by na začátku akce hra na chvíli zamrzla)
+  function cxScene(P) { const X = PL.cx, G = S.G; if (X.scene) { for (const o of X.scene.objs) { G.remove(o); o.traverse(q => { if (q.geometry && !q.userData.keepG) q.geometry.dispose() }) } } const B = cxBuild(), objs = [];
+    for (const p of B.parts) if (!p.parent) G.add(p);
+    // brázda po trupu (tmavá rozrytá zem) a po křídle, spáleniště
+    const tex = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 256; const x = c.getContext('2d'), r = rng(5); x.fillStyle = 'rgba(38,28,18,.96)'; x.fillRect(0, 0, 128, 256); for (let i = 0; i < 40; i++) { x.fillStyle = 'rgba(70,52,32,.6)'; x.fillRect(r() * 128, r() * 256, 3 + r() * 14, 2 + r() * 6) }
+      for (let i = 0; i < 70; i++) { x.fillStyle = r() < .5 ? 'rgba(30,24,18,.5)' : 'rgba(96,78,56,.35)'; x.fillRect(r() * 128, 0, 1 + r() * 4, 256) } const g = x.createLinearGradient(0, 0, 128, 0); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.18, 'rgba(0,0,0,0)'); g.addColorStop(.82, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)');
+      x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(0, 0, 128, 256); const t = new THREE.CanvasTexture(c); t.wrapT = THREE.RepeatWrapping; return t })();
+    const mF = new THREE.MeshStandardMaterial({ map: tex, color: 0xb0a090, roughness: 1, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    const strip = (pts, w0, w1) => { const pos = [], uv = [], idx = []; let L = 0; for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nzv = dx / l, w = (w0 + (w1 - w0) * i / (pts.length - 1)) / 2;
+        if (i) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); for (const sg of [-1, 1]) { const ww = w * (1 + .25 * Math.sin(i * 1.7 + sg * 2) * Math.sin(i * .63)), x = pts[i][0] + nx * ww * sg, z = pts[i][1] + nzv * ww * sg; pos.push(x, S.W.ground(x, z) + .07, z); uv.push(sg < 0 ? 0 : 1, L / 18) } if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k) } }
+      const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ge.setIndex(idx); ge.computeVertexNormals(); const m = new THREE.Mesh(ge, mF); m.receiveShadow = true; m.visible = false; G.add(m); objs.push(m); return m };
+    const bp = []; for (let i = 0; i <= 60; i++) { const b = cxBody(P, P.tI + i / 60 * CXK.SL, {}); bp.push([b.x - Math.cos(b.yaw) * 8, b.z + Math.sin(b.yaw) * 8]) } const fur = strip(bp, 5, 10);
+    const b9 = cxBody(P, P.tI + CXP[1][0], {}), m9 = bodyMat(b9, new THREE.Matrix4()), c1 = B.parts[1].userData.ctr.clone().applyMatrix4(m9), wp = []; for (let i = 0; i <= 20; i++) { const f = i / 20; wp.push([c1.x + (P.pr[1].p.x - c1.x) * sm(f), c1.z + (P.pr[1].p.z - c1.z) * sm(f)]) } const fw = strip(wp, 2, 5);
+    const mS = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, map: glowTex() });
+    const scorch = (x, z, r) => { const ge = new THREE.CircleGeometry(r, 20); ge.rotateX(-PI / 2); const a = ge.attributes.position; for (let i = 0; i < a.count; i++)a.setY(i, S.W.ground(x + a.getX(i), z + a.getZ(i)) + .09); const m = new THREE.Mesh(ge, mS); m.position.set(x, 0, z); m.visible = false; G.add(m); objs.push(m); return m };
+    const sc = [scorch(P.rest.x, P.rest.z, 26), scorch(P.pr[1].p.x, P.pr[1].p.z, 20)];
+    // trosky: plechy a kusy konstrukce; dráhy spočítané dopředu (let, odskok, sklouznutí), klid na zemi
+    const r = rng(P.seed ^ 0x2c9277b5), N = 190, mD = MS(0xffffff, { roughness: .8, metalness: .2 }), deb = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mD, N); deb.castShadow = true; deb.visible = false; deb.frustumCulled = false; G.add(deb); objs.push(deb);
+    const D = [], col = new THREE.Color();
+    for (let i = 0; i < N; i++) { const kind = i < 70 ? 0 : i < 140 ? 1 : 2, tl = kind === 0 ? r() * .5 : kind === 1 ? r() * CXK.SL * .9 : CXP[1][0] + r() * .7, b = cxBody(P, P.tI + tl, {}), cs = Math.cos(b.yaw), sn = Math.sin(b.yaw);
+      let lx, lz, sp, up, side; if (kind === 0) { lx = 8 + r() * 18; lz = (r() - .5) * 6; sp = 45 + r() * 30; up = 3 + r() * 15; side = (r() - .5) * 18 } else if (kind === 1) { lx = (r() - .5) * 46; lz = (r() - .5) * 8; sp = 70 * (1 - b.u) * (.4 + r() * .7); up = 2 + r() * 8; side = (r() - .5) * 14 } else { lx = (r() - .5) * 12; lz = -4 - r() * 9; sp = 30 * (1 - b.u); up = 4 + r() * 12; side = -(8 + r() * 18) * P.site.side }
+      const x0 = b.x + cs * lx + sn * lz, z0 = b.z - sn * lx + cs * lz, y0 = b.y + 1 + r() * 4, vx = cs * sp - sn * side, vz = -sn * sp - cs * side;
+      const sx = .3 + r() * 2.4, sy = .04 + r() * .22, sz = .3 + r() * 1.7, yg = S.W.ground(x0 + vx * 1.5, z0 + vz * 1.5) - S.Y0 + sy / 2;
+      const t1 = (up + Math.sqrt(up * up + 19.6 * Math.max(0, y0 - yg))) / 9.8, v1 = Math.abs(up - 9.8 * t1) * .28, t2 = 2 * v1 / 9.8, hs = Math.hypot(vx, vz) || 1, h1 = hs * .45, ts = h1 / 9, ux = vx / hs, uz = vz / hs;
+      const dx = hs * t1 + h1 * t2 + h1 * ts / 2, xf = x0 + ux * dx, zf = z0 + uz * dx;
+      D.push({ tl, x0, z0, y0, vx, vz, up, t1, t2, ts, h1, ux, uz, hs, yg: S.W.ground(xf, zf) - S.Y0 + sy / 2, sx, sy, sz, ax: new THREE.Vector3(r() - .5, r() - .5, r() - .5).normalize(), w: 3 + r() * 10, yf: r() * 6.28 });
+      const g = r(); col.setRGB(g < .5 ? .5 + r() * .25 : .12 + r() * .15, g < .5 ? .52 + r() * .25 : .12 + r() * .14, g < .5 ? .55 + r() * .25 : .12 + r() * .13); deb.setColorAt(i, col) }
+    deb.instanceColor.needsUpdate = true;
+    X.scene = { objs, fur, fw, sc, deb, D, P }; X.emA = {}; psClear(X.fire); psClear(X.smoke); X.warm = false; X.debDone = false }
+  function debPose(d, tau, o) { if (tau < 0) return false; let x, y, z, ang; const tA = d.t1, tB = d.t1 + d.t2, tC = tB + d.ts;
+    if (tau < tA) { const s = d.hs * tau; x = d.x0 + d.ux * s; z = d.z0 + d.uz * s; y = d.y0 + d.up * tau - 4.9 * tau * tau; ang = d.w * tau }
+    else if (tau < tB) { const t = tau - tA, s = d.hs * tA + d.h1 * t, v1 = d.t2 * 4.9; x = d.x0 + d.ux * s; z = d.z0 + d.uz * s; y = d.yg + v1 * t - 4.9 * t * t; ang = d.w * tA + d.w * .5 * t }
+    else { const t = Math.min(tau - tB, d.ts), s = d.hs * tA + d.h1 * d.t2 + d.h1 * t - 4.5 * t * t; x = d.x0 + d.ux * s; z = d.z0 + d.uz * s; y = d.yg; ang = -1 }
+    o.x = x; o.y = Math.max(y, d.yg); o.z = z; o.ang = ang; return true }
+
+  // ---------------------------------------------------------------- tik: poloha letadla / vraku, díly, trosky, oheň a kouř, kolize, zvuk
+  const cxp = {}, cxb = {}, cxd = {}, cxQd = new THREE.Quaternion();
+  function cxFlyState(T, o) { const P = CXE.plan; o = o || {}; if (!P || T < P.t0 || T > P.tI + .2) { o.x = 0; o.y = -999; o.z = 0; o.run = 0; o.thr = 0; return o } P.fly.at(clamp(T - P.t0, 0, P.fly.T), o); o.run = 1; o.thr = .55 + .3 * Math.sin(T * 7.3) * Math.sin(T * 2.1) + .1 * Math.sin(T * 23); return o }
+  function cxTick(T, dt, camp, ft, night) { const X = PL.cx; if (!X) return; const P = cxPlan(), W = S.W, Y0 = S.Y0, B = CXB, sce = X.scene;
+    const hideAll = () => { X.g.visible = false; if (B) for (const p of B.parts) p.visible = false; if (sce) { for (const o of sce.objs) o.visible = false } X.fire.g.instanceCount = 0; X.smoke.g.instanceCount = 0 };
+    if (!P || T < P.t0 - 1 || T > P.tEnd) { hideAll(); cxSnd(T, null, camp, dt); return }
+    const wx = 2.2, wz = -1.1, sdt = Math.min(dt, .1);
+    // před dopadem: letící C-17 s hořícím motorem
+    if (T < P.tI) { if (B) for (const p of B.parts) p.visible = false; for (const o of sce.objs) o.visible = false;
+      const p = P.fly.at(clamp(T - P.t0, 0, P.fly.T), cxp); p.rol += (.12 + .1 * Math.sin(T * .7)) * -P.site.side * sm((T - P.t0) / 20) + .04 * Math.sin(T * 1.9); p.h0 = .37; place(X.g, p, Y0); X.g.visible = true; X.g.updateMatrixWorld();
+      lampsTick(X.lamps, Object.assign(p, { run: 1 }), camp, night, ft, false);
+      const vx = X.last ? (p.x - X.last.x) / Math.max(dt, 1e-3) : 0, vz = X.last ? (p.z - X.last.z) / Math.max(dt, 1e-3) : 0, vy = X.last ? (p.y - X.last.y) / Math.max(dt, 1e-3) : 0; X.last = { x: p.x, y: p.y, z: p.z };
+      const e2 = cxV.set(-1.6, 5.0, -8.6).applyMatrix4(X.g.matrixWorld), k = sm((T - P.t0) / 4);
+      for (let i = 0; i < Math.round(60 * sdt * k) + (Math.random() < 60 * sdt * k % 1 ? 1 : 0); i++) emit(X.fire, e2.x + (Math.random() - .5) * 2, e2.y + (Math.random() - .5) * 1.5, e2.z + (Math.random() - .5) * 2, vx * .25, vy * .25 + 1, vz * .25, .35 + Math.random() * .5, 3, 7 + Math.random() * 3, .9, FC.y, FC.r, 2, 1.5);
+      { const rt = 50 * sdt * k * SMK, n = Math.floor(rt) + (Math.random() < rt % 1 ? 1 : 0); for (let i = 0; i < n; i++) { const f = Math.random(); emit(X.smoke, e2.x - vx * sdt * f, e2.y - vy * sdt * f, e2.z - vz * sdt * f, vx * .12, vy * .12, vz * .12, 16 + Math.random() * 8, 6, 30 + Math.random() * 12, .7, FC.d, FC.s, .7, .25) } }
+    } else { X.g.visible = false; X.last = null; cxDown(P, T, dt, sdt, camp) }
+    psStep(X.fire, sdt, wx, wz, true); psStep(X.smoke, sdt, wx, wz, true);
+    cxSnd(T, P, camp, dt);
+    soundTick('c17', X, T, camp, dt, cxFlyState) }
+  function cxDown(P, T, dt, sdt, camp) { const X = PL.cx, B = cxBuild(), sce = X.scene, W = S.W, Y0 = S.Y0, tau = T - P.tI;
+    // kdo přijde pozdě: kouř se „předehřeje“, aby sloup stál hned
+    if (!X.warm) { X.warm = true; if (tau > 25) { const n = Math.min(160, Math.round(Math.min(tau, 60) / .25)); for (let i = 0; i < n; i++) { cxFires(P, T - (n - i) * .25, .25, true); psStep(X.smoke, .25, 2.2, -1.1, false); psStep(X.fire, .25, 2.2, -1.1, false) } } }
+    const b = cxBody(P, T, cxb), M = bodyMat(b, cxM4); B.parts[0].matrix.copy(M); B.parts[0].matrixWorldNeedsUpdate = true; B.parts[0].visible = true;
+    for (let i = 1; i < 4; i++) { const c = CXP[i], pt = B.parts[i], ctr = pt.userData.ctr; pt.visible = true;
+      if (tau < c[0]) { cxV.copy(ctr).applyMatrix4(M); cxQ.setFromRotationMatrix(M); pt.matrix.compose(cxV, cxQ, cxS1) }
+      else { const bd = cxBody(P, P.tI + c[0], cxd), Md = bodyMat(bd, new THREE.Matrix4()), p0 = ctr.clone().applyMatrix4(Md), q0 = new THREE.Quaternion().setFromRotationMatrix(Md), u = clamp((tau - c[0]) / c[1], 0, 1), e = 1 - (1 - u) * (1 - u), R = P.pr[i];
+        cxV.lerpVectors(p0, R.p, e); cxV.y += c[2] * Math.abs(Math.sin(PI * (i === 1 ? 1 : 2) * u)) * (1 - u); cxQ.copy(q0).slerp(R.q, sm(u)); cxV2.set(c[4] === 'z' ? 0 : 1, 0, c[4] === 'z' ? 1 : 0); cxQd.setFromAxisAngle(cxV2, 2 * PI * c[3] * (1 - sm(u))); cxQ.multiply(cxQd); pt.matrix.compose(cxV, cxQ, cxS1) }
+      pt.matrixWorldNeedsUpdate = true }
+    sce.fur.visible = sce.fw.visible = tau > .2; for (const s of sce.sc) s.visible = tau > 2;
+    // trosky
+    const deb = sce.deb; deb.visible = true;
+    if (tau < 30 || !X.debDone) { const m = new THREE.Matrix4(); for (let i = 0; i < sce.D.length; i++) { const d = sce.D[i]; if (!debPose(d, tau - d.tl, cxd)) m.makeScale(0, 0, 0); else { if (cxd.ang < 0) { cxE.set(0, d.yf, 0); cxQ.setFromEuler(cxE) } else cxQ.setFromAxisAngle(d.ax, cxd.ang); cxV.set(cxd.x, Y0 + cxd.y, cxd.z); cxV2.set(d.sx, d.sy, d.sz); m.compose(cxV, cxQ, cxV2) } deb.setMatrixAt(i, m) }
+      deb.instanceMatrix.needsUpdate = true; X.debDone = tau >= 30 }
+    // kolize: trup, křídlo, motory (od zastavení)
+    if (tau > CXK.SL) { const bx = X.boxes; setBox(W, bx[0], b.x, Y0 + b.y + 2.6, b.z, b.yaw); for (let i = 1; i < 4; i++) { const R = P.pr[i]; cxE.setFromQuaternion(R.q, 'YZX'); setBox(W, bx[i], R.p.x, R.p.y, R.p.z, cxE.y) } S.dyn.push({ x: b.x, z: b.z, r: 70, ix: bx }) }
+    cxFires(P, T, sdt, false) }
+  // ohně: dopad, utržení křídla, výbuch paliva, prach ze smyku, pak hořící vrak a sloup kouře (slábne)
+  function cxFires(P, T, sdt, warm) { const X = PL.cx, B = cxBuild(), tau = T - P.tI, A = X.emA, Y0 = S.Y0, F = X.fire, Sm = X.smoke, rn = Math.random;
+    const b = cxBody(P, T, cxd), cs = Math.cos(b.yaw), sn = Math.sin(b.yaw), wpt = (lx, ly, lz) => [b.x + cs * lx + sn * lz, Y0 + b.y + ly, b.z - sn * lx + cs * lz];
+    const burst = (key, at, fn) => { if (!A[key] && tau >= at) { A[key] = 1; if (!warm || tau - at < 20) fn() } };
+    burst('imp', 0, () => { for (let i = 0; i < 70; i++) { const p = wpt(10 + rn() * 16, 1 + rn() * 3, (rn() - .5) * 7); emit(F, p[0], p[1], p[2], (rn() - .5) * 14 + cs * 20, 2 + rn() * 9, (rn() - .5) * 14 - sn * 20, 1 + rn() * 1.5, 6, 18 + rn() * 14, 1, FC.y, FC.r, 3, .9) }
+      for (let i = 0; i < 70; i++) { const p = wpt(rn() * 26, .5, (rn() - .5) * 12); emit(Sm, p[0], p[1], p[2], (rn() - .5) * 10 + cs * 14, 2 + rn() * 6, (rn() - .5) * 10 - sn * 14, 6 + rn() * 6, 6, 30 + rn() * 16, .8, FC.u, FC.u2, .3, .6) } });
+    burst('wing', CXP[1][0], () => { const p = wpt(0, 6.5, -6); for (let i = 0; i < 40; i++) emit(F, p[0] + (rn() - .5) * 8, p[1], p[2] + (rn() - .5) * 8, (rn() - .5) * 16, 3 + rn() * 10, (rn() - .5) * 16, 1 + rn(), 6, 16 + rn() * 10, 1, FC.y, FC.r, 3, .8) });
+    burst('boom', 1.4, () => { const p = P.pr[1].p, q = wpt(-4, 6, -8); for (let i = 0; i < 110; i++) { const f = rn(), x = q[0] + (p.x - q[0]) * f, z = q[2] + (p.z - q[2]) * f; emit(F, x + (rn() - .5) * 14, Y0 + b.y + 2 + rn() * 8, z + (rn() - .5) * 14, (rn() - .5) * 22, 6 + rn() * 18, (rn() - .5) * 22, 1.4 + rn() * 2, 10, 32 + rn() * 22, 1, FC.y, FC.r, 5, .7) }
+      for (let i = 0; i < 60; i++) emit(Sm, q[0] + (rn() - .5) * 20, Y0 + b.y + 8 + rn() * 10, q[2] + (rn() - .5) * 20, (rn() - .5) * 8, 8 + rn() * 8, (rn() - .5) * 8, 16 + rn() * 10, 12, 50 + rn() * 20, .85, FC.d, FC.s, 1.2, .3) });
+    if (tau < CXK.SL) { const n = Math.round(70 * sdt * (1 - b.u)); for (let i = 0; i < n; i++) { const p = wpt(-14 + rn() * 30, .4, (rn() - .5) * 8); emit(Sm, p[0], p[1], p[2], (rn() - .5) * 6, 1 + rn() * 3, (rn() - .5) * 6, 5 + rn() * 5, 4, 22 + rn() * 10, .7, FC.u, FC.u2, .2, .8);
+        if (rn() < .5) emit(F, p[0], p[1] + .3, p[2], (rn() - .5) * 12 + cs * 10, 1 + rn() * 4, (rn() - .5) * 12 - sn * 10, .25 + rn() * .3, .6, 1.2, 1, FC.y, FC.o, -6, .2) } }
+    // stálé ohně: kořen levého křídla na trupu, utržené křídlo, motor 3, příď; síla klesá od ~4 min
+    const k = tau < 2 ? 0 : tau < 240 ? 1 : tau < 900 ? 1 - .65 * (tau - 240) / 660 : .35 - .2 * clamp((tau - 900) / 600, 0, 1);
+    if (k <= 0) return; const R1 = P.pr[1], wl = [];
+    { const m = new THREE.Matrix4().compose(R1.p, R1.q, cxS1); for (const z of [-4, 2, 7]) wl.push(cxV2.set(0, .5, z).applyMatrix4(m).clone()) }
+    const pts = [[wpt(0, 6.8, -3.6), 1, 1.4], [[wl[0].x, wl[0].y, wl[0].z], 1, 1], [[wl[1].x, wl[1].y, wl[1].z], .8, .6], [[wl[2].x, wl[2].y, wl[2].z], .6, .4], [wpt(-1, 4.6, 8.6), .5, .5], [wpt(19, 2.4, 0), .45, .4]];
+    for (const [p, f, sm2] of pts) { const rf = 22 * k * f * sdt * (MOBL ? .6 : 1), rs = (5 * k + 1) * sm2 * sdt * SMK;
+      for (let i = 0, n = Math.floor(rf) + (rn() < rf % 1 ? 1 : 0); i < n; i++) emit(F, p[0] + (rn() - .5) * 4 * f, p[1] + rn() * 1.5, p[2] + (rn() - .5) * 4 * f, (rn() - .5) * 1.5, 2.5 + rn() * 3.5, (rn() - .5) * 1.5, .7 + rn() * .9, 2 * f + 1, (5 + rn() * 4) * f + 1.5, .55, FC.y, FC.r, 2.5, .4);
+      for (let i = 0, n = Math.floor(rs) + (rn() < rs % 1 ? 1 : 0); i < n; i++) emit(Sm, p[0] + (rn() - .5) * 3, p[1] + 3, p[2] + (rn() - .5) * 3, (rn() - .5) * 1.2, 5 + rn() * 3, (rn() - .5) * 1.2, 40 + rn() * 16, 7, 55 + rn() * 30, .8, FC.d, FC.g, .45, .04) } }
+  // zvuk havárie: dopad se smykem, výbuch paliva (oba se zpožděním podle vzdálenosti), hořící vrak (smyčka, slyšet jen v okolí); vzorky ze sady c17x, jinak vyrobené tady
+  const CXA = { st: 0, done: new Set(), pid: null }, CXSK = { crash: 1.35, boom: 1.45, fire: 1 }, CXSD = { crash: 10, boom: 6 }, cxq = {};
+  function cxaInit() { if (CXA.st) return CXA.st > 0; if (typeof AU === 'undefined' || !AU || !AU.ac || !AU.mg) return false; const ac = AU.ac;
+    try { const bus = ac.createGain(); bus.gain.value = 0; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6000; const pan = ac.createStereoPanner ? ac.createStereoPanner() : null;
+      bus.connect(lp); if (pan) { lp.connect(pan); pan.connect(AU.mg) } else lp.connect(AU.mg); Object.assign(CXA, { ac, bus, lp, pan, B: {}, L: null, Lg: null }); CXA.st = 1;
+      const gen = cxSynth(ac), keys = ['fire', 'crash', 'boom']; let i = 0;
+      const step = () => { if (i >= keys.length) return; const k = keys[i++]; try { if (!CXA.B[k]) { const b = gen[k](); CXA.B[k] = { b, n: nrm(b), smp: 0 }; if (k === 'fire') cxaLoop() } } catch (e) { } setTimeout(step, 40) }; setTimeout(step, 0);
+      if (typeof smpInfo === 'function' && typeof smpBuf === 'function') smpInfo().then(info => { const it = info && info.sets && info.sets.c17x; if (!it) return;
+        for (const q of it) smpBuf(ac, q.id).then(b => { if (!b) return; CXA.B[q.k] = { b, n: nrm(b) * (q.g || 1), smp: 1 }; if (q.k === 'fire') cxaLoop() }) }).catch(() => { });
+      return true } catch (e) { CXA.st = -1; return false } }
+  function cxaLoop() { const ac = CXA.ac, B = CXA.B.fire; if (!B) return; const src = ac.createBufferSource(); src.buffer = B.b; src.loop = true; const g = ac.createGain(); g.gain.value = 0; src.connect(g); g.connect(CXA.bus); src.start(ac.currentTime, Math.random() * B.b.duration * .9);
+    if (CXA.L) try { CXA.Lg.gain.setTargetAtTime(0, ac.currentTime, .1); CXA.L.stop(ac.currentTime + .6) } catch (e) { } CXA.L = src; CXA.Lg = g }
+  function cxaShot(k, off) { const ac = CXA.ac, B = CXA.B[k]; if (!B || off >= B.b.duration - .3) return; const src = ac.createBufferSource(); src.buffer = B.b; const g = ac.createGain(); g.gain.value = B.n * CXSK[k]; src.connect(g); g.connect(CXA.bus); src.start(ac.currentTime, Math.max(0, off)) }
+  function cxSnd(T, P, camp, dt) { if (!P || !camp || T < P.tI - 1 || T > P.tEnd) { if (CXA.st > 0) try { CXA.bus.gain.setTargetAtTime(0, CXA.ac.currentTime, .2) } catch (e) { } return } if (!cxaInit()) return;
+    const ac = CXA.ac, t = ac.currentTime, pid = P.id + ':' + P.t0; if (CXA.pid !== pid) { CXA.pid = pid; CXA.done.clear() }
+    const b = cxBody(P, clamp(T, P.tI, P.tRest), cxq), d = Math.hypot(b.x - camp.x, S.Y0 + b.y + 3 - camp.y, b.z - camp.z), dl = d / CS, tc = T - dl;
+    const fire = (key, at, k) => { if (CXA.done.has(key) || tc < at || tc > at + CXSD[k] - 1) return; CXA.done.add(key); cxaShot(k, tc - at) }; fire('crash', P.tI, 'crash'); fire('boom', P.tBoom, 'boom');
+    const tau = tc - P.tI, kf = tau < 2 ? 0 : tau < 240 ? 1 : tau < 900 ? 1 - .65 * (tau - 240) / 660 : .3, muted = (typeof AU !== 'undefined' && AU.muted) || (typeof paused !== 'undefined' && paused), DN = 900;
+    try { if (CXA.Lg && CXA.B.fire) CXA.Lg.gain.setTargetAtTime(kf * Math.exp(-d / 260) * CXA.B.fire.n * CXSK.fire, t, .3);
+      CXA.bus.gain.setTargetAtTime(muted ? 0 : clamp(1.6 * Math.pow(DN / (d + DN), 1.2), 0, 1.6), t, .1); CXA.lp.frequency.setTargetAtTime(300 + 15000 * Math.exp(-d / 700), t, .1);
+      if (CXA.pan) { const fx = Math.sin(camYaw()), fz = Math.cos(camYaw()), rx = b.x - camp.x, rz = b.z - camp.z, rl = Math.hypot(rx, rz) || 1; CXA.pan.pan.setTargetAtTime(clamp(-(rx * fz - rz * fx) / rl * .6, -.6, .6), t, .1) } } catch (e) { } }
+  function cxSynth(ac) { const sr = ac.sampleRate, TAU = 2 * PI; let seed = 0x1b873593; const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 4294967296 * 2 - 1 }, co = f => 1 - Math.exp(-TAU * f / sr);
+    function mk(sec, loop, fn) { const N = Math.round(sec * sr), F = loop ? Math.round(.25 * sr) : 0, x = new Float32Array(N + F); fn(x, N + F); if (loop) for (let i = 0; i < F; i++) { const w = i / F; x[i] = x[i] * w + x[N + i] * (1 - w) } const b = ac.createBuffer(1, N, sr); b.getChannelData(0).set(x.subarray(0, N)); return b }
+    const O = {};
+    // dopad a smyk: rána, dunění, skřípění a drcení plechu, nárazy trosek, sténání konstrukce
+    O.crash = () => mk(10, 0, (x, n) => { let l1 = 0, l2 = 0, l3 = 0, l4 = 0, h1 = 0, env = 0, et = 0, gp = 0, hit = 0; const a1 = co(400), a2 = co(80), a3 = co(2600), a4 = co(700), ah = co(5200);
+      for (let i = 0; i < n; i++) { const t = i / sr, r = rnd(); l1 += a1 * (r - l1); l2 += a2 * (r - l2); l3 += a3 * (r - l3); l4 += a4 * (r - l4); h1 += ah * (r - h1);
+        if (t > et) { et = t + .03 + Math.random() * .12; env = .4 + Math.random() * .6 } const sl = t < 6.5 ? 1 - t / 7.5 : Math.max(0, .13 - (t - 6.5) * .05);
+        const imp = Math.min(1, t / .01) * Math.exp(-t / .5), th = Math.exp(-t / .6) * Math.sin(TAU * 32 * t), scr = sl * env * ((l3 - l4) * 2.4 + (h1 - l3) * .9), rum = sl * l2 * 4;
+        if (t < 4.5 && Math.random() < .0009) hit = 1; hit *= .9993; gp += TAU * (150 + 40 * Math.sin(t * .9)) / sr; const gr = t > 2 && t < 9.5 ? .12 * Math.sin(gp) * Math.max(0, Math.sin(t * 1.3)) * (1 - t / 10) : 0;
+        x[i] = 9 * imp * l1 + 1.6 * th + scr + rum + 3 * hit * (l4 - l2) + gr } });
+    // výbuch paliva: ohnivá koule, hluboká rána, dlouhé dunění a praskání
+    O.boom = () => mk(6, 0, (x, n) => { let l1 = 0, l2 = 0, l3 = 0, c = 0; const a1 = co(260), a2 = co(50), a3 = co(1800); for (let i = 0; i < n; i++) { const t = i / sr, r = rnd(); l1 += a1 * (r - l1); l2 += a2 * (r - l2); if (Math.random() > .9985 - .001 * Math.exp(-t)) c = rnd(); c *= .99; l3 += a3 * (c - l3);
+      const at = Math.min(1, t / .015); x[i] = 10 * at * Math.exp(-t / .8) * l1 + 9 * at * Math.exp(-t / 2.4) * l2 + 1.4 * Math.exp(-t / 2) * l3 + 1.2 * Math.exp(-t / .4) * Math.sin(TAU * 38 * t) } });
+    // hořící vrak: hukot plamenů a praskání
+    O.fire = () => mk(4, 1, (x, n) => { let l1 = 0, l2 = 0, c = 0, cl = 0; const a1 = co(320), a2 = co(60), a3 = co(3000); for (let i = 0; i < n; i++) { const t = i / sr, r = rnd(); l1 += a1 * (r - l1); l2 += a2 * (r - l2); if (Math.random() > .9992) c = rnd() * 2; c *= .97; cl += a3 * (c - cl);
+      x[i] = (2.2 * l1 + 4 * l2) * (.8 + .2 * Math.sin(TAU * .5 * t)) + 1.2 * cl } });
+    return O }
+
   // SR-71 test: posune hodiny tak, aby od začátku akce uběhlo e sekund (když žádná akce neběží, založí zkušební)
   function srAt(e) { if (!SRE.ev) { SRE.ev = { id: 'test', t0: now() - e, by: 'test' }; SRE.plan = null } else S.off += SRE.ev.t0 + e - now() }
   function srInfo() { const P = srPlan(), T = now(); if (!P) return null; const st = srState(T, {}); return { t: T, t0: P.t0, e: T - P.t0, ph: st.ph, tRel: P.tRel, tAir: P.tAir, tTD: P.tTD, tApp: P.tApp, tBackEnd: P.tBackEnd, tEnd: P.tEnd, eL: P.eL, eR: P.eR, wait: P.tRel - P.t0 - 720 } }
   function info() { const t = cyc(), T = now(); return { tau: +t.toFixed(1), c17: { arrT: PL.c17 && +PL.c17.arr.T.toFixed(1), depT: PL.c17 && +PL.c17.dep.T.toFixed(1), st: PL.c17 && c17State(T, {}).ev }, jet: { T: PL.jet && +PL.jet.path.T.toFixed(1), tOut: PL.jet && PL.jet.tOut, tIn: PL.jet && PL.jet.tIn, st: PL.jet && jetState(T, {}).ev }, sr: srInfo(), sched: SCHED } }
-  return { init, tick, at, info, mkPath, routes, srBuild, PL, S, SCHED, SRE, SRA, srEv, srPlan, srAt, srInfo, now, c17State: t => c17State(t, {}), jetState: t => jetState(t, {}), srState: t => srState(t, {}) };
+  // havárie C-17 test: hodiny tak, aby od začátku uběhlo e sekund (bez akce založí zkušební se seedem)
+  function cxAt(e, seed) { if (!CXE.ev || seed != null) { CXE.ev = { id: 'test', t0: now() - e, seed: (seed != null ? seed : 12345) >>> 0, win: null }; CXE.plan = null } else S.off += CXE.ev.t0 + e - now() }
+  return { init, tick, at, info, mkPath, routes, srBuild, PL, S, SCHED, SRE, SRA, CXE, cxEv, cxPlan, cxInfo, cxAt, cxSite, srEv, srPlan, srAt, srInfo, now, c17State: t => c17State(t, {}), jetState: t => jetState(t, {}), srState: t => srState(t, {}) };
 })();

@@ -52,6 +52,35 @@
       }
     ]
   },
+  "c17x": {
+    "name": "Havárie C-17 (dopad se smykem, výbuch paliva, hořící vrak)",
+    "items": [
+      {
+        "k": "crash",
+        "ref": 0,
+        "loop": false,
+        "d": 10,
+        "g": 1,
+        "p": "Huge four-engine cargo airplane crash-landing on its belly in a field: massive ground impact, then long violent metal scraping and grinding across the earth, crunching and tearing debris, ending in groaning creaking metal"
+      },
+      {
+        "k": "boom",
+        "ref": 0,
+        "loop": false,
+        "d": 6,
+        "g": 1,
+        "p": "Massive jet fuel tank explosion after a plane crash: huge fireball whoosh and deep heavy boom with a long rolling rumble echoing across a valley"
+      },
+      {
+        "k": "fire",
+        "ref": 0,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "Large burning aircraft wreck, roaring jet fuel fire with crackling, popping and hissing, heard from close by, steady, seamless loop"
+      }
+    ]
+  },
   "w16": {
     "name": "Tempesta W16 (čtyřturbový šestnáctiválec)",
     "items": [

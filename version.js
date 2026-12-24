@@ -1,7 +1,16 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.26.0';
+window.HOF_VERSION = '1.27.0';
 window.HOF_CHANGES = [
+  { v: '1.27.0', at: '2026-12-24T19:30:00+01:00', items: [
+    ['nove', 'Nová událost serveru: havárie Globemasteru C-17 v Broumově. Server ji spouští nepravidelně, asi každých 40 až 100 minut, nikdy současně s akcí SR-71. Všichni hráči v Broumově ji vidí ve stejnou chvíli.'],
+    ['nove', 'C-17 přiletí s hořícím levým motorem a táhne za sebou černý kouř. Asi 45 sekund klesá přes Broumov a spadne na náhodné volné pole mimo domy, silnice a řeku. Pokaždé je to jinde.'],
+    ['nove', 'Bouračka: C-17 dopadne na břicho a asi 220 m se smýká a stáčí. Za ním zůstane rozrytá brázda. Levé křídlo se utrhne a převalí, vnější motory odletí a koulejí se, palivo vybuchne v ohnivé kouli a do okolí se rozletí přes sto trosek plechu.'],
+    ['nove', 'Trup zůstane v celku, ale je pomačkaný, s prolomeným břichem, zmačkanou přídí, boulemi a zalomenou zádí. Je ohořelý a od sazí. Pravé křídlo visí. Vrak, utržené křídlo a motory mají kolize.'],
+    ['nove', 'Vrak hoří na několika místech a stoupá z něj vysoký sloup černého kouře, který je vidět z celého města. Požár po čtyřech minutách slábne, vrak zůstane ležet do konce akce (30 minut od začátku).'],
+    ['nove', 'Kdo první dojede k vraku, dostane 10 000 Kč do kariéry. Vítěze určí server a ostatní ho uvidí v oznámení. Nahoře je ukazatel „🔥 Vrak C-17“ se šipkou a vzdáleností a na minimapě je vrak označený 🔥.'],
+    ['nove', 'Zvuky: hořící C-17 v letu, dopad se skřípěním a drcením plechu, výbuch paliva a praskání požáru. Zvuk přichází se zpožděním podle vzdálenosti. Vlastní zvuky ElevenLabs se doplní, jakmile klíč povolí Sound Effects, do té doby hrají zvuky vyrobené ve hře.'],
+    ['web', 'Admin spustí nebo zruší havárii tlačítkem „🔥 Havárie C-17: spustit“ v Nástrojích admina nebo „Admin“ u řádku Havárie C-17 v panelu 🏁 Závody · 🅿 Sraz.']] },
   { v: '1.26.0', at: '2026-12-24T17:30:00+01:00', items: [
     ['nove', 'SR-71 Blackbird létá jen při akci serveru. Server ji spouští nepravidelně, asi každých 30 až 80 minut, a vidí ji všichni hráči v Broumově ve stejnou chvíli. Od otevření vrat do vzletu uběhne 12 minut.'],
     ['nove', 'Průběh akce: SR-71 stojí v novém hangáru 4. Vrata se otevřou, tahač ho vytáhne na stání, přijedou schůdky a cisterna s JP-7, kryty kabin se zvednou. Dodávka přiveze posádku v přetlakových oblecích a oba vylezou do kokpitu. Startovací vozík roztočí levý a potom pravý motor, každý chytne se zeleným zábleskem. Pak SR-71 dojede na dráhu, zapálí přídavné spalování a vzlétne.'],

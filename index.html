@@ -5528,7 +5528,7 @@ var SR71=(function(){const S={cur:null,ask:0,busy:0,shown:{},ui:0,next:null,last
   const inB=()=>typeof MAPID!=='undefined'&&MAPID==='mesto'&&typeof WORLD!=='undefined'&&WORLD&&WORLD.AIR&&window.AIRSHOW&&AIRSHOW.S.W===WORLD;
   const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
   function css(){if(S.ui)return;S.ui=1;const st=document.createElement('style');st.textContent='#srChip{position:absolute;top:50px;left:50%;transform:translateX(-50%);z-index:31;display:none;align-items:center;gap:8px;padding:5px 6px 5px 12px;border-radius:999px;border:1px solid rgba(255,190,90,.35);background:rgba(14,18,24,.84);color:#fff;font:600 13px system-ui,sans-serif;white-space:nowrap}#srChip b{color:#ffcf7a;font-variant-numeric:tabular-nums}#srChip button{padding:4px 10px;border-radius:999px;border:0;background:#ffb020;color:#14171c;font:700 12px system-ui,sans-serif;cursor:pointer}body.mmon #srChip{display:none!important}'+
-    '#srDlg{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}#srDlg .b{width:min(380px,92vw);background:#151a21;border:1px solid #2c3642;border-radius:14px;padding:16px;color:#e8edf2;font:14px system-ui,sans-serif}#srDlg h3{margin:0 0 8px}#srDlg input{width:100%;padding:8px;border-radius:8px;background:#1a2029;color:#fff;border:1px solid #34404e;box-sizing:border-box;margin:6px 0}#srDlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}#srDlg button{padding:7px 12px;border-radius:9px;border:1px solid #3a4654;background:#222a34;color:#fff;cursor:pointer}#srDlg button.pri{background:#ffb020;color:#14171c;border-color:#ffb020;font-weight:700}#srDlg .m{color:#9aa6b2;font-size:12px;min-height:16px}';
+    '#srDlg,.evDlg{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}#srDlg .b,.evDlg .b{width:min(380px,92vw);background:#151a21;border:1px solid #2c3642;border-radius:14px;padding:16px;color:#e8edf2;font:14px system-ui,sans-serif}#srDlg h3,.evDlg h3{margin:0 0 8px}#srDlg input,.evDlg input{width:100%;padding:8px;border-radius:8px;background:#1a2029;color:#fff;border:1px solid #34404e;box-sizing:border-box;margin:6px 0}#srDlg .row,.evDlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}#srDlg button,.evDlg button{padding:7px 12px;border-radius:9px;border:1px solid #3a4654;background:#222a34;color:#fff;cursor:pointer}#srDlg button.pri,.evDlg button.pri{background:#ffb020;color:#14171c;border-color:#ffb020;font-weight:700}#srDlg .m,.evDlg .m{color:#9aa6b2;font-size:12px;min-height:16px}';
     document.head.appendChild(st);const c=document.createElement('div');c.id='srChip';c.innerHTML='<span>✈ SR-71 · <span id="srChT"></span></span><button id="srChGo">Na letiště</button>';document.body.appendChild(c);$('srChGo').onclick=e=>{e.stopPropagation();go()};
     const d=document.createElement('div');d.id='srDlg';d.innerHTML='<div class="b"><h3>✈ SR-71 Blackbird</h3><div id="srDlT"></div><div id="srDlK"></div><div class="m" id="srDlM"></div><div class="row"><button id="srDlX">Zavřít</button><button id="srDlStop">Zrušit akci</button><button class="pri" id="srDlGo">Spustit akci</button></div></div>';document.body.appendChild(d);
     $('srDlX').onclick=()=>{d.style.display='none'};$('srDlGo').onclick=()=>post('start');$('srDlStop').onclick=()=>post('stop')}
@@ -5563,6 +5563,56 @@ var SR71=(function(){const S={cur:null,ask:0,busy:0,shown:{},ui:0,next:null,last
   function row(){const p=window.AIRSHOW&&AIRSHOW.srInfo(),T=window.AIRSHOW?AIRSHOW.now():0,st=p?(T<p.t0?'akce začne za '+mmss(p.t0-T):T<p.tRel?'akce běží · vzlet za '+mmss(p.tRel-T):T<p.tTD?'ve vzduchu · přistání asi za '+mmss(p.tTD-T):'po přistání, jede do hangáru'):'stojí v hangáru 4 · let ohlásí server';
     return'<div class="r"><div style="flex:1"><b>✈ SR-71 Blackbird</b><small>'+st+'</small></div>'+(typeof isAdm==='function'&&isAdm()?'<button class="msrGo" data-sr="adm" style="background:#3a4654">Admin</button>':'')+'<button class="msrGo" data-sr="go">Na letiště</button></div>'}
   return{poll,tick,go,admin,row,state:()=>S}})();
+// ===== havárie Globemasteru C-17 v Broumově: stav z /api/c17x, průběh a vrak počítá airshow.js; kdo první dojede k vraku, dostane 10 000 Kč =====
+var C17X=(function(){const S={cur:null,ask:0,busy:0,shown:{},last:null,claim:0,poi:null,next:null,prize:10000};
+  const $=id=>document.getElementById(id),key=()=>{try{return localStorage.getItem('hof.adminkey')||''}catch(e){return''}};
+  const inB=()=>typeof MAPID!=='undefined'&&MAPID==='mesto'&&typeof WORLD!=='undefined'&&WORLD&&WORLD.AIR&&window.AIRSHOW&&AIRSHOW.S.W===WORLD;
+  const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},km=d=>d<950?Math.round(d/10)*10+' m':(d/1000).toFixed(1).replace('.',',')+' km';
+  const auth=()=>{try{return window.HOFAUTH&&HOFAUTH.get()}catch(e){return null}},ah=()=>{const a=auth();return a&&a.token?{'x-hof-auth':a.slug+':'+a.token}:{}};
+  const kc=n=>(n||0).toLocaleString('cs-CZ').replace(/\u00a0/g,' ')+' Kč';
+  function css(){if($('cxChip'))return;const st=document.createElement('style');st.textContent='#cxChip{position:absolute;top:84px;left:50%;transform:translateX(-50%);z-index:31;display:none;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;border:1px solid rgba(255,110,60,.45);background:rgba(24,12,8,.86);color:#fff;font:600 13px system-ui,sans-serif;white-space:nowrap}#cxChip b{color:#ffb37a;font-variant-numeric:tabular-nums}#cxChip .ar{display:inline-block;color:#ff8a4a;font-size:15px}body.mmon #cxChip{display:none!important}';
+    document.head.appendChild(st);const c=document.createElement('div');c.id='cxChip';c.innerHTML='<span id="cxChT"></span>';document.body.appendChild(c)}
+  async function poll(){if(S.busy)return;S.busy=1;S.ask=Date.now();try{const k=key(),t1=Date.now(),r=await fetch('/api/c17x',{cache:'no-store',headers:k&&typeof isAdm==='function'&&isAdm()?{'x-hof-admin':k}:{}});if(!r.ok)throw 0;const j=await r.json(),t2=Date.now();apply(j,(j.t-(t1+t2)/2)/1000)}catch(e){}finally{S.busy=0}}
+  function apply(j,sk){const was=S.cur;S.cur=j.cur||null;if(j.next)S.next=j.next;if(j.prize)S.prize=j.prize;if(window.AIRSHOW&&AIRSHOW.cxEv)AIRSHOW.cxEv(S.cur,Math.abs(sk)>.3?sk:0);
+    const w=S.cur&&S.cur.win;if(w&&inB()&&!S.shown['w'+S.cur.id]){S.shown['w'+S.cur.id]=1;if(!S.mine&&(j.t||Date.now())-w.at<90000)toast('🏆 '+w.nick+' dojel první k vraku C-17 a získal '+kc(S.prize))}}
+  // jsi u vraku jako první → claim na serveru (rozhoduje server), peníze do kariéry
+  async function claim(){if(S.claim||!S.cur||S.cur.win)return;S.claim=1;try{const a=auth(),nick=(a&&a.nick)||(typeof MP!=='undefined'&&MP.nick&&MP.nick())||'Host',t1=Date.now();
+      const r=await fetch('/api/c17x',{method:'POST',headers:Object.assign({'content-type':'application/json'},ah()),body:JSON.stringify({act:'claim',id:S.cur.id,nick})}),j=await r.json().catch(()=>({})),t2=Date.now();
+      if(r.ok&&j.you){S.mine=1;S.shown['w'+S.cur.id]=1;apply(j,(j.t-(t1+t2)/2)/1000);toast('🏆 Jsi první u vraku Globemasteru! +'+kc(j.prize||S.prize)+' do kariéry');try{CAREER.gift(j.prize||S.prize,j.money)}catch(e){}}
+      else{if(j&&j.t)apply(j,(j.t-(t1+t2)/2)/1000);if(r.status===425)S.claim=0}}catch(e){S.claim=0}}
+  function tick(){const now=Date.now(),i=inB();if(i&&now-S.ask>(S.cur?10000:30000))poll();css();const c=$('cxChip'),p=window.AIRSHOW&&AIRSHOW.cxInfo&&AIRSHOW.cxInfo();
+    if(!p||!i){c.style.display='none';S.last=null;if(S.poi&&WORLD&&WORLD.poi){const k=WORLD.poi.indexOf(S.poi);if(k>=0)WORLD.poi.splice(k,1);S.poi=null}return}
+    const T=AIRSHOW.now(),run=typeof MSR!=='undefined'&&/cd|run|gather/.test(MSR.state().st);if(S.claimId!==p.id){S.claimId=p.id;S.claim=0;S.mine=0}
+    // oznámení
+    const ms=[[p.t0,'🔥 Globemaster C-17 hlásí požár motoru nad Broumovem a padá! Kdo první dojede k vraku, dostane '+kc(S.prize)+'.'],[p.tI,'💥 C-17 se zřítil – sleduj sloup kouře, vrak ukazuje šipka nahoře a minimapa']];
+    if(S.last!=null)for(const[tt,msg]of ms){const k=p.id+':'+tt;if(!S.shown[k]&&S.last<tt&&T>=tt){S.shown[k]=1;toast(msg)}}S.last=T;
+    // značka na minimapě
+    if(T>=p.tI&&T<p.tEnd&&WORLD.poi){if(!S.poi){S.poi={x:p.wx,z:p.wz,ic:'🔥',n:'Vrak C-17',c:'#ff6a3a',key:1};WORLD.poi.push(S.poi)}S.poi.x=p.wx;S.poi.z=p.wz}else if(S.poi){const k=WORLD.poi.indexOf(S.poi);if(k>=0)WORLD.poi.splice(k,1);S.poi=null}
+    // vzdálenost a směr k vraku, claim
+    let d=1e9,rel=0;try{const P=svcPose(R.sim);d=Math.hypot(P.x-p.wx,P.z-p.wz);const yc=typeof camYawG==='function'?camYawG():Math.atan2(-P.fz,P.fx),ab=Math.atan2(-(p.wz-P.z),p.wx-P.x);rel=ab-Math.atan2(-P.fz,P.fx)}catch(e){}
+    if(T>=p.tI+3&&T<p.tEnd&&d<48&&!(p.win)&&!run)claim();
+    if(run||(typeof paused!=='undefined'&&paused)||T>p.tEnd){c.style.display='none';return}
+    const arr='<span class="ar" style="transform:rotate('+(-rel*180/Math.PI).toFixed(0)+'deg)">↑</span>';
+    $('cxChT').innerHTML=T<p.tI?'🔥 C-17 hoří a padá · dopad za <b>'+mmss(p.tI-T)+'</b>':p.win?'🔥 Vrak C-17 '+arr+' <b>'+km(d)+'</b> · 🏆 '+(S.mine?'tvoje odměna':p.win.nick):'🔥 Vrak C-17 '+arr+' <b>'+km(d)+'</b> · první dostane '+kc(S.prize);c.style.display='flex'}
+  setInterval(()=>{try{tick()}catch(e){}},500);
+  // admin: spustit / zrušit havárii (dialog jako u SR-71)
+  async function post(act,force){const m=$('cxDlM'),ki=$('cxDlKey');if(ki&&ki.value.trim())try{localStorage.setItem('hof.adminkey',ki.value.trim())}catch(e){}const k=key();if(!k){m.textContent='Zadej admin klíč serveru.';return}
+    m.textContent=act==='start'?'Spouštím…':'Ruším…';try{const t1=Date.now(),r=await fetch('/api/c17x',{method:'POST',headers:{'content-type':'application/json','x-hof-admin':k},body:JSON.stringify({act,force:!!force})}),j=await r.json().catch(()=>({})),t2=Date.now();
+      if(r.status===403){try{localStorage.removeItem('hof.adminkey')}catch(e){}m.textContent='Server nepřijal admin klíč. Zkus ho zadat znovu.';body();return}
+      if(r.status===409){apply(j,(j.t-(t1+t2)/2)/1000);m.innerHTML='Havárie už běží. <a href="#" id="cxDlF" style="color:#ffb37a">Spustit znovu</a>';$('cxDlF').onclick=ev=>{ev.preventDefault();post('start',1)};return}
+      if(!r.ok)throw new Error('chyba serveru '+r.status);apply(j,(j.t-(t1+t2)/2)/1000);m.textContent=act==='start'?'C-17 začíná hořet nad Broumovem, za minutu spadne. Vidí to všichni hráči v Broumově.':'Havárie zrušená, vrak zmizel.';body()}catch(e){m.textContent=e.message||'Nepovedlo se'}}
+  function body(){const p=window.AIRSHOW&&AIRSHOW.cxInfo&&AIRSHOW.cxInfo(),T=window.AIRSHOW?AIRSHOW.now():0;let h;
+    if(S.cur&&p)h=T<p.tI?'C-17 hoří a padá · dopad za <b>'+mmss(p.tI-T)+'</b>.':p.win||S.cur.win?'Vrak leží, odměnu získal <b>'+(S.cur.win||p.win).nick+'</b>.':'Vrak leží, odměnu zatím nikdo nezískal.';
+    else h='Žádná havárie neprobíhá.'+(S.next?' Další server sám spustí asi v '+new Date(S.next).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})+'.':'');
+    $('cxDlT').innerHTML='<p style="margin:0 0 6px;color:#c9d2db">'+h+'</p><p style="margin:0;color:#9aa6b2;font-size:12px">C-17 začne hořet nad Broumovem a asi po minutě spadne na náhodné volné místo. Kdo první dojede k vraku, dostane '+kc(S.prize)+' do kariéry. Vrak a požár zůstanou do konce akce (30 minut).</p>';
+    $('cxDlK').innerHTML=key()?'':'<input id="cxDlKey" type="password" autocomplete="off" placeholder="admin klíč serveru (uloží se jen v tomhle prohlížeči)">';$('cxDlStop').style.display=S.cur?'':'none'}
+  function admin(){if(!(typeof isAdm==='function'&&isAdm()))return;css();if(!$('cxDlg')){const d=document.createElement('div');d.id='cxDlg';d.className='evDlg';d.innerHTML='<div class="b"><h3>🔥 Havárie Globemasteru C-17</h3><div id="cxDlT"></div><div id="cxDlK"></div><div class="m" id="cxDlM"></div><div class="row"><button id="cxDlX">Zavřít</button><button id="cxDlStop">Zrušit havárii</button><button class="pri" id="cxDlGo">Spustit havárii</button></div></div>';document.body.appendChild(d);
+      $('cxDlX').onclick=()=>{d.style.display='none'};$('cxDlGo').onclick=()=>post('start');$('cxDlStop').onclick=()=>post('stop')}
+    poll().then(body);body();$('cxDlM').textContent='';$('cxDlg').style.display='flex'}
+  function row(){const p=window.AIRSHOW&&AIRSHOW.cxInfo&&AIRSHOW.cxInfo(),T=window.AIRSHOW?AIRSHOW.now():0;if(!p&&!(typeof isAdm==='function'&&isAdm()))return'';
+    const st=p?(T<p.tI?'hoří a padá · dopad za '+mmss(p.tI-T):p.win?'vrak leží · odměnu získal '+p.win.nick:'vrak leží · první dostane '+kc(S.prize)):'teď nehoří nic · havárii ohlásí server';
+    return'<div class="r"><div style="flex:1"><b>🔥 Havárie C-17</b><small>'+st+'</small></div>'+(typeof isAdm==='function'&&isAdm()?'<button class="msrGo" data-cx="adm" style="background:#3a4654">Admin</button>':'')+'</div>'}
+  return{poll,tick,admin,row,claim,state:()=>S}})();
 const SALON_CARS=[['Toro V12 Furia','SPORT'],['Falke RS Rally Special','RALLY'],['Bizon Baja 4x4','OFFROAD']];
 function salonDecor(G,W,b){const H=b.h,cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,Wd=b.x1-b.x0,D=b.z1-b.z0,S=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:.1},o||{}));
   const add=(geo,m,x,y,z,ry)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(ry)o.rotation.y=ry;o.castShadow=true;o.receiveShadow=true;G.add(o);return o};
@@ -5892,13 +5942,13 @@ var MSR=(function(){
   function mk(){if(ui)return;css();const d=document.createElement('div');d.innerHTML='<button id="msrBtn">🏁 Závody · 🅿 Sraz</button><div id="msrPan"></div><div id="msrHud"></div><div id="msrCd"></div><div id="msrZone"></div><div id="msrInv"></div><div id="msrRes"></div>';
     while(d.firstChild)document.body.appendChild(d.firstChild);ui=1;
     $('msrBtn').onclick=()=>panel(!S.pan);
-    $('msrPan').onclick=e=>{const sr=e.target.closest('[data-sr]');if(sr&&window.SR71){panel(false);if(sr.dataset.sr==='go')SR71.go();else SR71.admin();return}const dm=e.target.closest('[data-meet]');if(dm){panel(false);if(typeof MEET!=='undefined')MEET.goMeet(dm.dataset.meet);return}const b=e.target.closest('[data-go]');if(b){panel(false);start(b.dataset.go,true)}if(e.target.closest('.msrX'))panel(false)};
+    $('msrPan').onclick=e=>{const cx=e.target.closest('[data-cx]');if(cx&&window.C17X){panel(false);C17X.admin();return}const sr=e.target.closest('[data-sr]');if(sr&&window.SR71){panel(false);if(sr.dataset.sr==='go')SR71.go();else SR71.admin();return}const dm=e.target.closest('[data-meet]');if(dm){panel(false);if(typeof MEET!=='undefined')MEET.goMeet(dm.dataset.meet);return}const b=e.target.closest('[data-go]');if(b){panel(false);start(b.dataset.go,true)}if(e.target.closest('.msrX'))panel(false)};
     $('msrZone').onclick=e=>{if(e.target.closest('[data-go]'))start(S.zone,false)};
     $('msrInv').onclick=e=>{if(e.target.closest('[data-j]'))join()};
     $('msrHud').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;const a=b.dataset.h;if(a==='go')netGo();else if(a==='x')leave()};
     $('msrRes').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;$('msrRes').style.display='none';if(a==='again'&&S.res)start(S.res.id,true)}}
   function panel(on){mk();S.pan=on;const p=$('msrPan');if(!on){p.style.display='none';return}const D=defs();if(!D)return;
-    p.innerHTML='<button class="msrX">×</button><h3>🏁 Závody ve městě</h3><div class="r"><div><b>🅿 Sraz na střeše</b><small>parkovací dům: přenese tě na volné výstavní místo, ostatní si tvé auto prohlédnou</small></div><button class="msrGo" data-meet="1">Na sraz</button></div>'+(WORLD&&WORLD.meetX&&WORLD.meetX.length?'<div class="r"><div><b>🏛 Přehlídka v klášterní zahradě</b><small>terasa za mostem přes příkop: přenese tě na volné výstavní místo (28 míst)</small></div><button class="msrGo" data-meet="g">Na přehlídku</button></div>':'')+(window.SR71&&WORLD&&WORLD.AIR?SR71.row():'')+D.list.map(r=>{const b=getBest(r.id);return'<div class="r"><div><b>'+r.n+'</b><small>'+r.d+'</small></div><span class="bt">'+(b?fmtT(b):'–')+'</span><button class="msrGo" data-go="'+r.id+'">Start</button></div>'}).join('')+
+    p.innerHTML='<button class="msrX">×</button><h3>🏁 Závody ve městě</h3><div class="r"><div><b>🅿 Sraz na střeše</b><small>parkovací dům: přenese tě na volné výstavní místo, ostatní si tvé auto prohlédnou</small></div><button class="msrGo" data-meet="1">Na sraz</button></div>'+(WORLD&&WORLD.meetX&&WORLD.meetX.length?'<div class="r"><div><b>🏛 Přehlídka v klášterní zahradě</b><small>terasa za mostem přes příkop: přenese tě na volné výstavní místo (28 míst)</small></div><button class="msrGo" data-meet="g">Na přehlídku</button></div>':'')+(window.SR71&&WORLD&&WORLD.AIR?SR71.row():'')+(window.C17X&&WORLD&&WORLD.AIR?C17X.row():'')+D.list.map(r=>{const b=getBest(r.id);return'<div class="r"><div><b>'+r.n+'</b><small>'+r.d+'</small></div><span class="bt">'+(b?fmtT(b):'–')+'</span><button class="msrGo" data-go="'+r.id+'">Start</button></div>'}).join('')+
       '<div class="s" style="color:#9aa6b2;font-size:12px;margin-top:6px">Start přenese auto na start. U startu ve městě stačí zastavit a dát Start (klávesa 2). Rekordy se ukládají pro každé auto.</div>';p.style.display='block'}
   // ---- průběh ----
   const pos=()=>{const Sm=R.sim,P=Sm.P;let x=0,y=0,z=0;for(const w of Sm.wheels){x+=P[w.i*3];y+=P[w.i*3+1];z+=P[w.i*3+2]}return[x/4,y/4,z/4]};
@@ -13622,7 +13672,7 @@ var MENU=(function(){
     gs.style.display='none';if(!real)return;const W=$('mmAdmB');W.innerHTML='';
     const add=(t,fn,c)=>{const b=el('button',c||'',t);b.onclick=fn;W.appendChild(b)};
     if(isAdm()){add('Garáž · výběr vozu a import .OBJ (G)',()=>{M.hide();toggleGarage(true)});add('Dílna · plné úpravy (U)',()=>{M.hide();toggleWs(true)})}
-    if(isAdm()){add('🗺 Editor mapy Broumova',()=>{location.href='/mapa'},'pri');add('🛠 Editor aut',()=>{location.href='/editor'});add('✈ SR-71: spustit akci',()=>{if(window.SR71)SR71.admin()})}
+    if(isAdm()){add('🗺 Editor mapy Broumova',()=>{location.href='/mapa'},'pri');add('🛠 Editor aut',()=>{location.href='/editor'});add('✈ SR-71: spustit akci',()=>{if(window.SR71)SR71.admin()});add('🔥 Havárie C-17: spustit',()=>{if(window.C17X)C17X.admin()})}
     add(ADM.asPlayer?'Zpět do režimu admin':'Zobrazit jako hráč',()=>{M.setAsPlayer(!ADM.asPlayer)},ADM.asPlayer?'pri':'');
     $('mmAdmT').textContent=ADM.asPlayer?'Vidíš hru očima hráče (bez garáže a dílny).':'Plný přístup: dílna, import vozů, všechna auta, vlastní nastavení, všechny mapy a režimy.'}
   function render(){renderAdm();renderHome();renderRace();setView(M.view,true);$('mmPlay').disabled=false}
@@ -13913,7 +13963,9 @@ var CAREER=(function(){
     S.inB=b.id;if(!S.mk)ui();S.drv=true;if(b.id==='hub')hub(true);else panel(true,b.id==='shop'?'shop':'ws');toast(b.id==='hub'?'🏁 Race Hub – vyber si závod':b.id==='shop'?'🚗 Autosalon – vyber si auto':'🔧 Dílna – úpravy a vzhled')}
   const hold=()=>!!(S.drv&&isOpen());
   setTimeout(()=>{ui();load()},1500);
-  return{load,owns,mul,buy,up,pick,launch,abort,onLap,onRun,onMsr,onWin,panel,hub,isOpen,side,play,tick,hold,render,state:()=>S,money,sync,applyVis,visOf,setVis}})();
+  // odměna z události (vrak C-17): na serveru už připsaná → jen převzít stav; host bez přihlášení si ji připíše v prohlížeči
+  function gift(n,m){if(!S.P)return;if(S.src==='srv'&&m!=null)S.P.money=m;else{S.P.money+=n;S.P.earned=(S.P.earned||0)+n;lsave()}sync();render()}
+  return{load,owns,mul,buy,up,pick,launch,abort,onLap,onRun,onMsr,onWin,panel,hub,isOpen,side,play,tick,hold,render,state:()=>S,money,sync,applyVis,visOf,setVis,gift}})();
 
 // ===== NEWS: verze hry a „Co je nového“ (data ve version.js) =====
 var NEWS=(function(){

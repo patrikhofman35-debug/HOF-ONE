@@ -66,5 +66,7 @@ module.exports = function (o) {
     }
     return o.json(res, 404, { error: 'unknown' });
   }
-  return { handle, D };
+  // odměna z události (havárie C-17): připíše peníze přihlášenému hráči
+  function credit(me, n, why) { const p = prof(me); p.money += n; p.earned = (p.earned || 0) + n; (p.gift || (p.gift = [])).push({ n, why, at: Date.now() }); if (p.gift.length > 20) p.gift.shift(); o.save(); return p; }
+  return { handle, D, credit };
 };

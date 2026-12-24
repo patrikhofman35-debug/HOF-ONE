@@ -22,6 +22,7 @@ try {
   if (j && Array.isArray(j.chat)) db.chat = j.chat;
   if (j && j.home && typeof j.home === 'object') db.home = j.home;
   if (j && j.sr71 && typeof j.sr71 === 'object') db.sr71 = j.sr71;
+  if (j && j.c17x && typeof j.c17x === 'object') db.c17x = j.c17x;
   if (j && j.cars && typeof j.cars === 'object') { db.cars = Object.create(null); for (const k of Object.keys(j.cars)) db.cars[k] = j.cars[k]; }   // komunitní auta z editoru (metadata; modely leží v <data>/cars/)                // chat (posledních 100 zpráv) – dřív se po restartu ztrácel
   console.log('Načteno z', DATA, '–', Object.keys(db.laps).length, 'časů');
 } catch (e) { if (e.code !== 'ENOENT') console.warn('Data se nepodařilo načíst:', e.message); }
@@ -311,7 +312,7 @@ function srT0(t) { let t0 = Math.round((t + 4000) / 1000) * 1000; for (let k = 0
 function srNow() { const t = Date.now(); let s = db.sr71; if (!s || typeof s !== 'object') s = db.sr71 = { cur: null, next: t + srRnd(8 * 60e3, 25 * 60e3), n: 0 };
   if (s.cur && t > s.cur.t0 + SR71.LEN * 1000) { s.cur = null; saveSoon(); } if (!s.next) s.next = t + srRnd(SR71.MIN, SR71.MAX); return s; }
 function srStart(by) { const s = srNow(), t = Date.now(); s.n = (s.n || 0) + 1; s.cur = { id: s.n, t0: srT0(t), by }; s.next = s.cur.t0 + SR71.LEN * 1000 + srRnd(SR71.MIN, SR71.MAX); saveSoon(); return s; }
-setInterval(() => { const s = srNow(); if (!s.cur && Date.now() >= s.next) srStart('server'); }, 15000).unref();
+setInterval(() => { const s = srNow(); if (s.cur || Date.now() < s.next) return; const c = db.c17x && db.c17x.cur; if (c && Date.now() < c.t0 + 1800e3) { s.next = Date.now() + 10 * 60e3; return; } srStart('server'); }, 15000).unref();   // ne zároveň s havárií C-17
 const srPub = adm => { const s = srNow(), o = { t: Date.now(), cur: s.cur, len: SR71.LEN }; if (adm) o.next = s.next; return o; };   // kdy přijde další akce, ví jen admin
 async function sr71(req, res, ip) {
   if (req.method === 'GET') { if (limited(ip + '/sr', 120)) return json(res, 429, { error: 'rate' }); return json(res, 200, srPub(isAdmin(req))); }
@@ -321,6 +322,36 @@ async function sr71(req, res, ip) {
   const s = srNow();
   if (d && d.act === 'start') { if (s.cur && !d.force) return json(res, 409, Object.assign({ error: 'běží' }, srPub(1))); srStart('admin'); return json(res, 200, srPub(1)); }
   if (d && d.act === 'stop') { s.cur = null; s.next = Date.now() + srRnd(SR71.MIN, SR71.MAX); saveSoon(); return json(res, 200, srPub(1)); }
+  return json(res, 400, { error: 'act' });
+}
+
+// ------------------------------------------------------------ havárie Globemasteru C-17 v Broumově (událost serveru)
+//   Server ji spouští nepravidelně (40–100 min po konci předchozí, ne zároveň s akcí SR-71), admin kdykoli. Pošle t0 a seed: z něj si každý hráč stejně
+//   spočítá místo dopadu (airshow.js). Kdo první dojede k vraku, dostane 10 000 Kč do kariéry – rozhoduje první platný claim po dopadu.
+//   GET /api/c17x → { t, cur: { id, t0, seed, by, win: {nick, at} | null } | null, len, next (jen admin) };  POST { act: start | stop | claim, id }
+const CX = { LEN: 1800, MIN: 40 * 60e3, MAX: 100 * 60e3, TI: 30, PRIZE: 10000 };
+function cxNow() { const t = Date.now(); let s = db.c17x; if (!s || typeof s !== 'object') s = db.c17x = { cur: null, next: t + srRnd(15 * 60e3, 35 * 60e3), n: 0 };
+  if (s.cur && t > s.cur.t0 + CX.LEN * 1000) { s.cur = null; saveSoon(); } if (!s.next) s.next = t + srRnd(CX.MIN, CX.MAX); return s; }
+function cxStart(by) { const s = cxNow(), t = Date.now(); s.n = (s.n || 0) + 1; s.cur = { id: s.n, t0: Math.round((t + 3000) / 1000) * 1000, seed: (Math.random() * 4294967295) >>> 0, by, win: null }; s.next = s.cur.t0 + CX.LEN * 1000 + srRnd(CX.MIN, CX.MAX); saveSoon(); return s; }
+setInterval(() => { const s = cxNow(); if (s.cur || Date.now() < s.next) return; const sr = srNow(); if (sr.cur && Date.now() < sr.cur.t0 + SR71.LEN * 1000) { s.next = Date.now() + 10 * 60e3; return; } cxStart('server'); }, 15000).unref();
+const cxPub = adm => { const s = cxNow(), o = { t: Date.now(), cur: s.cur, len: CX.LEN, prize: CX.PRIZE }; if (adm) o.next = s.next; return o; };
+async function c17x(req, res, ip) {
+  if (req.method === 'GET') { if (limited(ip + '/cx', 120)) return json(res, 429, { error: 'rate' }); return json(res, 200, cxPub(isAdmin(req))); }
+  if (req.method !== 'POST') return json(res, 405, { error: 'method' });
+  let d; try { d = await body(req, 500); } catch (e) { return json(res, 400, { error: 'doc' }); }
+  const s = cxNow();
+  if (d && d.act === 'claim') {   // první u vraku: po dopadu, jen jednou za akci
+    if (limited(ip + '/cxc', 8)) return json(res, 429, { error: 'rate' });
+    const c = s.cur; if (!c || d.id !== c.id) return json(res, 404, Object.assign({ error: 'žádná akce' }, cxPub()));
+    if (Date.now() < c.t0 + CX.TI * 1000) return json(res, 425, Object.assign({ error: 'ještě nespadl' }, cxPub()));
+    if (c.win) return json(res, 409, Object.assign({ error: 'už má vítěze' }, cxPub()));
+    const me = userOf(req), nick = me && db.users[me] ? (db.users[me].nick || me) : String(d.nick || 'Host').replace(/[<>]/g, '').slice(0, 24) || 'Host';
+    c.win = { nick, slug: me || null, at: Date.now() }; let p = null; if (me) try { p = CAREER.credit(me, CX.PRIZE, 'c17x'); } catch (e) { }
+    saveSoon(); return json(res, 200, Object.assign({ ok: 1, you: 1, prize: CX.PRIZE, money: p ? p.money : null }, cxPub()));
+  }
+  if (!isAdmin(req)) return json(res, 403, { error: 'admin' });
+  if (d && d.act === 'start') { if (s.cur && !d.force) return json(res, 409, Object.assign({ error: 'běží' }, cxPub(1))); cxStart('admin'); return json(res, 200, cxPub(1)); }
+  if (d && d.act === 'stop') { s.cur = null; s.next = Date.now() + srRnd(CX.MIN, CX.MAX); saveSoon(); return json(res, 200, cxPub(1)); }
   return json(res, 400, { error: 'act' });
 }
 
@@ -337,6 +368,7 @@ async function api(req, res, url) {
   if (parts[1] === 'career') return CAREER.handle(req, res, parts, url);
   if (parts[1] === 'map') return mapApi(req, res, parts, ip);
   if (parts[1] === 'sr71') return sr71(req, res, ip);
+  if (parts[1] === 'c17x') return c17x(req, res, ip);
   if (parts[1] === 'home') {   // dům tvůrce v Broumově: auta vystavená v garáži (číst může každý, měnit jen admin)
     if (req.method === 'GET') return json(res, 200, { cars: (db.home && db.home.cars) || [] });
     if (req.method === 'POST') {
