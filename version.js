@@ -1,7 +1,11 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.24.0';
+window.HOF_VERSION = '1.25.0';
 window.HOF_CHANGES = [
+  { v: '1.25.0', at: '2026-12-24T15:30:00+01:00', items: [
+    ['trate', 'Letiště Broumov: jižně od hangáru 3 stojí na vlastním stání SR-71 Blackbird s cedulí a žlutým startovacím vozíkem. Je to nový model: dlouhý černý trup s ostrými bočními hranami, delta křídlo, dvě gondoly motorů s kuželi v sání, dovnitř skloněné ocasní plochy a dvě kabiny za sebou.'],
+    ['nove', 'SR-71 vzlétá každých 10 minut (rozjezd v :05, :15, :25 …). Ke startu motorů přijede vozík, motory chytnou se zeleným zábleskem. Pak SR-71 dojede na dráhu, na plné přídavné spalování s rázovými kužely v plameni se rozjede a vzlétne. Asi za 30 s nízko proletí nad městem, strmě vystoupá a zmizí.'],
+    ['nove', 'Asi 2,5 minuty po vzletu se SR-71 vrátí od jihu, přistane s oranžovobílým brzdicím padákem a zajede zpátky na stání. Na zemi má kolize. Motory jsou slyšet po celém městě, hlubší a hlasitější než u stíhačky.']] },
   { v: '1.24.0', at: '2026-12-24T13:30:00+01:00', items: [
     ['nove', 'Editor mapy, domy: výška zdí v metrech (posuvníkem nebo po patrech) a střecha plochá, sedlová, valbová, nově i pultová a stanová. Sklon střechy se nastavuje ve stupních a ukazuje výšku hřebene. Hřeben jde otočit podél delší strany nebo napříč, u pultové střechy jde přehodit, kam stoupá. Ve hře vypadají domy stejně jako v editoru.'],
     ['nove', 'Ve 3D má vybraný dům oranžové úchyty ↕. Úchyt na fasádě mění výšku zdí, úchyt na střeše sklon, popisek ukazuje metry a úhel.'],

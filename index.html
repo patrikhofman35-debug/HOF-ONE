@@ -4697,6 +4697,7 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
   // letiště: terminál, hangáry, věž, vystavené stroje
   const AIR=D.air;AIR.y0=AIR.y-Y0;{const A=AIR,y=A.y0;BOX(A.x-272,y+5,A.z-40,13,5,45,0);for(const k of[100,150])BOX(A.x-276,y+9,A.z+k,20,9,20,0);
     {const X=A.x-276,Z=A.z+200;BOX(X-19.7,y+7,Z,.3,7,20,0);BOX(X,y+7,Z-19.7,20,7,.3,0);BOX(X,y+7,Z+19.7,20,7,.3,0);BOX(X+19.7,y+7,Z-17.5,.3,7,2.5,0);BOX(X+19.7,y+7,Z+17.5,.3,7,2.5,0);A.hg3={x:X,z:Z}}   // hangár 3 stíhačky: stěny, otvor vrat 30 × 12 m na východBOX(A.x-240,y+15,A.z-170,5.5,15,5.5,0);
+    for(const e of[-1,1])BOX(A.x-176+e*4.6,y+1.3,A.z+284,.2,1.3,.2,0);   // cedule u stání SR-71
     A.ex=[{k:'c17',x:A.x-172,z:A.z+100,yaw:PI/2,up:.37},{k:'ch47',x:A.x-212,z:A.z-62,yaw:PI*.25,up:.52},{k:'mi28',x:A.x-140,z:A.z-70,yaw:PI*.8,up:0},{k:'mi28b',x:A.x-140,z:A.z-22,yaw:PI*.8,up:0}];
     BOX(A.ex[0].x,y+3.2,A.ex[0].z,28,3.2,3.3,A.ex[0].yaw);BOX(A.ex[1].x,y+2.6,A.ex[1].z,8.5,2.6,2,A.ex[1].yaw);for(const e of A.ex.slice(2))BOX(e.x,y+1.6,e.z,7,1.6,1.3,e.yaw)}
   // rozhledna na Broumovce (4 nohy) a chata
@@ -5281,6 +5282,11 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
       {const c=C(1024,128,(x,w,h)=>{x.fillStyle='#1d2228';x.fillRect(0,0,w,h);x.fillStyle='#ffb020';x.font='bold 80px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('HANGÁR 3 · F-22',w/2,h/2+4)});const sg=new THREE.Mesh(new THREE.PlaneGeometry(16,2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));sg.position.set(X+20.05,y+13,Z);sg.rotation.y=PI/2;g.add(sg)}
       pl(156,30,X+98,Z,0x222529);for(let q=X+24;q<X+176;q+=6)pl(3,.3,q,Z,0xd8c22a,y+.03);
       W.HG3={x:X,z:Z,y,doors}}
+    // stání SR-71 Blackbird jižně od hangáru 3: betonová plocha s vodicí čárou, napojení na pojezdovou dráhu, cedule (letadlo a vozík řídí airshow.js)
+    {const X=A.x-176,Z=A.z+250;pl(84,62,X,Z,0x34373b);pl(40,52,A.x-120,Z,0x2a2d31);for(let q=X-30;q<A.x-104;q+=6)pl(3,.3,q,Z-14,0xd8c22a,y+.03);pl(.35,30,X-24,Z,0xd8c22a,y+.03);
+      for(const e of[-1,1])bx(.25,2.6,.25,X+e*4.6,A.z+284,0x2b2e33).position.y=y+1.3;
+      const c=C(1024,256,(x,w,h)=>{x.fillStyle='#0f1114';x.fillRect(0,0,w,h);x.strokeStyle='#d8c22a';x.lineWidth=10;x.strokeRect(10,10,w-20,h-20);x.fillStyle='#f2f2ee';x.font='bold 110px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('SR-71 BLACKBIRD',w/2,96);x.fillStyle='#9aa3ad';x.font='52px system-ui';x.fillText('Mach 3,3 · vzlet každých 10 minut (:05, :15, :25 …)',w/2,186)});
+      const sg=new THREE.Mesh(new THREE.PlaneGeometry(10,2.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.DoubleSide}));sg.position.set(X,y+3.4,A.z+284);sg.rotation.y=PI;g.add(sg)}
     bx(6,26,6,A.x-240,A.z-170,0xe5e7ea);bx(11,5,11,A.x-240,A.z-170,0x3a6d8f).position.y=y+28.5;
     {const c=C(1024,128,(x,w,h)=>{x.fillStyle='#0d2233';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='bold 74px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('LETIŠTĚ BROUMOV',w/2,h/2+4)});const s=new THREE.Mesh(new THREE.PlaneGeometry(40,5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));s.position.set(A.x-258.8,y+12.6,A.z-40);s.rotation.y=PI/2;g.add(s)}
     // vystavené stroje
