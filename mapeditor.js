@@ -498,16 +498,16 @@
       const dy = t => hh > 0 ? Math.max(Hm + hh, yA + (yB - yA) * t / L) : yA + (yB - yA) * t / L;
       for (let k = 0; k <= N; k++) { const t = ta + (tb - ta) * k / N, y = S.hs(...at(t)); T.push(t); Y.push(y); let r = null; if (t >= 0 && t <= L) r = dy(t); else if (hh > 0 && t < 0 && t > -r0) r = yf0 + (dy(0) - yf0) * sm(1 + t / r0); else if (hh > 0 && t > L && t < L + r1) r = yf1 + (dy(L) - yf1) * sm(1 - (t - L) / r1); R.push(r) }
       let lo = Math.min(...Y), hi = Math.max(...Y, ...R.filter(v => v != null)) + 1; if (hi - lo < 8) { const m = (hi + lo) / 2; lo = m - 4; hi = m + 4 } lo -= 1.5;
-      const X = t => (t - ta) / (tb - ta) * Wc, Yp = y => Hc - (y - lo) / (hi - lo) * (Hc - 18 * dp) - 6 * dp;
+      const X = t => (t - ta) / (tb - ta) * Wc, Yp = y => Hc - (y - lo) / (hi - lo) * (Hc - 44 * dp) - 8 * dp;
       g.fillStyle = '#10141a'; g.fillRect(0, 0, Wc, Hc); g.fillStyle = '#4b6b3a'; g.beginPath(); g.moveTo(0, Hc); T.forEach((t, k) => g.lineTo(X(t), Yp(Y[k]))); g.lineTo(Wc, Hc); g.fill();
       // silnice pod mostem
       for (const col of ['roads', 'farm']) S.E[col].forEach(r => { if (r === undefined) return; const P = dens(r); for (let j = 0; j < P.length - 1; j++) { const p = P[j], q = P[j + 1], dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1; if (Math.abs((dx * ux + dz * uz) / l) > .6) continue; const den = ux * dz - uz * dx; if (Math.abs(den) < 1e-6) continue;
         const t = ((p[0] - b[0]) * dz - (p[1] - b[1]) * dx) / den, s = ((p[0] - b[0]) * uz - (p[1] - b[1]) * ux) / den; if (s < 0 || s > 1 || t < ta || t > tb) continue; const hw = col === 'roads' ? MB.rhw(r) + (r.sw ? MB.rsw(r) : 0) : 2.4, y = S.hs(...at(t));
-        g.fillStyle = col === 'roads' ? '#e8e4da' : '#b8956a'; g.fillRect(X(t - hw), Yp(y) - 2 * dp, X(t + hw) - X(t - hw), 4 * dp) } });
-      g.strokeStyle = '#f2b632'; g.lineWidth = 3 * dp; g.beginPath(); let on = false; T.forEach((t, k) => { if (R[k] == null) { on = false; return } if (!on) { g.moveTo(X(t), Yp(R[k])); on = true } else g.lineTo(X(t), Yp(R[k])) }); g.stroke();
-      g.fillStyle = 'rgba(169,165,156,.95)'; g.fillRect(X(0), Yp(dy(0)), X(L) - X(0), 5 * dp);
-      g.fillStyle = '#9aa3ad'; g.font = (11 * dp) + 'px system-ui'; g.textAlign = 'left'; g.fillText((hi - lo).toFixed(0) + ' m výšky · ' + (tb - ta).toFixed(0) + ' m délky', 6 * dp, 14 * dp);
-      if (hh > 0) { const cl = dy(L / 2) - .9 - S.hs(...at(L / 2)); g.textAlign = 'right'; g.fillStyle = '#f2b632'; g.fillText('podjezdná výška ~' + cl.toFixed(1) + ' m', Wc - 6 * dp, 14 * dp) } }, 0);
+        g.fillStyle = col === 'roads' ? '#e8e4da' : '#b8956a'; g.fillRect(X(t - hw), Yp(y) - 3 * dp, X(t + hw) - X(t - hw), 6 * dp) } });
+      g.strokeStyle = '#f2b632'; g.lineWidth = 5 * dp; g.beginPath(); let on = false; T.forEach((t, k) => { if (R[k] == null) { on = false; return } if (!on) { g.moveTo(X(t), Yp(R[k])); on = true } else g.lineTo(X(t), Yp(R[k])) }); g.stroke();
+      g.fillStyle = 'rgba(169,165,156,.95)'; g.fillRect(X(0), Yp(dy(0)), X(L) - X(0), 8 * dp);
+      g.fillStyle = '#9aa3ad'; g.font = (22 * dp) + 'px system-ui'; g.textAlign = 'left'; g.fillText((tb - ta).toFixed(0) + ' m', 10 * dp, 28 * dp);
+      if (hh > 0) { const cl = dy(L / 2) - .9 - S.hs(...at(L / 2)); g.textAlign = 'right'; g.fillStyle = '#f2b632'; g.fillText('pod mostem ~' + cl.toFixed(1).replace('.', ',') + ' m', Wc - 10 * dp, 28 * dp) } }, 0);
     return c }
   function panelBody() {
     const P = $('side'); P.innerHTML = ''; if (!S.E) return; const s = S.sel, E = S.E, o = ent(s);
