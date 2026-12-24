@@ -1,7 +1,15 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.27.0';
+window.HOF_VERSION = '1.28.0';
 window.HOF_CHANGES = [
+  { v: '1.28.0', at: '2026-12-24T21:30:00+01:00', items: [
+    ['nove', 'Havárie C-17 je teď mnohem ničivější. Trup zůstane v celku, ale levý bok je dlouze roztržený a záď je prasklá dokola, takže je vidět dovnitř na žebra konstrukce. Kolem trhlin jsou odchlípnuté a ohnuté plechy.'],
+    ['nove', 'Při smyku se utrhne ještě vnější půlka pravého křídla i s wingletem, půlka levé výškovky a zadní nákladová rampa. Rampa zůstane ležet v brázdě, ostatní díly odletí stranou. Všechny mají kolize.'],
+    ['nove', 'Víc trosek: přes 300 kusů plechu, kusy konstrukce a z roztrženého boku vypadne náklad (bedny). Na mobilu je trosek o něco méně.'],
+    ['nove', 'Rozlité palivo hoří v trávě po celé dráze smyku a u utrženého křídla, každé ohniště jinak dlouho, až několik minut. Po něm zůstane spálená tráva a černý pruh sazí.'],
+    ['nove', 'Dodatečné výbuchy: během prvních dvou minut vrak a utržené díly ještě několikrát vybuchnou, i se zvukem.'],
+    ['nove', 'Hlubší brázda s navršenými valy hlíny po stranách, která se odkrývá postupně za smýkajícím se trupem. Před zmačkanou přídí je hromada zeminy, menší hromady jsou u motorů a utrženého křídla.'],
+  ] },
   { v: '1.27.0', at: '2026-12-24T19:30:00+01:00', items: [
     ['nove', 'Nová událost serveru: havárie Globemasteru C-17 v Broumově. Server ji spouští nepravidelně, asi každých 40 až 100 minut, nikdy současně s akcí SR-71. Všichni hráči v Broumově ji vidí ve stejnou chvíli.'],
     ['nove', 'C-17 přiletí s hořícím levým motorem a táhne za sebou černý kouř. Asi 45 sekund klesá přes Broumov a spadne na náhodné volné pole mimo domy, silnice a řeku. Pokaždé je to jinde.'],

@@ -557,13 +557,14 @@ var AIRSHOW = (function () {
   const cxM4 = new THREE.Matrix4(), cxQ = new THREE.Quaternion(), cxQ2 = new THREE.Quaternion(), cxE = new THREE.Euler(), cxV = new THREE.Vector3(), cxV2 = new THREE.Vector3(), cxS1 = new THREE.Vector3(1, 1, 1);
   function bodyMat(b, m) { cxE.set(b.rol, b.yaw, b.pit, 'YZX'); cxQ.setFromEuler(cxE); cxV.set(b.x, S.Y0 + b.y, b.z); return m.compose(cxV, cxQ, cxS1) }
   // utržené díly: [kdy po dopadu, doba letu, výška skoku, otočky, osa otáčení, klidová poloha v rámci trupu v klidu (x, z), natočení (yaw, rol, pit), výška středu]
-  const CXP = [null, [.9, 4.6, 7, 1, 'z', -10, -34, 2.3, .06, .03, 1.0], [.35, 3.6, 9, 3, 'z', 46, -17, 1.1, .4, .2, 1.25], [1.6, 3.3, 6, 2, 'z', 39, 23, -.7, -.5, .1, 1.25]];
+  const CXP = [null, [.9, 4.6, 7, 1, 'z', -10, -34, 2.3, .06, .03, 1.0], [.35, 3.6, 9, 3, 'z', 46, -17, 1.1, .4, .2, 1.25], [1.6, 3.3, 6, 2, 'z', 39, 23, -.7, -.5, .1, 1.25],
+    [2.4, 3.4, 5, 1, 'z', -24, 31, -2.6, .05, .02, .75], [3.0, 3.0, 4, 2, 'x', -54, -13, 1.2, .1, 0, .55], [.6, 2.4, 1.5, 0, 'z', 0, 0, .4, 0, .61, .55]];
   function cxPlan() { const ev = CXE.ev; if (!ev || !S.W || !PL.cx) return null; if (CXE.plan && CXE.plan.id === ev.id && CXE.plan.t0 === ev.t0) return CXE.plan;
     const site = cxSite(ev.seed); if (!site) return null; const P = { id: ev.id, t0: ev.t0, site, seed: ev.seed };
     P.fly = mkPath(site.wp, .37); P.tI = ev.t0 + P.fly.T; P.tRest = P.tI + CXK.SL; P.tEnd = ev.t0 + CXK.LEN; P.tBoom = P.tI + 1.4;
     P.rest = cxBody(P, P.tRest, {}); P.restM = bodyMat(P.rest, new THREE.Matrix4());
     // klidové polohy dílů
-    P.pr = CXP.map((c, i) => { if (!c) return null; const b = P.rest, cs = Math.cos(b.yaw), sn = Math.sin(b.yaw), x = b.x + cs * c[5] + sn * c[6], z = b.z - sn * c[5] + cs * c[6];
+    P.pr = CXP.map((c, i) => { if (!c) return null; const b = i === 6 ? cxBody(P, P.tI + 1.1, {}) : P.rest, lx = i === 6 ? -14 : c[5], lz = i === 6 ? 0 : c[6], cs = Math.cos(b.yaw), sn = Math.sin(b.yaw), x = b.x + cs * lx + sn * lz, z = b.z - sn * lx + cs * lz;
       cxE.set(c[8], b.yaw + c[7], c[9], 'YZX'); return { p: new THREE.Vector3(x, S.W.ground(x, z) + c[10], z), q: new THREE.Quaternion().setFromEuler(cxE) } });
     CXE.plan = P; cxScene(P); return P }
   function cxInfo() { const P = cxPlan(); if (!P) return null; const T = now(), b = T < P.tI ? P.fly.at(clamp(T - P.t0, 0, P.fly.T), {}) : cxBody(P, T, {});
@@ -573,14 +574,21 @@ var AIRSHOW = (function () {
   let CXB = null;
   const nz3 = (x, y, z) => Math.sin(x * 1.7 + Math.sin(z * 1.3)) * Math.cos(y * 2.1 + x * .4) + .5 * Math.sin(z * 3.1 + y * 1.9) * Math.cos(x * 2.7 - z * .6) + .25 * Math.sin(x * 6.3 + y * 5.1 + z * 4.7);
   function cxBuild() { if (CXB) return CXB; const C = HELI._c17Build(), g0 = C.g; C.ramp.rotation.z = -.672; C.door.rotation.z = -.435; g0.updateMatrixWorld(true);
-    const skip = new Set(); if (C.ig) C.ig.traverse(o => skip.add(o)); for (const f of g0.userData.fl || []) skip.add(f);
+    // díly: 0 trup (+ vnitřní část pravého křídla, motor 3), 1 levé křídlo (+ motor 2), 2 motor 1, 3 motor 4, 4 vnější půlka pravého křídla, 5 levá půlka výškovky, 6 zadní rampa
+    const skip = new Set(), inR = new Set(); if (C.ig) C.ig.traverse(o => { if (o.isMesh && o.material && o.material.isMeshBasicMaterial) skip.add(o) }); for (const f of g0.userData.fl || []) skip.add(f); C.ramp.traverse(o => inR.add(o));
     const WY = z => 7.55 - .052 * Math.max(0, Math.abs(z) - 3.2), EZ = [-15.6, -8.6, 8.6, 15.6];
-    const cls = (x, y, z) => { for (let e = 0; e < 4; e++) if (Math.abs(z - EZ[e]) < 1.9 && y < WY(z) - .75 && y > 2.6 && x < 7 && x > -8) return e === 0 ? 2 : e === 3 ? 3 : e === 1 ? 1 : 0; if (z < -3.55 && y > 5.3) return 1; return 0 };
-    const buck = [new Map(), new Map(), new Map(), new Map()], mats = new Map();
-    g0.traverse(o => { if (!o.isMesh || skip.has(o) || !o.geometry || !o.geometry.attributes.position) return; let geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); if (geo.index) geo = geo.toNonIndexed();
+    const cls = (x, y, z, r) => { if (r) return 6; for (let e = 0; e < 4; e++) if (Math.abs(z - EZ[e]) < 1.9 && y < WY(z) - .75 && y > 2.6 && x < 7 && x > -8) return e === 0 ? 2 : e === 3 ? 3 : e === 1 ? 1 : 0;
+      if (x < -22 && y > 15.3 && z < -.9) return 5; if (z < -3.55 && y > 5.3) return 1; if (z > 15.2 && y > 5.3) return 4; return 0 };
+    // roztržený levý bok u kořene křídla, prasklina přes střechu za křídlem (záď drží jen spodkem), trhlina vpravo za kokpitem; okraje zubaté podle šumu
+    const hole = (x, y, z) => { if (y < 1.75) return false; const n = nz3(x * .5, y * .7, z * .5);
+      if (z < -1 && x > -9 && x < 7 && y > 2.4 && y < 6.3) return Math.min(x + 9, 7 - x, y - 2.4, 6.3 - y) + n * .9 > 1;
+      if (y > 3.4 && Math.abs(x + 11.5) < .55 + .35 * n && Math.abs(z) < 3.6) return true;
+      if (z > 1.2 && x > 11 && x < 17 && y > 3 && y < 5.8) return Math.min(x - 11, 17 - x, y - 3, 5.8 - y) + n * .8 > .9; return false };
+    const buck = [0, 1, 2, 3, 4, 5, 6].map(() => new Map()), mats = new Map();
+    g0.traverse(o => { if (!o.isMesh || skip.has(o) || !o.geometry || !o.geometry.attributes.position) return; let geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); if (geo.index) geo = geo.toNonIndexed(); const rr = inR.has(o);
       const P = geo.attributes.position.array, N = geo.attributes.normal ? geo.attributes.normal.array : null, U = geo.attributes.uv ? geo.attributes.uv.array : null;
       let mt = mats.get(o.material); if (!mt) { mt = o.material.clone(); mt.vertexColors = true; mats.set(o.material, mt) }
-      for (let t = 0; t < P.length; t += 9) { const c = cls((P[t] + P[t + 3] + P[t + 6]) / 3, (P[t + 1] + P[t + 4] + P[t + 7]) / 3, (P[t + 2] + P[t + 5] + P[t + 8]) / 3), B = buck[c];
+      for (let t = 0; t < P.length; t += 9) { const cx = (P[t] + P[t + 3] + P[t + 6]) / 3, cy = (P[t + 1] + P[t + 4] + P[t + 7]) / 3, cz = (P[t + 2] + P[t + 5] + P[t + 8]) / 3, c = cls(cx, cy, cz, rr); if (c === 0 && hole(cx, cy, cz)) continue; const B = buck[c];
         let L = B.get(mt); if (!L) { L = { p: [], n: [], u: [] }; B.set(mt, L) } for (let j = 0; j < 9; j++) { L.p.push(P[t + j]); L.n.push(N ? N[t + j] : 0) } if (U) { const ui = t / 3 * 2; for (let j = 0; j < 6; j++) L.u.push(U[ui + j]) } else for (let j = 0; j < 6; j++) L.u.push(0) } });
     // výška břicha: trup leží na zemi (podvozek je zalomený)
     let bel = 9; for (const [, L] of buck[0]) for (let i = 0; i < L.p.length; i += 3) if (Math.abs(L.p[i]) < 14 && Math.abs(L.p[i + 2]) < 1.6) bel = Math.min(bel, L.p[i + 1]);
@@ -597,10 +605,12 @@ var AIRSHOW = (function () {
         if (Y > 15 && Z < -1) Y -= .17 * (-Z);
         if (Z > 3.6 && Y > 5.2) { const a = Z - 3.6; Y -= .0066 * a * a + .12 * n * a / 22; if (a > 15) X -= .03 * (a - 15) * (a - 15) * .2 } }
       else if (c === 1) { if (Z > -6) { Y += .35 * n; X += .3 * nz3(z, y, x) } const a = -3.6 - Z; Y += .0035 * a * a; Y += .1 * n }
+      else if (c === 4) { if (Z < 17) { Y += .3 * n; X += .25 * nz3(z, y, x) } Y += .12 * n }
+      else if (c === 6) { Y += .18 * n; Z += .1 * nz3(x, z, y) }
       else { Y += .14 * n; X += .1 * nz3(y, z, x) }
       return [X, Y + ys, Z] };
     const out = [];
-    for (let c = 0; c < 4; c++) { const grp = new THREE.Group(); let sx = 0, sy = 0, sz = 0, sn = 0; const geos = [];
+    for (let c = 0; c < 7; c++) { const grp = new THREE.Group(); let sx = 0, sy = 0, sz = 0, sn = 0; const geos = [];
       for (const [mt, L] of buck[c]) { const p = new Float32Array(L.p.length), col = new Float32Array(L.p.length);
         for (let i = 0; i < L.p.length; i += 3) { const d = def(c, L.p[i], L.p[i + 1], L.p[i + 2]); p[i] = d[0]; p[i + 1] = d[1]; p[i + 2] = d[2]; sx += d[0]; sy += d[1]; sz += d[2]; sn++;
           let bu = 0; for (const f of FP) { const dx = L.p[i] - f[0], dy = L.p[i + 1] - f[1], dz = L.p[i + 2] - f[2]; bu += Math.exp(-(dx * dx + dy * dy + dz * dz) / (f[3] * f[3])) } if (c === 1) bu += .55 * Math.exp(-Math.pow((L.p[i + 2] + 4) / 9, 2)) + .3; if (c > 1) bu += .35;
@@ -611,7 +621,10 @@ var AIRSHOW = (function () {
       grp.userData.ctr = ctr; grp.visible = false; grp.matrixAutoUpdate = false; out.push(grp) }
     // roztržené nosníky v kořeni levého křídla (na trupu i na utrženém křídle)
     { const mS = MS(0x3a3c3e, { metalness: .7, roughness: .5 }), r = rng(77); for (let i = 0; i < 9; i++) { const b = bxm(out[0], .12 + r() * .1, .1 + r() * .15, .9 + r() * 1.8, -4 + r() * 8, 7.0 + r() * .5 + ys, -3.9 - r() * .8, mS); b.rotation.set(r() - .5, r() - .5, 0) }
-      const c1 = out[1].userData.ctr; for (let i = 0; i < 7; i++) { const b = bxm(out[1], .12, .12, .8 + r() * 1.4, -4 + r() * 8 - c1.x, 7.1 + ys - c1.y, -3.4 + r() * .6 - c1.z, mS); b.rotation.set(r() - .5, r() - .5, 0) } }
+      const c1 = out[1].userData.ctr; for (let i = 0; i < 7; i++) { const b = bxm(out[1], .12, .12, .8 + r() * 1.4, -4 + r() * 8 - c1.x, 7.1 + ys - c1.y, -3.4 + r() * .6 - c1.z, mS); b.rotation.set(r() - .5, r() - .5, 0) }
+      const mPs = [MS(0x3b3e41, { metalness: .3, roughness: .75, side: THREE.DoubleSide }), MS(0x1f1f21, { metalness: .15, roughness: .9, side: THREE.DoubleSide })], mP = () => mPs[r() < .6 ? 1 : 0];
+      for (let i = 0; i < 18; i++) { const top = i % 2, x = -9 + r() * 16, y = top ? 6.2 : 2.5, b = bxm(out[0], .9 + r() * 1.4, .05, .7 + r() * 1.1, x, y + ys, -3.25 - r() * .2, mP()); b.rotation.set((top ? -1 : 1) * (.6 + r() * .9), r() - .5, (r() - .5) * .6) }
+      for (let i = 0; i < 10; i++) { const a = r() * PI, b = bxm(out[0], .8 + r(), .05, .6 + r() * .8, -11.5 + (r() - .5) * .8, 4.4 + Math.sin(a) * 2.7 + ys, Math.cos(a) * 3.1, mP()); b.rotation.set(r() - .5, (r() - .5) * .8, (r() - .5) * 1.4) } }
     CXB = { parts: out, ys }; return CXB }
 
   // ---------------------------------------------------------------- částice (oheň, kouř, prach): instancované plošky natočené ke kameře, s mlhou
@@ -662,7 +675,7 @@ var AIRSHOW = (function () {
   // ---------------------------------------------------------------- scéna akce: letící C-17, vrak, trosky, brázda, ohniska
   function cxInit(W, G) { try { MOBL = typeof MOB !== 'undefined' && !!MOB } catch (e) { } SMK = MOBL ? .5 : 1; const C = HELI._c17Build(); C.g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false } }); C.ramp.rotation.z = -.672; C.door.rotation.z = -.435; if (C.ig) C.ig.visible = false; C.g.visible = false; G.add(C.g);
     const L = []; L.push(lamp(C.g, -11, 4.7, -26.3, 0xff2a2a, 1.4), lamp(C.g, -11, 4.7, 26.3, 0x22ff55, 1.4), lamp(C.g, -11.5, 4.7, -26.4, 0xffffff, 2.2, 1), lamp(C.g, -11.5, 4.7, 26.4, 0xffffff, 2.2, 1), lamp(C.g, -2, 8.2, 0, 0xff3020, 1.6, 2));
-    PL.cx = { g: C.g, lamps: L, boxes: [box(W, 26.5, 3, 3.4), box(W, 4.5, .9, 11), box(W, 3, 1.3, 1.3), box(W, 3, 1.3, 1.3)], fire: mkPS(MOBL ? 260 : 420, true), smoke: mkPS(MOBL ? 700 : 1400, false), last: null, emA: {}, scene: null };
+    PL.cx = { g: C.g, lamps: L, boxes: [box(W, 26.5, 3, 3.4), box(W, 4.5, .9, 11), box(W, 3, 1.3, 1.3), box(W, 3, 1.3, 1.3), box(W, 3.2, .6, 5.5), box(W, 2.4, .4, 4.5), box(W, 3, .45, 2.6)], fire: mkPS(MOBL ? 260 : 420, true), smoke: mkPS(MOBL ? 700 : 1400, false), last: null, emA: {}, scene: null };
     G.add(PL.cx.fire.mesh, PL.cx.smoke.mesh); try { cxBuild() } catch (e) { console.warn('c17x vrak', e) } }   // model vraku se staví při načítání mapy (jinak by na začátku akce hra na chvíli zamrzla)
   function cxScene(P) { const X = PL.cx, G = S.G; if (X.scene) { for (const o of X.scene.objs) { G.remove(o); o.traverse(q => { if (q.geometry && !q.userData.keepG) q.geometry.dispose() }) } } const B = cxBuild(), objs = [];
     for (const p of B.parts) if (!p.parent) G.add(p);
@@ -671,27 +684,52 @@ var AIRSHOW = (function () {
       for (let i = 0; i < 70; i++) { x.fillStyle = r() < .5 ? 'rgba(30,24,18,.5)' : 'rgba(96,78,56,.35)'; x.fillRect(r() * 128, 0, 1 + r() * 4, 256) } const g = x.createLinearGradient(0, 0, 128, 0); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.18, 'rgba(0,0,0,0)'); g.addColorStop(.82, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)');
       x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(0, 0, 128, 256); const t = new THREE.CanvasTexture(c); t.wrapT = THREE.RepeatWrapping; return t })();
     const mF = new THREE.MeshStandardMaterial({ map: tex, color: 0xb0a090, roughness: 1, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-    const strip = (pts, w0, w1) => { const pos = [], uv = [], idx = []; let L = 0; for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nzv = dx / l, w = (w0 + (w1 - w0) * i / (pts.length - 1)) / 2;
-        if (i) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); for (const sg of [-1, 1]) { const ww = w * (1 + .25 * Math.sin(i * 1.7 + sg * 2) * Math.sin(i * .63)), x = pts[i][0] + nx * ww * sg, z = pts[i][1] + nzv * ww * sg; pos.push(x, S.W.ground(x, z) + .07, z); uv.push(sg < 0 ? 0 : 1, L / 18) } if (i) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k) } }
-      const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ge.setIndex(idx); ge.computeVertexNormals(); const m = new THREE.Mesh(ge, mF); m.receiveShadow = true; m.visible = false; G.add(m); objs.push(m); return m };
-    const bp = []; for (let i = 0; i <= 60; i++) { const b = cxBody(P, P.tI + i / 60 * CXK.SL, {}); bp.push([b.x - Math.cos(b.yaw) * 8, b.z + Math.sin(b.yaw) * 8]) } const fur = strip(bp, 5, 10);
-    const b9 = cxBody(P, P.tI + CXP[1][0], {}), m9 = bodyMat(b9, new THREE.Matrix4()), c1 = B.parts[1].userData.ctr.clone().applyMatrix4(m9), wp = []; for (let i = 0; i <= 20; i++) { const f = i / 20; wp.push([c1.x + (P.pr[1].p.x - c1.x) * sm(f), c1.z + (P.pr[1].p.z - c1.z) * sm(f)]) } const fw = strip(wp, 2, 5);
+    // brázda: průřez s navršenými valy hlíny po stranách a prohlubní uprostřed (prof = výška valu), zubatý okraj
+    const strip = (pts, w0, w1, prof, mat) => { const pos = [], uv = [], idx = [], X5 = [-1, -.62, 0, .62, 1], H5 = [0, prof, prof * .2, prof, 0], U5 = [0, .25, .5, .75, 1]; let L = 0;
+      for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nzv = dx / l, w = (w0 + (w1 - w0) * i / (pts.length - 1)) / 2;
+        if (i) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); const k = Math.min(1, i / 4, (pts.length - 1 - i) / 3);
+        for (let j = 0; j < 5; j++) { const ww = w * (1 + .25 * Math.sin(i * 1.7 + j * 2.1) * Math.sin(i * .63 + j)), x = pts[i][0] + nx * ww * X5[j], z = pts[i][1] + nzv * ww * X5[j]; pos.push(x, S.W.ground(x, z) + .1 + H5[j] * k * (.75 + .25 * Math.sin(i * 2.3 + j)), z); uv.push(U5[j], L / 18) }
+        if (i) { const q = (i - 1) * 5; for (let j = 0; j < 4; j++) { const a0 = q + j, b0 = q + j + 1, c0 = q + 5 + j, d0 = q + 6 + j; idx.push(a0, b0, c0, b0, d0, c0) } } }
+      const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ge.setIndex(idx); ge.computeVertexNormals(); const m = new THREE.Mesh(ge, mat || mF); m.receiveShadow = true; m.visible = false; G.add(m); objs.push(m); return m };
+    const bp = []; for (let i = 0; i <= 60; i++) { const b = cxBody(P, P.tI + i / 60 * CXK.SL, {}); bp.push([b.x - Math.cos(b.yaw) * 8, b.z + Math.sin(b.yaw) * 8]) } const fur = strip(bp, 9, 15, .6);
+    const b9 = cxBody(P, P.tI + CXP[1][0], {}), m9 = bodyMat(b9, new THREE.Matrix4()), c1 = B.parts[1].userData.ctr.clone().applyMatrix4(m9), wp = []; for (let i = 0; i <= 20; i++) { const f = i / 20; wp.push([c1.x + (P.pr[1].p.x - c1.x) * sm(f), c1.z + (P.pr[1].p.z - c1.z) * sm(f)]) } const fw = strip(wp, 2.5, 6, .3);
+    // černý pruh od hořícího paliva v druhé půlce smyku
+    const mSo = new THREE.MeshBasicMaterial({ color: 0x0b0a09, transparent: true, opacity: .42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, map: tex }), so = strip(bp.slice(28), 14, 22, 0, mSo);
     const mS = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, map: glowTex() });
     const scorch = (x, z, r) => { const ge = new THREE.CircleGeometry(r, 20); ge.rotateX(-PI / 2); const a = ge.attributes.position; for (let i = 0; i < a.count; i++)a.setY(i, S.W.ground(x + a.getX(i), z + a.getZ(i)) + .09); const m = new THREE.Mesh(ge, mS); m.position.set(x, 0, z); m.visible = false; G.add(m); objs.push(m); return m };
-    const sc = [scorch(P.rest.x, P.rest.z, 26), scorch(P.pr[1].p.x, P.pr[1].p.z, 20)];
-    // trosky: plechy a kusy konstrukce; dráhy spočítané dopředu (let, odskok, sklouznutí), klid na zemi
-    const r = rng(P.seed ^ 0x2c9277b5), N = 190, mD = MS(0xffffff, { roughness: .8, metalness: .2 }), deb = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mD, N); deb.castShadow = true; deb.visible = false; deb.frustumCulled = false; G.add(deb); objs.push(deb);
-    const D = [], col = new THREE.Color();
-    for (let i = 0; i < N; i++) { const kind = i < 70 ? 0 : i < 140 ? 1 : 2, tl = kind === 0 ? r() * .5 : kind === 1 ? r() * CXK.SL * .9 : CXP[1][0] + r() * .7, b = cxBody(P, P.tI + tl, {}), cs = Math.cos(b.yaw), sn = Math.sin(b.yaw);
-      let lx, lz, sp, up, side; if (kind === 0) { lx = 8 + r() * 18; lz = (r() - .5) * 6; sp = 45 + r() * 30; up = 3 + r() * 15; side = (r() - .5) * 18 } else if (kind === 1) { lx = (r() - .5) * 46; lz = (r() - .5) * 8; sp = 70 * (1 - b.u) * (.4 + r() * .7); up = 2 + r() * 8; side = (r() - .5) * 14 } else { lx = (r() - .5) * 12; lz = -4 - r() * 9; sp = 30 * (1 - b.u); up = 4 + r() * 12; side = -(8 + r() * 18) * P.site.side }
-      const x0 = b.x + cs * lx + sn * lz, z0 = b.z - sn * lx + cs * lz, y0 = b.y + 1 + r() * 4, vx = cs * sp - sn * side, vz = -sn * sp - cs * side;
-      const sx = .3 + r() * 2.4, sy = .04 + r() * .22, sz = .3 + r() * 1.7, yg = S.W.ground(x0 + vx * 1.5, z0 + vz * 1.5) - S.Y0 + sy / 2;
-      const t1 = (up + Math.sqrt(up * up + 19.6 * Math.max(0, y0 - yg))) / 9.8, v1 = Math.abs(up - 9.8 * t1) * .28, t2 = 2 * v1 / 9.8, hs = Math.hypot(vx, vz) || 1, h1 = hs * .45, ts = h1 / 9, ux = vx / hs, uz = vz / hs;
-      const dx = hs * t1 + h1 * t2 + h1 * ts / 2, xf = x0 + ux * dx, zf = z0 + uz * dx;
-      D.push({ tl, x0, z0, y0, vx, vz, up, t1, t2, ts, h1, ux, uz, hs, yg: S.W.ground(xf, zf) - S.Y0 + sy / 2, sx, sy, sz, ax: new THREE.Vector3(r() - .5, r() - .5, r() - .5).normalize(), w: 3 + r() * 10, yf: r() * 6.28 });
-      const g = r(); col.setRGB(g < .5 ? .5 + r() * .25 : .12 + r() * .15, g < .5 ? .52 + r() * .25 : .12 + r() * .14, g < .5 ? .55 + r() * .25 : .12 + r() * .13); deb.setColorAt(i, col) }
-    deb.instanceColor.needsUpdate = true;
-    X.scene = { objs, fur, fw, sc, deb, D, P }; X.emA = {}; psClear(X.fire); psClear(X.smoke); X.warm = false; X.debDone = false }
+    const sc = [scorch(P.rest.x, P.rest.z, 30), scorch(P.pr[1].p.x, P.pr[1].p.z, 22)];
+    // hromady hlíny: před zmačkanou přídí, u motorů a u utrženého křídla
+    const mDirt = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1, metalness: 0, flatShading: true }), hg = (() => { const g = new THREE.SphereGeometry(1, 18, 7, 0, 2 * PI, 0, PI / 2), a = g.attributes.position, cl = [], nz = (x, z) => Math.sin(x * 7.1 + z * 3.3) * Math.sin(z * 5.7 - x * 2.1) + .5 * Math.sin(x * 13.3 - z * 11.9);
+      for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), n = nz(x, z), f = 1 + .16 * n * (y > .02 ? 1 : .5); a.setXYZ(i, x * f, y * (1 + .3 * n) * (.75 + .25 * Math.min(1, y * 3)), z * f); const v = .075 + .018 * n + .035 * y; cl.push(v * 1.35, v, v * .62) }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.computeVertexNormals(); return g })();
+    const mound = (x, z, sx, sy, sz, yw) => { const m = new THREE.Mesh(hg, mDirt); m.userData.mound = 1; m.position.set(x, S.W.ground(x, z) - .25, z); m.scale.set(sx, sy, sz); m.rotation.y = yw; m.receiveShadow = m.castShadow = true; m.visible = false; G.add(m); objs.push(m); return m };
+    { const R = P.rest, c = Math.cos(R.yaw), s2 = Math.sin(R.yaw), mx = (lx, lz) => [R.x + c * lx + s2 * lz, R.z - s2 * lx + c * lz]; const a = mx(26.5, 0), b2 = mx(25, -6), c2 = mx(24, 6.5);
+      mound(a[0], a[1], 4.2, 2.1, 8, R.yaw); mound(b2[0], b2[1], 3, 1.3, 3.5, R.yaw + .5); mound(c2[0], c2[1], 2.6, 1.1, 3.2, R.yaw - .4);
+      for (const i of [2, 3, 1]) { const q = P.pr[i].p, e = new THREE.Euler().setFromQuaternion(P.pr[i].q, 'YZX'), d = i === 1 ? 6 : 3.4, f = (lx) => [q.x + Math.cos(e.y) * lx, q.z - Math.sin(e.y) * lx]; const m = f(d); mound(m[0], m[1], i === 1 ? 3.5 : 1.8, i === 1 ? 1 : .8, i === 1 ? 7 : 2.4, e.y) } }
+    // trosky: plechy, kusy konstrukce a vypadlý náklad; dráhy spočítané dopředu (let, odskok, sklouznutí), klid na zemi
+    const r = rng(P.seed ^ 0x2c9277b5), col = new THREE.Color();
+    const launch = (tl, lx, ly, lz, sp, up, side, sy) => { const b = cxBody(P, P.tI + tl, {}), cs = Math.cos(b.yaw), sn = Math.sin(b.yaw), x0 = b.x + cs * lx + sn * lz, z0 = b.z - sn * lx + cs * lz, y0 = b.y + ly, vx = cs * sp - sn * side, vz = -sn * sp - cs * side;
+      const yg = S.W.ground(x0 + vx * 1.5, z0 + vz * 1.5) - S.Y0 + sy / 2, t1 = (up + Math.sqrt(up * up + 19.6 * Math.max(0, y0 - yg))) / 9.8, v1 = Math.abs(up - 9.8 * t1) * .28, t2 = 2 * v1 / 9.8, hs = Math.hypot(vx, vz) || 1, h1 = hs * .45, ts = h1 / 9, ux = vx / hs, uz = vz / hs, dx = hs * t1 + h1 * t2 + h1 * ts / 2;
+      return { tl, x0, z0, y0, vx, vz, up, t1, t2, ts, h1, ux, uz, hs, yg: S.W.ground(x0 + ux * dx, z0 + uz * dx) - S.Y0 + sy / 2, ax: new THREE.Vector3(r() - .5, r() - .5, r() - .5).normalize(), w: 3 + r() * 10, yf: r() * 6.28 } };
+    const SL = CXK.SL, wingT = CXP[1][0], mkI = (geo, mat, N, gen) => { const m = new THREE.InstancedMesh(geo, mat, N); m.castShadow = true; m.visible = false; m.frustumCulled = false; G.add(m); objs.push(m); const D = []; for (let i = 0; i < N; i++) { const d = gen(i); D.push(d); col.setRGB(d.c[0], d.c[1], d.c[2]); m.setColorAt(i, col) } m.instanceColor.needsUpdate = true; return { m, D } };
+    const grey = () => { const g = r(), v = .3 + r() * .14, d = .07 + r() * .12; return g < .3 ? [v * 1.06, v, v * .9] : g < .45 ? [.27 + r() * .05, .29 + r() * .05, .22 + r() * .04] : [d * 1.1, d, d * .85] };
+    const NP = MOBL ? 200 : 330, plates = mkI(new THREE.BoxGeometry(1, 1, 1), MS(0xffffff, { roughness: .85, metalness: .05 }), NP, i => { const k = i / NP, sy = .04 + r() * .22; let d;
+      if (k < .33) d = launch(r() * .5, 8 + r() * 18, 1 + r() * 4, (r() - .5) * 6, 45 + r() * 30, 3 + r() * 15, (r() - .5) * 18, sy);
+      else if (k < .72) { const tl = r() * SL * .92; d = launch(tl, (r() - .5) * 46, 1 + r() * 3, (r() - .5) * 8, 70 * (1 - tl / SL) * (.4 + r() * .7), 2 + r() * 8, (r() - .5) * 14, sy) }
+      else if (k < .87) d = launch(wingT + r() * .7, (r() - .5) * 12, 4 + r() * 3, -4 - r() * 9, 30 * (1 - wingT / SL), 4 + r() * 12, -(8 + r() * 18), sy);
+      else d = launch(.2 + r() * 3, -3 + r() * 10, 3 + r() * 2, -3.4, 50 * (1 - .4 / SL) * (.3 + r() * .5), 2 + r() * 6, 6 + r() * 14, sy);   // z roztrženého boku
+      return Object.assign(d, { sx: .3 + r() * 2.6, sy, sz: .3 + r() * 1.9, c: grey() }) });
+    const chunks = mkI(new THREE.DodecahedronGeometry(1, 0), MS(0x3a3c3f, { roughness: .75, metalness: .35 }), MOBL ? 18 : 30, i => { const sy = .3 + r() * .5, tl = r() * SL * .8, d = launch(tl, (r() - .5) * 40, 1.5, (r() - .5) * 7, 60 * (1 - tl / SL) * (.3 + r() * .6), 1 + r() * 6, (r() - .5) * 16, sy);
+      return Object.assign(d, { sx: .6 + r() * 1.4, sy, sz: .5 + r() * 1.2, c: (v => [v * 1.12, v, v * .82])(.1 + r() * .14) }) });
+    const CC = [[.33, .36, .22], [.52, .4, .25], [.75, .74, .7], [.3, .32, .34]], crates = mkI(new THREE.BoxGeometry(1, 1, 1), MS(0xffffff, { roughness: .85, metalness: .05 }), MOBL ? 10 : 16, i => { const s = 1 + r() * 1.3, d = launch(.3 + r() * 2.5, -6 + r() * 12, 3, -3, 55 * (1 - .5 / SL) * (.3 + r() * .4), 3 + r() * 5, 5 + r() * 12, s * .8);
+      return Object.assign(d, { sx: s * (1 + r() * .6), sy: s * .8, sz: s, c: CC[i % 4], w: 1 + r() * 4 }) });
+    // rozlité hořící palivo podél dráhy smyku a u křídla; dodatečné výbuchy (pneumatiky, kyslík, zbytky paliva)
+    const gf = []; for (let i = 0; i < (MOBL ? 9 : 15); i++) { const u = .12 + .86 * i / (MOBL ? 8 : 14), b = cxBody(P, P.tI + u * SL, {}), cs = Math.cos(b.yaw), sn = Math.sin(b.yaw), lx = -26 + r() * 30, lz = (r() < .5 ? -1 : 1) * (2 + r() * 8), x = b.x + cs * lx + sn * lz, z = b.z - sn * lx + cs * lz;
+      gf.push({ x, z, y: S.W.ground(x, z), t: P.tI + u * SL + .4 + r() * 2, d: 90 + r() * 280, f: .55 + r() * .5 }) }
+    { const q = P.pr[1].p; for (let i = 0; i < 3; i++) { const x = q.x + (r() - .5) * 18, z = q.z + (r() - .5) * 18; gf.push({ x, z, y: S.W.ground(x, z), t: P.tI + 2 + r(), d: 200 + r() * 200, f: .8 }) } }
+    for (const g of gf) sc.push(scorch(g.x, g.z, 3 + g.f * 3));
+    const sx = [6, 11, 18, 29, 47, 73, 104].map((t, i) => ({ t: P.tI + t + r() * 2, i: [1, 0, 2, 3, 1, 4, 0][i], lx: (r() - .5) * 10 }));
+    X.scene = { objs, fur, fw, so, sc, deb: plates.m, D: plates.D, insts: [plates, chunks, crates], gf, sx, P }; X.emA = {}; psClear(X.fire); psClear(X.smoke); X.warm = false; X.debDone = false }
   function debPose(d, tau, o) { if (tau < 0) return false; let x, y, z, ang; const tA = d.t1, tB = d.t1 + d.t2, tC = tB + d.ts;
     if (tau < tA) { const s = d.hs * tau; x = d.x0 + d.ux * s; z = d.z0 + d.uz * s; y = d.y0 + d.up * tau - 4.9 * tau * tau; ang = d.w * tau }
     else if (tau < tB) { const t = tau - tA, s = d.hs * tA + d.h1 * t, v1 = d.t2 * 4.9; x = d.x0 + d.ux * s; z = d.z0 + d.uz * s; y = d.yg + v1 * t - 4.9 * t * t; ang = d.w * tA + d.w * .5 * t }
@@ -721,18 +759,20 @@ var AIRSHOW = (function () {
     // kdo přijde pozdě: kouř se „předehřeje“, aby sloup stál hned
     if (!X.warm) { X.warm = true; if (tau > 25) { const n = Math.min(160, Math.round(Math.min(tau, 60) / .25)); for (let i = 0; i < n; i++) { cxFires(P, T - (n - i) * .25, .25, true); psStep(X.smoke, .25, 2.2, -1.1, false); psStep(X.fire, .25, 2.2, -1.1, false) } } }
     const b = cxBody(P, T, cxb), M = bodyMat(b, cxM4); B.parts[0].matrix.copy(M); B.parts[0].matrixWorldNeedsUpdate = true; B.parts[0].visible = true;
-    for (let i = 1; i < 4; i++) { const c = CXP[i], pt = B.parts[i], ctr = pt.userData.ctr; pt.visible = true;
+    for (let i = 1; i < B.parts.length; i++) { const c = CXP[i], pt = B.parts[i], ctr = pt.userData.ctr; pt.visible = true;
       if (tau < c[0]) { cxV.copy(ctr).applyMatrix4(M); cxQ.setFromRotationMatrix(M); pt.matrix.compose(cxV, cxQ, cxS1) }
       else { const bd = cxBody(P, P.tI + c[0], cxd), Md = bodyMat(bd, new THREE.Matrix4()), p0 = ctr.clone().applyMatrix4(Md), q0 = new THREE.Quaternion().setFromRotationMatrix(Md), u = clamp((tau - c[0]) / c[1], 0, 1), e = 1 - (1 - u) * (1 - u), R = P.pr[i];
         cxV.lerpVectors(p0, R.p, e); cxV.y += c[2] * Math.abs(Math.sin(PI * (i === 1 ? 1 : 2) * u)) * (1 - u); cxQ.copy(q0).slerp(R.q, sm(u)); cxV2.set(c[4] === 'z' ? 0 : 1, 0, c[4] === 'z' ? 1 : 0); cxQd.setFromAxisAngle(cxV2, 2 * PI * c[3] * (1 - sm(u))); cxQ.multiply(cxQd); pt.matrix.compose(cxV, cxQ, cxS1) }
       pt.matrixWorldNeedsUpdate = true }
-    sce.fur.visible = sce.fw.visible = tau > .2; for (const s of sce.sc) s.visible = tau > 2;
-    // trosky
-    const deb = sce.deb; deb.visible = true;
-    if (tau < 30 || !X.debDone) { const m = new THREE.Matrix4(); for (let i = 0; i < sce.D.length; i++) { const d = sce.D[i]; if (!debPose(d, tau - d.tl, cxd)) m.makeScale(0, 0, 0); else { if (cxd.ang < 0) { cxE.set(0, d.yf, 0); cxQ.setFromEuler(cxE) } else cxQ.setFromAxisAngle(d.ax, cxd.ang); cxV.set(cxd.x, Y0 + cxd.y, cxd.z); cxV2.set(d.sx, d.sy, d.sz); m.compose(cxV, cxQ, cxV2) } deb.setMatrixAt(i, m) }
-      deb.instanceMatrix.needsUpdate = true; X.debDone = tau >= 30 }
+    // brázda se odkrývá za trupem a za utrženým křídlem, černý pruh po palivu, spáleniště, hromady hlíny
+    sce.fur.visible = tau > .05; sce.fur.geometry.setDrawRange(0, Math.round(60 * b.u) * 24); const uw = clamp((tau - CXP[1][0]) / CXP[1][1], 0, 1); sce.fw.visible = uw > 0; sce.fw.geometry.setDrawRange(0, Math.round(20 * sm(uw)) * 24);
+    sce.so.visible = tau > 2.5; sce.so.geometry.setDrawRange(0, Math.round(32 * clamp((tau - 2.5) / 4, 0, 1)) * 24);
+    for (let i = 0; i < sce.sc.length; i++) sce.sc[i].visible = i < 2 ? tau > 2 : T > sce.gf[i - 2].t; for (const o of sce.objs) if (o.userData.mound) o.visible = tau > CXK.SL - 1.2;
+    // trosky (plechy, kusy konstrukce, náklad)
+    if (tau < 30 || !X.debDone) { const m = new THREE.Matrix4(); for (const I of sce.insts) { I.m.visible = true; for (let i = 0; i < I.D.length; i++) { const d = I.D[i]; if (!debPose(d, tau - d.tl, cxd)) m.makeScale(0, 0, 0); else { if (cxd.ang < 0) { cxE.set(0, d.yf, 0); cxQ.setFromEuler(cxE) } else cxQ.setFromAxisAngle(d.ax, cxd.ang); cxV.set(cxd.x, Y0 + cxd.y, cxd.z); cxV2.set(d.sx, d.sy, d.sz); m.compose(cxV, cxQ, cxV2) } I.m.setMatrixAt(i, m) }
+        I.m.instanceMatrix.needsUpdate = true } X.debDone = tau >= 30 } else for (const I of sce.insts) I.m.visible = true
     // kolize: trup, křídlo, motory (od zastavení)
-    if (tau > CXK.SL) { const bx = X.boxes; setBox(W, bx[0], b.x, Y0 + b.y + 2.6, b.z, b.yaw); for (let i = 1; i < 4; i++) { const R = P.pr[i]; cxE.setFromQuaternion(R.q, 'YZX'); setBox(W, bx[i], R.p.x, R.p.y, R.p.z, cxE.y) } S.dyn.push({ x: b.x, z: b.z, r: 70, ix: bx }) }
+    if (tau > CXK.SL) { const bx = X.boxes; setBox(W, bx[0], b.x, Y0 + b.y + 2.6, b.z, b.yaw); for (let i = 1; i < bx.length; i++) { const R = P.pr[i]; cxE.setFromQuaternion(R.q, 'YZX'); setBox(W, bx[i], R.p.x, R.p.y, R.p.z, cxE.y) } S.dyn.push({ x: b.x, z: b.z, r: 70, ix: bx }) }
     cxFires(P, T, sdt, false) }
   // ohně: dopad, utržení křídla, výbuch paliva, prach ze smyku, pak hořící vrak a sloup kouře (slábne)
   function cxFires(P, T, sdt, warm) { const X = PL.cx, B = cxBuild(), tau = T - P.tI, A = X.emA, Y0 = S.Y0, F = X.fire, Sm = X.smoke, rn = Math.random;
@@ -745,6 +785,14 @@ var AIRSHOW = (function () {
       for (let i = 0; i < 60; i++) emit(Sm, q[0] + (rn() - .5) * 20, Y0 + b.y + 8 + rn() * 10, q[2] + (rn() - .5) * 20, (rn() - .5) * 8, 8 + rn() * 8, (rn() - .5) * 8, 16 + rn() * 10, 12, 50 + rn() * 20, .85, FC.d, FC.s, 1.2, .3) });
     if (tau < CXK.SL) { const n = Math.round(70 * sdt * (1 - b.u)); for (let i = 0; i < n; i++) { const p = wpt(-14 + rn() * 30, .4, (rn() - .5) * 8); emit(Sm, p[0], p[1], p[2], (rn() - .5) * 6, 1 + rn() * 3, (rn() - .5) * 6, 5 + rn() * 5, 4, 22 + rn() * 10, .7, FC.u, FC.u2, .2, .8);
         if (rn() < .5) emit(F, p[0], p[1] + .3, p[2], (rn() - .5) * 12 + cs * 10, 1 + rn() * 4, (rn() - .5) * 12 - sn * 10, .25 + rn() * .3, .6, 1.2, 1, FC.y, FC.o, -6, .2) } }
+    // dodatečné výbuchy
+    const sce = X.scene; if (sce) { for (let j = 0; j < sce.sx.length; j++) { const e = sce.sx[j]; burst('sx' + j, e.t - P.tI, () => { const q = e.i ? P.pr[e.i].p : null, p = q ? [q.x + e.lx * .3, q.y + 1, q.z + e.lx * .3] : wpt(-2 + e.lx, 5, -5);
+        for (let i = 0; i < 26; i++) emit(F, p[0] + (rn() - .5) * 7, p[1] + rn() * 2, p[2] + (rn() - .5) * 7, (rn() - .5) * 16, 4 + rn() * 12, (rn() - .5) * 16, .7 + rn() * 1.1, 4, 11 + rn() * 7, .75, i % 3 ? FC.o : FC.y, FC.r, 4, .8);
+        for (let i = 0; i < 14; i++) emit(Sm, p[0] + (rn() - .5) * 6, p[1] + 3, p[2] + (rn() - .5) * 6, (rn() - .5) * 5, 6 + rn() * 6, (rn() - .5) * 5, 14 + rn() * 8, 8, 34 + rn() * 14, .8, FC.d, FC.s, .8, .3) }) }
+      // rozlité palivo hoří v trávě podél smyku
+      for (const g of sce.gf) { const tg = T - g.t; if (tg < 0 || tg > g.d) continue; const k = Math.min(1, tg / 2) * (1 - tg / g.d), rf = 9 * k * g.f * sdt * (MOBL ? .6 : 1), rs = 1.1 * k * sdt * SMK;
+        for (let i = 0, n = Math.floor(rf) + (rn() < rf % 1 ? 1 : 0); i < n; i++) emit(F, g.x + (rn() - .5) * 3 * g.f, g.y + .2, g.z + (rn() - .5) * 3 * g.f, (rn() - .5) * .8, 1.6 + rn() * 2.4, (rn() - .5) * .8, .5 + rn() * .6, 1.2, 3 + rn() * 2.5 * g.f, .5, FC.y, FC.r, 2, .4);
+        for (let i = 0, n = Math.floor(rs) + (rn() < rs % 1 ? 1 : 0); i < n; i++) emit(Sm, g.x, g.y + 2, g.z, (rn() - .5), 3 + rn() * 2, (rn() - .5), 18 + rn() * 8, 3, 16 + rn() * 10, .55, FC.d, FC.g, .3, .08) } }
     // stálé ohně: kořen levého křídla na trupu, utržené křídlo, motor 3, příď; síla klesá od ~4 min
     const k = tau < 2 ? 0 : tau < 240 ? 1 : tau < 900 ? 1 - .65 * (tau - 240) / 660 : .35 - .2 * clamp((tau - 900) / 600, 0, 1);
     if (k <= 0) return; const R1 = P.pr[1], wl = [];
@@ -765,11 +813,12 @@ var AIRSHOW = (function () {
       return true } catch (e) { CXA.st = -1; return false } }
   function cxaLoop() { const ac = CXA.ac, B = CXA.B.fire; if (!B) return; const src = ac.createBufferSource(); src.buffer = B.b; src.loop = true; const g = ac.createGain(); g.gain.value = 0; src.connect(g); g.connect(CXA.bus); src.start(ac.currentTime, Math.random() * B.b.duration * .9);
     if (CXA.L) try { CXA.Lg.gain.setTargetAtTime(0, ac.currentTime, .1); CXA.L.stop(ac.currentTime + .6) } catch (e) { } CXA.L = src; CXA.Lg = g }
-  function cxaShot(k, off) { const ac = CXA.ac, B = CXA.B[k]; if (!B || off >= B.b.duration - .3) return; const src = ac.createBufferSource(); src.buffer = B.b; const g = ac.createGain(); g.gain.value = B.n * CXSK[k]; src.connect(g); g.connect(CXA.bus); src.start(ac.currentTime, Math.max(0, off)) }
+  function cxaShot(k, off, gm) { const ac = CXA.ac, B = CXA.B[k]; if (!B || off >= B.b.duration - .3) return; const src = ac.createBufferSource(); src.buffer = B.b; const g = ac.createGain(); g.gain.value = B.n * CXSK[k] * (gm || 1); src.connect(g); g.connect(CXA.bus); src.start(ac.currentTime, Math.max(0, off)) }
   function cxSnd(T, P, camp, dt) { if (!P || !camp || T < P.tI - 1 || T > P.tEnd) { if (CXA.st > 0) try { CXA.bus.gain.setTargetAtTime(0, CXA.ac.currentTime, .2) } catch (e) { } return } if (!cxaInit()) return;
     const ac = CXA.ac, t = ac.currentTime, pid = P.id + ':' + P.t0; if (CXA.pid !== pid) { CXA.pid = pid; CXA.done.clear() }
     const b = cxBody(P, clamp(T, P.tI, P.tRest), cxq), d = Math.hypot(b.x - camp.x, S.Y0 + b.y + 3 - camp.y, b.z - camp.z), dl = d / CS, tc = T - dl;
-    const fire = (key, at, k) => { if (CXA.done.has(key) || tc < at || tc > at + CXSD[k] - 1) return; CXA.done.add(key); cxaShot(k, tc - at) }; fire('crash', P.tI, 'crash'); fire('boom', P.tBoom, 'boom');
+    const fire = (key, at, k, g, tcc) => { const t2 = tcc != null ? tcc : tc; if (CXA.done.has(key) || t2 < at || t2 > at + CXSD[k] - 1) return; CXA.done.add(key); cxaShot(k, t2 - at, g) }; fire('crash', P.tI, 'crash'); fire('boom', P.tBoom, 'boom');
+    const sce = PL.cx && PL.cx.scene; if (sce && sce.sx) for (let j = 0; j < sce.sx.length; j++) { const e = sce.sx[j], q = e.i ? P.pr[e.i].p : b, dd = Math.hypot(q.x - camp.x, q.z - camp.z); fire('sx' + j, e.t, 'boom', .45, T - dd / CS) }
     const tau = tc - P.tI, kf = tau < 2 ? 0 : tau < 240 ? 1 : tau < 900 ? 1 - .65 * (tau - 240) / 660 : .3, muted = (typeof AU !== 'undefined' && AU.muted) || (typeof paused !== 'undefined' && paused), DN = 900;
     try { if (CXA.Lg && CXA.B.fire) CXA.Lg.gain.setTargetAtTime(kf * Math.exp(-d / 260) * CXA.B.fire.n * CXSK.fire, t, .3);
       CXA.bus.gain.setTargetAtTime(muted ? 0 : clamp(1.6 * Math.pow(DN / (d + DN), 1.2), 0, 1.6), t, .1); CXA.lp.frequency.setTargetAtTime(300 + 15000 * Math.exp(-d / 700), t, .1);
