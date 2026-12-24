@@ -1,7 +1,12 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.22.0';
+window.HOF_VERSION = '1.23.0';
 window.HOF_CHANGES = [
+  { v: '1.23.0', at: '2026-12-24T12:30:00+01:00', items: [
+    ['nove', 'Editor mapy Broumova má přepínač 2D / 3D (tlačítko 🧊 nahoře nebo klávesa 3). Ve 3D fungují stejné nástroje jako v mapě shora: výběr, posouvání a otáčení domů, objektů, parkovišť a brodů, kreslení silnic, polních cest, plotů a domů, předlohy domů, mosty, štětec terénu a malování povrchu. Zpět, Znovu a Uložit fungují stejně.'],
+    ['nove', 'Most ve 3D: oranžovým úchytem ↕ nad mostem táhneš výšku paluby, úchyty ◆ na koncích náběhů jejich délku. Při tažení domu, objektu nebo parkoviště ukazuje průhledný obrys, kam se postaví. Po puštění se změna hned ukáže ve 3D.'],
+    ['nove', 'Ve 3D se dá projít celá mapa: tažením po zemi, šipkami nebo WASD, Q / E otáčení a kolečkem. Když dojedeš dál, okolí se samo dostaví. Na telefonu jedním prstem posouváš, dvěma přibližuješ, otáčíš a nakláníš.'],
+    ['nove', '🚗 Projet se: jízda po celé mapě rovnou z editoru, i s neuloženými změnami (jen pro tebe). Auto vyjede z místa, kam se díváš, na nejbližší silnici. Po ✕ Zpět do editoru jsi v editoru tam, kde jsi zastavil.']] },
   { v: '1.22.0', at: '2026-12-24T10:00:00+01:00', items: [
     ['nove', 'Editor mapy Broumova: mosty jdou upravit. Nastavíš výšku paluby, délku náběhu na začátku a na konci a styl (beton, ocelový oblouk, kámen, dřevo). Když most přechází jinou silnici, vznikne nadjezd. Silnice pod ním zůstane dole a pilíře se jí vyhnou. Když po mostě ještě nevede silnice, editor ji doplní. V panelu mostu je boční profil s podjezdnou výškou.'],
     ['nove', 'Editor mapy: parkoviště s kolmými, šikmými nebo podélnými stáními a lampami. Ve hře je asfaltové s bílým značením, terén pod ním je srovnaný do roviny a navazuje na výšku silnice vedle.'],

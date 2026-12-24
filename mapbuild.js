@@ -343,13 +343,13 @@
           BRr.push([Math.round(r.P[a][0] * 10) / 10, Math.round(r.P[a][1] * 10) / 10, Math.round(Y[o + a] * 100) / 100, Math.round(r.P[b][0] * 10) / 10, Math.round(r.P[b][1] * 10) / 10, Math.round(Y[o + b] * 100) / 100, Math.round((2 * hwm + .6) * 10) / 10, r.cls === 1 ? 1 : 0, Math.round(wl * 100) / 100, 0, 0]) }
         i = j } });
     const keep = []; for (const b of BRr.sort((p, q) => q[6] - p[6])) { if (keep.some(k => Math.min(Math.hypot(b[0] - k[0], b[1] - k[1]) + Math.hypot(b[3] - k[3], b[4] - k[4]), Math.hypot(b[0] - k[3], b[1] - k[4]) + Math.hypot(b[3] - k[0], b[4] - k[1])) < 9)) continue; keep.push(b) }
-    const BRm = [], noRoad = [];
+    const BRm = [], BRmI = [], noRoad = [];
     for (const b of MBR) { let tmin = 1e9, tmax = -1e9, ymin = 0, ymax = 0, hwm = 0, main = 0, any = false;
       items.forEach((it, ii) => { if (!(it.road || it.farm)) return; it.P.forEach((p, i) => { const k = off[ii] + i; if (OWN[k] !== b.bi) return; any = true; const t = TB[k]; if (t < tmin) { tmin = t; ymin = Y[k] } if (t > tmax) { tmax = t; ymax = Y[k] } hwm = Math.max(hwm, it.dw(i)); if (it.road && it.road.cls === 1) main = 1 }) });
       if (!any) { noRoad.push(b.bi); continue }
       const sl = tmax > tmin + .5 ? (ymax - ymin) / (tmax - tmin) : 0, ya = ymin - sl * tmin, yb = ymax + sl * (b.L - tmax);
       let wl = 1e9; for (let t = 0; t <= b.L; t += 2)wl = Math.min(wl, hs(b.ax + b.ux * t, b.az + b.uz * t) - .3);
-      BRm.push([Math.round(b.ax * 10) / 10, Math.round(b.az * 10) / 10, Math.round(ya * 100) / 100, Math.round((b.ax + b.ux * b.L) * 10) / 10, Math.round((b.az + b.uz * b.L) * 10) / 10, Math.round(yb * 100) / 100, Math.round((2 * hwm + .6) * 10) / 10, main, Math.round(wl * 100) / 100, b.st || 0, b.h > 0 ? 1 : 0, 1]) }   // [.., styl, vyvýšený, ruční]
+      BRm.push([Math.round(b.ax * 10) / 10, Math.round(b.az * 10) / 10, Math.round(ya * 100) / 100, Math.round((b.ax + b.ux * b.L) * 10) / 10, Math.round((b.az + b.uz * b.L) * 10) / 10, Math.round(yb * 100) / 100, Math.round((2 * hwm + .6) * 10) / 10, main, Math.round(wl * 100) / 100, b.st || 0, b.h > 0 ? 1 : 0, 1]); BRmI.push(b.bi) }   // [.., styl, vyvýšený, ruční]; BRmI = index mostu v editoru
     // 6) parkoviště: rovina proložená terénem (sklon nejvýš 4 %), u silnice srovnaná na její výšku
     const PK = (E.park || []).map(p0 => { const p = p0.slice(0, 7); if (AR && !inA(MB.parkCorners(p))) return null; let n = 0, sx = 0, sz = 0, sy = 0, sxx = 0, szz = 0, sxz = 0, sxy = 0, szy = 0;
       for (let u = -p[3] / 2; u <= p[3] / 2 + 1e-6; u += Math.max(2, p[3] / 12))for (let v = -p[4] / 2; v <= p[4] / 2 + 1e-6; v += Math.max(2, p[4] / 12)) { const [x, z] = MB.parkW(p, u, v), dx = x - p[0], dz = z - p[1], y = hs(x, z); n++; sx += dx; sz += dz; sy += y; sxx += dx * dx; szz += dz * dz; sxz += dx * dz; sxy += dx * y; szy += dz * y }
@@ -359,7 +359,7 @@
       R.forEach((r, ri) => { const o = off[ri]; r.P.forEach((q, i) => { const [u, v] = MB.parkL(p, q[0], q[1]), d = Math.hypot(Math.max(0, Math.abs(u) - p[3] / 2), Math.max(0, Math.abs(v) - p[4] / 2)) - r.HW[i] - (r.SW[i] > .3 ? r.SW[i] : 0); if (d < bd) { bd = d; by = Y[o + i] - (y0 + gx * (q[0] - p[0]) + gz * (q[1] - p[1])) } }) });
       if (bd < 10) y0 += Math.max(-3, Math.min(3, by));
       return p.concat([Math.round(y0 * 100) / 100, Math.round(gx * 1e4) / 1e4, Math.round(gz * 1e4) / 1e4]) });
-    return { hs, R, F, G, items, off, Y, OWN, RMP, conflicts, BRr: keep, BRm, noRoad, PK, so, MBR };
+    return { hs, R, F, G, items, off, Y, OWN, RMP, conflicts, BRr: keep, BRm, BRmI, noRoad, PK, so, MBR };
   }
 
   // D = herní JSON (změní se na místě), E = data editoru {roads, houses, objs, mbr, farm, park, fen, ford, pnt}

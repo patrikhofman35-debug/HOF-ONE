@@ -4454,10 +4454,17 @@ function buildMesto(){if(typeof BRMD!=='undefined'&&BRMD)return buildBroumov(BRM
 // trial na Broumovku (800 m n. m.) s rozhlednou, letiště s vystavenými stroji, Race Hub, Dílna, Autosalon, parkovací dům se srazem, dům tvůrce.
 // Data: maps/broumov.json (výšková mřížka 6 m, polygony budov, silnice, řeka, trasy) + maps/broumov-ground.jpg (barvy terénu). Souřadnice x = východ, z = jih, y = nadmořská výška − 380 m.
 var BRMD=null,BRMF=0;
+// zkušební jízda z editoru mapy (mapa.html ji otevře v okně): mapa přímo z editoru i s neuloženými změnami, start na místě 3D pohledu, bez menu a multiplayeru
+var EDDRV=(function(){const m=location.search.match(/[?&]drive=(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)/);if(!m||!/[?&]mapdraft=local/.test(location.search))return null;
+  let P=null;try{P=window.parent!==window?window.parent.MAPED_DRIVE:null}catch(e){}if(!P||!P.D)return null;
+  return{x:+m[1],z:+m[2],yaw:+m[3],D:P.D,P,done:false,
+    ready(){try{P.ready()}catch(e){}},close(){try{P.close()}catch(e){}},
+    pose(){try{return MAPID==='mesto'&&R&&R.sim?svcPose(R.sim):null}catch(e){return null}}}})();
+if(EDDRV)document.documentElement.classList.add('eddrv');
 function brmLoad(cb){if(BRMD){cb(true);return}const v='b1';
   const draft=/[?&]mapdraft=1/.test(location.search);let ak='';try{ak=localStorage.getItem('hof.adminkey')||''}catch(e){}
   const get=(u,h)=>fetch(u,{headers:h||{},cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.json()});
-  (draft&&ak?get('/api/map/broumov/draft',{'x-hof-admin':ak}).then(d=>{d.draft=1;return d}):Promise.reject()).catch(()=>get('/api/map/broumov')).catch(()=>get('maps/broumov.json?v='+v)).then(d=>{const im=new Image();
+  (EDDRV?Promise.resolve(Object.assign(EDDRV.D,{draft:1})):draft&&ak?get('/api/map/broumov/draft',{'x-hof-admin':ak}).then(d=>{d.draft=1;return d}):Promise.reject()).catch(()=>get('/api/map/broumov')).catch(()=>get('maps/broumov.json?v='+v)).then(d=>{const im=new Image();
     im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);d.img=g.getImageData(0,0,c.width,c.height).data;d.imgW=c.width;d.imgH=c.height;d.imgEl=c;BRMD=d;cb(true)}catch(e){console.warn('broumov img',e);cb(false)}};
     im.onerror=()=>cb(false);im.src='maps/broumov-ground.jpg?v='+v}).catch(e=>{console.warn('broumov',e);cb(false)})}
 // kolize objektů z editoru mapy: [polovina šířky, polovina hloubky, výška] (null = bez kolize)
@@ -9654,6 +9661,10 @@ function mapSwitched(changed,quiet){if(typeof DBY!=='undefined')DBY.mapChanged()
   if(typeof clearTerrainFX==='function')clearTerrainFX();
   if(R){R.sim.world=WORLD;placeStart(R)}if(typeof RIV!=='undefined')RIV.mapChanged();resetRun();modeUi();if(PL&&PL.mapChanged)PL.mapChanged();
   if(typeof MENU!=='undefined'&&MENU.mapReady)MENU.mapReady();
+  if(window.EDDRV&&!EDDRV.done&&MAPID==='mesto'&&R){EDDRV.done=true;
+    // start mapy = místo z editoru (i pro „Na trať“, opravu a každé další postavení na start)
+    {const ps=placeStart;placeStart=function(r){ps(r);if(MAPID==='mesto')try{spawn(r.sim,EDDRV.x,EDDRV.z,EDDRV.yaw);EDDRV.n=(EDDRV.n||0)+1}catch(e){console.warn('jízda z editoru',e)}}}
+    setTimeout(()=>{try{placeStart(R)}catch(e){console.warn('jízda z editoru',e)}EDDRV.ready();try{toast('🚗 Zkušební jízda po mapě z editoru · Esc = pauza · ✕ nahoře = zpět do editoru')}catch(e){}},60)}
   if(changed&&!quiet)toast('Mapa: '+MAPN[MAPID]+(MAPID==='rally'?' – asfalt, šotolina, štěrk, bahno, brody a skoky. Časy se píšou zvlášť pro tuto mapu.':MAPID==='hill'?' – 2,8 km do vrchu: asfalt, šotolina, bahenní brod, kamenné pole s kameny k přejetí a výmoly, štěrk, sněžný brod, hluboký sníh mimo trať a kousek ledu. Offroad auta, terénní pneu, vyšší auta přejedou kameny. Závod = odpočet a měření výjezdu, Enter = zpět na start.':MAPID==='pursuit'?' – Rallye Pursuit: 7 km šotoliny a štěrku, +200 m do horského průsmyku, 285 m dlouhý most přes jezero, les a serpentiny dolů do cíle. V honičce tě loví vojenský vrtulník – poslouchej tón zaměřování a uhýbej, ať tě nezaměří. Enter = zpět na start.':MAPID==='trial'?' – Nepálský průsmyk: 1,4 km a +90 m, vesnice s výmoly, serpentiny, kamenné schody, rozbitý most (11 m díra – přeskoč ji rychlostí!), brod, sníh a led; 16 bránek (dotek = +5 s). Chce trial / terénní pneu, 4×4. Spadneš-li do rokle, auto se samo vrátí před most (+10 s). Závod = odpočet a měření, Enter = zpět na start.':MAPID==='airport'?' – rovná dráha 4 km, panel s testem rychlosti vlevo; Enter = zpět na start':MAPID==='derby'?' – kruhová aréna a až 5 AI soupeřů. Přežije poslední: vyřaď je nárazy, ale hlídej motor. Panel vlevo mění počet soupeřů, Enter = nové kolo':''))}
 function setMode(m,quiet){if(noRace()&&m==='race'){m='free';if(!quiet)toast(MAPID==='derby'?'V derby je jen volná jízda':'Na letišti je jen volná jízda')}RACE.mode=m==='race'?'race':'free';const free=RACE.mode==='free';WORLD.setRamps(free);RAMPM.forEach(o=>{o.visible=free});
   if(!noRace())try{localStorage.setItem('okruh.mode',RACE.mode)}catch(e){}
@@ -13579,7 +13590,7 @@ var MENU=(function(){
   M.vehReady=function(i,ok){M.loading=false;if(RC.pcar!=null){setTimeout(loadPending,0)}else if(RC.startWhenReady&&M.open){setTimeout(doStart,0)}
     if(ok&&M.applyOnReady&&M.preset>=0)applyPreset(M.preset,true);M.applyOnReady=false;
     if(ok&&R){try{if(MS.tc!=null)R.sim.ctrl.tc=MS.tc;if(MS.gb!=null&&GBMAN!==!!MS.gb){GBMAN=!!MS.gb;gbSetManual(R.sim,GBMAN);$('gmode').textContent=GBMAN?'MANUÁL':'AUTO'}applyPaint();vpSync()}catch(e){}}
-    if(!M.shown){M.shown=true;if(!(navigator.webdriver&&!window.__menu))M.show()}
+    if(!M.shown){M.shown=true;if(window.EDDRV){M.eddrv();return}if(!(navigator.webdriver&&!window.__menu))M.show()}
     else if(M.open)render()};
   M.mapReady=function(){if(HUB.load)hubLeave();if(M.open)render()};
   M.bootIdx=function(){const n=hofRenameCar(MS.car),i=n?GAR.list.findIndex(v=>v.builtin&&v.name===n):-1;M.applyOnReady=true;return i>=0?i:0};
@@ -13617,7 +13628,9 @@ var MENU=(function(){
     const first=!M.played;M.played=true;M.dirty=false;M.enter(id);if(first)setTimeout(()=>toast('W/S plyn a brzda · A/D zatáčení · mezerník ruční brzda · Esc = pauza'),900)}
   // klávesy G / U / N u hráče: během jízdy jen pauza (ať omylem nezavře mapu), v menu přímo výběr
   M.ask=function(sec){if(HUB.on||M.open)M.show(sec);else if(typeof WM!=='undefined')WM.show()};
-  M.show=function(sec){if(!HUB.on)closeMap();if(HUB.load){HUB.load=null;clearTimeout(HUB.to)}if(M.open&&!sec)return;if($('garage').classList.contains('on'))toggleGarage(false);if(wsOpen())toggleWs(false);if(PL&&PL.isOpen())PL.close();if(typeof WM!=='undefined')WM.hide(true);
+  // zkušební jízda z editoru: rovnou Broumov ve volné jízdě; hlavní menu = návrat do editoru
+  M.eddrv=function(){M.played=true;M.dirty=false;try{setMode('free',true)}catch(e){}setMap('mesto',true);M.enter('mesto')};
+  M.show=function(sec){if(window.EDDRV){EDDRV.close();return}if(!HUB.on)closeMap();if(HUB.load){HUB.load=null;clearTimeout(HUB.to)}if(M.open&&!sec)return;if($('garage').classList.contains('on'))toggleGarage(false);if(wsOpen())toggleWs(false);if(PL&&PL.isOpen())PL.close();if(typeof WM!=='undefined')WM.hide(true);
     const v=sec==='map'||sec==='car'||sec==='pre'?'track':'home';M.view=v;if(sec){RC.st=sec==='map'?0:sec==='car'?1:2;RC.row=0}
     M.open=true;$('mm').classList.add('on');document.body.classList.add('mmon');render();syncModals();
   };
