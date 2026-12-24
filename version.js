@@ -1,7 +1,16 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.21.0';
+window.HOF_VERSION = '1.22.0';
 window.HOF_CHANGES = [
+  { v: '1.22.0', at: '2026-12-24T10:00:00+01:00', items: [
+    ['nove', 'Editor mapy Broumova: mosty jdou upravit. Nastavíš výšku paluby, délku náběhu na začátku a na konci a styl (beton, ocelový oblouk, kámen, dřevo). Když most přechází jinou silnici, vznikne nadjezd. Silnice pod ním zůstane dole a pilíře se jí vyhnou. Když po mostě ještě nevede silnice, editor ji doplní. V panelu mostu je boční profil s podjezdnou výškou.'],
+    ['nove', 'Editor mapy: parkoviště s kolmými, šikmými nebo podélnými stáními a lampami. Ve hře je asfaltové s bílým značením, terén pod ním je srovnaný do roviny a navazuje na výšku silnice vedle.'],
+    ['nove', 'Editor mapy: ploty v šesti stylech (laťkový, kovový, živý plot, zídka, drátěný letištní s ostnatým drátem, betonový) s nastavitelnou výškou. Kde plot kříží silnici nebo cestu, nechá průjezd. Kolem letiště je nový 2,5 m vysoký drátěný plot.'],
+    ['nove', 'Editor mapy: tři předlohy domů na jedno ťuknutí – velký činžovní dům s balkony, dvougenerační dům se dvěma vchody a garáží a rodinný domek se zápražím a komínem. Natočí se podle nejbližší silnice.'],
+    ['nove', 'Editor mapy: úpravy terénu štětcem (zvednout, snížit, srovnat, vyhladit) a malování povrchu (tráva, šotolina, štěrk, bahno, asfalt, skála). Povrch mění barvu i jízdu. Domy na upraveném terénu se samy posadí.'],
+    ['nove', 'Editor mapy: nové polní a šotolinové cesty a bahenní brody s blátem a kalnou vodou, ve kterých auto zapadá.'],
+    ['nove', 'Editor mapy: 3D náhled okolí přímo v editoru, bez ukládání. Ukáže terén, silnice s výškami, mosty, domy, parkoviště, ploty i brody. Otáčíš jedním prstem nebo myší.'],
+    ['web', 'Editor mapy na telefonu: v liště je osm nástrojů (Výběr, Silnice, Most, Dům, Objekt, Parking, Plot, Terén). Štětec terénu kreslí jedním prstem, mapu tu posouváš dvěma.']] },
   { v: '1.21.0', at: '2026-12-24T02:30:00+01:00', items: [
     ['nove', 'Hlavní menu je samostatná obrazovka. Když do něj přejdeš z mapy, jízda skončí a mapa se zavře: závod, mise, závod kariéry i multiplayer session (také lobby Města) se ukončí. Menu už neleží přes běžící trať.'],
     ['nove', 'Tlačítko Hrát spustí vybranou mapu znovu od startu. Tlačítko Pokračovat zmizelo. Při přechodu na jinou mapu zůstane obrázek menu, dokud se mapa nepostaví, takže stará mapa neproblikne.'],

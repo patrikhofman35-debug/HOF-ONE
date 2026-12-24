@@ -28,7 +28,9 @@ button,select,input{font:inherit;color:inherit}
 .hint{color:var(--mu);font-size:12.5px}.hint kbd{background:var(--pan2);border:1px solid var(--bd);border-radius:4px;padding:0 4px;font-size:11px}
 .pal{display:grid;grid-template-columns:1fr 1fr;gap:5px}.pal button{padding:7px 6px;border-radius:8px;background:var(--pan2);border:1px solid var(--bd);cursor:pointer;font-size:12.5px;text-align:left}
 .pal button.on{border-color:var(--ac);background:#1e3533}
-input[type=range]{width:100%}input[type=number]{width:70px;background:var(--pan2);border:1px solid var(--bd);border-radius:6px;padding:4px}
+input[type=range]{width:100%}.rg{display:flex;align-items:center;gap:8px;flex:1;min-width:0}.rg span{min-width:72px;text-align:right;font-size:12.5px;color:var(--tx);white-space:nowrap}
+.bprof{width:100%;height:auto;aspect-ratio:560/170;border-radius:8px;border:1px solid var(--bd);display:block;margin:4px 0 6px}.warnt{color:#ffb4ae!important;margin-top:8px}
+.pal button small{font-weight:400}input[type=number]{width:70px;background:var(--pan2);border:1px solid var(--bd);border-radius:6px;padding:4px}
 .lay label{display:flex;align-items:center;gap:6px;font-size:13px;margin:3px 0;color:var(--tx)}
 #wrap{position:fixed;left:58px;right:300px;top:48px;bottom:28px;background:#0e1114}#cv{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 #bar{position:fixed;left:0;right:0;bottom:0;height:28px;background:var(--pan);border-top:1px solid var(--bd);display:flex;align-items:center;gap:16px;padding:0 12px;font-size:12px;color:var(--mu);z-index:5}
@@ -76,13 +78,13 @@ body.ph #mod input[type=password]{font-size:16px;padding:11px}body.ph #mod .btn{
 body.ph #toast{top:calc(62px + var(--tp));bottom:auto;font-size:14px}
 body.ph:not(.land) #tools{top:auto;left:0;right:0;bottom:0;width:auto;height:var(--tb);flex-direction:row;justify-content:space-around;align-items:flex-start;padding:5px 2px env(safe-area-inset-bottom,0px);border-right:0;border-top:1px solid var(--bd);gap:0}
 body.ph:not(.land) #tools>div{display:none}
-body.ph:not(.land) .tl{width:62px;height:52px;font-size:21px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0}
-body.ph .tl span{display:none}body.ph:not(.land) .tl small{display:block;font-size:10.5px;color:var(--mu);line-height:1}body.ph .tl.on small{color:var(--ac)}
+body.ph:not(.land) .tl{flex:1 1 0;min-width:0;width:auto;height:52px;font-size:19px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0}body.ph:not(.land) #bFit{display:none}
+body.ph .tl span{display:none}body.ph:not(.land) .tl small{display:block;font-size:9.5px;color:var(--mu);line-height:1;white-space:nowrap;overflow:hidden;max-width:100%}body.ph .tl.on small{color:var(--ac)}
 body.ph:not(.land) #wrap{left:0;right:0;top:calc(54px + var(--tp));bottom:calc(var(--tb) + var(--smin))}
 body.ph:not(.land) #side{left:0;right:0;top:auto;bottom:var(--tb);width:auto;height:var(--sh,56px);border-left:0;border-top:1px solid var(--bd);border-radius:16px 16px 0 0}
 body.ph:not(.land) #fab{bottom:calc(var(--tb) + var(--smin) + 12px)}
-body.ph.land #tools{top:calc(54px + var(--tp));bottom:0;width:60px;padding-left:env(safe-area-inset-left,0px)}
-body.ph.land .tl{width:46px;height:46px}
+body.ph.land #tools{top:calc(54px + var(--tp));bottom:0;width:60px;padding-left:env(safe-area-inset-left,0px);overflow-y:auto;gap:2px}
+body.ph.land .tl{width:46px;height:42px;flex:0 0 auto}
 body.ph.land #wrap{left:60px;right:0;top:calc(54px + var(--tp));bottom:0}
 body.ph.land #side{top:calc(54px + var(--tp));right:0;bottom:auto;width:min(320px,46vw);height:var(--sh,56px);border-radius:0 0 0 16px;border-left:1px solid var(--bd);border-bottom:1px solid var(--bd)}
 body.ph.land #fab{bottom:12px;left:calc(30px + 50%)}body.ph.land #toast{top:auto;bottom:72px}
@@ -98,6 +100,7 @@ body.ph.land #fab{bottom:12px;left:calc(30px + 50%)}body.ph.land #toast{top:auto
   <button class="btn" id="bVer">🕘<span class="tx"> Verze</span></button>
   <button class="btn" id="cfChip" title="Místa, kde se silnice u domu zužuje">⚠</button>
   <button class="btn" id="bFind" title="Najít ulici nebo místo">🔍<span class="tx"> Najít</span></button>
+  <button class="btn" id="b3d" title="3D náhled okolí (3)">🧊<span class="tx"> 3D</span></button>
   <button class="btn" id="bMore" title="Další akce">⋯</button>
   <div id="st">Načítám…</div>
 </div>
@@ -107,6 +110,9 @@ body.ph.land #fab{bottom:12px;left:calc(30px + 50%)}body.ph.land #toast{top:auto
   <button class="tl" data-t="bridge" title="Most (B)">🌉<span>B</span></button>
   <button class="tl" data-t="house" title="Nový dům (H)">🏠<span>H</span></button>
   <button class="tl" data-t="obj" title="Objekt (O)">🌳<span>O</span></button>
+  <button class="tl" data-t="park" title="Parkoviště (P)">🅿<span>P</span></button>
+  <button class="tl" data-t="fence" title="Plot (F)">🚧<span>F</span></button>
+  <button class="tl" data-t="ter" title="Terén: štětec, povrch, brody (T)">⛰<span>T</span></button>
   <div style="flex:1"></div>
   <button class="tl" id="bFit" title="Celá mapa">⤢</button>
 </div>

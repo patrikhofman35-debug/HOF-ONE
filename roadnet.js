@@ -121,12 +121,12 @@
   };
 
   // ------------------------------------------------------------------ plochy
-  // o: { alt(x,z), mat(road) → 'a'|'c', onDeck(x,z) → bool, dy:{a,s,c,m} }
+  // o: { alt(x,z[,směr]), mat(road) → 'a'|'c', onDeck(x,z[,směr]) → bool, dy:{a,s,c,m} }; směr [tx,tz] u ramen silnic (paluba mostu jen pod silnicí, která vede po mostě)
   RN.geom = function (net, o) {
     const alt = o.alt, onDeck = o.onDeck || (() => false), roads = net.roads, nodes = net.nodes;
     const DY = Object.assign({ a: .02, s: .036, c: .044, m: .027, g: .03 }, o.dy || {});
     const G = { a: { p: [], u: [] }, c: { p: [], u: [] }, s: { p: [], u: [] }, k: { p: [], u: [] }, m: { p: [], u: [] }, g: { p: [], u: [] }, patches: [], feat: [], med: [] };
-    const UV = 1 / 6, put = o.noMesh ? () => { } : (A, pts, dy, uvs) => { for (let k = 0; k < pts.length; k++) { const q = pts[k]; A.p.push(q[0], alt(q[0], q[1]) + dy, q[1]); if (uvs) A.u.push(uvs[k][0], uvs[k][1]); else A.u.push(q[0] * UV, q[1] * UV) } };
+    let CD = null; const UV = 1 / 6, put = o.noMesh ? () => { } : (A, pts, dy, uvs) => { for (let k = 0; k < pts.length; k++) { const q = pts[k]; A.p.push(q[0], alt(q[0], q[1], CD) + dy, q[1]); if (uvs) A.u.push(uvs[k][0], uvs[k][1]); else A.u.push(q[0] * UV, q[1] * UV) } };
     const tri = (A, a, b, c, dy) => put(A, [a, b, c], dy), quad = (A, a, b, c, d, dy) => put(A, [a, b, c, a, c, d], dy);
     const trims = roads.map(() => [0, 0]), mouths = roads.map(() => [null, null]);
     const isMat = p => (o.mat ? o.mat(p) : 'a');
@@ -237,9 +237,9 @@
       const t = trims[pi], s0 = Math.max(0, t[0] - .4), s1 = Math.min(p.L, p.L - t[1] + .4); const T = isMat(p) === 'c' ? G.c : G.a;
       if (s1 - s0 > .1) {
         const m = Math.max(1, Math.ceil((s1 - s0) / 1.5)), XS = [-1, -.5, 0, .5, 1]; let prev = null;
-        for (let q = 0; q <= m; q++) { const f = frame(p, s0 + (s1 - s0) * q / m), nx = -f.tz, nz = f.tx, row = XS.map(o2 => [f.x + nx * f.w * o2, f.z + nz * f.w * o2]);
+        for (let q = 0; q <= m; q++) { const f = frame(p, s0 + (s1 - s0) * q / m), nx = -f.tz, nz = f.tx, row = XS.map(o2 => [f.x + nx * f.w * o2, f.z + nz * f.w * o2]); CD = [f.tx, f.tz];
           const sl = f.sw > .3 && !noSW[pi] ? f.sw : 0, side = sl ? [[f.x + nx * f.w, f.z + nz * f.w], [f.x + nx * (f.w + .18), f.z + nz * (f.w + .18)], [f.x + nx * (f.w + sl), f.z + nz * (f.w + sl)], [f.x - nx * f.w, f.z - nz * f.w], [f.x - nx * (f.w + .18), f.z - nz * (f.w + .18)], [f.x - nx * (f.w + sl), f.z - nz * (f.w + sl)]] : null;
-          const cur = { row, side, deck: onDeck(f.x, f.z) };
+          const cur = { row, side, deck: onDeck(f.x, f.z, CD) };
           if (prev) { for (let j = 0; j < 4; j++)quad(T, prev.row[j], prev.row[j + 1], cur.row[j + 1], cur.row[j], DY.a);
             if (prev.side && cur.side && !prev.deck && !cur.deck) { quad(G.s, prev.side[0], prev.side[2], cur.side[2], cur.side[0], DY.s); quad(G.s, prev.side[3], prev.side[5], cur.side[5], cur.side[3], DY.s); quad(G.k, prev.side[0], prev.side[1], cur.side[1], cur.side[0], DY.c); quad(G.k, prev.side[3], prev.side[4], cur.side[4], cur.side[3], DY.c) } }
           prev = cur }
@@ -247,7 +247,7 @@
       // vodorovné značení: 1. třída krajnice + přerušovaná osa, vedlejší jen osa (kde je vozovka ≥ 5,6 m), uličky nic
       const ms0 = t[0] + 1.2, ms1 = p.L - t[1] - 1.2; if (ms1 - ms0 < 4 || isMat(p) === 'c') return;
       const line = (off, dash, minW) => { let s = ms0; while (s < ms1) { let e = dash ? Math.min(ms1, s + 3) : ms1; const m2 = Math.max(1, Math.ceil((e - s) / 1.5)); let pv = null;
-          for (let q = 0; q <= m2; q++) { const f = frame(p, s + (e - s) * q / m2), nx = -f.tz, nz = f.tx, oo = typeof off === 'function' ? off(f) : off; if (Math.abs(oo) > f.w - .1 || f.w < (minW || 0)) { pv = null; continue } const a = [f.x + nx * (oo - .06), f.z + nz * (oo - .06)], b = [f.x + nx * (oo + .06), f.z + nz * (oo + .06)]; if (pv) quad(G.m, pv[0], pv[1], b, a, DY.m); pv = [a, b] }
+          for (let q = 0; q <= m2; q++) { const f = frame(p, s + (e - s) * q / m2), nx = -f.tz, nz = f.tx, oo = typeof off === 'function' ? off(f) : off; CD = [f.tx, f.tz]; if (Math.abs(oo) > f.w - .1 || f.w < (minW || 0)) { pv = null; continue } const a = [f.x + nx * (oo - .06), f.z + nz * (oo - .06)], b = [f.x + nx * (oo + .06), f.z + nz * (oo + .06)]; if (pv) quad(G.m, pv[0], pv[1], b, a, DY.m); pv = [a, b] }
           s = dash ? s + 9 : ms1 } };
       if (p.bv) {   // bulvár: střední zelený pás s obrubou, u pásu plné čáry, mezi pruhy přerušované, krajnice; okruh objezdu jen krajnice
         const bv = p.bv, M = f => bv.med ? Math.max(0, Math.min(bv.med, f.w - ((bv.hw || f.w) - bv.med))) : 0;
@@ -255,8 +255,8 @@
         line(f => M(f) > .35 ? M(f) + .3 : 99, 0); line(f => M(f) > .35 ? -(M(f) + .3) : 99, 0); line(f => M(f) > .35 ? 99 : 0, 1, 2.6);
         line(f => { const m = M(f); return f.w - m >= 6 ? (m + f.w) / 2 : 99 }, 1); line(f => { const m = M(f); return f.w - m >= 6 ? -(m + f.w) / 2 : 99 }, 1);
         if (bv.med) { const m2 = Math.max(1, Math.ceil((ms1 - ms0) / 1.5)); let pv = null; const seg = [];
-          for (let q = 0; q <= m2; q++) { const sq = ms0 + (ms1 - ms0) * q / m2, f = frame(p, sq), m = M(f), nx = -f.tz, nz = f.tx;
-            if (m < .25 || onDeck(f.x, f.z)) { pv = null; continue } const at = o2 => [f.x + nx * o2, f.z + nz * o2], e = Math.min(.22, m * .4);
+          for (let q = 0; q <= m2; q++) { const sq = ms0 + (ms1 - ms0) * q / m2, f = frame(p, sq), m = M(f), nx = -f.tz, nz = f.tx; CD = [f.tx, f.tz];
+            if (m < .25 || onDeck(f.x, f.z, CD)) { pv = null; continue } const at = o2 => [f.x + nx * o2, f.z + nz * o2], e = Math.min(.22, m * .4);
             const cur = [at(-m), at(-m + e), at(m - e), at(m)];
             if (pv) { quad(G.k, pv[0], pv[1], cur[1], cur[0], DY.g + .002); quad(G.g, pv[1], pv[2], cur[2], cur[1], DY.g); quad(G.k, pv[2], pv[3], cur[3], cur[2], DY.g + .002) }
             pv = cur; seg.push([f.x, f.z, nx, nz, m, sq]) }
