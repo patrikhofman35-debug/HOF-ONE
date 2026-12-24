@@ -3,15 +3,15 @@
 //   přistane na sever, dojede na stání u terminálu; později couvne (reverzní tah), dojede na start a odletí zpět přes město.
 // • Stíhačka F-22: z hangáru 3 ji vytáhne tahač, dojede na start, odstartuje s přídavným spalováním, nízko a rychle proletí nad městem,
 //   udělá okruh přes jihozápad, přiletí nad dráhu, „break“ do okruhu, přistane a zajede zpátky do hangáru.
-// • SR-71 Blackbird: stojí na vlastním stání jižně od hangáru 3. Dvakrát za cyklus nastartuje (startovací vozík, zelený záblesk TEB), dojede na dráhu,
-//   vzlétne na plné přídavné spalování (rázové kužele v plameni), nízko proletí nad městem, strmě vystoupá a zmizí; vrátí se od jihu,
-//   přistane s brzdicím padákem a zajede zpátky na stání.
-// Jízdní řád jde podle hodin (cyklus 20 min od celé hodiny), takže všichni hráči vidí stejný let ve stejnou chvíli.
+// • SR-71 Blackbird: stojí v hangáru 4. Let je událost serveru (náhodně, nebo ji spustí admin): vrata, tahač ho vytáhne na stání, tankování, posádka,
+//   start motorů se startovacím vozíkem (zelený záblesk TEB), pojíždění a za 12 minut od začátku vzlet na plné přídavné spalování, průlet nad městem,
+//   stoupání pryč; po misi přistání s brzdicím padákem, pojíždění na stání a tahač ho zatlačí zpátky do hangáru.
+// Jízdní řád C-17 a F-22 jde podle hodin (cyklus 20 min od celé hodiny), SR-71 podle začátku akce ze serveru, takže všichni hráči vidí stejný let ve stejnou chvíli.
 // Zvuk motorů je slyšet po celém městě: přichází se zpožděním podle rychlosti zvuku, s Dopplerem a tlumením výšek vzdáleností.
 var AIRSHOW = (function () {
   'use strict';
   const CYC = 1200, PI = Math.PI, CS = 343;
-  const SCHED = { c17arr: 0, c17dep: 660, jet: [280, 880], sr: [185, 785] };
+  const SCHED = { c17arr: 0, c17dep: 660, jet: [280, 880] };
   const S = { on: false, off: 0, W: null, last: 0 };
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t) };
   const wrapA = a => { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a };
@@ -54,7 +54,9 @@ var AIRSHOW = (function () {
       const k = { t, x: X[j], z: Z[j], y: yAt(s0), yaw, v: vAt(s0), g: gnd, thr: linAt(s0, 'thr', .5), ab: W0[i + 1].ab ? 1 : 0, rv: W0[i + 1].rv ? 1 : 0 };
       // stanice s čekáním / otočením na místě
       let held = false;
-      while (wi < n && st[wi] <= s0 + 1e-6) { const w = W0[wi]; if ((w.hold || w.pivot) && !held) { K.push(Object.assign({}, k, { v: 0 })); const k2 = Object.assign({}, k, { t: t + (w.hold || 0) + (w.pivot || 0), v: 0, thr: w.thr != null ? w.thr : k.thr }); if (w.pivot) k2.pivotTo = 1; K.push(k2); t = k2.t; held = true } wi++ }
+      // otočení na místě: první snímek drží směr příjezdu, otáčí se až po čekání (dřív se letadlo otočilo během posledního metru jízdy)
+      while (wi < n && st[wi] <= s0 + 1e-6) { const w = W0[wi]; if ((w.hold || w.pivot) && !held) { const yi = w.pivot && K.length ? K[K.length - 1].yaw : k.yaw; K.push(Object.assign({}, k, { v: 0, yaw: yi }));
+          if (w.pivot && w.hold) K.push(Object.assign({}, k, { t: t + w.hold, v: 0, yaw: yi })); const k2 = Object.assign({}, k, { t: t + (w.hold || 0) + (w.pivot || 0), v: 0, thr: w.thr != null ? w.thr : k.thr }); if (w.pivot) k2.pivotTo = 1; K.push(k2); t = k2.t; held = true } wi++ }
       if (!held) K.push(k);
     }
     // otočení na místě: směr druhého snímku = směr následujícího pohybu
@@ -110,21 +112,23 @@ var AIRSHOW = (function () {
       ...arc(ax - bR, az + 760, bR, PI, 0, 12, t => ({ y: 150 - 115 * sm(t), v: 105 - 22 * t, thr: .5 })).slice(1),
       { x: ax, z: az + 470, y: 0, v: 76, g: 1, thr: .3 }, { x: ax, z: az - 70, y: 0, v: 9, g: 1, thr: .25 }, { x: ax, z: az - 140, y: 0, v: 7, g: 1, r: 18, thr: .25 },
       { x: txw, z: az - 140, y: 0, v: 7, g: 1, r: 18, thr: .25 }, { x: txw, z: hz, y: 0, v: 7, g: 1, r: 18, thr: .25 }, { x: hx + 40, z: hz, y: 0, v: 4, g: 1, thr: .2 }, { x: hx, z: hz, y: 0, v: 0, g: 1, thr: .1, hold: 6 }];
-    // SR-71: stání jižně od hangáru 3 (nos na východ), start motorů, pojíždění, vzlet na sever, průlet nad městem, stoupání pryč, návrat od jihu, přistání s padákem
-    const pk = { x: ax - 176, z: az + 236 }, pr = az + 264, lx = ax - 100, VF = 330, sr = [
-      { x: pk.x, z: pk.z, y: 0, v: 0, g: 1, thr: .05, hold: 42 },
-      { x: pk.x + 20, z: pk.z, y: 0, v: 7, g: 1, thr: .3 }, { x: lx, z: pk.z, y: 0, v: 7, g: 1, r: 18, thr: .3 }, { x: lx, z: rS - 130, y: 0, v: 8, g: 1, r: 20, thr: .3 },
-      { x: ax, z: rS - 130, y: 0, v: 6, g: 1, r: 22, thr: .3 }, { x: ax, z: rS - 165, y: 0, v: 0, g: 1, hold: 9, thr: .75, ab: 1 },
+    // SR-71 (událost serveru): hangár 4 (letadlo nosem k vratům na východ) → tahač ho vytáhne na stání → start motorů → pojíždění, vzlet na sever,
+    //   průlet nad městem, stoupání pryč (mise) → návrat od jihu, přistání s padákem, pojíždění na stání → tahač ho otočí a zatlačí zpátky do hangáru
+    const h4 = A.hg4 || { x: ax - 276, z: az + 262 }, SX = ax - 180, SZ = h4.z, HX = h4.x + 1, lx = ax - 100, VF = 330;
+    const srOut = [{ x: HX, z: SZ, y: 0, v: 0, g: 1, thr: 0 }, { x: HX + 7, z: SZ, y: 0, v: 1.8, g: 1, thr: 0 }, { x: SX - 7, z: SZ, y: 0, v: 1.8, g: 1, thr: 0 }, { x: SX, z: SZ, y: 0, v: 0, g: 1, thr: 0, hold: 1 }];
+    const srDep = H => [{ x: SX, z: SZ, y: 0, v: 0, g: 1, thr: .2 },
+      { x: SX + 20, z: SZ, y: 0, v: 7, g: 1, thr: .32 }, { x: lx, z: SZ, y: 0, v: 7, g: 1, r: 18, thr: .3 }, { x: lx, z: rS - 130, y: 0, v: 8, g: 1, r: 20, thr: .3 },
+      { x: ax, z: rS - 130, y: 0, v: 6, g: 1, r: 22, thr: .3 }, { x: ax, z: rS - 165, y: 0, v: 0, g: 1, hold: H, thr: .55, ab: 1 },
       { x: ax, z: az - 420, y: 0, v: 102, g: 1, thr: 1, ab: 1 }, { x: ax, z: az - 820, y: 70, v: 125, thr: 1, ab: 1 }, { x: ax - 40, z: az - 1450, y: 280, v: 165, thr: 1, ab: 1 },
       { x: ax - 520, z: az - 1950, y: 380, v: 190, r: 700, thr: .9, ab: 1 }, { x: 0, z: -1350, y: 320, v: 215, r: 1100, thr: .9, ab: 1 },
       { x: -520, z: -260, y: 210, v: 235, r: 900, thr: 1, ab: 1 }, { x: -1600, z: 320, y: 330, v: 245, thr: 1, ab: 1 },
-      { x: -3300, z: 950, y: 1500, v: 300, thr: 1, ab: 1 }, { x: -6000, z: 1600, y: 4200, v: 380, r: 2000, thr: .8 },
-      { x: -10000, z: 6500, y: 6000, v: VF, r: 3500, thr: .6 }, { x: -2000, z: 12000, y: 5000, v: VF, r: 4000, thr: .6 },
-      { x: ax, z: az + 8000, y: 2200, v: 260, r: 3000, thr: .4 }, { x: ax, z: az + 3200, y: 520, v: 140, thr: .35 }, { x: ax, z: az + 1500, y: 160, v: 100, thr: .4 }, { x: ax, z: az + 900, y: 60, v: 90, thr: .4 },
+      { x: -3300, z: 950, y: 1500, v: 300, thr: 1, ab: 1 }, { x: -6000, z: 1600, y: 4200, v: 380, r: 2000, thr: .8 }, { x: -10500, z: 3300, y: 7000, v: VF, thr: .6 }];
+    const srBack = [{ x: ax - 2600, z: az + 17000, y: 6000, v: VF, thr: .5 }, { x: ax, z: az + 8000, y: 2200, v: 260, r: 3000, thr: .4 }, { x: ax, z: az + 3200, y: 520, v: 140, thr: .35 }, { x: ax, z: az + 1500, y: 160, v: 100, thr: .4 }, { x: ax, z: az + 900, y: 60, v: 90, thr: .4 },
       { x: ax, z: az + 520, y: 0, v: 80, g: 1, thr: .2 }, { x: ax, z: az - 120, y: 0, v: 11, g: 1, thr: .2 }, { x: ax, z: az - 150, y: 0, v: 7, g: 1, r: 18, thr: .25 },
-      { x: lx, z: az - 150, y: 0, v: 7, g: 1, r: 18, thr: .25 }, { x: lx, z: pr, y: 0, v: 7, g: 1, r: 18, thr: .25 }, { x: ax - 200, z: pr, y: 0, v: 5, g: 1, r: 14, thr: .2 },
-      { x: ax - 200, z: pk.z, y: 0, v: 4, g: 1, r: 14, thr: .2 }, { x: pk.x, z: pk.z, y: 0, v: 0, g: 1, thr: .05, hold: 6 }];
-    return { c17arr, c17dep, jet, stand, sr, srPark: pk };
+      { x: lx, z: az - 150, y: 0, v: 7, g: 1, r: 18, thr: .25 }, { x: lx, z: SZ, y: 0, v: 7, g: 1, r: 18, thr: .25 }, { x: SX + 16, z: SZ, y: 0, v: 3, g: 1, thr: .2 }, { x: SX, z: SZ, y: 0, v: 0, g: 1, thr: .12, hold: 8 }];
+    const srIn = [{ x: SX + .3, z: SZ, y: 0, v: 0, g: 1, thr: 0 }, { x: SX, z: SZ, y: 0, v: 0, g: 1, thr: 0, hold: 2, pivot: 22 }, { x: SX - 8, z: SZ, y: 0, v: 1.6, g: 1, rev: 1, thr: 0 },
+      { x: HX + 8, z: SZ, y: 0, v: 1.6, g: 1, rev: 1, thr: 0 }, { x: HX, z: SZ, y: 0, v: 0, g: 1, rev: 1, thr: 0, hold: 2 }];
+    return { c17arr, c17dep, jet, stand, srOut, srDep, srBack, srIn, srS: { x: SX, z: SZ }, srH: h4 };
   }
 
   // ---------------------------------------------------------------- světla, podvozek
@@ -168,7 +172,12 @@ var AIRSHOW = (function () {
     for (const sg of [-1, 1]) { const fg = new THREE.Group(); fg.position.set(0, 1.2, sg * 4.4); fg.rotation.x = -sg * .26; g.add(fg); const f = new THREE.Mesh(fin, mB); f.castShadow = true; fg.add(f);
       const t = new THREE.Mesh(new THREE.PlaneGeometry(2.6, .97), fm); t.position.set(-12.6, 1.35, sg * .09); if (sg < 0) t.rotation.y = PI; fg.add(t) }
     // kabiny pilota a operátora za sebou
-    add(new THREE.SphereGeometry(1, 16, 10), mG, q => { q.scale.set(1.25, .42, .5); q.position.set(10.6, .74, 0) }); add(new THREE.SphereGeometry(1, 16, 10), mG, q => { q.scale.set(1, .36, .48); q.position.set(8.6, .86, 0) });
+    //   kryty se otevírají nahoru, závěs je na pravé straně (posádka nastupuje zleva); pod krytem tmavý otvor kokpitu
+    const cans = [], mGc = mG.clone(); mGc.side = THREE.DoubleSide;
+    for (const [cx, cy, sx, sy, sz] of [[10.6, .74, 1.25, .42, .5], [8.6, .86, 1, .36, .48]]) { const hg = new THREE.Group(); hg.position.set(cx, cy, sz); g.add(hg);
+      const c = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8, 0, 2 * PI, 0, PI / 2), mGc); c.scale.set(sx, sy, sz); c.position.z = -sz; c.castShadow = true; hg.add(c); cans.push(hg);
+      const hole = new THREE.Mesh(new THREE.CircleGeometry(1, 16), new THREE.MeshBasicMaterial({ color: 0x050506 })); hole.rotation.x = -PI / 2; hole.scale.set(sx * .9, sz * .85, 1); hole.position.set(cx, cy + .08, 0); g.add(hole) }
+    g.userData.cans = cans;
     // podvozek: přední dvojkolí, hlavní po třech kolech vedle sebe
     const gear = new THREE.Group(); g.add(gear);
     const leg = (x, z, y0, y1) => { const st = new THREE.Mesh(new THREE.CylinderGeometry(.08, .1, y0 - y1, 8), mS); st.position.set(x, (y0 + y1) / 2, z); gear.add(st) };
@@ -198,6 +207,34 @@ var AIRSHOW = (function () {
     const b = (w, h, d, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o };
     b(3.6, 1.2, 1.8, 0, 1.05, 0, mY); b(3.7, .12, 1.9, 0, 1.7, 0, mK); b(.5, .5, .5, 2.1, 1.0, 0, mK); for (const x of [-1.2, 1.2]) for (const z of [-.85, .85]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .25, 12), mK); w.rotation.x = PI / 2; w.position.set(x, .38, z); g.add(w) } return g }
 
+  // pozemní technika SR-71 (nos / předek +x, vpravo +z): cisterna s JP-7, dodávka posádky (PSD), pojízdné schůdky, posádka v přetlakových oblecích
+  const MS = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .6, metalness: .15 }, o || {}));
+  function bxm(g, w, h, d, x, y, z, m) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o }
+  function whl(g, x, z, r, w, m) { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 14), m); q.rotation.x = PI / 2; q.position.set(x, r, z); g.add(q); return q }
+  function lbl(t, w, h, fg, bg) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, w, h); x.fillStyle = fg; x.font = 'bold ' + Math.round(h * .62) + 'px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, w / 2, h / 2 + 2); return new THREE.CanvasTexture(c) }
+  function fuelBuild() { const g = new THREE.Group(), mW = MS(0xe9e7e0), mO = MS(0x4f5a3a), mK = MS(0x1a1b1d, { roughness: .85 }), mG = MS(0x22303c, { roughness: .1, metalness: .5 }), mS = MS(0xa8adb3, { metalness: .6, roughness: .35 });
+    bxm(g, 8.4, .35, 2.2, 0, .85, 0, mK); bxm(g, 2.0, 2.0, 2.4, 3.1, 1.95, 0, mO); bxm(g, .06, .8, 2.0, 4.12, 2.35, 0, mG); bxm(g, 1.2, .06, 2.4, 3.1, 2.98, 0, mK);
+    const tk = new THREE.Mesh(new THREE.CylinderGeometry(1.08, 1.08, 5.6, 18), mW); tk.rotation.z = PI / 2; tk.position.set(-1.25, 2.12, 0); tk.castShadow = true; g.add(tk);
+    for (const sg of [-1, 1]) { const t = new THREE.Mesh(new THREE.PlaneGeometry(3.2, .8), new THREE.MeshBasicMaterial({ map: lbl('JP-7', 256, 64, '#1d4f9a', '#e9e7e0') })); t.position.set(-1.25, 2.1, sg * 1.09); if (sg < 0) t.rotation.y = PI; g.add(t) }
+    bxm(g, .9, .9, 1.6, -4.0, 1.5, 0, mS); for (const x of [3.0, -2.2, -3.4]) for (const z of [-.95, .95]) whl(g, x, z, .5, .34, mK); return g }
+  function vanBuild() { const g = new THREE.Group(), mW = MS(0xdfe3e6, { metalness: .3 }), mB = MS(0x1d4f9a), mK = MS(0x1a1b1d, { roughness: .85 }), mG = MS(0x22303c, { roughness: .1, metalness: .5 });
+    bxm(g, 5.4, 2.3, 2.1, 0, 1.6, 0, mW); bxm(g, .06, .8, 1.9, 2.72, 2.2, 0, mG); for (const sg of [-1, 1]) { bxm(g, 3.6, .25, .02, -.6, 1.75, sg * 1.06, mB); bxm(g, .9, .6, .02, 1.9, 2.2, sg * 1.06, mG) }
+    const t = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .5), new THREE.MeshBasicMaterial({ map: lbl('PSD', 128, 40, '#1d4f9a', '#dfe3e6') })); t.position.set(-.6, 2.25, 1.061); g.add(t);
+    for (const x of [1.8, -1.8]) for (const z of [-.9, .9]) whl(g, x, z, .42, .28, mK); return g }
+  function ladderBuild() { const g = new THREE.Group(), mY = MS(0xd9b31a, { roughness: .5 }), mK = MS(0x1a1b1d, { roughness: .85 }), mS = MS(0x9aa0a6, { metalness: .6, roughness: .4 });
+    bxm(g, 5.0, .25, 1.5, -.5, .45, 0, mY); for (const x of [-2.6, 1.6]) for (const z of [-.6, .6]) whl(g, x, z, .22, .16, mK);
+    for (let k = 0; k < 9; k++) { const u = k / 8, x = -2.7 + u * 3.6, y = .62 + u * 2.0; bxm(g, .32, .06, 1.1, x, y, 0, mS) }
+    bxm(g, 1.6, .1, 1.3, 1.75, 2.62, 0, mS);
+    for (const z of [-.62, .62]) { const r = new THREE.Mesh(new THREE.BoxGeometry(4.3, .05, .05), mY); r.position.set(-.9, 2.55, z); r.rotation.z = Math.atan2(2.0, 3.6); g.add(r); bxm(g, 1.6, .05, .05, 1.75, 3.62, z, mY);
+      for (const x of [1.0, 2.5]) bxm(g, .05, 1.0, .05, x, 3.12, z, mY); bxm(g, .08, 2.4, .08, 1.0, 1.4, z, mY); bxm(g, .08, 2.4, .08, 2.5, 1.4, z, mY) } return g }
+  function crewBuild() { const g = new THREE.Group(), mSu = MS(0xc9a24e, { roughness: .7 }), mH = MS(0xf2f1ea, { roughness: .35 }), mV = MS(0xd8a520, { roughness: .05, metalness: .9 }), mK = MS(0x1a1b1d, { roughness: .8 }), mC = MS(0xb8bdc2, { metalness: .6, roughness: .3 });
+    const leg = () => { const p = new THREE.Group(); p.position.y = .92; g.add(p); bxm(p, .17, .84, .19, 0, -.44, 0, mSu); bxm(p, .27, .1, .19, .04, -.86, 0, mK); return p };
+    const L = leg(), R = leg(); L.position.z = -.11; R.position.z = .11; bxm(g, .32, .62, .46, 0, 1.24, 0, mSu);
+    const arm = z => { const p = new THREE.Group(); p.position.set(0, 1.5, z); g.add(p); bxm(p, .14, .6, .14, 0, -.3, 0, mSu); return p };
+    const aL = arm(-.3), aR = arm(.3); bxm(aR, .38, .3, .14, 0, -.7, .05, mC);
+    const h = new THREE.Mesh(new THREE.SphereGeometry(.19, 14, 10), mH); h.position.y = 1.74; h.castShadow = true; g.add(h);
+    const v = new THREE.Mesh(new THREE.SphereGeometry(.17, 12, 8, PI - PI / 2.6, PI / 1.3, PI / 3.2, PI / 2.6), mV); v.position.set(.03, 1.74, 0); g.add(v);
+    g.userData = { L, R, aL, aR }; return g }
   // ---------------------------------------------------------------- zvuk
   function voice(kind) { if (typeof AU === 'undefined' || !AU || !AU.ac || !AU.nb) return null; const ac = AU.ac; try {
       const src = ac.createBufferSource(); src.buffer = AU.nb; src.loop = true; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = kind === 'jet' ? 700 : 430; bp.Q.value = kind === 'jet' ? .45 : .6;
@@ -210,24 +247,80 @@ var AIRSHOW = (function () {
 
   // ---------------------------------------------------------------- stav
   const PL = {};   // c17, jet: {g, path(s), boxes, ...}
-  function now() { return Date.now() / 1000 + S.off }
+  function now() { return Date.now() / 1000 + SRE.sk + S.off }
   function cyc() { const t = now() % CYC; return t < 0 ? t + CYC : t }
   const since = (tau, s0) => { let d = (tau - s0) % CYC; if (d < 0) d += CYC; return d };
 
-  // poloha letadla v čase cyklu tau → {pose, vis, run(motor běží)}
-  const tmpP = {};
-  function c17State(tau, o) { const C = PL.c17; o = o || {}; const da = since(tau, SCHED.c17arr), dd = since(tau, SCHED.c17dep);
+  // poloha letadla v absolutním čase T (s) → {pose, vis, run(motor běží)}
+  const tmpP = {}, cy = T => ((T % CYC) + CYC) % CYC;
+  function c17State(T, o) { const C = PL.c17, tau = cy(T); o = o || {}; const da = since(tau, SCHED.c17arr), dd = since(tau, SCHED.c17dep);
     if (dd < C.dep.T) { C.dep.at(dd, o); o.vis = 1; o.run = 1; o.ev = 'dep'; o.et = dd; return o }
     if (da < C.arr.T) { C.arr.at(da, o); o.vis = 1; o.run = 1; o.ev = 'arr'; o.et = da; return o }
     if (da < SCHED.c17dep - SCHED.c17arr) { C.arr.at(C.arr.T, o); o.vis = 1; o.run = 0; o.ev = 'park'; return o }
     o.vis = 0; o.run = 0; o.ev = 'away'; return o }
-  function jetState(tau, o) { const J = PL.jet; o = o || {}; for (const s0 of SCHED.jet) { const d = since(tau, s0); if (d < J.path.T) { J.path.at(d, o); o.vis = 1; o.run = 1; o.ev = 'fly'; o.et = d; return o } }
+  // stíhačka: během akce SR-71 zůstává v hangáru (lety, které začaly před akcí, doletí)
+  function jetSkip(sA) { const P = srPlan(); return !!P && sA >= P.t0 - 2 && sA <= P.tEnd }
+  function jetState(T, o) { const J = PL.jet, tau = cy(T); o = o || {}; for (const s0 of SCHED.jet) { const d = since(tau, s0); if (d < J.path.T && !jetSkip(T - d)) { J.path.at(d, o); o.vis = 1; o.run = 1; o.ev = 'fly'; o.et = d; return o } }
     J.path.at(0, o); o.vis = 1; o.run = 0; o.ev = 'hangar'; return o }
-  // SR-71: let podle jízdního řádu, jinak stojí na stání; motory běží od prvního zážehu (14 s po začátku)
-  function srState(tau, o) { const R = PL.sr; o = o || {}; for (const s0 of SCHED.sr) { const d = since(tau, s0); if (d < R.path.T) { R.path.at(d, o); o.vis = 1; o.run = d > 14 && d < R.path.T - 4 ? 1 : 0; o.ev = 'fly'; o.et = d; if (d < 26) o.thr = d < 14 ? 0 : d < 24 ? .12 : .2; return o } }
-    R.path.at(0, o); o.vis = 1; o.run = 0; o.ev = 'park'; o.et = -1; return o }
-  // vrata hangáru: otevřená při výjezdu a před návratem
-  function doorOpen(tau) { const J = PL.jet; let k = 0; for (const s0 of SCHED.jet) { const d = since(tau, s0); k = Math.max(k, sm(d / 9) * (1 - sm((d - J.tOut) / 9)), d < J.path.T + 12 ? sm((d - J.tIn + 30) / 9) * (1 - sm((d - J.path.T - 2) / 9)) : 0) } return k }
+  // vrata hangáru 3: otevřená při výjezdu a před návratem
+  function doorOpen(T) { const J = PL.jet, tau = cy(T); let k = 0; for (const s0 of SCHED.jet) { const d = since(tau, s0); if (jetSkip(T - d)) continue; k = Math.max(k, sm(d / 9) * (1 - sm((d - J.tOut) / 9)), d < J.path.T + 12 ? sm((d - J.tIn + 30) / 9) * (1 - sm((d - J.path.T - 2) / 9)) : 0) } return k }
+
+  // ---------------------------------------------------------------- SR-71: událost serveru
+  // Server (/api/sr71) pošle začátek akce t0, průběh si každý hráč spočítá sám ze stejných čísel, takže všichni vidí totéž ve stejnou chvíli.
+  // Od t0: 0:03 vrata hangáru 4, 0:12 tahač, 0:32 vytažení na stání, 1:40 schůdky, 1:48 cisterna (tankuje do 5:30), 3:20 kryty kabin nahoru,
+  // 6:18 dodávka s posádkou, 6:44 posádka nastupuje, 8:12 startovací vozík, 8:25 kryty dolů, 9:00 start levého motoru (zážeh 9:12),
+  // 9:48 start pravého motoru (zážeh 10:00), 10:42 pojíždění, 12:00 rozjezd (přídavné spalování 2,5 s předtím), vzlet, průlet nad městem a pryč.
+  // Po misi návrat od jihu, přistání s padákem, pojíždění na stání, vypnutí motorů, tahač ho otočí a zatlačí do hangáru, vrata se zavřou.
+  const SRE = { ev: null, sk: 0, plan: null };   // ev = {id, t0 (s, čas serveru), by}; sk = o kolik jdou hodiny serveru napřed proti prohlížeči (s)
+  const CYCW = { to: [[80, 135], [756, 850]], ld: [[80, 176], [685, 850]] };   // dráhu a pojezd v tu dobu používá C-17 (cyklus 20 min); stejná čísla má server.js
+  function freeW(T, a, b, W) { for (let d = a; d <= b; d += 5) { const c = cy(T + d); for (const w of W) if (c >= w[0] && c <= w[1]) return false } return true }
+  function srEv(ev, sk) { if (sk != null && isFinite(sk)) SRE.sk = sk; const e = ev && isFinite(ev.t0) ? { id: ev.id, t0: ev.t0 / 1000, by: ev.by || '' } : null;
+    if (!e && !SRE.ev) return; if (e && SRE.ev && e.id === SRE.ev.id && Math.abs(e.t0 - SRE.ev.t0) < .01) return; SRE.ev = e; SRE.plan = null }
+  // trasy pozemní techniky: úseky {a, b (s), body (vyhlazené), rev (couvá)}
+  function chaikin(p, n) { for (let k = 0; k < n; k++) { const o = [p[0]]; for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1]; o.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]) } o.push(p[p.length - 1]); p = o } return p }
+  function leg(a, b, pts, rev) { const S0 = PL.srS, q = chaikin(pts.map(p => [S0.x + p[0], S0.z + p[1]]), 3), L = [0]; for (let i = 1; i < q.length; i++)L.push(L[i - 1] + Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1])); return { a, b, q, L, rev: !!rev } }
+  function legAt(g, u, o) { const s = u * g.L[g.L.length - 1]; let i = 1; while (i < g.L.length - 1 && g.L[i] < s) i++; const a = g.q[i - 1], b = g.q[i], f = clamp((s - g.L[i - 1]) / Math.max(1e-6, g.L[i] - g.L[i - 1]), 0, 1);
+    o.x = a[0] + (b[0] - a[0]) * f; o.z = a[1] + (b[1] - a[1]) * f; o.yaw = Math.atan2(-(b[1] - a[1]), b[0] - a[0]) + (g.rev ? PI : 0); return o }
+  function vehAt(legs, T, o) { let g = legs[0], u = 0; for (const l of legs) { if (T < l.a) break; g = l; if (T >= l.b) { u = 1; continue } u = sm((T - l.a) / (l.b - l.a)); break } legAt(g, u, o); o.mv = u > 0 && u < 1; return o }
+  function srLegs(P) { const t0 = P.t0, R = PL.sr, hx = R.HXo, E = P.tOutEnd, B = P.tBackEnd, I = P.tInEnd;
+    return {
+      tug: [leg(t0 + 12, t0 + 30, [[-14, -30], [-14, -22], [-30, -13], [-58, -5], [-66, -1], [hx, 0]]),
+        leg(E + 2, E + 8, [[21.1, 0], [26, .6], [30, 4], [31, 8]], 1), leg(E + 8, E + 28, [[31, 8], [32, -10], [28, -38], [10, -44], [-8, -45], [-14, -40], [-14, -30]]),
+        leg(B + 2, B + 22, [[-14, -30], [-14, -22], [-30, -14], [-37, -6], [-33, -1], [-21.1, 0]]),
+        leg(I + 2, I + 8, [[hx, 0], [hx + 6, .5], [hx + 10, 4], [hx + 11, 8]], 1), leg(I + 8, I + 30, [[hx + 11, 8], [hx + 12, -10], [hx + 19, -40], [-24, -45], [-14, -40], [-14, -30]])],
+      ladder: [leg(t0 + 100, t0 + 122, [[2, -30], [2, -24], [9.6, -16], [9.6, -6.4]]), leg(t0 + 560, t0 + 578, [[9.6, -6.4], [9.6, -16], [2, -24], [2, -30]], 1)],
+      fuel: [leg(t0 + 108, t0 + 136, [[12, -30], [12, -22], [26, -14], [31, -2], [27, 10], [16, 13.5], [-2, 13.5]]),
+        leg(t0 + 334, t0 + 362, [[-2, 13.5], [-20, 14], [-30, 6], [-31, -14], [-24, -38], [0, -45], [10, -42], [12, -36], [12, -30]])],
+      van: [leg(t0 + 378, t0 + 402, [[24, -30], [24, -24], [16, -19], [13, -14.5], [18, -13], [24, -13]]), leg(t0 + 470, t0 + 496, [[24, -13], [34, -14], [40, -26], [37, -42], [28, -45], [24, -40], [24, -30]])],
+      cart: [leg(t0 + 492, t0 + 516, [[-6, -30], [-6, -22], [-22, -17], [-28, -9], [-20, -7.6], [1, -7.6]]),
+        leg(t0 + 562, t0 + 584, [[1, -7.6], [20, -7.6], [27, 0], [22, 12], [-4, 16], [-24, 14], [-28, 8], [-18, 7.6], [1, 7.6]]),
+        leg(t0 + 612, t0 + 632, [[1, 7.6], [22, 8], [30, 0], [34, -16], [30, -40], [-2, -45], [-6, -40], [-6, -30]])] } }
+  // posádka: klíčové body [t (s od začátku), x, z (od stání), y (m nad zemí)]
+  const CREW = [[[404, 24.5, -11.6, 0], [418, 10.2, -11.2, 0], [419, 9.8, -10.4, 0], [426, 9.6, -5.5, 2.62], [428, 9.6, -4.3, 2.62], [431, 10.6, -.7, 2.75], [433, 10.6, -.2, 2.0]],
+    [[406, 25.5, -11.8, 0], [421, 10.2, -11.4, 0], [422, 9.8, -10.4, 0], [429, 9.6, -5.5, 2.62], [431, 9.4, -4.3, 2.62], [434, 8.6, -.7, 2.85], [436, 8.6, -.2, 2.1]]];
+  function srPlan() { const ev = SRE.ev, R = PL.sr; if (!ev || !R) return null; if (SRE.plan && SRE.plan.t0 === ev.t0 && SRE.plan.id === ev.id) return SRE.plan;
+    const t0 = ev.t0, D = R.dep, B = R.back, P = { t0, id: ev.id, by: ev.by };
+    P.tOut = t0 + 32; P.tOutEnd = P.tOut + R.out.T;
+    let tRel = t0 + 720; for (let k = 0; k < 160 && !freeW(tRel, -85, 25, CYCW.to); k++)tRel += 5; P.tRel = tRel;   // rozjezd; na dráze C-17 → SR-71 počká na stání
+    P.tAB = tRel - 2.5; P.tDep = tRel - D.tRel; P.tAir = P.tDep + D.tAir; P.tDepEnd = P.tDep + D.T; P.tBoom = P.tAir + 95;
+    let tb = P.tDepEnd + 70; for (let k = 0; k < 200 && !freeW(tb + B.tTD, -35, 105, CYCW.ld); k++)tb += 5;   // mise: návrat tak, aby při přistání nepřekážel C-17
+    P.tBack = tb; P.tApp = tb + B.tApp; P.tTD = tb + B.tTD; P.tCE = tb + B.tCE; P.tBackEnd = tb + B.T; P.tOff = P.tBackEnd - 2;
+    P.tIn = P.tBackEnd + 26; P.tInEnd = P.tIn + R.in.T; P.tEnd = P.tInEnd + 32;
+    P.eL = t0 + 540; P.eR = t0 + 588; P.cart = [t0 + 516, t0 + 612];
+    P.legs = srLegs(P); SRE.plan = P; return P }
+  function srState(T, o) { const R = PL.sr, P = srPlan(); o = o || {}; o.e = -1; o.eng = 0; o.spd = 0; o.cart = 0; o.ab = 0; o.run = 0; o.vis = 1; o.ph = 'hangar';
+    if (!P || T < P.t0 || T > P.tEnd) { R.out.at(0, o); o.thr = 0; o.ab = 0; return o }
+    o.e = T - P.t0;
+    if (T < P.tOut) { R.out.at(0, o); o.ph = 'prep' } else if (T < P.tOutEnd) { R.out.at(T - P.tOut, o); o.ph = 'tow' } else if (T < P.tDep) { R.out.at(R.out.T, o); o.ph = 'stand' }
+    else if (T < P.tDepEnd) { R.dep.at(T - P.tDep, o); o.ph = T < P.tAir ? 'taxi' : 'fly' } else if (T < P.tBack) { R.dep.at(R.dep.T, o); o.ph = 'away'; o.vis = 0 }
+    else if (T < P.tBackEnd) { R.back.at(T - P.tBack, o); o.ph = 'back' } else if (T < P.tIn) { R.back.at(R.back.T, o); o.ph = 'stand2' } else { R.in.at(Math.min(T - P.tIn, R.in.T), o); o.ph = T < P.tInEnd ? 'in' : 'hangar' }
+    o.eng = (T > P.eL + 12 && T < P.tOff ? 1 : 0) + (T > P.eR + 12 && T < P.tOff ? 1 : 0); o.run = o.eng ? 1 : 0; o.spd = T >= P.tOff ? clamp(1 - (T - P.tOff) / 8, 0, 1) : 0;
+    if (o.ph === 'prep' || o.ph === 'tow' || o.ph === 'stand' || o.ph === 'in' || o.ph === 'hangar' || o.ph === 'stand2') { o.thr = o.eng > 1 ? .16 : o.eng ? .1 : 0; o.ab = 0 }
+    if (o.ph === 'taxi' && T < P.tRel) { if (T < P.tAB) { o.ab = 0; if (T > P.tRel - 12) o.thr = .55 } else { o.ab = 1; o.thr = .85 } }
+    if (!o.run) o.ab = 0; o.cart = T > P.cart[0] && T < P.cart[1] ? clamp(Math.min(T - P.cart[0], P.cart[1] - T) / 1.5, 0, 1) : 0; return o }
+  function doorK(a, b, T) { return sm((T - a) / (b - a)) }
+  function door4(T) { const P = srPlan(); if (!P || T < P.t0 || T > P.tEnd) return 0;
+    return Math.max(doorK(P.t0 + 3, P.t0 + 15, T) * (1 - doorK(P.tOutEnd + 12, P.tOutEnd + 24, T)), doorK(P.tBackEnd + 6, P.tBackEnd + 18, T) * (1 - doorK(P.tInEnd + 6, P.tInEnd + 18, T))) }
 
   function place(g, p, Y0) { g.position.set(p.x, Y0 + p.h0 + p.y, p.z); g.rotation.set(p.rol, p.yaw, p.pit, 'YZX') }
 
@@ -245,13 +338,21 @@ var AIRSHOW = (function () {
     { const P = PL.jet.path; let tOut = 40, tIn = P.T - 30; for (let i = 0; i < P.M; i++) { const dx = P.x[i] - A.hg3.x; if (dx > 45) { tOut = i * P.DT; break } } for (let i = P.M - 1; i >= 0; i--) { const dx = P.x[i] - A.hg3.x; if (dx > 45 || Math.abs(P.z[i] - A.hg3.z) > 3) { tIn = i * P.DT; break } } PL.jet.tOut = tOut + 4; PL.jet.tIn = tIn }
     HELI._jetBuild().then(g => { const gr = jetGear(); g.add(gr); g.userData.gear = gr; g.traverse(o => { if (o.isMesh) o.castShadow = true }); G.add(g); PL.jet.g = g;
       const L = PL.jet.lamps; L.push(lamp(g, -5.2, .1, -7.1, 0xff2a2a, .9), lamp(g, -5.2, .1, 7.1, 0x22ff55, .9), lamp(g, -11.4, 1.4, 0, 0xffffff, 1.2, 1), lamp(g, 7.5, -1.6, 0, 0xfff6e0, 2.2, 3)) }).catch(e => console.warn('stíhačka', e));
-    // SR-71 na vlastním stání
-    { const P = mkPath(RT.sr, 2.1), g = srBuild(); g.traverse(o => { if (o.isMesh && o.castShadow !== false) o.castShadow = true }); G.add(g); let air = -1, td = -1, ce = -1;
-      for (let i = 0; i < P.M; i++) { const t = i * P.DT; if (air < 0 && !P.g[i]) air = t; if (air >= 0 && td < 0 && P.g[i]) td = t; if (td >= 0 && ce < 0 && P.v[i] < 14) ce = t }
-      PL.sr = { g, path: P, lamps: [], boxes: [box(W, 16.3, 1.6, 1.4), box(W, 9.5, 1.0, 8.4)], tAir: air, tTD: td, tCE: ce };
+    // SR-71 v hangáru 4, trasy akce a pozemní technika
+    { const g = srBuild(); g.traverse(o => { if (o.isMesh && o.castShadow !== false) o.castShadow = true }); G.add(g); PL.srS = RT.srS;
+      const ax = A.x, hz = A.z + A.L / 2 - 165, holdAt = P => { for (let i = 0; i < P.M; i++)if (Math.abs(P.x[i] - ax) < 1 && Math.abs(P.z[i] - hz) < 1 && P.v[i] < .2) return i * P.DT; return 60 };
+      let dep = mkPath(RT.srDep(0), 2.1); dep = mkPath(RT.srDep(Math.max(4, 78 - holdAt(dep))), 2.1);   // od vyjetí ze stání do rozjezdu 78 s
+      { const h = holdAt(dep); dep.tRel = dep.T; dep.tAir = dep.T; for (let i = Math.round(h / dep.DT); i < dep.M; i++)if (dep.v[i] > .5) { dep.tRel = i * dep.DT; break } for (let i = 0; i < dep.M; i++)if (!dep.g[i]) { dep.tAir = i * dep.DT; break } }
+      const back = mkPath(RT.srBack, 2.1); back.tTD = back.T; back.tCE = back.T; back.tApp = 0; for (let i = 0; i < back.M; i++) { const t = i * back.DT; if (!back.tApp && back.y[i] < 320) back.tApp = t; if (back.tTD === back.T && back.g[i]) back.tTD = t; if (back.tTD < back.T && back.tCE === back.T && back.v[i] < 14) { back.tCE = t; break } }
+      PL.sr = { g, out: mkPath(RT.srOut, 2.1), dep, back, in: mkPath(RT.srIn, 2.1), lamps: [], boxes: [box(W, 16.3, 1.6, 1.4), box(W, 9.5, 1.0, 8.4)], HXo: RT.srH.x + 22.1 - RT.srS.x };
       const L = PL.sr.lamps; L.push(lamp(g, -10.9, .15, -8.47, 0xff2a2a, .5), lamp(g, -10.9, .15, 8.47, 0x22ff55, .5), lamp(g, -14.2, 3.9, -3.7, 0xffffff, .8, 1), lamp(g, -14.2, 3.9, 3.7, 0xffffff, .8, 1), lamp(g, 0, -.7, 0, 0xff3020, .7, 2), lamp(g, 10.3, -1.3, 0, 0xfff6e0, 1.1, 3));
-      const cart = cartBuild(); G.add(cart); PL.cart = cart; const pk = RT.srPark; PL.cartAt = { x: pk.x + 19, z: pk.z - 9.5, park: { x: pk.x + 22, z: pk.z + 30 } } }
-    S.doorB = (W.HG3 && W.HG3.doors || []).map(() => box(W, .22, 6, 7.5));
+      const V = PL.srV = { tug: tugBuild(), cart: cartBuild(), fuel: fuelBuild(), van: vanBuild(), ladder: ladderBuild(), crew: [crewBuild(), crewBuild()] };
+      for (const k of ['tug', 'cart', 'fuel', 'van', 'ladder']) G.add(V[k]); for (const c of V.crew) { c.visible = false; G.add(c) }
+      PL.srPark = srLegs({ t0: -1e9, tOutEnd: -1e9, tBackEnd: -1e9, tInEnd: -1e9 });
+      // hadice z cisterny ke kořeni pravého křídla (cisterna i letadlo při tankování stojí)
+      const S0 = RT.srS, Y = S.Y0, hp = [[.6, 1.0, 12.35], [.2, .16, 10], [-1.5, .12, 6.5], [-2.6, .8, 4.2], [-3, 1.95, 3.2]].map(q => new THREE.Vector3(S0.x + q[0], Y + q[1], S0.z + q[2]));
+      const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 28, .07, 6), MS(0x1c1d1f, { roughness: .8 })); hose.visible = false; G.add(hose); V.hose = hose }
+    S.doorB = (W.HG3 && W.HG3.doors || []).map(() => box(W, .22, 6, 7.5)); S.door4B = (W.HG4 && W.HG4.doors || []).map(() => box(W, .22, 4.3, 6.1));
     { const P = PL.jet.path; let te = 60; for (let i = 0; i < P.M; i++)if (P.v[i] > 3 && Math.cos(P.yaw[i]) > .5 && P.x[i] > A.hg3.x + 55) { te = i * P.DT; break } PL.jet.tugEnd = te; const tg = tugBuild(); G.add(tg); PL.tug = tg; PL.tugPark = { x: A.hg3.x + 26, z: A.hg3.z + 27, yaw: PI / 2 } }
     // W.cell: v okolí letadel na zemi a vrat přidá jejich kvádry
     const c0 = W.cell, tmp = []; S.dyn = [];
@@ -263,7 +364,7 @@ var AIRSHOW = (function () {
     if (!S.iv) S.iv = setInterval(() => { if (performance.now() - S.last > 400) mute() }, 300);
   }
 
-  function mute() { for (const k of ['c17', 'jet', 'sr']) { const v = PL[k] && PL[k].vc; if (v) try { v.g.gain.setTargetAtTime(0, AU.ac.currentTime, .15) } catch (e) { } } }
+  function mute() { for (const k of ['c17', 'jet']) { const v = PL[k] && PL[k].vc; if (v) try { v.g.gain.setTargetAtTime(0, AU.ac.currentTime, .15) } catch (e) { } } if (SRA.st > 0) try { SRA.bus.gain.setTargetAtTime(0, SRA.ac.currentTime, .15); SRA.far.gain.setTargetAtTime(0, SRA.ac.currentTime, .15) } catch (e) { } }
 
   const pp = {}, pe = {}, ps = {};
   function tick(dt) {
@@ -271,12 +372,12 @@ var AIRSHOW = (function () {
     const Tab = now(), tau = ((Tab % CYC) + CYC) % CYC, Y0 = S.Y0, camp = typeof cam !== 'undefined' ? cam.position : null, night = (() => { try { return TODS[tod].el < 6 } catch (e) { return false } })(), ft = performance.now() / 1000;
     S.dyn.length = 0;
     // --- Globemaster
-    { const C = PL.c17, p = c17State(tau, pp); C.g.visible = !!p.vis; if (p.vis) { p.h0 = .37; place(C.g, p, Y0);
+    { const C = PL.c17, p = c17State(Tab, pp); C.g.visible = !!p.vis; if (p.vis) { p.h0 = .37; place(C.g, p, Y0);
         if (p.g || p.y < 3) { const yw = p.yaw, cx = p.x + Math.cos(yw) * (-2), cz = p.z - Math.sin(yw) * (-2); setBox(W, C.boxes[0], cx, Y0 + .37 + 3.6, cz, yw); S.dyn.push({ x: p.x, z: p.z, r: 46, ix: C.boxes }) } }
       lampsTick(C.lamps, p, camp, night, ft, p.run && (p.ev === 'arr' ? (p.y < 400 || p.g) : p.ev === 'dep' && (p.g || p.y < 300)));
       soundTick('c17', C, Tab, camp, dt, c17State) }
     // --- stíhačka a vrata hangáru
-    { const J = PL.jet, p = jetState(tau, pe); if (J.g) { J.g.visible = true; p.h0 = 3.4; place(J.g, p, Y0); const gear = J.g.userData.gear; if (gear) gear.visible = !!(p.g || (p.y < 140 && p.v < 140));
+    { const J = PL.jet, p = jetState(Tab, pe); if (J.g) { J.g.visible = true; p.h0 = 3.4; place(J.g, p, Y0); const gear = J.g.userData.gear; if (gear) gear.visible = !!(p.g || (p.y < 140 && p.v < 140));
         const fl = J.g.userData.fl || []; for (const f of fl) { const k = p.ab && p.run ? .9 + Math.random() * .35 : 0; f.visible = k > 0; f.scale.set(k * (.8 + p.thr * .5), k, k); if (f.material) f.material.opacity = .85 }
         if (p.g || p.y < 3) { const yw = p.yaw, c = Math.cos(yw), s = Math.sin(yw), lx = (ox, oz) => [p.x + c * ox + s * oz, p.z - s * ox + c * oz], a = lx(-1.5, 0), b = lx(-3, 0); setBox(W, J.boxes[0], a[0], Y0 + 2.6, a[1], yw); setBox(W, J.boxes[1], b[0], Y0 + 3.4 - .6, b[1], yw); S.dyn.push({ x: p.x, z: p.z, r: 24, ix: J.boxes }) }
         lampsTick(J.lamps, p, camp, night, ft, p.run && (p.g || p.y < 200));
@@ -284,23 +385,37 @@ var AIRSHOW = (function () {
         const T = PL.tug; if (T) { const tow = p.ev === 'fly' && p.et < J.tugEnd, yw = p.yaw; let tx, tz, ty;
           if (tow) { tx = p.x + Math.cos(yw) * 9.2; tz = p.z - Math.sin(yw) * 9.2; ty = yw + PI } else { const q = PL.tugPark; tx = q.x; tz = q.z; ty = q.yaw }
           T.position.set(tx, Y0, tz); T.rotation.y = ty; T.userData.bl.visible = tow && (ft % .8) < .4 } }
-      const H = W.HG3; if (H && H.doors) { const k = doorOpen(tau); H.doors.forEach((d, i) => { const sg = i ? 1 : -1, z = H.z + sg * (7.5 + 15.2 * k); d.position.z = z; setBox(W, S.doorB[i], d.position.x, H.y + 6, z, 0) }); S.dyn.push({ x: H.x + 20, z: H.z, r: 34, ix: S.doorB }) }
+      const H = W.HG3; if (H && H.doors) { const k = doorOpen(Tab); H.doors.forEach((d, i) => { const sg = i ? 1 : -1, z = H.z + sg * (7.5 + 15.2 * k); d.position.z = z; setBox(W, S.doorB[i], d.position.x, H.y + 6, z, 0) }); S.dyn.push({ x: H.x + 20, z: H.z, r: 34, ix: S.doorB }) }
       soundTick('jet', J, Tab, camp, dt, jetState) }
-    // --- SR-71
-    { const R = PL.sr; if (R) { const p = srState(tau, ps); R.g.visible = true; p.h0 = 2.1; place(R.g, p, Y0); const u = R.g.userData;
+    // --- SR-71 (událost serveru), pozemní technika a hangár 4
+    { const R = PL.sr; if (R) { const p = srState(Tab, ps), P = SRE.plan; R.g.visible = !!p.vis; p.h0 = 2.1; place(R.g, p, Y0); const u = R.g.userData;
         u.gear.visible = !!(p.g || (p.y < 150 && p.v < 150));
         const ab = p.ab && p.run, k = ab ? .85 + Math.random() * .3 : 0; for (let i = 0; i < u.fl.length; i++) { const f = u.fl[i]; f.visible = k > 0; if (k) { const core = i % 2; f.scale.set(k * (.75 + p.thr * .45) * (core ? .9 : 1), k * (core ? 1 : .92 + Math.random() * .12), k * (core ? 1 : .92 + Math.random() * .12)); if (!core) f.material.map.offset.y = (ft * 2.3) % 1 * .04 } }
-        // zelený záblesk TEB: levý motor ve 14 s, pravý ve 24 s
-        const et = p.ev === 'fly' ? p.et : -1; u.teb.forEach((t, i) => { const d = et - (i ? 24 : 14); t.visible = d > 0 && d < .9; if (t.visible) { const s = .7 + 1.1 * Math.sin(d / .9 * PI); t.scale.set(s, .8 + .4 * s, .8 + .4 * s) } });
+        // zelený záblesk TEB při zážehu: levý motor, pak pravý
+        u.teb.forEach((t, i) => { const d = P ? Tab - ((i ? P.eR : P.eL) + 12) : -1; t.visible = d > 0 && d < .9; if (t.visible) { const s = .7 + 1.1 * Math.sin(d / .9 * PI); t.scale.set(s, .8 + .4 * s, .8 + .4 * s) } });
         // padák od dosednutí, s nafouknutím; po zpomalení odpadne
-        const ch = u.chute, ce = et >= R.tTD && et < R.tCE + 2.2; ch.visible = ce; if (ce) { const a = clamp((et - R.tTD) / 1.3, 0, 1), dr = clamp((et - R.tCE) / 2.2, 0, 1); ch.scale.setScalar(.25 + .75 * sm(a)); u.can.scale.set(1, .55 + .45 * sm(a) + .04 * Math.sin(ft * 9), .55 + .45 * sm(a) + .04 * Math.cos(ft * 8)); ch.position.y = .9 - 2.4 * dr; ch.rotation.z = -.05 - .5 * dr }
-        if (p.g || p.y < 3) { const yw = p.yaw, c = Math.cos(yw), s = Math.sin(yw), lx = (ox, oz) => [p.x + c * ox + s * oz, p.z - s * ox + c * oz], a = lx(0, 0), b = lx(-5.5, 0); setBox(W, R.boxes[0], a[0], Y0 + 1.7, a[1], yw); setBox(W, R.boxes[1], b[0], Y0 + 1.9, b[1], yw); S.dyn.push({ x: p.x, z: p.z, r: 30, ix: R.boxes }) }
+        const ch = u.chute, ce = !!P && Tab >= P.tTD && Tab < P.tCE + 2.2; ch.visible = ce; if (ce) { const a = clamp((Tab - P.tTD) / 1.3, 0, 1), dr = clamp((Tab - P.tCE) / 2.2, 0, 1); ch.scale.setScalar(.25 + .75 * sm(a)); u.can.scale.set(1, .55 + .45 * sm(a) + .04 * Math.sin(ft * 9), .55 + .45 * sm(a) + .04 * Math.cos(ft * 8)); ch.position.y = .9 - 2.4 * dr; ch.rotation.z = -.05 - .5 * dr }
+        // kryty kabin: nahoru před příjezdem posádky, dolů před startem motorů
+        const ck = P ? doorK(P.t0 + 200, P.t0 + 206, Tab) * (1 - doorK(P.t0 + 505, P.t0 + 511, Tab)) : 0; for (const c of u.cans) c.rotation.x = 1.2 * ck;
+        if (p.vis && (p.g || p.y < 3)) { const yw = p.yaw, c = Math.cos(yw), s = Math.sin(yw), lx = (ox, oz) => [p.x + c * ox + s * oz, p.z - s * ox + c * oz], a = lx(0, 0), b = lx(-5.5, 0); setBox(W, R.boxes[0], a[0], Y0 + 1.7, a[1], yw); setBox(W, R.boxes[1], b[0], Y0 + 1.9, b[1], yw); S.dyn.push({ x: p.x, z: p.z, r: 30, ix: R.boxes }) }
         lampsTick(R.lamps, p, camp, night, ft, p.run && (night ? (p.g || p.y < 200) : ((p.g && p.v > 25) || (!p.g && p.y < 200))));
-        // startovací vozík u nosu při startu motorů, pak odjede stranou
-        const C = PL.cart, q = PL.cartAt; if (C) { const P0 = q.park, k = et < 0 ? 0 : et < 9 ? sm(et / 9) : et < 30 ? 1 : et < 40 ? 1 - sm((et - 30) / 10) : 0, mv = (et > 0 && et < 9) || (et > 30 && et < 40);
-          C.position.set(P0.x + (q.x - P0.x) * k, Y0, P0.z + (q.z - P0.z) * k); C.rotation.y = mv ? Math.atan2(-(q.z - P0.z), q.x - P0.x) : 0 } }
-      soundTick('sr', R, Tab, camp, dt, srState) }
+        srVeh(Tab, P, p, Y0, ft);
+        const H = W.HG4; if (H && H.doors) { const k4 = door4(Tab); H.doors.forEach((d, i) => { const sg = i ? 1 : -1, z = H.z + sg * (6.1 + 12.1 * k4); d.position.z = z; setBox(W, S.door4B[i], d.position.x, H.y + 4.3, z, 0) }); S.dyn.push({ x: H.x + 22, z: H.z, r: 32, ix: S.door4B });
+          if (H.lm) H.lm.emissiveIntensity = P && Tab > P.t0 && Tab < P.tEnd ? 1.3 : .12 } }
+      srSound(Tab, dt, camp) }
   }
+  // pozemní technika a posádka podle plánu akce (mimo akci stojí na svých místech u stání)
+  const vq = {}, cq = {};
+  function srVeh(T, P, p, Y0, ft) { const V = PL.srV; if (!V) return; const LG = P ? P.legs : PL.srPark, TT = P ? T : -1e12;
+    for (const k of ['tug', 'cart', 'fuel', 'van', 'ladder']) { const o = vq[k] || (vq[k] = {}); vehAt(LG[k], TT, o);
+      if (k === 'tug' && P && ((T >= P.tOut && T < P.tOutEnd + 2) || (T >= P.tIn && T < P.tInEnd + 2))) { o.x = p.x + Math.cos(p.yaw) * 21.1; o.z = p.z - Math.sin(p.yaw) * 21.1; o.yaw = p.yaw + PI; o.mv = p.v > .05 || (T > P.tIn + 2 && T < P.tIn + 24) }
+      const g = V[k]; g.position.set(o.x, Y0, o.z); g.rotation.y = o.yaw }
+    if (V.tug.userData.bl) V.tug.userData.bl.visible = !!vq.tug.mv && (ft % .8) < .4;
+    V.hose.visible = !!P && T > P.t0 + 140 && T < P.t0 + 330;
+    for (let i = 0; i < 2; i++) { const c = V.crew[i], K = CREW[i], e = P ? T - P.t0 : -1; if (!P || e < K[0][0] || e >= K[K.length - 1][0]) { c.visible = false; continue }
+      let j = 0; while (j < K.length - 2 && K[j + 1][0] <= e) j++; const a = K[j], b = K[j + 1], f = clamp((e - a[0]) / (b[0] - a[0]), 0, 1), S0 = PL.srS;
+      const x = a[1] + (b[1] - a[1]) * f, z = a[2] + (b[2] - a[2]) * f, y = a[3] + (b[3] - a[3]) * f, dx = b[1] - a[1], dz = b[2] - a[2], mv = Math.hypot(dx, dz) > .3 && f < 1;
+      c.visible = true; c.position.set(S0.x + x, Y0 + y, S0.z + z); if (mv) c.rotation.y = Math.atan2(-dz, dx); const ud = c.userData, sw = mv ? Math.sin(e * 7.5 + i) * .5 : 0; ud.L.rotation.z = sw; ud.R.rotation.z = -sw; ud.aL.rotation.z = -sw * .7; ud.aR.rotation.z = sw * .3 } }
   function lampsTick(L, p, camp, night, ft, land) { if (!L.length || !camp) return; const d = Math.hypot(p.x - camp.x, p.z - camp.z, (S.Y0 + p.y) - camp.y), k = Math.max(1, d * .0045) * (night ? 1 : .6);
     for (const s of L) { const u = s.userData, on = u.blink === 1 ? (ft % 1.2) < .08 : u.blink === 2 ? (ft % 1.0) < .12 : u.blink === 3 ? land : true; s.visible = !!(on && (p.run || u.blink === 0 && night)); s.scale.setScalar(u.sz * k * (u.blink === 3 ? 1.6 : 1)) } }
 
@@ -308,10 +423,10 @@ var AIRSHOW = (function () {
   const so = {};
   function soundTick(k, Pl, tau, camp, dt, stFn) {   // tau = absolutní čas (s)
     if (!camp) return; if (!Pl.vc) { Pl.vc = voice(k); if (!Pl.vc) return } const v = Pl.vc, ac = AU.ac, t = ac.currentTime;
-    const md = x => ((x % CYC) + CYC) % CYC; let te = v.te != null && Math.abs(v.te + dt - tau) < 30 ? v.te + dt : tau - 3;
-    for (let it = 0; it < 4; it++) { const q = stFn(md(te), so); const d = Math.hypot(q.x - camp.x, (S.Y0 + q.y) - camp.y, q.z - camp.z); te = tau - d / CS }
-    const q = stFn(md(te), so), d = Math.hypot(q.x - camp.x, (S.Y0 + q.y) - camp.y, q.z - camp.z);
-    const rate = v.te != null && dt > 0 ? clamp((te - v.te) / dt, .55, 1.9) : 1; v.te = te;
+    const dT = v.T != null ? tau - v.T : 0, cont = v.te != null && dT > 0 && dT < 1.5; let te = cont ? v.te + dT : tau - 3;
+    for (let it = 0; it < 4; it++) { const q = stFn(te, so); const d = Math.hypot(q.x - camp.x, (S.Y0 + q.y) - camp.y, q.z - camp.z); te = tau - d / CS }
+    const q = stFn(te, so), d = Math.hypot(q.x - camp.x, (S.Y0 + q.y) - camp.y, q.z - camp.z);
+    const rate = cont ? clamp((te - v.te) / dT, .55, 1.9) : 1; v.te = te; v.T = tau;
     const muted = (typeof AU !== 'undefined' && AU.muted) || (typeof paused !== 'undefined' && paused);
     const DN = k === 'jet' ? 950 : k === 'sr' ? 1300 : 1100, base = k === 'jet' ? (q.ab ? 1.25 : .75) : k === 'sr' ? (q.ab ? 1.5 : .85) : (q.rv ? 1.15 : .9), thr = q.run ? (.25 + .75 * q.thr) : 0;
     const vol = muted ? 0 : clamp(base * thr * Math.pow(DN / (d + DN), 1.15) * (k !== 'c17' && q.ab ? .9 + Math.random() * .25 : 1), 0, 1.4);
@@ -322,10 +437,84 @@ var AIRSHOW = (function () {
       if (v.pan) { const fx = Math.sin(camYaw()), fz = Math.cos(camYaw()), rx = q.x - camp.x, rz = q.z - camp.z, rl = Math.hypot(rx, rz) || 1; v.pan.pan.setTargetAtTime(clamp(-(rx * fz - rz * fx) / rl * .6, -.6, .6), t, .1) }
     } catch (e) { }
   }
+  // ---------------------------------------------------------------- zvuk SR-71: vlastní zvuky ze sady sr71 (ElevenLabs přes server), dokud nejsou, vyrobené tady
+  // vrstvy: startovací vozík (smyčka), volnoběh motorů J58 (smyčka, výška podle tahu), přídavné spalování (smyčka);
+  // jednorázové: start motoru (vozík zařve, turbína se roztočí, zážeh, ustálí se), zapálení přídavného spalování, vzdálený dvojitý třesk.
+  const SRA = { st: 0, te: null, done: new Set(), pid: null }, SRK = { cart: .8, idle: 1, ab: 1.15, start: 1.1, abon: 1.25, boom: 1 }, SRD = { start: 20, abon: 4, boom: 5 };
+  function rms(b) { const d = b.getChannelData(0); let s2 = 0, n = 0; for (let i = 0; i < d.length; i += 7) { s2 += d[i] * d[i]; n++ } return Math.sqrt(s2 / Math.max(1, n)) }
+  const nrm = b => typeof smpNorm === 'function' ? smpNorm(b) : clamp(.16 / Math.max(1e-4, rms(b)), .2, 6);
+  function sraInit() { if (SRA.st) return SRA.st > 0; if (typeof AU === 'undefined' || !AU || !AU.ac || !AU.mg) return false; const ac = AU.ac;
+    try { const bus = ac.createGain(); bus.gain.value = 0; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6000; const pan = ac.createStereoPanner ? ac.createStereoPanner() : null;
+      bus.connect(lp); if (pan) { lp.connect(pan); pan.connect(AU.mg) } else lp.connect(AU.mg);
+      const far = ac.createGain(); far.gain.value = 0; const flp = ac.createBiquadFilter(); flp.type = 'lowpass'; flp.frequency.value = 900; far.connect(flp); flp.connect(AU.mg);
+      Object.assign(SRA, { ac, bus, lp, pan, far, B: {}, L: {}, shots: [] }); SRA.st = 1;
+      // náhradní zvuky se vyrábějí po jednom mezi snímky (na telefonu by naráz zdržely hru)
+      const gen = srSynth(ac), keys = ['idle', 'cart', 'ab', 'start', 'abon', 'boom']; let i = 0;
+      const step = () => { if (i >= keys.length) return; const k = keys[i++]; try { if (!SRA.B[k]) { const b = gen[k](); SRA.B[k] = { b, n: nrm(b), smp: 0 }; if (k === 'cart' || k === 'idle' || k === 'ab') sraLoop(k) } } catch (e) { } setTimeout(step, 40) }; setTimeout(step, 0);
+      if (typeof smpInfo === 'function' && typeof smpBuf === 'function') smpInfo().then(info => { const it = info && info.sets && info.sets.sr71; if (!it) return;
+        for (const q of it) smpBuf(ac, q.id).then(b => { if (!b) return; SRA.B[q.k] = { b, n: nrm(b) * (q.g || 1), smp: 1 }; if (q.k === 'cart' || q.k === 'idle' || q.k === 'ab') sraLoop(q.k) }) }).catch(() => { });
+      return true } catch (e) { SRA.st = -1; return false } }
+  function sraLoop(k) { const ac = SRA.ac, B = SRA.B[k], old = SRA.L[k]; if (!B) return; const src = ac.createBufferSource(); src.buffer = B.b; src.loop = true; const g = ac.createGain(); g.gain.value = 0; src.connect(g); g.connect(SRA.bus);
+    src.start(ac.currentTime, Math.random() * B.b.duration * .9); SRA.L[k] = { src, g, lv: old ? old.lv : 0 };
+    if (old) { try { old.g.gain.setTargetAtTime(0, ac.currentTime, .1); old.src.stop(ac.currentTime + .6) } catch (e) { } } }
+  function sraShot(k, off, rate, far) { const ac = SRA.ac, B = SRA.B[k]; if (!B || off >= B.b.duration - .3) return; const src = ac.createBufferSource(); src.buffer = B.b; src.playbackRate.value = rate || 1; const g = ac.createGain(); g.gain.value = B.n * SRK[k];
+    src.connect(g); g.connect(far ? SRA.far : SRA.bus); src.start(ac.currentTime, Math.max(0, off)); SRA.shots.push({ k, src, g, end: ac.currentTime + (B.b.duration - off) / (rate || 1) }) }
+  const sq = {};
+  function srSound(T, dt, camp) { const P = SRE.plan; if (!camp) return; if (!P || T < P.t0 - 5 || T > P.tEnd + 5) { if (SRA.st > 0) { SRA.bus.gain.setTargetAtTime(0, SRA.ac.currentTime, .2); SRA.te = null; SRA.T = null } return }
+    if (!sraInit()) return; const ac = SRA.ac, t = ac.currentTime; if (SRA.pid !== P.id + ':' + P.t0) { SRA.pid = P.id + ':' + P.t0; SRA.done.clear() }
+    const dT = SRA.T != null ? T - SRA.T : 0, cont = SRA.te != null && dT > 0 && dT < 1.5; let te = cont ? SRA.te + dT : T - 2;
+    for (let it = 0; it < 4; it++) { const q = srState(te, sq); te = T - Math.hypot(q.x - camp.x, (S.Y0 + 2 + q.y) - camp.y, q.z - camp.z) / CS }
+    const q = srState(te, sq), d = Math.hypot(q.x - camp.x, (S.Y0 + 2 + q.y) - camp.y, q.z - camp.z), rate = cont ? clamp((te - SRA.te) / dT, .55, 1.9) : 1; SRA.te = te; SRA.T = T;
+    const muted = (typeof AU !== 'undefined' && AU.muted) || (typeof paused !== 'undefined' && paused), DN = 1300;
+    // jednorázové zvuky: spustí se, když k hráči dorazí zvuk z okamžiku události (kdo přijde později, slyší zbytek)
+    const fire = (key, tt, k, far) => { const tc = far ? T : te; if (SRA.done.has(key) || tc < tt || tc > tt + SRD[k] - 1) return; SRA.done.add(key); sraShot(k, tc - tt, far ? 1 : rate, far) };
+    fire('sL', P.eL, 'start'); fire('sR', P.eR, 'start'); fire('ab', P.tAB, 'abon'); fire('boom', P.tBoom, 'boom', 1);
+    const inStart = (te > P.eL && te < P.eL + 16) || (te > P.eR && te < P.eR + 16), eng = Math.max(q.eng / 2, q.spd * .5), abm = q.ab && q.run ? 1 : 0;
+    const lv = { cart: q.cart * (inStart ? .3 : .75), idle: eng * (1 - abm) * (.5 + 1.1 * q.thr), ab: abm * (.8 + .4 * q.thr) };
+    const rr = { cart: rate, idle: rate * (.82 + .45 * q.thr) * (q.eng ? 1 : .55 + .45 * q.spd), ab: rate * (.95 + .1 * q.thr) };
+    try {
+      for (const k in SRA.L) { const L = SRA.L[k], B = SRA.B[k]; L.g.gain.setTargetAtTime(lv[k] * B.n * SRK[k], t, k === 'ab' ? .06 : .25); L.src.playbackRate.setTargetAtTime(rr[k], t, .15) }
+      for (let i = SRA.shots.length - 1; i >= 0; i--) { const s = SRA.shots[i]; if (t > s.end + .5) { SRA.shots.splice(i, 1); continue } if (s.k !== 'boom') s.src.playbackRate.setTargetAtTime(rate, t, .15) }
+      SRA.bus.gain.setTargetAtTime(muted ? 0 : clamp(1.5 * Math.pow(DN / (d + DN), 1.15), 0, 1.5), t, .1); SRA.far.gain.setTargetAtTime(muted ? 0 : .8, t, .1);
+      SRA.lp.frequency.setTargetAtTime(250 + 15000 * Math.exp(-d / 800), t, .1);
+      if (SRA.pan) { const fx = Math.sin(camYaw()), fz = Math.cos(camYaw()), rx = q.x - camp.x, rz = q.z - camp.z, rl = Math.hypot(rx, rz) || 1; SRA.pan.pan.setTargetAtTime(clamp(-(rx * fz - rz * fx) / rl * .6, -.6, .6), t, .1) }
+    } catch (e) { } }
+  // náhradní zvuky (bez klíče ElevenLabs): vyrobené jednou při první akci, smyčky navazují bez švu
+  function srSynth(ac) { const sr = ac.sampleRate, TAU = 2 * PI; let seed = 0x2545F491; const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 4294967296 * 2 - 1 };
+    const co = f => 1 - Math.exp(-TAU * f / sr), sinS = (a, b, u) => a + (b - a) * sm(u);
+    function mk(sec, loop, fn) { const N = Math.round(sec * sr), F = loop ? Math.round(.25 * sr) : 0, x = new Float32Array(N + F); fn(x, N + F); if (loop) for (let i = 0; i < F; i++) { const w = i / F; x[i] = x[i] * w + x[N + i] * (1 - w) }
+      const b = ac.createBuffer(1, N, sr); b.getChannelData(0).set(x.subarray(0, N)); return b }
+    const v8 = (ph) => Math.sin(ph) + .6 * Math.sin(2 * ph + .7) + .45 * Math.sin(3 * ph + 1.9) + .3 * Math.sin(4 * ph + 2.6) + .22 * Math.sin(6 * ph + .4);
+    const O = {};
+    // startovací vozík AG330: dva V8 s mírně rozladěnými otáčkami, šum výfuku, hvízdání převodovky
+    O.cart = () => mk(4, 1, (x, n) => { let l1 = 0, l2 = 0; const a1 = co(1400), a2 = co(260); for (let i = 0; i < n; i++) { const t = i / sr, e = Math.tanh(.7 * (v8(TAU * 47 * t) + v8(TAU * 49.5 * t))), r = rnd(); l1 += a1 * (r - l1); l2 += a2 * (r - l2); x[i] = .5 * e + 2.2 * (l1 - l2) + .05 * Math.sin(TAU * 2300 * t) } });
+    // volnoběh J58: hluboké dunění, šum turbíny, pískání kompresoru
+    O.idle = () => mk(4, 1, (x, n) => { let l1 = 0, l2 = 0, l3 = 0; const a1 = co(120), a2 = co(2500), a3 = co(500); for (let i = 0; i < n; i++) { const t = i / sr, r = rnd(); l1 += a1 * (r - l1); l2 += a2 * (r - l2); l3 += a3 * (r - l3); const m = .8 + .2 * Math.sin(TAU * .5 * t);
+      x[i] = 3.2 * l1 + 1.3 * (l2 - l3) + m * (.07 * Math.sin(TAU * 3150 * t) + .025 * Math.sin(TAU * 6300 * t) + .035 * Math.sin(TAU * 1575 * t)) } });
+    // plné přídavné spalování: hřmot, praskání
+    O.ab = () => mk(4, 1, (x, n) => { let l1 = 0, l2 = 0, c = 0, cl = 0; const a1 = co(900), a2 = co(80), a3 = co(2200); for (let i = 0; i < n; i++) { const r = rnd(); l1 += a1 * (r - l1); l2 += a2 * (r - l2); if (rnd() > .9974) c = rnd() > 0 ? 1 : -1; c *= .985; cl += a3 * (c - cl); x[i] = Math.tanh(1.3 * (2.4 * l1 + 5 * l2 + .9 * cl)) } });
+    // start motoru (20 s): vozík vytočí V8, turbína se roztočí, ve 12 s zážeh TEB „whoomp“, ustálí se na volnoběh, vozík utichne
+    O.start = () => mk(20, 0, (x, n) => { let ph = 0, pw = 0, l1 = 0, l2 = 0, l3 = 0, l4 = 0; const a1 = co(1400), a2 = co(260), a3 = co(150), a4 = co(200);
+      for (let i = 0; i < n; i++) { const t = i / sr, fc = t < 1.5 ? sinS(30, 52, t / 1.5) : t < 14 ? 52 : sinS(52, 30, (t - 14) / 3), ec = t < 1.5 ? sm(t / 1.5) : t < 14 ? 1 : 1 - sm((t - 14) / 3.5);
+        ph += TAU * fc / sr; const fw = t < 2 ? 250 : t < 12 ? 250 * Math.pow(11.6, sm((t - 2) / 10)) : sinS(2900, 3150, (t - 12) / 8); pw += TAU * fw / sr;
+        const r = rnd(); l1 += a1 * (r - l1); l2 += a2 * (r - l2); l3 += a3 * (r - l3); l4 += a4 * (r - l4);
+        const cart = ec * (.5 * Math.tanh(1.2 * v8(ph)) + 2.2 * (l1 - l2)), whA = t < 2 ? 0 : t < 12 ? .02 + .1 * sm((t - 2) / 10) : .09, rum = t < 2 ? 0 : t < 12 ? .4 * sm((t - 2) / 10) : t < 14 ? .4 + .6 * sm((t - 12) / 2) : 1 - .2 * sm((t - 14) / 6);
+        const ig = t >= 12 ? Math.min(1, (t - 12) / .025) * Math.exp(-(t - 12) / .45) : 0, th = t >= 12 ? Math.exp(-(t - 12) / .35) * Math.sin(TAU * 36 * (t - 12)) : 0;
+        x[i] = cart + whA * (Math.sin(pw) + .35 * Math.sin(2 * pw)) + 3.0 * rum * l3 + 9 * ig * l4 + 1.2 * th + (t > 12 ? .6 * sm((t - 12) / 2) * (l1 - l2) : 0) } });
+    // zapálení přídavného spalování: rána a nástup hřmotu
+    O.abon = () => mk(4, 0, (x, n) => { let l1 = 0, l2 = 0, l3 = 0; const a1 = co(150), a2 = co(900), a3 = co(80); for (let i = 0; i < n; i++) { const t = i / sr, r = rnd(); l1 += a1 * (r - l1); l2 += a2 * (r - l2); l3 += a3 * (r - l3);
+      const ht = t - .05, th = ht > 0 ? Math.min(1, ht / .01) * Math.exp(-ht / .3) : 0, ro = sm((t - .1) / 1.4) * (1 - sm((t - 3.3) / .7)); x[i] = 9 * th * l1 + 1.3 * th * Math.sin(TAU * 42 * ht) + ro * Math.tanh(1.3 * (2.4 * l2 + 5 * l3)) } });
+    // vzdálený dvojitý třesk (nadzvuková rychlost daleko za městem)
+    O.boom = () => mk(5, 0, (x, n) => { let l1 = 0, l2 = 0; const a1 = co(700), a2 = co(60); for (let i = 0; i < n; i++) { const t = i / sr, r = rnd(); l1 += a1 * (r - l1); l2 += a2 * (r - l2);
+      const k = (t0) => t >= t0 ? Math.min(1, (t - t0) / .003) * Math.exp(-(t - t0) / .18) : 0, rb = t >= .15 ? Math.exp(-(t - .15) / 1.2) : 0; x[i] = 6 * (k(.15) + .85 * k(.55)) * l1 + 6 * rb * l2 } });
+    return O }
   function camYaw() { try { const e = new THREE.Vector3(); cam.getWorldDirection(e); return Math.atan2(e.x, e.z) } catch (e) { return 0 } }
 
   // testy a ladění
   function at(sec) { S.off += sec - cyc() }
-  function info() { const t = cyc(); return { tau: +t.toFixed(1), c17: { arrT: PL.c17 && +PL.c17.arr.T.toFixed(1), depT: PL.c17 && +PL.c17.dep.T.toFixed(1), st: PL.c17 && c17State(t, {}).ev }, jet: { T: PL.jet && +PL.jet.path.T.toFixed(1), tOut: PL.jet && PL.jet.tOut, tIn: PL.jet && PL.jet.tIn, st: PL.jet && jetState(t, {}).ev }, sr: { T: PL.sr && +PL.sr.path.T.toFixed(1), tAir: PL.sr && PL.sr.tAir, tTD: PL.sr && PL.sr.tTD, st: PL.sr && srState(t, {}).ev }, sched: SCHED } }
-  return { init, tick, at, info, mkPath, routes, srBuild, PL, S, SCHED, c17State: t => c17State(t, {}), jetState: t => jetState(t, {}), srState: t => srState(t, {}) };
+  // SR-71 test: posune hodiny tak, aby od začátku akce uběhlo e sekund (když žádná akce neběží, založí zkušební)
+  function srAt(e) { if (!SRE.ev) { SRE.ev = { id: 'test', t0: now() - e, by: 'test' }; SRE.plan = null } else S.off += SRE.ev.t0 + e - now() }
+  function srInfo() { const P = srPlan(), T = now(); if (!P) return null; const st = srState(T, {}); return { t: T, t0: P.t0, e: T - P.t0, ph: st.ph, tRel: P.tRel, tAir: P.tAir, tTD: P.tTD, tApp: P.tApp, tBackEnd: P.tBackEnd, tEnd: P.tEnd, eL: P.eL, eR: P.eR, wait: P.tRel - P.t0 - 720 } }
+  function info() { const t = cyc(), T = now(); return { tau: +t.toFixed(1), c17: { arrT: PL.c17 && +PL.c17.arr.T.toFixed(1), depT: PL.c17 && +PL.c17.dep.T.toFixed(1), st: PL.c17 && c17State(T, {}).ev }, jet: { T: PL.jet && +PL.jet.path.T.toFixed(1), tOut: PL.jet && PL.jet.tOut, tIn: PL.jet && PL.jet.tIn, st: PL.jet && jetState(T, {}).ev }, sr: srInfo(), sched: SCHED } }
+  return { init, tick, at, info, mkPath, routes, srBuild, PL, S, SCHED, SRE, SRA, srEv, srPlan, srAt, srInfo, now, c17State: t => c17State(t, {}), jetState: t => jetState(t, {}), srState: t => srState(t, {}) };
 })();

@@ -1,4 +1,57 @@
 {
+  "sr71": {
+    "name": "SR-71 Blackbird (startovací vozík, motory J58, přídavné spalování, třesk)",
+    "items": [
+      {
+        "k": "cart",
+        "ref": 0,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "Vintage aircraft ground start cart with two big V8 car engines running at high rpm side by side, loud rough exhaust roar and a whining gearbox drive shaft, steady rpm, close-mic, seamless loop"
+      },
+      {
+        "k": "start",
+        "ref": 0,
+        "loop": false,
+        "d": 20,
+        "g": 1,
+        "p": "Lockheed SR-71 Blackbird J58 jet engine start on the ramp: a start cart's twin V8 engines roar up to full power, the jet turbine slowly spools up with a rising whine, then a loud chemical ignition whoomp, and the engine settles into a deep rumbling jet idle"
+      },
+      {
+        "k": "idle",
+        "ref": 0,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "Two large military jet engines idling on the ground, deep turbine rumble, steady high-pitched compressor whine, hot exhaust hiss, heard from close by, steady, seamless loop"
+      },
+      {
+        "k": "abon",
+        "ref": 0,
+        "loop": false,
+        "d": 4,
+        "g": 1,
+        "p": "Afterburner lighting on a big military jet before takeoff: a deep heavy thump and boom followed by a violent rising roar"
+      },
+      {
+        "k": "ab",
+        "ref": 0,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "Two huge jet engines at full afterburner on takeoff, thunderous crackling roar with deep rumble, very loud, steady, seamless loop"
+      },
+      {
+        "k": "boom",
+        "ref": 0,
+        "loop": false,
+        "d": 5,
+        "g": 1,
+        "p": "Distant double sonic boom from a high-flying jet, two sharp thunderclap cracks a fraction of a second apart, rolling and echoing through a wide valley"
+      }
+    ]
+  },
   "w16": {
     "name": "Tempesta W16 (čtyřturbový šestnáctiválec)",
     "items": [

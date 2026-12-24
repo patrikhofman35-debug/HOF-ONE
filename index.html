@@ -4697,7 +4697,8 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
   // letiště: terminál, hangáry, věž, vystavené stroje
   const AIR=D.air;AIR.y0=AIR.y-Y0;{const A=AIR,y=A.y0;BOX(A.x-272,y+5,A.z-40,13,5,45,0);for(const k of[100,150])BOX(A.x-276,y+9,A.z+k,20,9,20,0);
     {const X=A.x-276,Z=A.z+200;BOX(X-19.7,y+7,Z,.3,7,20,0);BOX(X,y+7,Z-19.7,20,7,.3,0);BOX(X,y+7,Z+19.7,20,7,.3,0);BOX(X+19.7,y+7,Z-17.5,.3,7,2.5,0);BOX(X+19.7,y+7,Z+17.5,.3,7,2.5,0);A.hg3={x:X,z:Z}}   // hangár 3 stíhačky: stěny, otvor vrat 30 × 12 m na východBOX(A.x-240,y+15,A.z-170,5.5,15,5.5,0);
-    for(const e of[-1,1])BOX(A.x-176+e*4.6,y+1.3,A.z+284,.2,1.3,.2,0);   // cedule u stání SR-71
+    {const X=A.x-276,Z=A.z+262;BOX(X-21.7,y+5,Z,.3,5,16,0);BOX(X,y+5,Z-15.7,22,5,.3,0);BOX(X,y+5,Z+15.7,22,5,.3,0);BOX(X+21.7,y+5,Z-14,.3,5,2,0);BOX(X+21.7,y+5,Z+14,.3,5,2,0);A.hg4={x:X,z:Z}}   // hangár 4 SR-71: stěny, otvor vrat 24 × 8,6 m na východ
+    for(const e of[-1,1])BOX(A.x-200+e*4.6,y+1.3,A.z+293,.2,1.3,.2,0);   // cedule u vyhlídky na stání SR-71
     A.ex=[{k:'c17',x:A.x-172,z:A.z+100,yaw:PI/2,up:.37},{k:'ch47',x:A.x-212,z:A.z-62,yaw:PI*.25,up:.52},{k:'mi28',x:A.x-140,z:A.z-70,yaw:PI*.8,up:0},{k:'mi28b',x:A.x-140,z:A.z-22,yaw:PI*.8,up:0}];
     BOX(A.ex[0].x,y+3.2,A.ex[0].z,28,3.2,3.3,A.ex[0].yaw);BOX(A.ex[1].x,y+2.6,A.ex[1].z,8.5,2.6,2,A.ex[1].yaw);for(const e of A.ex.slice(2))BOX(e.x,y+1.6,e.z,7,1.6,1.3,e.yaw)}
   // rozhledna na Broumovce (4 nohy) a chata
@@ -5282,11 +5283,20 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
       {const c=C(1024,128,(x,w,h)=>{x.fillStyle='#1d2228';x.fillRect(0,0,w,h);x.fillStyle='#ffb020';x.font='bold 80px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('HANGÁR 3 · F-22',w/2,h/2+4)});const sg=new THREE.Mesh(new THREE.PlaneGeometry(16,2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));sg.position.set(X+20.05,y+13,Z);sg.rotation.y=PI/2;g.add(sg)}
       pl(156,30,X+98,Z,0x222529);for(let q=X+24;q<X+176;q+=6)pl(3,.3,q,Z,0xd8c22a,y+.03);
       W.HG3={x:X,z:Z,y,doors}}
-    // stání SR-71 Blackbird jižně od hangáru 3: betonová plocha s vodicí čárou, napojení na pojezdovou dráhu, cedule (letadlo a vozík řídí airshow.js)
-    {const X=A.x-176,Z=A.z+250;pl(84,62,X,Z,0x34373b);pl(40,52,A.x-120,Z,0x2a2d31);for(let q=X-30;q<A.x-104;q+=6)pl(3,.3,q,Z-14,0xd8c22a,y+.03);pl(.35,30,X-24,Z,0xd8c22a,y+.03);
-      for(const e of[-1,1])bx(.25,2.6,.25,X+e*4.6,A.z+284,0x2b2e33).position.y=y+1.3;
-      const c=C(1024,256,(x,w,h)=>{x.fillStyle='#0f1114';x.fillRect(0,0,w,h);x.strokeStyle='#d8c22a';x.lineWidth=10;x.strokeRect(10,10,w-20,h-20);x.fillStyle='#f2f2ee';x.font='bold 110px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('SR-71 BLACKBIRD',w/2,96);x.fillStyle='#9aa3ad';x.font='52px system-ui';x.fillText('Mach 3,3 · vzlet každých 10 minut (:05, :15, :25 …)',w/2,186)});
-      const sg=new THREE.Mesh(new THREE.PlaneGeometry(10,2.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.DoubleSide}));sg.position.set(X,y+3.4,A.z+284);sg.rotation.y=PI;g.add(sg)}
+    // hangár 4 SR-71 Blackbird (jižně od hangáru 3): tmavé stěny, vrata 24 × 8,6 m na východ (pohyb vrat a světla řídí airshow.js), stání se žlutou vodicí čárou,
+    //   napojení na pojezdovou dráhu, vyhlídka s cedulí (letadlo, tahač, cisterna, schůdky, dodávka posádky a startovací vozík řídí airshow.js)
+    {const X=A.x-276,Z=A.z+262,wc=0x3b4046,wm={roughness:.75,metalness:.25};bx(.6,10,32,X-21.7,Z,wc,0,wm);bx(44,10,.6,X,Z-15.7,wc,0,wm);bx(44,10,.6,X,Z+15.7,wc,0,wm);bx(.6,10,4,X+21.7,Z-14,wc,0,wm);bx(.6,10,4,X+21.7,Z+14,wc,0,wm);bx(.6,1.4,24,X+21.7,Z,wc,0,wm).position.y=y+9.3;
+      bx(45,.5,33,X,Z,0x2a2e33,0,wm).position.y=y+10.25;
+      const inM=M(0x55595f,{roughness:.85,side:THREE.BackSide}),ib=new THREE.Mesh(new THREE.BoxGeometry(42.6,9.9,30.6),inM);ib.position.set(X,y+4.95,Z);g.add(ib);pl(42.6,30.6,X,Z,0x8e9298,y+.02);pl(.3,24,X-17,Z,0xd8c22a,y+.035);
+      const lm=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff2d8,emissiveIntensity:.12});for(const a of[-14,0,14])for(const b of[-9,0,9]){const p=new THREE.Mesh(new THREE.BoxGeometry(3,.15,.5),lm);p.position.set(X+a,y+9.7,Z+b);g.add(p)}
+      const dtx=new THREE.CanvasTexture(C(256,256,(c,w,h)=>{c.fillStyle='#4a5058';c.fillRect(0,0,w,h);for(let i=0;i<w;i+=16){c.fillStyle='rgba(20,24,28,.4)';c.fillRect(i,0,3,h)}c.fillStyle='#d8c22a';c.fillRect(0,h-18,w,10);c.fillStyle='#1a1d21';c.fillRect(0,h-8,w,8)}));
+      const dm=new THREE.MeshStandardMaterial({map:dtx,roughness:.55,metalness:.35}),doors=[];for(const sg of[-1,1]){const d=new THREE.Mesh(new THREE.BoxGeometry(.4,8.6,12.2),dm);d.position.set(X+22.25,y+4.3,Z+sg*6.1);d.castShadow=true;g.add(d);doors.push(d)}
+      {const c=C(1024,96,(x,w,h)=>{x.fillStyle='#14171b';x.fillRect(0,0,w,h);x.fillStyle='#e8e6df';x.font='bold 64px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('HANGÁR 4 · SR-71 BLACKBIRD',w/2,h/2+3)});const sg=new THREE.Mesh(new THREE.PlaneGeometry(15,1.2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));sg.position.set(X+22.05,y+9.3,Z);sg.rotation.y=PI/2;g.add(sg)}
+      pl(84,62,A.x-176,A.z+250,0x34373b);pl(40,44,A.x-236,Z,0x34373b);pl(40,52,A.x-120,A.z+250,0x2a2d31);for(let q=X+2;q<A.x-104;q+=6)pl(3,.3,q,Z,0xd8c22a,q<X+22?y+.04:y+.03);pl(.35,6,A.x-163,Z,0xd8c22a,y+.03);
+      pl(36,18,A.x-200,A.z+304,0x3a3d41);for(const e of[-1,1])bx(.25,2.6,.25,A.x-200+e*4.6,A.z+293,0x2b2e33).position.y=y+1.3;
+      const c=C(1024,256,(x,w,h)=>{x.fillStyle='#0f1114';x.fillRect(0,0,w,h);x.strokeStyle='#d8c22a';x.lineWidth=10;x.strokeRect(10,10,w-20,h-20);x.fillStyle='#f2f2ee';x.font='bold 110px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('SR-71 BLACKBIRD',w/2,96);x.fillStyle='#9aa3ad';x.font='46px system-ui';x.fillText('Mach 3,3 · vzlet 12 min po otevření vrat',w/2,186)});
+      const tx=new THREE.CanvasTexture(c);for(const r of[0,PI]){const sg=new THREE.Mesh(new THREE.PlaneGeometry(10,2.5),new THREE.MeshBasicMaterial({map:tx}));sg.position.set(A.x-200,y+3.4,A.z+293+(r?-.02:.02));sg.rotation.y=r;g.add(sg)}
+      W.HG4={x:X,z:Z,y,doors,lm}}
     bx(6,26,6,A.x-240,A.z-170,0xe5e7ea);bx(11,5,11,A.x-240,A.z-170,0x3a6d8f).position.y=y+28.5;
     {const c=C(1024,128,(x,w,h)=>{x.fillStyle='#0d2233';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='bold 74px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText('LETIŠTĚ BROUMOV',w/2,h/2+4)});const s=new THREE.Mesh(new THREE.PlaneGeometry(40,5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));s.position.set(A.x-258.8,y+12.6,A.z-40);s.rotation.y=PI/2;g.add(s)}
     // vystavené stroje
@@ -5512,6 +5522,47 @@ var HOMESHOW=(function(){
       try{const r=await fetch('/api/home',{method:'POST',headers:{'content-type':'application/json','x-hof-admin':k},body:JSON.stringify({cars:L2})});if(!r.ok){if(r.status===403){try{localStorage.removeItem('hof.adminkey')}catch(e){}}throw new Error(r.status===403?'Auta vidíš vystavená jen ty – server nepřijal admin klíč, ostatní je neuvidí. Zkus klíč zadat znovu.':'Auta vidíš jen ty – chyba serveru '+r.status)}
         setNames(L2);p.style.display='none';ui.on=false;if(typeof toast==='function')toast('Garáž tvůrce: auta vystavená')}catch(e){m.textContent=e.message||'Uložení se nepovedlo'}}}
   return{attach,open,get names(){return names}}})();
+// ===== SR-71 Blackbird: událost serveru v Broumově (stav z /api/sr71, průběh počítá airshow.js), oznámení, odpočet a ovládání pro admina =====
+var SR71=(function(){const S={cur:null,ask:0,busy:0,shown:{},ui:0,next:null,last:null};
+  const $=id=>document.getElementById(id),key=()=>{try{return localStorage.getItem('hof.adminkey')||''}catch(e){return''}};
+  const inB=()=>typeof MAPID!=='undefined'&&MAPID==='mesto'&&typeof WORLD!=='undefined'&&WORLD&&WORLD.AIR&&window.AIRSHOW&&AIRSHOW.S.W===WORLD;
+  const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+  function css(){if(S.ui)return;S.ui=1;const st=document.createElement('style');st.textContent='#srChip{position:absolute;top:50px;left:50%;transform:translateX(-50%);z-index:31;display:none;align-items:center;gap:8px;padding:5px 6px 5px 12px;border-radius:999px;border:1px solid rgba(255,190,90,.35);background:rgba(14,18,24,.84);color:#fff;font:600 13px system-ui,sans-serif;white-space:nowrap}#srChip b{color:#ffcf7a;font-variant-numeric:tabular-nums}#srChip button{padding:4px 10px;border-radius:999px;border:0;background:#ffb020;color:#14171c;font:700 12px system-ui,sans-serif;cursor:pointer}body.mmon #srChip{display:none!important}'+
+    '#srDlg{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}#srDlg .b{width:min(380px,92vw);background:#151a21;border:1px solid #2c3642;border-radius:14px;padding:16px;color:#e8edf2;font:14px system-ui,sans-serif}#srDlg h3{margin:0 0 8px}#srDlg input{width:100%;padding:8px;border-radius:8px;background:#1a2029;color:#fff;border:1px solid #34404e;box-sizing:border-box;margin:6px 0}#srDlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}#srDlg button{padding:7px 12px;border-radius:9px;border:1px solid #3a4654;background:#222a34;color:#fff;cursor:pointer}#srDlg button.pri{background:#ffb020;color:#14171c;border-color:#ffb020;font-weight:700}#srDlg .m{color:#9aa6b2;font-size:12px;min-height:16px}';
+    document.head.appendChild(st);const c=document.createElement('div');c.id='srChip';c.innerHTML='<span>✈ SR-71 · <span id="srChT"></span></span><button id="srChGo">Na letiště</button>';document.body.appendChild(c);$('srChGo').onclick=e=>{e.stopPropagation();go()};
+    const d=document.createElement('div');d.id='srDlg';d.innerHTML='<div class="b"><h3>✈ SR-71 Blackbird</h3><div id="srDlT"></div><div id="srDlK"></div><div class="m" id="srDlM"></div><div class="row"><button id="srDlX">Zavřít</button><button id="srDlStop">Zrušit akci</button><button class="pri" id="srDlGo">Spustit akci</button></div></div>';document.body.appendChild(d);
+    $('srDlX').onclick=()=>{d.style.display='none'};$('srDlGo').onclick=()=>post('start');$('srDlStop').onclick=()=>post('stop')}
+  // stav ze serveru; posun hodin serveru proti prohlížeči se odhadne z doby dotazu
+  async function poll(){if(S.busy)return;S.busy=1;S.ask=Date.now();try{const k=key(),t1=Date.now(),r=await fetch('/api/sr71',{cache:'no-store',headers:k&&typeof isAdm==='function'&&isAdm()?{'x-hof-admin':k}:{}});if(!r.ok)throw 0;const j=await r.json(),t2=Date.now();
+      apply(j,(j.t-(t1+t2)/2)/1000)}catch(e){}finally{S.busy=0}}
+  function apply(j,sk){S.cur=j.cur||null;if(j.next)S.next=j.next;if(window.AIRSHOW)AIRSHOW.srEv(S.cur,Math.abs(sk)>.3?sk:0)}
+  async function post(act,force){const m=$('srDlM'),ki=$('srDlKey');if(ki&&ki.value.trim())try{localStorage.setItem('hof.adminkey',ki.value.trim())}catch(e){}const k=key();if(!k){m.textContent='Zadej admin klíč serveru.';return}
+    m.textContent=act==='start'?'Spouštím…':'Ruším…';try{const t1=Date.now(),r=await fetch('/api/sr71',{method:'POST',headers:{'content-type':'application/json','x-hof-admin':k},body:JSON.stringify({act,force:!!force})}),j=await r.json().catch(()=>({})),t2=Date.now();
+      if(r.status===403){try{localStorage.removeItem('hof.adminkey')}catch(e){}m.textContent='Server nepřijal admin klíč. Zkus ho zadat znovu.';dlgBody();return}
+      if(r.status===409){apply(j,(j.t-(t1+t2)/2)/1000);m.innerHTML='Akce už běží. <a href="#" id="srDlF" style="color:#ffcf7a">Spustit znovu od začátku</a>';$('srDlF').onclick=ev=>{ev.preventDefault();post('start',1)};return}
+      if(!r.ok)throw new Error('chyba serveru '+r.status);apply(j,(j.t-(t1+t2)/2)/1000);
+      if(act==='start'){const w=(j.cur.t0-j.t)/1000;m.textContent=w>8?'Akce začne za '+mmss(w)+' (dráhu teď používá Globemaster C-17), vzlet 12 minut poté.':'Akce běží: hangár 4 se otevírá, vzlet za 12 minut. Vidí ji všichni hráči v Broumově.'}else m.textContent='Akce zrušená, SR-71 je zpátky v hangáru.';dlgBody()}catch(e){m.textContent=e.message||'Nepovedlo se'}}
+  function dlgBody(){const p=window.AIRSHOW&&AIRSHOW.srInfo(),t=$('srDlT');let h='';
+    if(S.cur&&p){const T=AIRSHOW.now();h=T<p.t0-8?'Akce začne za <b>'+mmss(p.t0-T)+'</b>.':T<p.tRel?'Akce běží · vzlet za <b>'+mmss(p.tRel-T)+'</b>.':T<p.tTD?'SR-71 je ve vzduchu · přistání asi za <b>'+mmss(p.tTD-T)+'</b>.':'SR-71 přistál a jede zpátky do hangáru.'}
+    else h='SR-71 stojí v hangáru 4.'+(S.next?' Další akci server sám spustí asi v '+new Date(S.next).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})+'.':'');
+    t.innerHTML='<p style="margin:0 0 6px;color:#c9d2db">'+h+'</p><p style="margin:0;color:#9aa6b2;font-size:12px">Akce trvá 12 minut do vzletu: vrata, vytažení na stání, tankování, posádka, start motorů a pojíždění. Pak průlet nad městem a asi po 5 minutách přistání.</p>';
+    $('srDlK').innerHTML=key()?'':'<input id="srDlKey" type="password" autocomplete="off" placeholder="admin klíč serveru (uloží se jen v tomhle prohlížeči)">';$('srDlStop').style.display=S.cur?'':'none'}
+  function admin(){if(!(typeof isAdm==='function'&&isAdm()))return;css();poll().then(dlgBody);dlgBody();$('srDlM').textContent='';$('srDlg').style.display='flex'}
+  // vyhlídka jižně od stání: auto se postaví čelem ke stání
+  function go(){if(!inB()||!R||!R.sim)return;if(typeof MSR!=='undefined'&&/cd|run|gather/.test(MSR.state().st))return;const A=WORLD.AIR,Sm=R.sim,x=A.x-200+(Math.random()-.5)*14,z=A.z+307,yaw=Math.atan2(-(A.z+262-z),A.x-180-x);
+    try{spawn(Sm,x,z,yaw)}catch(e){return}for(let f=0;f<40;f++)simStep(Sm,1/60,{});Sm.V.fill(0);syncAfterTeleport(R);toast('✈ Vyhlídka u hangáru 4 · SR-71 Blackbird')}
+  // oznámení a odpočet pro hráče v Broumově
+  function tick(){const now=Date.now();if(inB()&&now-S.ask>(S.cur?15000:30000))poll();css();const c=$('srChip');
+    const p=window.AIRSHOW&&AIRSHOW.srInfo(),run=typeof MSR!=='undefined'&&/cd|run|gather/.test(MSR.state().st),show=inB()&&!!p&&!run&&!(typeof paused!=='undefined'&&paused);
+    if(!p){c.style.display='none';S.last=null;return}const T=AIRSHOW.now(),key2=p.t0+':',ms=[[p.t0,'✈ SR-71 Blackbird: otevírá se hangár 4 u letiště. Vzlet za 12 minut – „Na letiště“ tě dovede na vyhlídku.'],[p.eL,'✈ SR-71: startovací vozík roztáčí levý motor, vzlet za '+mmss(p.tRel-p.eL)],[p.tRel-60,'✈ SR-71 jede na dráhu, vzlet za minutu'],[p.tRel,'✈ SR-71 vzlétá s plným přídavným spalováním!'],[p.tApp,'✈ SR-71 se vrací od jihu, přistání za '+Math.max(5,Math.round(p.tTD-p.tApp))+' s']];
+    if(inB()&&S.last!=null)for(const[tt,msg]of ms){const k=key2+tt;if(!S.shown[k]&&S.last<tt&&T>=tt){S.shown[k]=1;toast(msg)}}S.last=T;
+    if(!show||T>p.tTD+20||T<p.t0-600){c.style.display='none';return}
+    $('srChT').innerHTML=T<p.t0?'akce za <b>'+mmss(p.t0-T)+'</b>':T<p.tRel?'vzlet za <b>'+mmss(p.tRel-T)+'</b>':T<p.tApp?'ve vzduchu':'přistání za <b>'+mmss(p.tTD-T)+'</b>';c.style.display='flex';
+    const A=WORLD.AIR,cp=typeof cam!=='undefined'?cam.position:null;$('srChGo').style.display=cp&&Math.hypot(cp.x-(A.x-190),cp.z-(A.z+280))<160?'none':''}
+  setInterval(()=>{try{tick()}catch(e){}},500);
+  function row(){const p=window.AIRSHOW&&AIRSHOW.srInfo(),T=window.AIRSHOW?AIRSHOW.now():0,st=p?(T<p.t0?'akce začne za '+mmss(p.t0-T):T<p.tRel?'akce běží · vzlet za '+mmss(p.tRel-T):T<p.tTD?'ve vzduchu · přistání asi za '+mmss(p.tTD-T):'po přistání, jede do hangáru'):'stojí v hangáru 4 · let ohlásí server';
+    return'<div class="r"><div style="flex:1"><b>✈ SR-71 Blackbird</b><small>'+st+'</small></div>'+(typeof isAdm==='function'&&isAdm()?'<button class="msrGo" data-sr="adm" style="background:#3a4654">Admin</button>':'')+'<button class="msrGo" data-sr="go">Na letiště</button></div>'}
+  return{poll,tick,go,admin,row,state:()=>S}})();
 const SALON_CARS=[['Toro V12 Furia','SPORT'],['Falke RS Rally Special','RALLY'],['Bizon Baja 4x4','OFFROAD']];
 function salonDecor(G,W,b){const H=b.h,cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,Wd=b.x1-b.x0,D=b.z1-b.z0,S=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:.1},o||{}));
   const add=(geo,m,x,y,z,ry)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(ry)o.rotation.y=ry;o.castShadow=true;o.receiveShadow=true;G.add(o);return o};
@@ -5841,13 +5892,13 @@ var MSR=(function(){
   function mk(){if(ui)return;css();const d=document.createElement('div');d.innerHTML='<button id="msrBtn">🏁 Závody · 🅿 Sraz</button><div id="msrPan"></div><div id="msrHud"></div><div id="msrCd"></div><div id="msrZone"></div><div id="msrInv"></div><div id="msrRes"></div>';
     while(d.firstChild)document.body.appendChild(d.firstChild);ui=1;
     $('msrBtn').onclick=()=>panel(!S.pan);
-    $('msrPan').onclick=e=>{const dm=e.target.closest('[data-meet]');if(dm){panel(false);if(typeof MEET!=='undefined')MEET.goMeet(dm.dataset.meet);return}const b=e.target.closest('[data-go]');if(b){panel(false);start(b.dataset.go,true)}if(e.target.closest('.msrX'))panel(false)};
+    $('msrPan').onclick=e=>{const sr=e.target.closest('[data-sr]');if(sr&&window.SR71){panel(false);if(sr.dataset.sr==='go')SR71.go();else SR71.admin();return}const dm=e.target.closest('[data-meet]');if(dm){panel(false);if(typeof MEET!=='undefined')MEET.goMeet(dm.dataset.meet);return}const b=e.target.closest('[data-go]');if(b){panel(false);start(b.dataset.go,true)}if(e.target.closest('.msrX'))panel(false)};
     $('msrZone').onclick=e=>{if(e.target.closest('[data-go]'))start(S.zone,false)};
     $('msrInv').onclick=e=>{if(e.target.closest('[data-j]'))join()};
     $('msrHud').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;const a=b.dataset.h;if(a==='go')netGo();else if(a==='x')leave()};
     $('msrRes').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;$('msrRes').style.display='none';if(a==='again'&&S.res)start(S.res.id,true)}}
   function panel(on){mk();S.pan=on;const p=$('msrPan');if(!on){p.style.display='none';return}const D=defs();if(!D)return;
-    p.innerHTML='<button class="msrX">×</button><h3>🏁 Závody ve městě</h3><div class="r"><div><b>🅿 Sraz na střeše</b><small>parkovací dům: přenese tě na volné výstavní místo, ostatní si tvé auto prohlédnou</small></div><button class="msrGo" data-meet="1">Na sraz</button></div>'+(WORLD&&WORLD.meetX&&WORLD.meetX.length?'<div class="r"><div><b>🏛 Přehlídka v klášterní zahradě</b><small>terasa za mostem přes příkop: přenese tě na volné výstavní místo (28 míst)</small></div><button class="msrGo" data-meet="g">Na přehlídku</button></div>':'')+D.list.map(r=>{const b=getBest(r.id);return'<div class="r"><div><b>'+r.n+'</b><small>'+r.d+'</small></div><span class="bt">'+(b?fmtT(b):'–')+'</span><button class="msrGo" data-go="'+r.id+'">Start</button></div>'}).join('')+
+    p.innerHTML='<button class="msrX">×</button><h3>🏁 Závody ve městě</h3><div class="r"><div><b>🅿 Sraz na střeše</b><small>parkovací dům: přenese tě na volné výstavní místo, ostatní si tvé auto prohlédnou</small></div><button class="msrGo" data-meet="1">Na sraz</button></div>'+(WORLD&&WORLD.meetX&&WORLD.meetX.length?'<div class="r"><div><b>🏛 Přehlídka v klášterní zahradě</b><small>terasa za mostem přes příkop: přenese tě na volné výstavní místo (28 míst)</small></div><button class="msrGo" data-meet="g">Na přehlídku</button></div>':'')+(window.SR71&&WORLD&&WORLD.AIR?SR71.row():'')+D.list.map(r=>{const b=getBest(r.id);return'<div class="r"><div><b>'+r.n+'</b><small>'+r.d+'</small></div><span class="bt">'+(b?fmtT(b):'–')+'</span><button class="msrGo" data-go="'+r.id+'">Start</button></div>'}).join('')+
       '<div class="s" style="color:#9aa6b2;font-size:12px;margin-top:6px">Start přenese auto na start. U startu ve městě stačí zastavit a dát Start (klávesa 2). Rekordy se ukládají pro každé auto.</div>';p.style.display='block'}
   // ---- průběh ----
   const pos=()=>{const Sm=R.sim,P=Sm.P;let x=0,y=0,z=0;for(const w of Sm.wheels){x+=P[w.i*3];y+=P[w.i*3+1];z+=P[w.i*3+2]}return[x/4,y/4,z/4]};
@@ -13571,7 +13622,7 @@ var MENU=(function(){
     gs.style.display='none';if(!real)return;const W=$('mmAdmB');W.innerHTML='';
     const add=(t,fn,c)=>{const b=el('button',c||'',t);b.onclick=fn;W.appendChild(b)};
     if(isAdm()){add('Garáž · výběr vozu a import .OBJ (G)',()=>{M.hide();toggleGarage(true)});add('Dílna · plné úpravy (U)',()=>{M.hide();toggleWs(true)})}
-    if(isAdm()){add('🗺 Editor mapy Broumova',()=>{location.href='/mapa'},'pri');add('🛠 Editor aut',()=>{location.href='/editor'})}
+    if(isAdm()){add('🗺 Editor mapy Broumova',()=>{location.href='/mapa'},'pri');add('🛠 Editor aut',()=>{location.href='/editor'});add('✈ SR-71: spustit akci',()=>{if(window.SR71)SR71.admin()})}
     add(ADM.asPlayer?'Zpět do režimu admin':'Zobrazit jako hráč',()=>{M.setAsPlayer(!ADM.asPlayer)},ADM.asPlayer?'pri':'');
     $('mmAdmT').textContent=ADM.asPlayer?'Vidíš hru očima hráče (bez garáže a dílny).':'Plný přístup: dílna, import vozů, všechna auta, vlastní nastavení, všechny mapy a režimy.'}
   function render(){renderAdm();renderHome();renderRace();setView(M.view,true);$('mmPlay').disabled=false}

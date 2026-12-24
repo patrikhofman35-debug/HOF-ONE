@@ -21,6 +21,7 @@ try {
   for (const c of [...Object.keys(LIM), 'users', 'friends', 'career']) if (j && j[c] && typeof j[c] === 'object') for (const k of Object.keys(j[c])) db[c][k] = j[c][k];
   if (j && Array.isArray(j.chat)) db.chat = j.chat;
   if (j && j.home && typeof j.home === 'object') db.home = j.home;
+  if (j && j.sr71 && typeof j.sr71 === 'object') db.sr71 = j.sr71;
   if (j && j.cars && typeof j.cars === 'object') { db.cars = Object.create(null); for (const k of Object.keys(j.cars)) db.cars[k] = j.cars[k]; }   // komunitní auta z editoru (metadata; modely leží v <data>/cars/)                // chat (posledních 100 zpráv) – dřív se po restartu ztrácel
   console.log('Načteno z', DATA, '–', Object.keys(db.laps).length, 'časů');
 } catch (e) { if (e.code !== 'ENOENT') console.warn('Data se nepodařilo načíst:', e.message); }
@@ -295,6 +296,34 @@ async function cars(req, res, parts, ip) {
   saveSoon(); return json(res, 200, Object.assign({ ok: 1 }, carPub(cid, db.cars[cid])));
 }
 
+// ------------------------------------------------------------ SR-71 Blackbird: událost serveru na letišti Broumov
+//   Server ji spouští nepravidelně (30–80 min po konci předchozí), admin ji může spustit nebo zrušit kdykoli.
+//   Celý průběh si každý klient spočítá z času začátku t0: 12 min příprava (vrata hangáru, tahač, cisterna, posádka, startovací vozík, start motorů,
+//   pojíždění) → vzlet → průlet nad městem → návrat, přistání s padákem → zpět do hangáru. LEN = délka celé akce (s rezervou).
+//   GET /api/sr71 → { t: čas serveru, cur: { id, t0, by } | null, next, len };  POST /api/sr71 { act: 'start' | 'stop' } (jen admin)
+const SR71 = { LEN: 1800, MIN: 30 * 60e3, MAX: 80 * 60e3, TO: 720 };
+const srRnd = (a, b) => Math.round(a + Math.random() * (b - a));
+// dráhu a jižní pojezd používá Globemaster C-17 podle hodin (cyklus 20 min, airshow.js): přílet 80–135 s, odlet 756–850 s. Začátek akce se posune
+// o pár sekund až minut, aby SR-71 od vyjetí na pojezd (−85 s) do odlepení (+25 s) měl dráhu volnou a vzlétl přesně 12 min po začátku.
+const SR_BUSY = [[80, 135], [756, 850]];
+function srFree(T) { for (let d = -85; d <= 25; d += 5) { const c = (((T + d) % 1200) + 1200) % 1200; for (const w of SR_BUSY) if (c >= w[0] && c <= w[1]) return false; } return true; }
+function srT0(t) { let t0 = Math.round((t + 4000) / 1000) * 1000; for (let k = 0; k < 200 && !srFree(t0 / 1000 + SR71.TO); k++) t0 += 5000; return t0; }
+function srNow() { const t = Date.now(); let s = db.sr71; if (!s || typeof s !== 'object') s = db.sr71 = { cur: null, next: t + srRnd(8 * 60e3, 25 * 60e3), n: 0 };
+  if (s.cur && t > s.cur.t0 + SR71.LEN * 1000) { s.cur = null; saveSoon(); } if (!s.next) s.next = t + srRnd(SR71.MIN, SR71.MAX); return s; }
+function srStart(by) { const s = srNow(), t = Date.now(); s.n = (s.n || 0) + 1; s.cur = { id: s.n, t0: srT0(t), by }; s.next = s.cur.t0 + SR71.LEN * 1000 + srRnd(SR71.MIN, SR71.MAX); saveSoon(); return s; }
+setInterval(() => { const s = srNow(); if (!s.cur && Date.now() >= s.next) srStart('server'); }, 15000).unref();
+const srPub = adm => { const s = srNow(), o = { t: Date.now(), cur: s.cur, len: SR71.LEN }; if (adm) o.next = s.next; return o; };   // kdy přijde další akce, ví jen admin
+async function sr71(req, res, ip) {
+  if (req.method === 'GET') { if (limited(ip + '/sr', 120)) return json(res, 429, { error: 'rate' }); return json(res, 200, srPub(isAdmin(req))); }
+  if (req.method !== 'POST') return json(res, 405, { error: 'method' });
+  if (!isAdmin(req)) return json(res, 403, { error: 'admin' });
+  let d; try { d = await body(req, 500); } catch (e) { return json(res, 400, { error: 'doc' }); }
+  const s = srNow();
+  if (d && d.act === 'start') { if (s.cur && !d.force) return json(res, 409, Object.assign({ error: 'běží' }, srPub(1))); srStart('admin'); return json(res, 200, srPub(1)); }
+  if (d && d.act === 'stop') { s.cur = null; s.next = Date.now() + srRnd(SR71.MIN, SR71.MAX); saveSoon(); return json(res, 200, srPub(1)); }
+  return json(res, 400, { error: 'act' });
+}
+
 // ------------------------------------------------------------ API
 async function api(req, res, url) {
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);      // ['api', …]
@@ -307,6 +336,7 @@ async function api(req, res, url) {
   if (parts[1] === 'sfx') return SFXS.handle(req, res, parts, url);
   if (parts[1] === 'career') return CAREER.handle(req, res, parts, url);
   if (parts[1] === 'map') return mapApi(req, res, parts, ip);
+  if (parts[1] === 'sr71') return sr71(req, res, ip);
   if (parts[1] === 'home') {   // dům tvůrce v Broumově: auta vystavená v garáži (číst může každý, měnit jen admin)
     if (req.method === 'GET') return json(res, 200, { cars: (db.home && db.home.cars) || [] });
     if (req.method === 'POST') {

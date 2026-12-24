@@ -1,7 +1,15 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.25.0';
+window.HOF_VERSION = '1.26.0';
 window.HOF_CHANGES = [
+  { v: '1.26.0', at: '2026-12-24T17:30:00+01:00', items: [
+    ['nove', 'SR-71 Blackbird létá jen při akci serveru. Server ji spouští nepravidelně, asi každých 30 až 80 minut, a vidí ji všichni hráči v Broumově ve stejnou chvíli. Od otevření vrat do vzletu uběhne 12 minut.'],
+    ['nove', 'Průběh akce: SR-71 stojí v novém hangáru 4. Vrata se otevřou, tahač ho vytáhne na stání, přijedou schůdky a cisterna s JP-7, kryty kabin se zvednou. Dodávka přiveze posádku v přetlakových oblecích a oba vylezou do kokpitu. Startovací vozík roztočí levý a potom pravý motor, každý chytne se zeleným zábleskem. Pak SR-71 dojede na dráhu, zapálí přídavné spalování a vzlétne.'],
+    ['nove', 'Po misi se SR-71 vrátí od jihu, přistane s padákem a dojede na stání. Tahač ho otočí, zatlačí zpátky do hangáru a vrata se zavřou. Když dráhu zrovna používá Globemaster C-17, SR-71 počká. Stíhačka F-22 během akce zůstává v hangáru.'],
+    ['nove', 'Vlastní zvuky SR-71: dva motory V8 startovacího vozíku, roztáčení turbíny, zážeh, volnoběh motorů J58, rána při zapálení přídavného spalování, jeho hřmot a vzdálený dvojitý třesk. Server je vyrobí přes ElevenLabs, jakmile klíč povolí Sound Effects. Do té doby hrají podobné zvuky vyrobené ve hře. Zvuk přichází se zpožděním podle vzdálenosti a mění výšku při průletu.'],
+    ['nove', 'Hráči v Broumově dostanou oznámení na začátku akce, při startu motorů, minutu před vzletem, při vzletu a před přistáním. Nahoře je odpočet „✈ SR-71 · vzlet za …“ a tlačítko Na letiště, které tě přenese na vyhlídku u stání. Řádek SR-71 je i v panelu 🏁 Závody · 🅿 Sraz.'],
+    ['web', 'Admin spustí nebo zruší akci tlačítkem „✈ SR-71: spustit akci“ v Nástrojích admina nebo „Admin“ u řádku SR-71 v panelu Závody. Vidí tam i čas další akce. Když dráhu potřebuje C-17, akce začne o pár minut později a okno ukáže kdy.'],
+    ['opravy', 'Stíhačka F-22 se po vytažení z hangáru otáčí na místě plynule. Dřív se otočila skoro naráz.']] },
   { v: '1.25.0', at: '2026-12-24T15:30:00+01:00', items: [
     ['trate', 'Letiště Broumov: jižně od hangáru 3 stojí na vlastním stání SR-71 Blackbird s cedulí a žlutým startovacím vozíkem. Je to nový model: dlouhý černý trup s ostrými bočními hranami, delta křídlo, dvě gondoly motorů s kuželi v sání, dovnitř skloněné ocasní plochy a dvě kabiny za sebou.'],
     ['nove', 'SR-71 vzlétá každých 10 minut (rozjezd v :05, :15, :25 …). Ke startu motorů přijede vozík, motory chytnou se zeleným zábleskem. Pak SR-71 dojede na dráhu, na plné přídavné spalování s rázovými kužely v plameni se rozjede a vzlétne. Asi za 30 s nízko proletí nad městem, strmě vystoupá a zmizí.'],
