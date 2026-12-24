@@ -90,6 +90,7 @@
     if (e.button === 2) { if (S.draw) { S.api.cancelDraw(); return } V.cd = { k: 'orb', sx: ox, sy: oy, yaw: V.yaw, pit: V.pit }; return }
     if (e.button === 1 || S.space) { const h = hitTer(ox, oy); V.cd = { k: 'grab', g: h ? W(h) : null }; return }
     if (S.tool === 'sel' && S.sel && S.sel.k === 'mbr' && bHandle(ox, oy)) return;
+    if (S.tool === 'sel' && S.sel && S.sel.k === 'house' && hHandle(ox, oy)) return;
     const ht = hitTer(ox, oy); let p = ht;
     if (S.tool === 'sel') { const hm = hitMesh(ox, oy); if (hm && (!ht || hm.distance < ht.t)) p = { x: hm.point.x, y: hm.point.y, z: hm.point.z, t: hm.distance } }
     if (!p) p = hitPlane(ox, oy, V.ty); if (!p) return;
@@ -97,14 +98,14 @@
   function onMove(e) { const S = V.S; if (!S || !V.c) return; const ox = e.offsetX, oy = e.offsetY, dn = V.ptr.has(e.pointerId); if (dn) V.ptr.set(e.pointerId, [ox, oy]);
     if (V.g2) { if (V.ptr.size === 2) { const [a, b] = [...V.ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, g = V.g2; V.dist = clamp(g.dist * g.d / d, 8, maxD()); V.yaw = g.yaw + (Math.atan2(b[1] - a[1], b[0] - a[0]) - g.a); V.pit = clamp(g.pit + ((a[1] + b[1]) / 2 - g.my) * .006, .08, 1.52); cmpUpd(); req() } return }
     if (V.cd) { const c = V.cd; if (c.k === 'orb') { V.yaw = c.yaw - (ox - c.sx) * .006; V.pit = clamp(c.pit + (oy - c.sy) * .005, .08, 1.52); cmpUpd() } else if (c.g) grabTo(c.g, ox, oy); req(); return }
-    if (V.bd) { bdMove(ox, oy); return }
+    if (V.bd) { if (V.bd.house) hdMove(ox, oy); else bdMove(ox, oy); return }
     const d = S.drag; let p;
     if (d && /^(om|pm|hm|rot)$/.test(d.k)) p = hitPlane(ox, oy, V.gY); else p = hitTer(ox, oy) || hitPlane(ox, oy, V.ty);
     if (!p) return; setMpp(p.t); const w = W(p); S.api.pMove(e, ox, oy, w[0], w[2], dn) }
   function onUp(e) { const S = V.S; if (!S) return; V.ptr.delete(e.pointerId);
     if (V.g2) { if (V.ptr.size < 2) { V.g2 = null; streamChk() } return }
     if (V.cd) { V.cd = null; streamChk(); return }
-    if (V.bd) { bdEnd(); return }
+    if (V.bd) { if (V.bd.house) hdEnd(); else bdEnd(); return }
     const d = S.drag; S.api.pUp(e); if (d && d.k === 'pan') streamChk() }
   function onWheel(e) { e.preventDefault(); if (!V.c) return; const nd = clamp(V.dist * Math.exp(e.deltaY * .0012), 8, maxD()), h = hitTer(e.offsetX, e.offsetY);
     if (h) { const w = W(h), k = 1 - nd / V.dist; V.tw[0] += (w[0] - V.tw[0]) * k; V.tw[1] += (w[2] - V.tw[1]) * k; tgtY() } V.dist = nd; syncS(); req(); streamChk(450) }
@@ -135,6 +136,22 @@
   function bdEnd() { const S = V.S, d = V.bd; V.bd = null; if (!d) return; const b = S.E.mbr[d.i];
     if (b && JSON.stringify(d.c.before) !== JSON.stringify(b)) { if (d.k === 'h' && !(b[4] > 0)) { b[5] = b[6] = null } S.api.commit([S.api.modEnd(d.c)]); S.api.toast(d.k === 'h' ? (b[4] > 0 ? 'Paluba ' + String(b[4]).replace('.', ',') + ' m nad terénem.' : 'Most vede rovně mezi konci.') : 'Náběh ' + (d.k === 'r0' ? 'na začátku ' + b[5] : 'na konci ' + b[6]) + ' m.', 2200) }
     S.api.panel(); req() }
+
+  // ---------------------------------------------------------------- úchyty domu: ↕ výška zdí (na nejdelší fasádě) a ↕ střecha (na hřebeni)
+  function hInfo(i) { const b = V.S.E.houses[i]; if (!b) return null; const P = b[9]; let gs = 0, n = 0, cx = 0, cz = 0, bl = -1, bm = null;
+    for (let q = 0; q < P.length; q += 2) { gs += V.hs(P[q], P[q + 1]); n++; cx += P[q]; cz += P[q + 1]; const r = (q + 2) % P.length, l = Math.hypot(P[r] - P[q], P[r + 1] - P[q + 1]); if (l > bl) { bl = l; bm = [(P[q] + P[r]) / 2, (P[q + 1] + P[r + 1]) / 2] } }
+    cx /= n; cz /= n; const gm = gs / n, rise = MB.roofRise(b), g = b[1] && b[1] !== 2 ? MB.roofTris(b, b[3]) : null; let rx = cx, rz = cz;
+    if (g) { if (b[1] === 3) { let best = null; for (const p3 of g.R) if (!best || p3[1] > best[1]) best = p3; const F = g.F; rx = F.O[0]; rz = F.O[1]; if (best) { rx = rx * .4 + best[0] * .6; rz = rz * .4 + best[2] * .6 } } else { rx = g.F.O[0]; rz = g.F.O[1] } }
+    return { b, gm, wh: b[3] - gm, rise, pitch: MB.roofPitch(b), wx: bm[0], wz: bm[1], rx, rz, top: b[3] + (b[1] === 3 && g ? rise * .6 : rise) } }
+  function hHandles(i) { const m = hInfo(i); if (!m) return []; const H = [{ k: 'wh', x: m.wx, z: m.wz, y: m.b[3] }]; if (m.b[1]) H.push({ k: 'rf', x: m.rx, z: m.rz, y: m.top + .6 }); return H }
+  function hHandle(ox, oy) { const S = V.S, i = S.sel.i, R = S.tp ? 26 : 14; for (const q of hHandles(i)) { const p = proj(q.x, q.y, q.z); if (p && Math.hypot(p[0] - ox, p[1] - oy) < R) { const m = hInfo(i); V.bd = { k: q.k, i, c: S.api.modBegin('houses', i), m, x: q.x, z: q.z, y0: q.y, sx: ox, sy: oy, go: !S.tp, house: true }; return true } } return false }
+  function vertY(d, ox, oy) { const r = rayAt(ox, oy), cp = V.cam.position, nx = cp.x - Lx(d.x), nz = cp.z - Lz(d.z), nl = Math.hypot(nx, nz) || 1, ux = nx / nl, uz = nz / nl, den = r.direction.x * ux + r.direction.z * uz; if (Math.abs(den) < 1e-4) return null;
+    const t = ((Lx(d.x) - r.origin.x) * ux + (Lz(d.z) - r.origin.z) * uz) / den; return t < 0 ? null : r.origin.y + r.direction.y * t + V.y0 }
+  function hdMove(ox, oy) { const S = V.S, d = V.bd, b = S.E.houses[d.i]; if (!b) return; if (!d.go) { if (Math.hypot(ox - d.sx, oy - d.sy) < 8) return; d.go = true } const yw = vertY(d, ox, oy); if (yw == null) return; const m = d.m;
+    if (d.k === 'wh') { const wh = clamp(Math.round((m.wh + yw - d.y0) * 10) / 10, 2, 60); d.v = wh; S.api.houseSet(d.i, { wh }) }
+    else { const run = m.rise > .05 ? m.rise / Math.max(.05, Math.tan(m.pitch * PI / 180)) : 4, rise = Math.max(.2, m.rise + yw - d.y0), a = clamp(Math.round(Math.atan2(rise, run) * 180 / PI), 3, 70); d.v = a; S.api.houseSet(d.i, { rf: Object.assign({}, b[12] || {}, { a }) }) }
+    if (S.m3) changed([{ col: 'houses' }]); req() }
+  function hdEnd() { const S = V.S, d = V.bd; V.bd = null; const b = S.E.houses[d.i]; if (b && JSON.stringify(d.c.before) !== JSON.stringify(b)) { S.api.commit([S.api.modEnd(d.c)]); S.api.toast(d.k === 'wh' ? 'Výška zdí ' + String(d.v).replace('.', ',') + ' m.' : 'Sklon střechy ' + d.v + '°, hřeben ' + MB.roofRise(b).toFixed(1).replace('.', ',') + ' m nad zdmi.', 2200) } S.api.panel(); req() }
 
   // ================================================================ stavba scény (vrstvy)
   function imgData(img) { if (IMG && IMG.src === img.src) return IMG; const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const g = c.getContext('2d'); g.drawImage(img, 0, 0); IMG = { src: img.src, w: c.width, h: c.height, d: g.getImageData(0, 0, c.width, c.height).data }; return IMG }
@@ -258,10 +275,9 @@
       try { const geo = new THREE.ExtrudeGeometry(sh, { depth: yt - yb, bevelEnabled: false }); geo.rotateX(-PI / 2); geo.translate(0, yb - y0, 0); push(WAL, geo, Wc) } catch (e) { }
       if (rt === 0 || (rt === 2 && !(rh > 0))) { try { const geo = new THREE.ShapeGeometry(sh); geo.rotateX(-PI / 2); geo.translate(0, yt - y0 + .02, 0); push(ROF, geo, Rc.map(v => v * .9)) } catch (e) { } }
       else if (rt === 2) { try { const geo = new THREE.ExtrudeGeometry(sh, { depth: .05, bevelEnabled: true, bevelThickness: rh, bevelSize: ins, bevelOffset: -ins, bevelSegments: 1 }); geo.rotateX(-PI / 2); geo.translate(0, yt - y0 - .05, 0); push(ROF, geo, Rc) } catch (e) { } }
-      else if (rt === 1 && box) { const F = frame4(box), { L, Wd, ux, uz, vx, vz, O } = F, o = .45, rh2 = Math.min(rh + .6, Wd * .45), ye = yt - o * rh2 / (Wd / 2), yr = yt + rh2, pt = (a, bb, y) => [O[0] + ux * a + vx * bb - cx, y - y0, O[1] + uz * a + vz * bb - cz];
-        for (const s of [-1, 1]) { const e0 = pt(-L / 2 - o, s * (Wd / 2 + o), ye), e1 = pt(L / 2 + o, s * (Wd / 2 + o), ye), r1 = pt(L / 2 + o, 0, yr), r0 = pt(-L / 2 - o, 0, yr); tri(ROF, e0, e1, r1, Rc); tri(ROF, e0, r1, r0, Rc) }
-        for (const s of [-1, 1]) tri(WAL, pt(s * L / 2, -Wd / 2, yt), pt(s * L / 2, Wd / 2, yt), pt(s * L / 2, 0, yr), Wc);
-        if (b[11] === 'dom' || b[11] === 'dvg') boxAt(WAL, O[0] + ux * L * .22 + vx * Wd * .12, O[1] + uz * L * .22 + vz * Wd * .12, ux, uz, .7, .7, yt + rh2 * .4, yr + .9, lin(0x8a4c3a)) }
+      else if ((rt === 1 || rt === 3 || rt === 4) && box) { const G = MB.roofTris(b, yt), F = G.F, L3 = p3 => [p3[0] - cx, p3[1] - y0, p3[2] - cz];   // sedlová, pultová, stanová (sklon a hřeben z editoru)
+        for (let k = 0; k < G.R.length; k += 3) tri(ROF, L3(G.R[k]), L3(G.R[k + 1]), L3(G.R[k + 2]), Rc); for (let k = 0; k < G.W.length; k += 3) tri(WAL, L3(G.W[k]), L3(G.W[k + 1]), L3(G.W[k + 2]), Wc);
+        if (rt === 1 && (b[11] === 'dom' || b[11] === 'dvg')) boxAt(WAL, F.O[0] + F.ux * F.L * .22 + F.vx * F.Wd * .12, F.O[1] + F.uz * F.L * .22 + F.vz * F.Wd * .12, F.ux, F.uz, .7, .7, yt + G.rise * .4, G.top + .9, lin(0x8a4c3a)) }
       if (b[11] && box) preX(b, box, yt, gm, (...a) => boxAt(WAL, ...a)) });
     V.hR = { W: WAL, R: ROF };
     for (const Acc of [WAL, ROF]) { if (!Acc.p.length) continue; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(Acc.p, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(Acc.c, 3)); geo.computeVertexNormals();
@@ -345,7 +361,11 @@
     const pend = !want && V.hid && V.need && sel && (sel.k === V.hid.k) && sel.i === V.hid.i;   // puštěno, vrstva se teprve přestaví: duch zůstává
     if (so) { const k = sel.k;
       if (k === 'road' || k === 'farm') { const P = S.api.dens(so), hw = k === 'road' ? MB.rhw(so) + (so.sw ? MB.rsw(so) : 0) : so.t === 'o' ? 2.4 : 2; ribbonHL(P, hw); drape(P, .4, T.line); for (let j = 0; j < so.S.length - 1; j++)spr(T.ci, (so.S[j][0] + so.S[j + 1][0]) / 2, (so.S[j][1] + so.S[j + 1][1]) / 2, null, .8); so.S.forEach((p, j) => spr(sel.v === j ? T.sqOn : T.sq, p[0], p[1])) }
-      if (k === 'house') { houseGhost(so, ghost || pend); const P = pairs(so[9]); P.forEach((p, q) => spr(sel.v === q ? T.sqOn : T.sq, p[0], p[1])); rotH(spr, line, P3) }
+      if (k === 'house') { houseGhost(so, ghost || pend); const P = pairs(so[9]); for (let q = 0; q < P.length; q++) { const a = P[q], b = P[(q + 1) % P.length]; spr(T.ci, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, null, .8) } P.forEach((p, q) => spr(sel.v === q ? T.sqOn : T.sq, p[0], p[1])); rotH(spr, line, P3);
+        const m = hInfo(sel.i); if (m && !ghost) { const HH = hHandles(sel.i), pp = HH.map(q => proj(q.x, q.y, q.z)), close = HH.length > 1 && pp[0] && pp[1] && Math.hypot(pp[0][0] - pp[1][0], pp[0][1] - pp[1][1]) < (S.ph ? 150 : 120);
+          const fm = v => v.toFixed(1).replace('.', ','), lw = 'zdi ' + fm(m.wh) + ' m', lr = m.pitch.toFixed(0) + '° · ' + fm(m.rise) + ' m';
+          HH.forEach((q, k) => { line([P3(q.x, q.z, q.y - (q.k === 'wh' ? Math.min(2.5, m.wh * .4) : .6)), P3(q.x, q.z, q.y + .4)], T.lineO); spr(T.up, q.x, q.z, q.y, 1.6);
+            if (!close) txt(q.k === 'wh' ? lw : lr, q.x, q.z, q.y + Math.max(2.2, V.S.m3.mpp * 30)); else if (k === HH.length - 1) txt(lw + ' · ' + lr, q.x, q.z, q.y + Math.max(2.2, V.S.m3.mpp * 30)) }) } }
       if (k === 'fen') { const P = pairs(so[2]), hh = so[1] || MB.FEN[so[0] | 0].h; drape(P, .3, T.line); drape(P, hh, T.line); for (let q = 0; q < P.length - 1; q++)spr(T.ci, (P[q][0] + P[q + 1][0]) / 2, (P[q][1] + P[q + 1][1]) / 2, null, .8); P.forEach((p, q) => spr(sel.v === q ? T.sqOn : T.sq, p[0], p[1])) }
       if (k === 'obj') { const r = so[0] === 'tree' || so[0] === 'pine' ? 2.6 * (so[4] || 1) : Math.max(1, ((MB.OBJ[so[0]] && MB.OBJ[so[0]].col) || [.6, .6])[0] * (so[4] || 1) + .6); circ(so[1], so[2], r, T.line); if (ghost || pend) objGhost(so, P3); rotH(spr, line, P3) }
       if (k === 'park') { const K = MB.parkCorners(so); drape(K, .35, T.line, true); if (ghost) for (const q of MB.parkLay(so).lines) drape([[q[0], q[1]], [q[2], q[3]]], .3, T.line); rotH(spr, line, P3) }
@@ -372,9 +392,9 @@
   function objGhost(o, P3) { const C = (MB.OBJ[o[0]] && MB.OBJ[o[0]].col) || [.6, .6, 1.2], s = o[4] || 1, tr = o[0] === 'tree' || o[0] === 'pine' || o[0] === 'bush', geo = tr ? new THREE.SphereGeometry(2.4 * s * (o[0] === 'bush' ? .45 : 1), 10, 8) : new THREE.BoxGeometry(2 * C[0] * s, C[2] * s, 2 * C[1] * s), m = new THREE.Mesh(geo, V.tex.ghost);
     m.position.copy(P3(o[1], o[2], gW(o[1], o[2]) + (tr ? 4.5 * s : C[2] * s / 2))); m.rotation.y = o[3] || 0; m.renderOrder = 9; V.ov.add(m) }
   const TXC = new Map();
-  function txt(t, x, z, yw) { let m = TXC.get(t); if (!m) { const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d'); g.font = 'bold 34px system-ui'; const w = Math.min(250, g.measureText(t).width + 26); g.fillStyle = 'rgba(11,13,16,.86)'; g.beginPath(); g.roundRect ? g.roundRect((256 - w) / 2, 6, w, 52, 14) : g.rect((256 - w) / 2, 6, w, 52); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 128, 33);
+  function txt(t, x, z, yw) { let m = TXC.get(t); if (!m) { const c = document.createElement('canvas'), g0 = c.getContext('2d'); g0.font = 'bold 34px system-ui'; const tw = Math.ceil(g0.measureText(t).width), cw = Math.max(128, Math.min(1024, Math.pow(2, Math.ceil(Math.log2(tw + 34))))); c.width = cw; c.height = 64; const g = c.getContext('2d'); g.font = 'bold 34px system-ui'; const w = Math.min(cw - 6, tw + 26); g.fillStyle = 'rgba(11,13,16,.86)'; g.beginPath(); g.roundRect ? g.roundRect((cw - w) / 2, 6, w, 52, 14) : g.rect((cw - w) / 2, 6, w, 52); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, cw / 2, 33);
       const tx = new THREE.CanvasTexture(c); tx._keep = true; m = new THREE.SpriteMaterial({ map: tx, depthTest: false, depthWrite: false, sizeAttenuation: false, transparent: true }); m._keep = true; TXC.set(t, m); if (TXC.size > 60) { const [k0, m0] = TXC.entries().next().value; m0.map.dispose(); m0.dispose(); TXC.delete(k0) } }
-    const s = new THREE.Sprite(m), H = V.cv.clientHeight || 600, k = (V.S.ph ? 30 : 22) * 2 * TF / H; s.position.set(x - V.c[0], yw - V.y0, z - V.c[1]); s.scale.set(k * 4, k, 1); s.renderOrder = 13; V.ov.add(s) }
+    const s = new THREE.Sprite(m), H = V.cv.clientHeight || 600, k = (V.S.ph ? 30 : 22) * 2 * TF / H; s.position.set(x - V.c[0], yw - V.y0, z - V.c[1]); s.scale.set(k * m.map.image.width / 64, k, 1); s.renderOrder = 13; V.ov.add(s) }
   // schování původního prvku během tažení
   function hide(w) { const L = w.k === 'house' ? null : w.k === 'obj' ? V.oM && V.oM[w.i] : w.k === 'park' ? V.pM && V.pM[w.i] : w.k === 'ford' ? V.fM && V.fM[w.i] : null;
     if (w.k === 'house' && V.hR) { const sv = []; for (const Acc of [V.hR.W, V.hR.R]) { if (!Acc.geo) continue; const k = Acc.id.indexOf(w.i); if (k < 0) continue; const s0 = Acc.st[k], s1 = k + 1 < Acc.st.length ? Acc.st[k + 1] : Acc.geo.attributes.position.count, a = Acc.geo.attributes.position; const ys = new Float32Array(s1 - s0); for (let v = s0; v < s1; v++) { ys[v - s0] = a.getY(v); a.setY(v, -9999) } a.needsUpdate = true; sv.push([a, s0, ys]) } V.hid = { k: w.k, i: w.i, sv }; return }

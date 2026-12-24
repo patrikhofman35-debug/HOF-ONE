@@ -4941,12 +4941,9 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
       if(rt===0||(rt===2&&!(rh>0))){try{const g=new THREE.ShapeGeometry(sh).toNonIndexed();g.rotateX(-PI/2);g.translate(0,y1,0);const a=g.attributes.position;for(let i=0;i<a.count;i++){FL.p.push(a.getX(i),a.getY(i),a.getZ(i));FL.c.push(Rc[0]*.9,Rc[1]*.9,Rc[2]*.9)}}catch(e){}}
       else if(rt===2){try{const g=new THREE.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:true,bevelThickness:rh,bevelSize:ins,bevelOffset:-ins,bevelSegments:1});g.rotateX(-PI/2);g.translate(0,y1-.05,0);const n=g.index?g.toNonIndexed():g,a=n.attributes.position;
           for(let i=0;i<a.count;i++){RF.p.push(a.getX(i),a.getY(i),a.getZ(i));RF.u.push(a.getX(i)/1.6,(a.getZ(i)+a.getY(i)*1.3)/1.6);RF.c.push(Rc[0],Rc[1],Rc[2])}}catch(e){}}
-      else if(rt===1){const P=[0,1,2,3].map(i=>[box[i*2],box[i*2+1]]);let [A,B,Cc,Dd]=P;if(Math.hypot(B[0]-A[0],B[1]-A[1])<Math.hypot(Cc[0]-B[0],Cc[1]-B[1]))[A,B,Cc,Dd]=[B,Cc,Dd,A];
-        const L=Math.hypot(B[0]-A[0],B[1]-A[1]),Wd=Math.hypot(Dd[0]-A[0],Dd[1]-A[1]),ux=(B[0]-A[0])/L,uz=(B[1]-A[1])/L,vx=(Dd[0]-A[0])/Wd,vz=(Dd[1]-A[1])/Wd,o=.45,O=[(A[0]+Cc[0])/2,(A[1]+Cc[1])/2];
-        const rh2=Math.min(rh+.6,Wd*.45),ye=y1-o*rh2/(Wd/2),yr=y1+rh2,pt=(a,bb,y)=>[O[0]+ux*a+vx*bb,y,O[1]+uz*a+vz*bb],sl=Math.hypot(Wd/2+o,rh2+o*rh2/(Wd/2));
-        for(const s of[-1,1]){const e0=pt(-L/2-o,s*(Wd/2+o),ye),e1=pt(L/2+o,s*(Wd/2+o),ye),r1=pt(L/2+o,0,yr),r0=pt(-L/2-o,0,yr),uu=(L+2*o)/1.6;quad(RF,e0,e1,r1,r0,[[0,0],[uu,0],[uu,sl/1.6],[0,sl/1.6]],Rc)}
-        for(const s of[-1,1]){put(DT,[pt(s*L/2,-Wd/2,y1),pt(s*L/2,Wd/2,y1),pt(s*L/2,0,yr)],null,Wc)}
-        if(t===5&&((hh%3)===0||b[11]==='dom'||b[11]==='dvg'))boxD(DT,O[0]+ux*L*.22+vx*Wd*.12,O[1]+uz*L*.22+vz*Wd*.12,ux,uz,.7,.7,y1+rh2*.4,yr+.9,BRc)}
+      else if(rt===1||rt===3||rt===4){const G=window.MAPB&&MAPB.roofTris(b,y1);   // sedlová, pultová a stanová podle sklonu z editoru (mapbuild.js)
+        if(G){put(RF,G.R,G.RU,Rc);put(DT,G.W,null,Wc);const F=G.F,yr=G.top;
+          if(rt===1&&t===5&&((hh%3)===0||b[11]==='dom'||b[11]==='dvg'))boxD(DT,F.O[0]+F.ux*F.L*.22+F.vx*F.Wd*.12,F.O[1]+F.uz*F.L*.22+F.vz*F.Wd*.12,F.ux,F.uz,.7,.7,y1+G.rise*.4,yr+.9,BRc)}}
       if(b[11])try{preX(b,box,y1,gm,Wc)}catch(e){}}
     mesh(WL,wallMat,true);mesh(RF,new THREE.MeshStandardMaterial({map:ROOFT,vertexColors:true,roughness:.78,side:THREE.DoubleSide}),true);
     // stará radnice v severozápadním rohu Mírového náměstí: věž s hodinami a červenou střechou (podle panoramatu)

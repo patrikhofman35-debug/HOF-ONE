@@ -161,14 +161,57 @@
   MB.wallH = n => n <= 1 ? 3.6 : .6 + 2.8 * n;
   MB.floorsOf = (b, hs) => { const P = b[9]; let s = 0, n = 0; for (let i = 0; i < P.length; i += 2) { s += hs(P[i], P[i + 1]); n++ } const h = b[3] - s / n; return Math.max(1, Math.min(12, h < 4.4 ? 1 : Math.round((h - .6) / 2.8))) };
   // dům z půdorysu a vlastností: [typ, střecha, spodek, vršek zdí, výška střechy, barva zdí, barva střechy, odsazení valby, obdélník, půdorys, dvory]
+  // [12] = vlastnosti střechy {a: sklon ve stupních, r: 1 = hřeben napříč (podél kratší strany), f: 1 = pultová stoupá na druhou stranu}; bez a zůstává dosavadní tvar
   MB.house = function (hs, P, o) {
     o = o || {}; if (MB.area(P) < 0) { const Q = []; for (let i = P.length - 2; i >= 0; i -= 2)Q.push(P[i], P[i + 1]); P = Q }
     let s = 0, mn = 1e9, n = 0; for (let i = 0; i < P.length; i += 2) { const y = hs(P[i], P[i + 1]); s += y; if (y < mn) mn = y; n++ }
-    const gm = s / n, mr = MB.minRect(P), sh = Math.max(2, mr.w), rt = o.rt == null ? 2 : o.rt, fl = o.floors || 2;
-    const rh = rt === 0 ? 0 : Math.max(1.2, Math.min(4.8, sh * .38)), ins = rt === 2 ? Math.max(.6, Math.min(4.2, sh * .45)) : 1.3;
-    const out = [o.t || 5, rt, Math.round((mn - 1.5) * 10) / 10, Math.round((gm + MB.wallH(fl)) * 10) / 10, Math.round(rh * 10) / 10, o.wc != null ? o.wc : MB.WALLC[0], o.rc != null ? o.rc : MB.ROOFC[0], Math.round(ins * 100) / 100, mr.box, P.map(v => Math.round(v * 10) / 10), o.holes || []];
-    if (o.pre) out.push(o.pre); return out;
+    const gm = s / n, mr = MB.minRect(P), sh = Math.max(2, mr.w), rt = o.rt == null ? 2 : o.rt, fl = o.floors || 2, rf = o.rf ? Object.assign({}, o.rf) : null, a = rf && rf.a != null ? rf.a : null;
+    let rh = rt === 0 ? 0 : Math.max(1.2, Math.min(4.8, sh * .38)); const ins = rt === 2 ? Math.max(.6, Math.min(4.2, sh * .45)) : 1.3;
+    if (a != null && rt === 2) rh = Math.max(.2, Math.tan(a * Math.PI / 180) * ins);
+    const wh = o.wh != null ? Math.max(2, Math.min(60, o.wh)) : MB.wallH(fl);
+    const out = [o.t || 5, rt, Math.round((mn - 1.5) * 10) / 10, Math.round((gm + wh) * 10) / 10, Math.round(rh * 10) / 10, o.wc != null ? o.wc : MB.WALLC[0], o.rc != null ? o.rc : MB.ROOFC[0], Math.round(ins * 100) / 100, mr.box, P.map(v => Math.round(v * 10) / 10), o.holes || []];
+    if (o.pre || rf) out.push(o.pre || null); if (rf) { out.push(rf); if (a != null && rt !== 2) { const g = MB.roofTris(out, 0); if (g) out[4] = Math.round(g.rise * 10) / 10 } }
+    return out;
   };
+  // výška zdí domu nad průměrným terénem pod ním
+  MB.wallOf = (b, hs) => { const P = b[9]; let s = 0, n = 0; for (let i = 0; i < P.length; i += 2) { s += hs(P[i], P[i + 1]); n++ } return b[3] - s / n };
+  // ---------------------------------------------------------------- střechy
+  MB.RTN = ['Plochá', 'Sedlová', 'Valbová', 'Pultová', 'Stanová'];
+  MB.RDEF = [0, 38, 30, 12, 35];   // výchozí sklon ve stupních
+  // obdélník domu: osa u podél hřebene (delší strana, s r = 1 kratší), v napříč
+  MB.frameOf = function (box, across) { const P4 = [0, 1, 2, 3].map(i => [box[i * 2], box[i * 2 + 1]]); let [A, B, C, D] = P4;
+    const long = Math.hypot(B[0] - A[0], B[1] - A[1]) >= Math.hypot(C[0] - B[0], C[1] - B[1]); if (long === !!across)[A, B, C, D] = [B, C, D, A];
+    const L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, Wd = Math.hypot(D[0] - A[0], D[1] - A[1]) || 1;
+    return { L, Wd, ux: (B[0] - A[0]) / L, uz: (B[1] - A[1]) / L, vx: (D[0] - A[0]) / Wd, vz: (D[1] - A[1]) / Wd, O: [(A[0] + C[0]) / 2, (A[1] + C[1]) / 2] } };
+  // skutečný sklon střechy ve stupních (i u domů bez nastaveného sklonu)
+  MB.roofPitch = function (b) { const rt = b[1], rf = b[12] || {}; if (!rt) return 0; if (rf.a != null) return rf.a;
+    if (rt === 2) return Math.atan2(b[4] || 0, b[7] || 1) * 180 / Math.PI;
+    if (rt === 1 && b[8]) { const F = MB.frameOf(b[8], rf.r), rise = Math.min((b[4] || 0) + .6, F.Wd * .45); return Math.atan2(rise, F.Wd / 2) * 180 / Math.PI }
+    return MB.RDEF[rt] || 30 };
+  // výška hřebene nad zdmi
+  MB.roofRise = function (b) { const rt = b[1]; if (!rt) return 0; if (rt === 2) return b[4] || 0; const g = MB.roofTris(b, 0); return g ? g.rise : b[4] || 0 };
+  // sedlová, pultová a stanová střecha nad obdélníkem domu: trojúhelníky střechy (R + uv RU) a štítů / zdí (W); souřadnice [x, y, z], y od vršku zdí y1
+  MB.roofTris = function (b, y1) {
+    const rt = b[1], rf = b[12] || {}, box = b[8]; if (!box || !(rt === 1 || rt === 3 || rt === 4)) return null;
+    const F = MB.frameOf(box, rf.r), { L, Wd, ux, uz, vx, vz, O } = F, o = .45, tn = rf.a != null ? Math.tan(Math.max(2, Math.min(70, rf.a)) * Math.PI / 180) : null;
+    const pt = (a, c, y) => [O[0] + ux * a + vx * c, y, O[1] + uz * a + vz * c], R = [], RU = [], W = [], uu = (L + 2 * o) / 1.6;
+    const quad = (A, U, p, uv) => { for (const k of [0, 1, 2, 0, 2, 3]) { A.push(p[k]); if (U) U.push(uv[k]) } };
+    let rise, top;
+    if (rt === 1) { rise = tn != null ? Math.max(.3, Math.min(25, tn * Wd / 2)) : Math.min((b[4] || 0) + .6, Wd * .45); const k = rise / (Wd / 2), ye = y1 - o * k, yr = y1 + rise, sl = Math.hypot(Wd / 2 + o, rise + o * k) / 1.6;
+      for (const s of [-1, 1]) quad(R, RU, [pt(-L / 2 - o, s * (Wd / 2 + o), ye), pt(L / 2 + o, s * (Wd / 2 + o), ye), pt(L / 2 + o, 0, yr), pt(-L / 2 - o, 0, yr)], [[0, 0], [uu, 0], [uu, sl], [0, sl]]);
+      for (const s of [-1, 1]) W.push(pt(s * L / 2, -Wd / 2, y1), pt(s * L / 2, Wd / 2, y1), pt(s * L / 2, 0, yr)); top = yr }
+    else if (rt === 3) { rise = Math.max(.2, Math.min(20, (tn != null ? tn : Math.tan(MB.RDEF[3] * Math.PI / 180)) * Wd)); const k = rise / Wd, f = rf.f ? -1 : 1, sl = Math.hypot(Wd + 2 * o, rise + 2 * o * k) / 1.6;
+      quad(R, RU, [pt(-L / 2 - o, -f * (Wd / 2 + o), y1 - o * k), pt(L / 2 + o, -f * (Wd / 2 + o), y1 - o * k), pt(L / 2 + o, f * (Wd / 2 + o), y1 + rise + o * k), pt(-L / 2 - o, f * (Wd / 2 + o), y1 + rise + o * k)], [[0, 0], [uu, 0], [uu, sl], [0, sl]]);
+      quad(W, null, [pt(-L / 2, f * Wd / 2, y1), pt(L / 2, f * Wd / 2, y1), pt(L / 2, f * Wd / 2, y1 + rise), pt(-L / 2, f * Wd / 2, y1 + rise)]);
+      for (const s of [-1, 1]) W.push(pt(s * L / 2, -f * Wd / 2, y1), pt(s * L / 2, f * Wd / 2, y1), pt(s * L / 2, f * Wd / 2, y1 + rise)); top = y1 + rise }
+    else { rise = Math.max(.3, Math.min(25, (tn != null ? tn : Math.tan(MB.RDEF[4] * Math.PI / 180)) * Math.min(L, Wd) / 2)); const k = rise / (Math.min(L, Wd) / 2), ye = y1 - o * k, ap = pt(0, 0, y1 + rise);
+      const C = [pt(-L / 2 - o, -Wd / 2 - o, ye), pt(L / 2 + o, -Wd / 2 - o, ye), pt(L / 2 + o, Wd / 2 + o, ye), pt(-L / 2 - o, Wd / 2 + o, ye)];
+      for (let i = 0; i < 4; i++) { const a = C[i], c = C[(i + 1) % 4], e = Math.hypot(c[0] - a[0], c[2] - a[2]) / 1.6, h = Math.hypot((i % 2 ? L : Wd) / 2 + o, rise + o * k) / 1.6; R.push(a, c, ap); RU.push([0, 0], [e, 0], [e / 2, h]) } top = y1 + rise }
+    return { R, RU, W, rise, top, F };
+  };
+  // tvary půdorysu do obdélníku domu (u, v v rozsahu −1…1)
+  MB.SHAPES = { rect: [[-1, -1], [1, -1], [1, 1], [-1, 1]], L: [[-1, -1], [1, -1], [1, 0], [-.15, 0], [-.15, 1], [-1, 1]], T: [[-1, -1], [1, -1], [1, 0], [.3, 0], [.3, 1], [-.3, 1], [-.3, 0], [-1, 0]], U: [[-1, -1], [1, -1], [1, 1], [.4, 1], [.4, -.1], [-.4, -.1], [-.4, 1], [-1, 1]] };
+  MB.shapePts = function (box, kind) { const F = MB.frameOf(box, 0), S = MB.SHAPES[kind] || MB.SHAPES.rect, P = []; for (const [u, v] of S) P.push(F.O[0] + F.ux * u * F.L / 2 + F.vx * v * F.Wd / 2, F.O[1] + F.uz * u * F.L / 2 + F.vz * v * F.Wd / 2); return P };
   // předlohy domů: rozměry (délka × hloubka), patra, střecha, barvy; hra k nim přidá balkony, vchody, garáž, komín (b[11])
   MB.PRE = {
     pan: { n: 'Velký činžovní dům', ic: '🏢', L: 30, W: 12.5, fl: 5, rt: 2, wc: 0xf0e6d2, rc: 0xa8432b, d: '5 pater, valbová střecha, balkony, vchod se stříškou' },

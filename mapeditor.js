@@ -222,7 +222,11 @@
     const hnd = (x, z, on, round) => { const r = (S.ph ? 8 : 5) * px; ctx.fillStyle = on ? '#f2b632' : '#fff'; ctx.strokeStyle = '#0b0d10'; ctx.beginPath(); if (round) ctx.arc(x, z, r * .8, 0, 7); else ctx.rect(x - r, z - r, 2 * r, 2 * r); ctx.fill(); ctx.stroke() };
     const rotH = () => { const rh = rotHandle(); if (rh) { ctx.strokeStyle = '#27e0d0'; ctx.lineWidth = 1.5 * px; ctx.beginPath(); ctx.moveTo(rh[2], rh[3]); ctx.lineTo(rh[0], rh[1]); ctx.stroke(); hnd(rh[0], rh[1], false, true) } };
     if (so && isLine(sel.k)) { const P = so.S; for (let j = 0; j < P.length - 1; j++)hnd((P[j][0] + P[j + 1][0]) / 2, (P[j][1] + P[j + 1][1]) / 2, false, true); P.forEach((p, j) => hnd(p[0], p[1], sel.v === j)) }
-    if (so && sel.k === 'house') { const P = so[9]; ctx.strokeStyle = '#27e0d0'; ctx.lineWidth = 2.5 * px; flatPath(P, true); ctx.stroke(); for (let q = 0; q < P.length; q += 2)hnd(P[q], P[q + 1], sel.v === q >> 1); rotH() }
+    if (so && sel.k === 'house') { const P = so[9]; ctx.strokeStyle = '#27e0d0'; ctx.lineWidth = 2.5 * px; flatPath(P, true); ctx.stroke();
+      const G = MB.roofTris(so, 0); if (G) { const F = G.F, at = (u, v) => [F.O[0] + F.ux * u + F.vx * v, F.O[1] + F.uz * u + F.vz * v]; ctx.strokeStyle = hexs(so[6]); ctx.lineWidth = 2 * px; ctx.setLineDash([5 * px, 3 * px]); ctx.beginPath();
+        if (so[1] === 1) { const a = at(-F.L / 2, 0), b = at(F.L / 2, 0); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]) } else if (so[1] === 4) { const c = at(0, 0); for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = at(u * F.L / 2, v * F.Wd / 2); ctx.moveTo(c[0], c[1]); ctx.lineTo(q[0], q[1]) } } else { const f = (so[12] && so[12].f) ? -1 : 1, a = at(-F.L / 2, f * F.Wd / 2), b = at(F.L / 2, f * F.Wd / 2), m = at(0, 0), t = at(0, f * F.Wd * .4); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.moveTo(m[0], m[1]); ctx.lineTo(t[0], t[1]) }
+        ctx.stroke(); ctx.setLineDash([]) }
+      for (let q = 0; q < P.length; q += 2) { const r = (q + 2) % P.length; hnd((P[q] + P[r]) / 2, (P[q + 1] + P[r + 1]) / 2, false, true) } for (let q = 0; q < P.length; q += 2)hnd(P[q], P[q + 1], sel.v === q >> 1); rotH() }
     if (so && sel.k === 'fen') { const P = so[2]; for (let q = 0; q + 3 < P.length; q += 2)hnd((P[q] + P[q + 2]) / 2, (P[q + 1] + P[q + 3]) / 2, false, true); for (let q = 0; q < P.length; q += 2)hnd(P[q], P[q + 1], sel.v === q >> 1) }
     if (so && (sel.k === 'obj' || sel.k === 'park' || sel.k === 'ford')) rotH();
     if (so && sel.k === 'mbr') { hnd(so[0], so[1]); hnd(so[2], so[3]) }
@@ -284,10 +288,12 @@
     if (Math.abs(o) >= need) return { x, z, a }; return { x: nr.px + nx * side * need, z: nr.pz + nz * side * need, a } }
 
   // ---------------------------------------------------------------- domy: změny
+  // dům znovu z půdorysu a vlastností; výška zdí zůstává (o.wh nebo o.floors ji změní), střecha si drží sklon a hřeben (o.rf)
   function houseRebuild(i, o) {
-    const b = S.E.houses[i], fl = o.floors != null ? o.floors : MB.floorsOf(b, S.hs);
-    S.E.houses[i] = MB.house(S.hs, o.P || b[9], { t: o.t != null ? o.t : b[0], rt: o.rt != null ? o.rt : b[1], floors: fl, wc: o.wc != null ? o.wc : b[5], rc: o.rc != null ? o.rc : b[6], holes: o.holes || b[10], pre: o.pre !== undefined ? o.pre : b[11] });
+    const b = S.E.houses[i], wh = o.wh != null ? o.wh : o.floors != null ? MB.wallH(o.floors) : MB.wallOf(b, o.hs || S.hs);
+    S.E.houses[i] = MB.house(S.hs, o.P || b[9], { t: o.t != null ? o.t : b[0], rt: o.rt != null ? o.rt : b[1], wh, wc: o.wc != null ? o.wc : b[5], rc: o.rc != null ? o.rc : b[6], holes: o.holes || b[10], pre: o.pre !== undefined ? o.pre : b[11], rf: o.rf !== undefined ? o.rf : b[12] });
   }
+  const houseSet = (i, o) => { houseRebuild(i, o); draw() };   // živá změna bez zápisu do historie (3D úchyty)
   const movePts = (P, dx, dz) => P.map((v, q) => q & 1 ? v + dz : v + dx);
   const rotPts = (P, c, a) => { const co = Math.cos(a), si = Math.sin(a), o = []; for (let q = 0; q < P.length; q += 2) { const x = P[q] - c[0], z = P[q + 1] - c[1]; o.push(c[0] + x * co - z * si, c[1] + x * si + z * co) } return o };
 
@@ -313,7 +319,7 @@
     for (let j = j0; j <= j1; j++)for (let i = i0; i <= i1; i++) { const k = j * nw + i; if (A[k] !== st.bf[k]) { idx.push(k); bv.push(st.bf[k]); av.push(A[k]) } }
     if (!idx.length) return; const ch = [pm ? { op: 'pnt', idx: Int32Array.from(idx), b: Uint8Array.from(bv), a: Uint8Array.from(av), bb: st.bb } : { op: 'ter', idx: Int32Array.from(idx), b: Float32Array.from(bv), a: Float32Array.from(av), bb: st.bb }];
     if (!pm) { const old = tSamp(st.bf), bb = st.bb; S.E.houses.forEach((b, i) => { const P = b[9]; let hit = false; for (let q = 0; q < P.length && !hit; q += 2)if (P[q] > bb[0] - 3 && P[q] < bb[2] + 3 && P[q + 1] > bb[1] - 3 && P[q + 1] < bb[3] + 3) hit = true; if (!hit) return;
-      const c = modBegin('houses', i), fl = MB.floorsOf(b, old); houseRebuild(i, { floors: fl }); ch.push(modEnd(c)) }) }
+      const c = modBegin('houses', i); houseRebuild(i, { wh: MB.wallOf(b, old) }); ch.push(modEnd(c)) }) }
     commit(ch); if (S.ph) S.mouse = null; draw() }
   function strokeCancel() { const st = S.stroke; S.stroke = null; if (!st) return; const A = st.mode === 'paint' ? S.E.pnt.a : MB.hf(S.D); A.set(st.bf); if (st.mode === 'paint') paintUpd(st.bb); else reliefUpd(st.bb) }
 
@@ -350,7 +356,8 @@
         for (let q = 0; q + 3 < P.length; q += 2)if (near((P[q] + P[q + 2]) / 2, (P[q + 1] + P[q + 3]) / 2)) { const c = modBegin('fen', sel.i); P.splice(q + 2, 0, (P[q] + P[q + 2]) / 2, (P[q + 1] + P[q + 3]) / 2); sel.v = (q >> 1) + 1; S.drag = Object.assign(at, { k: 'fv', c, q: q + 2, ins: true }); draw(); return } }
       if (so && /house|obj|park|ford/.test(sel.k)) { const rh = rotHandle(); if (rh && near(rh[0], rh[1])) { const col = CK[sel.k];
         S.drag = Object.assign(at, { k: 'rot', c: modBegin(col, sel.i), a0: Math.atan2(z - rh[3], x - rh[2]), cen: [rh[2], rh[3]], P0: sel.k === 'house' ? so[9].slice() : null, H0: sel.k === 'house' ? (so[10] || []).map(h => h.slice()) : null, y0: sel.k === 'obj' ? (so[3] || 0) : sel.k === 'house' ? 0 : so[2] }); return } }
-      if (so && sel.k === 'house') { const P = so[9]; for (let q = 0; q < P.length; q += 2)if (near(P[q], P[q + 1])) { if (e.altKey && P.length > 6) { const c = modBegin('houses', sel.i); const NP = P.slice(); NP.splice(q, 2); houseRebuild(sel.i, { P: NP }); commit([modEnd(c)]); draw(); return } sel.v = q >> 1; S.drag = Object.assign(at, { k: 'hv', c: modBegin('houses', sel.i), q }); panel(); draw(); return } }
+      if (so && sel.k === 'house') { const P = so[9]; for (let q = 0; q < P.length; q += 2)if (near(P[q], P[q + 1])) { if (e.altKey && P.length > 6) { const c = modBegin('houses', sel.i); const NP = P.slice(); NP.splice(q, 2); houseRebuild(sel.i, { P: NP }); commit([modEnd(c)]); draw(); return } sel.v = q >> 1; S.drag = Object.assign(at, { k: 'hv', c: modBegin('houses', sel.i), q }); panel(); draw(); return }
+        for (let q = 0; q < P.length; q += 2) { const r = (q + 2) % P.length; if (near((P[q] + P[r]) / 2, (P[q + 1] + P[r + 1]) / 2)) { const c = modBegin('houses', sel.i); P.splice(q + 2, 0, (P[q] + P[r]) / 2, (P[q + 1] + P[r + 1]) / 2); sel.v = (q >> 1) + 1; S.drag = Object.assign(at, { k: 'hv', c, q: q + 2, ins: true }); draw(); return } } }
       if (so && sel.k === 'mbr') { for (const e2 of [0, 2]) if (near(so[e2], so[e2 + 1], S.m3 ? S.m3.bry(sel.i, e2) : null)) { S.drag = Object.assign(at, { k: 'mv', c: modBegin('mbr', sel.i), e: e2 }); return } }
       const prev = S.sel, p = selPick(x, z, ox, oy);
       // dotyk: nový výběr až po ťuknutí; tažení mimo vybraný prvek posouvá mapu (ať se při posouvání nic omylem nepřesune)
@@ -444,10 +451,10 @@
       if (d.k === 'pan') { if (d.tap && (d.mx || 0) < 10 && Date.now() - d.tap.t0 < 900) { if (d.tap.sel) { const prev = S.sel, p = selPick(d.tap.x, d.tap.z, d.tap.ox, d.tap.oy); S.sel = p; panel(); selChanged(prev, p) } else toolAct(d.tap.x, d.tap.z, d.tap.ox, d.tap.oy) } if (S.tp) S.mouse = null; draw(); return }
       if (d.ins && !d.go) { S.E[d.c.col][d.c.i] = clone(d.c.col, d.c.before); const o = S.E[d.c.col][d.c.i]; if (o && o.S) o._d = null; if (S.sel) S.sel.v = null; panel(); draw(); return }
       if (!d.go) { if (S.tp) S.mouse = null; panel(); draw(); return }
-      const fl0 = d.c && d.c.col === 'houses' ? MB.floorsOf(d.c.before, S.hs) : 0, same = () => JSON.stringify(d.c.before) === JSON.stringify(clone(d.c.col, S.E[d.c.col][d.c.i]));
+      const wh0 = d.c && d.c.col === 'houses' ? MB.wallOf(d.c.before, S.hs) : 0, same = () => JSON.stringify(d.c.before) === JSON.stringify(clone(d.c.col, S.E[d.c.col][d.c.i]));
       if (/rv|om|mv|fv|pm/.test(d.k)) { if (!same()) commit([modEnd(d.c)]) }
-      else if (d.k === 'hm') { if (d.moved) { houseRebuild(d.c.i, { floors: fl0 }); commit([modEnd(d.c)]) } }
-      else if (d.k === 'hv' || d.k === 'rot') { if (!same()) { if (d.c.col === 'houses') houseRebuild(d.c.i, { floors: fl0 }); commit([modEnd(d.c)]) } }
+      else if (d.k === 'hm') { if (d.moved) { houseRebuild(d.c.i, { wh: wh0 }); commit([modEnd(d.c)]) } }
+      else if (d.k === 'hv' || d.k === 'rot') { if (!same()) { if (d.c.col === 'houses') houseRebuild(d.c.i, { wh: wh0 }); commit([modEnd(d.c)]) } }
       if (S.tp) S.mouse = null; panel(); draw(); return }
     if (S.draw && S.draw.k === 'rect') { const a = S.draw.a, b = S.draw.b; S.draw = null; if (b && Math.abs(b[0] - a[0]) >= 3 && Math.abs(b[1] - a[1]) >= 3) { const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), z0 = Math.min(a[1], b[1]), z1 = Math.max(a[1], b[1]); newHouse([x0, z0, x1, z0, x1, z1, x0, z1]) } else toast('Dům natáhni tažením (aspoň 3 × 3 m).'); draw() }
     if (S.tp) S.mouse = null;
@@ -537,14 +544,38 @@
       P.append(h('div', hx('Body táhni myší, kruhový bod mezi nimi přidá nový, <kbd>Delete</kbd> smaže vybraný bod. Bahenní brod přidáš nástrojem ⛰ Terén → Brod.', 'Body táhni prstem, tažením kruhového bodu přidáš nový. Bahenní brod přidáš nástrojem ⛰ Terén → 🟤 Brod.'), 'hint'));
       if (s.v != null && s.v > 0 && s.v < r.S.length - 1) P.append(btn('✂ Rozdělit cestu v bodě', () => splitRoadAt(s)));
       P.append(btn('🗑 Smazat cestu', () => delSel())); return }
-    if (o && s.k === 'house') { const b = o, fl = MB.floorsOf(b, S.hs), ch = q => { const c = modBegin('houses', s.i); houseRebuild(s.i, q); commit([modEnd(c)]); panel(); draw() };
+    if (o && s.k === 'house') { const b = o, wh = MB.wallOf(b, S.hs), fl = MB.floorsOf(b, S.hs), rt = b[1], rf = b[12] || {}, pitch = MB.roofPitch(b), rise = MB.roofRise(b), F = MB.frameOf(b[8] || MB.minRect(b[9]).box, 0);
+      const ch = q => { const c = modBegin('houses', s.i); houseRebuild(s.i, q); commit([modEnd(c)]); panel(); draw() }, cur = () => S.E.houses[s.i];
+      // posuvník domu: mění dům živě z původního stavu, do historie jde jako jedna změna
+      const hr = (lab, min, max, step, get, apply, fmt) => { const w = h('div', null, 'rg'), r = h('input'), v = h('span', fmt(get())); r.type = 'range'; r.min = min; r.max = max; r.step = step; r.value = get(); let c = null;
+        r.oninput = () => { if (!c) c = modBegin('houses', s.i); houseRebuild(s.i, apply(+r.value, c.before)); v.textContent = fmt(+r.value); if (S.m3) S.m3.changed([{ col: 'houses' }]); draw() };
+        r.onchange = () => { if (c) { commit([modEnd(c)]); c = null } panel(); draw() }; w.append(r, v); return row(lab, w) };
+      const tr = (B, f) => { const G = MB.frameOf(B[8], 0), m = P => { const o = []; for (let q = 0; q < P.length; q += 2) { const dx = P[q] - G.O[0], dz = P[q + 1] - G.O[1], u = dx * G.ux + dz * G.uz, v = dx * G.vx + dz * G.vz, [u2, v2] = f(u, v); o.push(G.O[0] + G.ux * u2 + G.vx * v2, G.O[1] + G.uz * u2 + G.vz * v2) } return o };
+        return { P: m(B[9]), holes: (B[10] || []).map(m) } };
       P.append(h('h2', (b[11] && MB.PRE[b[11]] ? MB.PRE[b[11]].ic + ' ' + MB.PRE[b[11]].n : '🏠 Dům')), row('Druh', seg([[5, 'Dům'], [6, 'Veřejná'], [7, 'Garáž / hala']], b[0], v => ch({ t: v }))));
-      const n = h('input'); n.type = 'number'; n.min = 1; n.max = 12; n.value = fl; n.onchange = () => ch({ floors: Math.max(1, Math.min(12, +n.value || 1)) });
-      const dn = btn('−', () => ch({ floors: Math.max(1, fl - 1) })), upb = btn('+', () => ch({ floors: Math.min(12, fl + 1) })); dn.style.marginTop = upb.style.marginTop = '0'; const fw = h('div'); fw.style.display = 'flex'; fw.style.gap = '6px'; fw.append(dn, n, upb); P.append(row('Patra', fw));
-      P.append(row('Střecha', seg([[0, 'Plochá'], [1, 'Sedlová'], [2, 'Valbová']], b[1], v => ch({ rt: v }))), row('Fasáda', swatch(MB.WALLC, b[5], v => ch({ wc: v }))), row('Střecha', swatch(MB.ROOFC, b[6], v => ch({ rc: v }))));
-      P.append(row('Výška', `${MB.wallH(fl).toFixed(1)} m zdi + ${b[4]} m střecha`), row('Plocha', Math.abs(MB.area(b[9])).toFixed(0) + ' m²'));
+      // výška
+      P.append(h('h3', 'Výška'));
+      const n = h('input'); n.type = 'number'; n.min = 1; n.max = 15; n.value = fl; n.onchange = () => ch({ floors: Math.max(1, Math.min(15, +n.value || 1)) });
+      const dn = btn('−', () => ch({ floors: Math.max(1, fl - 1) })), upb = btn('+', () => ch({ floors: Math.min(15, fl + 1) })); dn.style.marginTop = upb.style.marginTop = '0'; const fw = h('div'); fw.style.display = 'flex'; fw.style.gap = '6px'; fw.append(dn, n, upb); P.append(row('Patra', fw));
+      P.append(hr('Výška zdí', 2, 45, .1, () => Math.round(wh * 10) / 10, v => ({ wh: v }), m1));
+      // střecha
+      P.append(h('h3', 'Střecha'), row('Tvar', seg(MB.RTN.map((t, k) => [k, t]), rt, v => ch({ rt: v }))));
+      if (rt) { P.append(hr('Sklon', 3, 70, 1, () => Math.round(pitch), (v, B) => ({ rf: Object.assign({}, B[12] || {}, { a: v }) }), v => v + '° · ' + m1(MB.roofRise(cur())).replace(' m', '') + ' m'));
+        if (rt === 1 || rt === 3) P.append(row('Hřeben', seg([[0, 'Podél delší'], [1, 'Napříč']], rf.r ? 1 : 0, v => ch({ rf: Object.assign({}, rf, { r: v }) }))));
+        if (rt === 3) P.append(btn('⇄ Sklon na druhou stranu', () => ch({ rf: Object.assign({}, rf, { f: rf.f ? 0 : 1 }) })));
+        if (rf.a != null) P.append(btn('Sklon podle velikosti domu', () => { const q = Object.assign({}, rf); delete q.a; ch({ rf: q }) })) }
+      P.append(row('Fasáda', swatch(MB.WALLC, b[5], v => ch({ wc: v }))), row('Barva', swatch(MB.ROOFC, b[6], v => ch({ rc: v }))));
+      P.append(row('Celkem', `${m1(wh)} zdi + ${m1(rise)} střecha = <b>${m1(wh + rise)}</b>`));
+      // tvar a natočení
+      P.append(h('h3', 'Tvar a natočení'));
+      const sh = h('div', null, 'seg'); for (const [k, t] of [['rect', '▭ Obdélník'], ['L', 'L'], ['T', 'T'], ['U', 'U']]) { const bb = h('button', t); bb.onclick = () => { const q = { P: MB.shapePts(b[8], k), holes: [] }; if (k !== 'rect' && (rt === 1 || rt === 3 || rt === 4)) q.rt = 2; ch(q); if (q.rt === 2) toast('Tvar ' + k + ': střecha je valbová, sedlová, pultová a stanová jdou jen na obdélník.', 3500) }; sh.appendChild(bb) } P.append(row('Půdorys', sh));
+      P.append(hr('Délka', 3, 150, .5, () => Math.round(F.L * 2) / 2, (v, B) => { const G = MB.frameOf(B[8], 0), k = v / G.L; return tr(B, (u, w) => [u * k, w]) }, m1),
+        hr('Šířka', 3, 80, .5, () => Math.round(F.Wd * 2) / 2, (v, B) => { const G = MB.frameOf(B[8], 0), k = v / G.Wd; return tr(B, (u, w) => [u, w * k]) }, m1),
+        hr('Natočení', -180, 180, 1, () => Math.round(Math.atan2(F.uz, F.ux) * 180 / Math.PI), (v, B) => { const G = MB.frameOf(B[8], 0), a = v * Math.PI / 180 - Math.atan2(G.uz, G.ux); return { P: rotPts(B[9], G.O, a), holes: (B[10] || []).map(hl => rotPts(hl, G.O, a)) } }, v => v + '°'));
+      P.append(row('Plocha', Math.abs(MB.area(b[9])).toFixed(0) + ' m² · rohů ' + (b[9].length / 2)));
       if (b[11] && MB.PRE[b[11]]) P.append(row('Doplňky', MB.PRE[b[11]].d), btn('Bez doplňků (obyčejný dům)', () => ch({ pre: null })));
-      P.append(h('div', hx('Táhni dům pro přesun, kruhový úchyt nad domem ho otočí, rohy tvar. <kbd>Alt</kbd>+klik na roh ho smaže.', 'Vybraný dům táhni prstem, kruhový úchyt nad ním ho otočí, rohy mění tvar. Ťukni na roh a 🗑 Roh ho smaže. ⧉ Kopie postaví stejný dům vedle.'), 'hint'), btn('⧉ Kopie domu', () => dupSel()), (S.m3 ? '' : btn('🧊 Upravit ve 3D', () => open3D(selCenter(s)))), btn('🗑 Smazat dům', () => delSel())); return }
+      P.append(h('div', S.m3 ? hx('Ve 3D táhni oranžové úchyty ↕: na fasádě mění výšku zdí, na střeše sklon. Čtverce jsou rohy, kroužky uprostřed stěn přidají roh, <kbd>Alt</kbd>+klik roh smaže. Dům táhni pro přesun, tyrkysový kroužek ho otočí.', 'Ve 3D táhni prstem oranžové úchyty ↕: na fasádě mění výšku zdí, na střeše sklon. Čtverce jsou rohy, kroužek uprostřed stěny přidá roh. Dům táhni pro přesun, tyrkysový kroužek ho otočí.')
+        : hx('Táhni dům pro přesun, kruhový úchyt nad domem ho otočí, čtverce jsou rohy a kroužky uprostřed stěn přidají roh. <kbd>Alt</kbd>+klik na roh ho smaže. Ve 🧊 3D jde výška zdí a sklon střechy táhnout úchyty.', 'Vybraný dům táhni prstem, kruhový úchyt nad ním ho otočí, čtverce jsou rohy, kroužek uprostřed stěny přidá roh. Ťukni na roh a 🗑 Roh ho smaže. Ve 🧊 3D jde výška a sklon střechy táhnout úchyty.'), 'hint'), btn('⧉ Kopie domu', () => dupSel()), (S.m3 ? '' : btn('🧊 Upravit ve 3D', () => open3D(selCenter(s)))), btn('🗑 Smazat dům', () => delSel())); return }
     if (o && s.k === 'obj') { const ch = f => { const c = modBegin('objs', s.i); f(o); commit([modEnd(c)]); draw() };
       P.append(h('h2', (OBJI[o[0]] || '') + ' ' + (MB.OBJ[o[0]] ? MB.OBJ[o[0]].n : o[0])));
       const sel = h('select'); for (const k in MB.OBJ) { const op = h('option', OBJI[k] + ' ' + MB.OBJ[k].n); op.value = k; if (k === o[0]) op.selected = true; sel.appendChild(op) } sel.onchange = () => { ch(o => o[0] = sel.value); panel() }; P.append(row('Druh', sel));
@@ -714,7 +745,7 @@
   window.addEventListener('orientationchange', () => setTimeout(resize, 250));
   window.addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = '' } });
   window.MAPED = S; S.api = { setTool, toolAct, panel, draw, save, open3D, set3D, drive, driveEnd, undo, redo, strokeBegin, strokeTo, strokeEnd, pick,   // pro 3D a testy
-    pDown, pMove, pUp, revertDrag, cancelDraw, dbl: onDbl, ent, dens, rotHandle, modBegin, modEnd, commit, toast, delSel };
+    pDown, pMove, pUp, revertDrag, cancelDraw, dbl: onDbl, ent, dens, rotHandle, modBegin, modEnd, commit, toast, delSel, houseSet, houseRebuild };
 
   (async () => {
     resize(); try { S.key = localStorage.getItem('hof.adminkey') || '' } catch (e) { }

@@ -1,7 +1,12 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.23.0';
+window.HOF_VERSION = '1.24.0';
 window.HOF_CHANGES = [
+  { v: '1.24.0', at: '2026-12-24T13:30:00+01:00', items: [
+    ['nove', 'Editor mapy, domy: výška zdí v metrech (posuvníkem nebo po patrech) a střecha plochá, sedlová, valbová, nově i pultová a stanová. Sklon střechy se nastavuje ve stupních a ukazuje výšku hřebene. Hřeben jde otočit podél delší strany nebo napříč, u pultové střechy jde přehodit, kam stoupá. Ve hře vypadají domy stejně jako v editoru.'],
+    ['nove', 'Ve 3D má vybraný dům oranžové úchyty ↕. Úchyt na fasádě mění výšku zdí, úchyt na střeše sklon, popisek ukazuje metry a úhel.'],
+    ['nove', 'Tvar domu: půdorys obdélník, L, T nebo U jedním ťuknutím, posuvníky pro délku, šířku a natočení. Kroužek uprostřed stěny přidá roh, v mapě shora i ve 3D. V mapě shora je u vybraného domu vidět hřeben střechy.'],
+    ['opravy', 'Dům si při přesunu, otočení, úpravě rohů i terénu drží nastavenou výšku zdí (dřív se zaokrouhlila na celá patra).']] },
   { v: '1.23.0', at: '2026-12-24T12:30:00+01:00', items: [
     ['nove', 'Editor mapy Broumova má přepínač 2D / 3D (tlačítko 🧊 nahoře nebo klávesa 3). Ve 3D fungují stejné nástroje jako v mapě shora: výběr, posouvání a otáčení domů, objektů, parkovišť a brodů, kreslení silnic, polních cest, plotů a domů, předlohy domů, mosty, štětec terénu a malování povrchu. Zpět, Znovu a Uložit fungují stejně.'],
     ['nove', 'Most ve 3D: oranžovým úchytem ↕ nad mostem táhneš výšku paluby, úchyty ◆ na koncích náběhů jejich délku. Při tažení domu, objektu nebo parkoviště ukazuje průhledný obrys, kam se postaví. Po puštění se změna hned ukáže ve 3D.'],
