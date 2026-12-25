@@ -357,8 +357,15 @@ var AIRSHOW = (function () {
     // W.cell: v okolí letadel na zemi a vrat přidá jejich kvádry
     const c0 = W.cell, tmp = []; S.dyn = [];
     W.cell = function (x, z) { const l = c0.call(W, x, z), D = S.dyn; if (!D.length) return l; let n = 0, any = false;
-      for (const d of D) { const dx = x - d.x, dz = z - d.z; if (dx * dx + dz * dz < d.r * d.r) { if (!any) { any = true; if (l) for (let i = 0; i < l.length; i++)tmp[n++] = l[i] } for (const i of d.ix) tmp[n++] = i } }
+      for (const d of D) { const dx = x - d.x, dz = z - d.z; if (dx * dx + dz * dz >= d.r * d.r) continue; let ix = d.ix; if (d.gr) { ix = d.gr.get((Math.floor(x / 2) + 16384) * 32768 + Math.floor(z / 2) + 16384); if (!ix) continue }
+        if (!any) { any = true; if (l) for (let i = 0; i < l.length; i++)tmp[n++] = l[i] } for (const i of ix) tmp[n++] = i }
       if (!any) return l; tmp.length = n; return tmp };
+    // W.ground: hromady hlíny z havárie C-17 (elipsoidy); původní terén zůstane v S.G0
+    { const g0 = W.ground; S.G0 = g0; S.G0w = W; CXC.m = []; CXC.on = false;
+      W.ground = function (x, z, y) { const h = g0.call(W, x, z, y); if (!CXC.on) return h; const ex = x - CXC.x, ez = z - CXC.z; if (ex * ex + ez * ez > CXC.r2) return h; let best = h, hit = null, gx = 0, gz = 0;
+        for (const m of CXC.m) { const dx = x - m.x, dz = z - m.z; if (dx * dx + dz * dz > m.R2) continue; const lx = (dx * m.c - dz * m.s) / m.sx, lz = (dx * m.s + dz * m.c) / m.sz, qq = lx * lx + lz * lz; if (qq >= 1) continue;
+          const sq = Math.sqrt(1 - qq), hm = m.y0 + m.sy * sq; if (hm > best) { best = hm; const k = -m.sy / Math.max(.22, sq), a = k * lx / m.sx, b = k * lz / m.sz; gx = a * m.c + b * m.s; gz = -a * m.s + b * m.c; hit = m } }
+        if (hit) { W.gx = gx; W.gz = gz } return best } }
     try { cxInit(W, G) } catch (e) { console.warn('c17x', e) }
     S.on = true; S.last = performance.now();
     const a0 = W.anim; W.anim = function (dt) { if (a0) a0(dt); try { tick(dt) } catch (e) { if (!S.err) { S.err = 1; console.warn('letový provoz', e) } } };
@@ -520,7 +527,9 @@ var AIRSHOW = (function () {
   // a volný sestupový koridor. Průběh: C-17 přilétá s hořícím levým vnitřním motorem a černou vlečkou kouře, klesá přes Broumov, dosedne na břicho,
   // ~220 m se smýká a stáčí, levé křídlo se utrhne a převalí, motory 1 a 4 odletí, vybuchne palivo, rozletí se trosky, zůstane brázda,
   // hoří a z vraku stoupá sloup kouře viditelný z celého města. Trup zůstane pomačkaný, ale v celku. Vrak leží do konce akce (30 min od začátku).
-  const CXE = { ev: null, plan: null, sk: 0 }, CXK = { SL: 6.2, LEN: 1800, R: 40 }; let MOBL = false, SMK = 1;
+  // G0 = terén bez hromad hlíny z havárie (W.ground je obalený, viz cxInit); poloha vraku a trosek se počítá z původního terénu
+  const G0 = (x, z) => S.G0 && S.G0w === S.W ? S.G0.call(S.W, x, z) : S.W.ground(x, z), CXC = { m: [], on: false, x: 0, z: 0, r2: 0 };
+  const CXE = { ev: null, plan: null, sk: 0 }, CXK = { SL: 6.2, LEN: 1800, R: 40, SK: 1.6 }; let MOBL = false, SMK = 1;
   function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
   function cxEv(ev, sk) { if (sk != null && isFinite(sk)) SRE.sk = sk; const e = ev && isFinite(ev.t0) ? { id: ev.id, t0: ev.t0 / 1000, seed: ev.seed >>> 0, win: ev.win || null } : null;
     if (!e && !CXE.ev) return; if (e && CXE.ev && e.id === CXE.ev.id && Math.abs(e.t0 - CXE.ev.t0) < .01) { CXE.ev.win = e.win; return } CXE.ev = e; CXE.plan = null }
@@ -532,7 +541,7 @@ var AIRSHOW = (function () {
     for (const f of D.f || []) add(f[0], f[1], 1); for (const o of D.obj || []) add(o[1], o[2], o[0] === 'tree' ? 1 : 5);
     for (const p of W.PARK || []) if (p) add(p[0], p[1], 100);
     CXG = { W, m, k }; return CXG }
-  function cxSite(seed) { const W = S.W, A = S.A, mb = W.miniBox || [-1500, 1500, -1100, 1100], r = rng(seed ^ 0x5bd1e995), G = cxGrid(), g = (x, z) => W.ground(x, z) - S.Y0;
+  function cxSite(seed) { const W = S.W, A = S.A, mb = W.miniBox || [-1500, 1500, -1100, 1100], r = rng(seed ^ 0x5bd1e995), G = cxGrid(), g = (x, z) => G0(x, z) - S.Y0;
     for (let k = 0; k < 2500; k++) { const x = mb[0] + 280 + r() * (mb[1] - mb[0] - 560), z = mb[2] + 280 + r() * (mb[3] - mb[2] - 560), h = r() * 2 * PI, side = r() < .5 ? -1 : 1;
       if (Math.abs(x - A.x) < 520 && Math.abs(z - A.z) < 820) continue;
       const fx = Math.cos(h), fz = -Math.sin(h), px = -fz, pz = fx; let ok = true, lo = 1e9, hi = -1e9, tr = 0, trR = 0;
@@ -552,21 +561,23 @@ var AIRSHOW = (function () {
   // trup po dopadu: zpomalování, stáčení na stranu utrženého křídla, náklon na levý bok
   function cxBody(P, T, o) { const S0 = P.site, u = clamp((T - P.tI) / CXK.SL, 0, 1), s = 218 * (1 - (1 - u) * (1 - u)), q = sm(u);
     o.x = S0.x + S0.fx * s + S0.px * 7 * q * q * S0.side; o.z = S0.z + S0.fz * s + S0.pz * 7 * q * q * S0.side; o.yaw = S0.h + .48 * q * S0.side;
-    const c = Math.cos(o.yaw), s2 = Math.sin(o.yaw), gr = (lx, lz) => S.W.ground(o.x + c * lx + s2 * lz, o.z - s2 * lx + c * lz), gn = gr(20, 0), gt = gr(-20, 0), gl = gr(0, -4), gd = gr(0, 4), g0 = S.W.ground(o.x, o.z);
-    o.pit = -.05 * Math.sin(PI * u) * (1 - u) - .012 + Math.atan((gn - gt) / 40); o.rol = .07 * Math.sin(u * 9) * (1 - u) - .055 * q + Math.atan((gl - gd) / 8); o.y = Math.min(g0, (gn + gt) / 2) - S.Y0; o.u = u; return o }
+    const c = Math.cos(o.yaw), s2 = Math.sin(o.yaw), gr = (lx, lz) => G0(o.x + c * lx + s2 * lz, o.z - s2 * lx + c * lz), gn = gr(20, 0), gt = gr(-20, 0), gl = gr(0, -4), gd = gr(0, 4), g0 = G0(o.x, o.z);
+    o.pit = -.05 * Math.sin(PI * u) * (1 - u) - .012 - .024 * q + Math.atan((gn - gt) / 40); o.rol = .07 * Math.sin(u * 9) * (1 - u) - .055 * q + Math.atan((gl - gd) / 8); o.y = Math.min(g0, (gn + gt) / 2) - S.Y0 - CXK.SK * sm(Math.min(1, u * 1.5)); o.u = u; return o }
   const cxM4 = new THREE.Matrix4(), cxQ = new THREE.Quaternion(), cxQ2 = new THREE.Quaternion(), cxE = new THREE.Euler(), cxV = new THREE.Vector3(), cxV2 = new THREE.Vector3(), cxS1 = new THREE.Vector3(1, 1, 1);
   function bodyMat(b, m) { cxE.set(b.rol, b.yaw, b.pit, 'YZX'); cxQ.setFromEuler(cxE); cxV.set(b.x, S.Y0 + b.y, b.z); return m.compose(cxV, cxQ, cxS1) }
   // utržené díly: [kdy po dopadu, doba letu, výška skoku, otočky, osa otáčení, klidová poloha v rámci trupu v klidu (x, z), natočení (yaw, rol, pit), výška středu]
-  const CXP = [null, [.9, 4.6, 7, 1, 'z', -10, -34, 2.3, .06, .03, 1.0], [.35, 3.6, 9, 3, 'z', 46, -17, 1.1, .4, .2, 1.25], [1.6, 3.3, 6, 2, 'z', 39, 23, -.7, -.5, .1, 1.25],
-    [2.4, 3.4, 5, 1, 'z', -24, 31, -2.6, .05, .02, .75], [3.0, 3.0, 4, 2, 'x', -54, -13, 1.2, .1, 0, .55], [.6, 2.4, 1.5, 0, 'z', 0, 0, .4, 0, .61, .55]];
+  const CXP = [null, [.9, 4.6, 7, 1, 'z', -10, -34, 2.3, .06, .03, .7], [.35, 3.6, 9, 3, 'z', 46, -17, 1.1, .4, .2, .9], [1.6, 3.3, 6, 2, 'z', 39, 23, -.7, -.5, .1, .9],
+    [2.4, 3.4, 5, 1, 'z', -24, 31, -2.6, .05, .02, .55], [3.0, 3.0, 4, 2, 'x', -54, -13, 1.2, .1, 0, .42], [.6, 2.4, 1.5, 0, 'z', 0, 0, .4, 0, .61, .45]];
   function cxPlan() { const ev = CXE.ev; if (!ev || !S.W || !PL.cx) return null; if (CXE.plan && CXE.plan.id === ev.id && CXE.plan.t0 === ev.t0) return CXE.plan;
     const site = cxSite(ev.seed); if (!site) return null; const P = { id: ev.id, t0: ev.t0, site, seed: ev.seed };
     P.fly = mkPath(site.wp, .37); P.tI = ev.t0 + P.fly.T; P.tRest = P.tI + CXK.SL; P.tEnd = ev.t0 + CXK.LEN; P.tBoom = P.tI + 1.4;
     P.rest = cxBody(P, P.tRest, {}); P.restM = bodyMat(P.rest, new THREE.Matrix4());
     // klidové polohy dílů
     P.pr = CXP.map((c, i) => { if (!c) return null; const b = i === 6 ? cxBody(P, P.tI + 1.1, {}) : P.rest, lx = i === 6 ? -14 : c[5], lz = i === 6 ? 0 : c[6], cs = Math.cos(b.yaw), sn = Math.sin(b.yaw), x = b.x + cs * lx + sn * lz, z = b.z - sn * lx + cs * lz;
-      cxE.set(c[8], b.yaw + c[7], c[9], 'YZX'); return { p: new THREE.Vector3(x, S.W.ground(x, z) + c[10], z), q: new THREE.Quaternion().setFromEuler(cxE) } });
-    CXE.plan = P; cxScene(P); return P }
+      cxE.set(c[8], b.yaw + c[7], c[9], 'YZX'); return { p: new THREE.Vector3(x, G0(x, z) + c[10], z), q: new THREE.Quaternion().setFromEuler(cxE) } });
+    CXE.plan = P; cxScene(P);
+    // kolize vraku se spočítají předem, mimo snímek s dopadem (polohy dílů v klidu jsou v plánu)
+    setTimeout(() => { try { const X = PL.cx; if (CXE.plan === P && !(X.col && X.col.id === P.id && X.col.t0 === P.t0)) cxCol(P) } catch (e) { } }, 1500); return P }
   function cxInfo() { const P = cxPlan(); if (!P) return null; const T = now(), b = T < P.tI ? P.fly.at(clamp(T - P.t0, 0, P.fly.T), {}) : cxBody(P, T, {});
     return { id: P.id, t0: P.t0, tI: P.tI, tRest: P.tRest, tEnd: P.tEnd, x: b.x, z: b.z, wx: P.rest.x, wz: P.rest.z, ix: P.site.x, iz: P.site.z, win: CXE.ev && CXE.ev.win, ph: T < P.t0 ? 'wait' : T < P.tI ? 'fly' : T < P.tRest ? 'slide' : T < P.tEnd ? 'down' : 'end' } }
 
@@ -617,7 +628,7 @@ var AIRSHOW = (function () {
           bu += .22 + .5 * Math.max(0, nz3(L.p[i] * .2, L.p[i + 1] * .3, L.p[i + 2] * .2)) + (L.p[i + 1] > 6 ? .25 * Math.max(0, Math.sin(L.p[i] * .9 + nz3(L.p[i + 2], 0, L.p[i]) * 2)) : 0); const k = 1 - .86 * clamp(bu, 0, 1); col[i] = k; col[i + 1] = k * .96; col[i + 2] = k * .92 }
         const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.BufferAttribute(p, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(L.u, 2)); ge.setAttribute('color', new THREE.BufferAttribute(col, 3)); ge.computeVertexNormals(); geos.push([ge, mt]) }
       const ctr = c === 0 ? new THREE.Vector3() : new THREE.Vector3(sx / sn, sy / sn, sz / sn);
-      for (const [ge, mt] of geos) { if (c) ge.translate(-ctr.x, -ctr.y, -ctr.z); const m = new THREE.Mesh(ge, mt); m.castShadow = true; m.receiveShadow = true; grp.add(m) }
+      for (const [ge, mt] of geos) { if (c) ge.translate(-ctr.x, -ctr.y, -ctr.z); const m = new THREE.Mesh(ge, mt); m.userData.hull = 1; m.castShadow = true; m.receiveShadow = true; grp.add(m) }
       grp.userData.ctr = ctr; grp.visible = false; grp.matrixAutoUpdate = false; out.push(grp) }
     // roztržené nosníky v kořeni levého křídla (na trupu i na utrženém křídle)
     { const mS = MS(0x3a3c3e, { metalness: .7, roughness: .5 }), r = rng(77); for (let i = 0; i < 9; i++) { const b = bxm(out[0], .12 + r() * .1, .1 + r() * .15, .9 + r() * 1.8, -4 + r() * 8, 7.0 + r() * .5 + ys, -3.9 - r() * .8, mS); b.rotation.set(r() - .5, r() - .5, 0) }
@@ -675,7 +686,7 @@ var AIRSHOW = (function () {
   // ---------------------------------------------------------------- scéna akce: letící C-17, vrak, trosky, brázda, ohniska
   function cxInit(W, G) { try { MOBL = typeof MOB !== 'undefined' && !!MOB } catch (e) { } SMK = MOBL ? .5 : 1; const C = HELI._c17Build(); C.g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false } }); C.ramp.rotation.z = -.672; C.door.rotation.z = -.435; if (C.ig) C.ig.visible = false; C.g.visible = false; G.add(C.g);
     const L = []; L.push(lamp(C.g, -11, 4.7, -26.3, 0xff2a2a, 1.4), lamp(C.g, -11, 4.7, 26.3, 0x22ff55, 1.4), lamp(C.g, -11.5, 4.7, -26.4, 0xffffff, 2.2, 1), lamp(C.g, -11.5, 4.7, 26.4, 0xffffff, 2.2, 1), lamp(C.g, -2, 8.2, 0, 0xff3020, 1.6, 2));
-    PL.cx = { g: C.g, lamps: L, boxes: [box(W, 26.5, 3, 3.4), box(W, 4.5, .9, 11), box(W, 3, 1.3, 1.3), box(W, 3, 1.3, 1.3), box(W, 3.2, .6, 5.5), box(W, 2.4, .4, 4.5), box(W, 3, .45, 2.6)], fire: mkPS(MOBL ? 260 : 420, true), smoke: mkPS(MOBL ? 700 : 1400, false), last: null, emA: {}, scene: null };
+    PL.cx = { g: C.g, lamps: L, pool: [], col: null, fire: mkPS(MOBL ? 260 : 420, true), smoke: mkPS(MOBL ? 700 : 1400, false), last: null, emA: {}, scene: null };
     G.add(PL.cx.fire.mesh, PL.cx.smoke.mesh); try { cxBuild() } catch (e) { console.warn('c17x vrak', e) } }   // model vraku se staví při načítání mapy (jinak by na začátku akce hra na chvíli zamrzla)
   function cxScene(P) { const X = PL.cx, G = S.G; if (X.scene) { for (const o of X.scene.objs) { G.remove(o); o.traverse(q => { if (q.geometry && !q.userData.keepG) q.geometry.dispose() }) } } const B = cxBuild(), objs = [];
     for (const p of B.parts) if (!p.parent) G.add(p);
@@ -688,7 +699,7 @@ var AIRSHOW = (function () {
     const strip = (pts, w0, w1, prof, mat) => { const pos = [], uv = [], idx = [], X5 = [-1, -.62, 0, .62, 1], H5 = [0, prof, prof * .2, prof, 0], U5 = [0, .25, .5, .75, 1]; let L = 0;
       for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nzv = dx / l, w = (w0 + (w1 - w0) * i / (pts.length - 1)) / 2;
         if (i) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); const k = Math.min(1, i / 4, (pts.length - 1 - i) / 3);
-        for (let j = 0; j < 5; j++) { const ww = w * (1 + .25 * Math.sin(i * 1.7 + j * 2.1) * Math.sin(i * .63 + j)), x = pts[i][0] + nx * ww * X5[j], z = pts[i][1] + nzv * ww * X5[j]; pos.push(x, S.W.ground(x, z) + .1 + H5[j] * k * (.75 + .25 * Math.sin(i * 2.3 + j)), z); uv.push(U5[j], L / 18) }
+        for (let j = 0; j < 5; j++) { const ww = w * (1 + .25 * Math.sin(i * 1.7 + j * 2.1) * Math.sin(i * .63 + j)), x = pts[i][0] + nx * ww * X5[j], z = pts[i][1] + nzv * ww * X5[j]; pos.push(x, G0(x, z) + .1 + H5[j] * k * (.75 + .25 * Math.sin(i * 2.3 + j)), z); uv.push(U5[j], L / 18) }
         if (i) { const q = (i - 1) * 5; for (let j = 0; j < 4; j++) { const a0 = q + j, b0 = q + j + 1, c0 = q + 5 + j, d0 = q + 6 + j; idx.push(a0, b0, c0, b0, d0, c0) } } }
       const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ge.setIndex(idx); ge.computeVertexNormals(); const m = new THREE.Mesh(ge, mat || mF); m.receiveShadow = true; m.visible = false; G.add(m); objs.push(m); return m };
     const bp = []; for (let i = 0; i <= 60; i++) { const b = cxBody(P, P.tI + i / 60 * CXK.SL, {}); bp.push([b.x - Math.cos(b.yaw) * 8, b.z + Math.sin(b.yaw) * 8]) } const fur = strip(bp, 9, 15, .6);
@@ -696,21 +707,27 @@ var AIRSHOW = (function () {
     // černý pruh od hořícího paliva v druhé půlce smyku
     const mSo = new THREE.MeshBasicMaterial({ color: 0x0b0a09, transparent: true, opacity: .42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, map: tex }), so = strip(bp.slice(28), 14, 22, 0, mSo);
     const mS = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, map: glowTex() });
-    const scorch = (x, z, r) => { const ge = new THREE.CircleGeometry(r, 20); ge.rotateX(-PI / 2); const a = ge.attributes.position; for (let i = 0; i < a.count; i++)a.setY(i, S.W.ground(x + a.getX(i), z + a.getZ(i)) + .09); const m = new THREE.Mesh(ge, mS); m.position.set(x, 0, z); m.visible = false; G.add(m); objs.push(m); return m };
+    const scorch = (x, z, r) => { const ge = new THREE.CircleGeometry(r, 20); ge.rotateX(-PI / 2); const a = ge.attributes.position; for (let i = 0; i < a.count; i++)a.setY(i, G0(x + a.getX(i), z + a.getZ(i)) + .09); const m = new THREE.Mesh(ge, mS); m.position.set(x, 0, z); m.visible = false; G.add(m); objs.push(m); return m };
     const sc = [scorch(P.rest.x, P.rest.z, 30), scorch(P.pr[1].p.x, P.pr[1].p.z, 22)];
     // hromady hlíny: před zmačkanou přídí, u motorů a u utrženého křídla
-    const mDirt = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 1, metalness: 0, flatShading: true }), hg = (() => { const g = new THREE.SphereGeometry(1, 18, 7, 0, 2 * PI, 0, PI / 2), a = g.attributes.position, cl = [], nz = (x, z) => Math.sin(x * 7.1 + z * 3.3) * Math.sin(z * 5.7 - x * 2.1) + .5 * Math.sin(x * 13.3 - z * 11.9);
+    const mDirt = new THREE.MeshStandardMaterial({ color: 0xc8c8c8, vertexColors: true, roughness: 1, metalness: 0 }), hg = (() => { const g = new THREE.SphereGeometry(1, 18, 7, 0, 2 * PI, 0, PI / 2), a = g.attributes.position, cl = [], nz = (x, z) => Math.sin(x * 7.1 + z * 3.3) * Math.sin(z * 5.7 - x * 2.1) + .5 * Math.sin(x * 13.3 - z * 11.9);
       for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), n = nz(x, z), f = 1 + .16 * n * (y > .02 ? 1 : .5); a.setXYZ(i, x * f, y * (1 + .3 * n) * (.75 + .25 * Math.min(1, y * 3)), z * f); const v = .075 + .018 * n + .035 * y; cl.push(v * 1.35, v, v * .62) }
       g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.computeVertexNormals(); return g })();
-    const mound = (x, z, sx, sy, sz, yw) => { const m = new THREE.Mesh(hg, mDirt); m.userData.mound = 1; m.position.set(x, S.W.ground(x, z) - .25, z); m.scale.set(sx, sy, sz); m.rotation.y = yw; m.receiveShadow = m.castShadow = true; m.visible = false; G.add(m); objs.push(m); return m };
+    CXC.m = []; const mound = (x, z, sx, sy, sz, yw) => { const m = new THREE.Mesh(hg, mDirt), y0 = G0(x, z) - .25; CXC.m.push({ x, z, y0, sx, sy: sy * .96, sz, c: Math.cos(yw), s: Math.sin(yw), R2: Math.pow(Math.max(sx, sz), 2) }); m.userData.mound = 1; m.position.set(x, y0, z); m.scale.set(sx, sy, sz); m.rotation.y = yw; m.receiveShadow = m.castShadow = true; m.visible = false; G.add(m); objs.push(m); return m };
     { const R = P.rest, c = Math.cos(R.yaw), s2 = Math.sin(R.yaw), mx = (lx, lz) => [R.x + c * lx + s2 * lz, R.z - s2 * lx + c * lz]; const a = mx(26.5, 0), b2 = mx(25, -6), c2 = mx(24, 6.5);
-      mound(a[0], a[1], 4.2, 2.1, 8, R.yaw); mound(b2[0], b2[1], 3, 1.3, 3.5, R.yaw + .5); mound(c2[0], c2[1], 2.6, 1.1, 3.2, R.yaw - .4);
-      for (const i of [2, 3, 1]) { const q = P.pr[i].p, e = new THREE.Euler().setFromQuaternion(P.pr[i].q, 'YZX'), d = i === 1 ? 6 : 3.4, f = (lx) => [q.x + Math.cos(e.y) * lx, q.z - Math.sin(e.y) * lx]; const m = f(d); mound(m[0], m[1], i === 1 ? 3.5 : 1.8, i === 1 ? 1 : .8, i === 1 ? 7 : 2.4, e.y) } }
+      mound(a[0], a[1], 4.8, 2.6, 8.6, R.yaw); mound(b2[0], b2[1], 3, 1.3, 3.5, R.yaw + .5); mound(c2[0], c2[1], 2.6, 1.1, 3.2, R.yaw - .4);
+      for (const i of [2, 3, 1]) { const q = P.pr[i].p, e = new THREE.Euler().setFromQuaternion(P.pr[i].q, 'YZX'), d = i === 1 ? 6 : 3.4, f = (lx) => [q.x + Math.cos(e.y) * lx, q.z - Math.sin(e.y) * lx]; const m = f(d); mound(m[0], m[1], i === 1 ? 3.5 : 1.8, i === 1 ? 1 : .8, i === 1 ? 7 : 2.4, e.y) }
+      // valy vytlačené zeminy podél zarytého trupu: kde se trup protíná s terénem (šířka trupu u země z jeho skutečného tvaru)
+      const hw = [new Float32Array(62), new Float32Array(62)], v = new THREE.Vector3(), B0 = cxBuild().parts[0];
+      for (const m of B0.children) if (m.userData.hull) { const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i += 2) { const X = a.getX(i), Z = a.getZ(i); if (Math.abs(Z) > 5 || X < -30 || X > 30) continue; v.set(X, a.getY(i), Z).applyMatrix4(P.restM); const h = v.y - G0(v.x, v.z); if (h < -.4 || h > .5) continue; const k = Math.floor(X + 31), sd = Z < 0 ? 0 : 1; if (Math.abs(Z) > hw[sd][k]) hw[sd][k] = Math.abs(Z) } }
+      const rb = rng(P.seed ^ 0x51ed27); for (let sd = 0; sd < 2; sd++) for (let X = -27 + rb() * 2; X < 27; X += 2.7 + rb() * 1.1) { const k = Math.floor(X + 31); let w = 0; for (let j = k - 2; j <= k + 2; j++) if (j >= 0 && j < 62) w = Math.max(w, hw[sd][j]); if (w < 1) continue;
+        const f = clamp((X + 8) / 30, 0, 1), sg = sd ? 1 : -1, sz = 1.8 + rb() * .7 + f * .8, m = mx(X, sg * (w + sz * .4)); mound(m[0], m[1], 3 + rb() * .9, .45 + .6 * f + rb() * .2, sz, R.yaw + (rb() - .5) * .16) } }
+    { let r2 = 0; CXC.x = P.rest.x; CXC.z = P.rest.z; for (const m of CXC.m) r2 = Math.max(r2, Math.hypot(m.x - CXC.x, m.z - CXC.z) + Math.max(m.sx, m.sz) + 1); CXC.r2 = r2 * r2 }
     // trosky: plechy, kusy konstrukce a vypadlý náklad; dráhy spočítané dopředu (let, odskok, sklouznutí), klid na zemi
     const r = rng(P.seed ^ 0x2c9277b5), col = new THREE.Color();
     const launch = (tl, lx, ly, lz, sp, up, side, sy) => { const b = cxBody(P, P.tI + tl, {}), cs = Math.cos(b.yaw), sn = Math.sin(b.yaw), x0 = b.x + cs * lx + sn * lz, z0 = b.z - sn * lx + cs * lz, y0 = b.y + ly, vx = cs * sp - sn * side, vz = -sn * sp - cs * side;
-      const yg = S.W.ground(x0 + vx * 1.5, z0 + vz * 1.5) - S.Y0 + sy / 2, t1 = (up + Math.sqrt(up * up + 19.6 * Math.max(0, y0 - yg))) / 9.8, v1 = Math.abs(up - 9.8 * t1) * .28, t2 = 2 * v1 / 9.8, hs = Math.hypot(vx, vz) || 1, h1 = hs * .45, ts = h1 / 9, ux = vx / hs, uz = vz / hs, dx = hs * t1 + h1 * t2 + h1 * ts / 2;
-      return { tl, x0, z0, y0, vx, vz, up, t1, t2, ts, h1, ux, uz, hs, yg: S.W.ground(x0 + ux * dx, z0 + uz * dx) - S.Y0 + sy / 2, ax: new THREE.Vector3(r() - .5, r() - .5, r() - .5).normalize(), w: 3 + r() * 10, yf: r() * 6.28 } };
+      const yg = G0(x0 + vx * 1.5, z0 + vz * 1.5) - S.Y0 + sy / 2, t1 = (up + Math.sqrt(up * up + 19.6 * Math.max(0, y0 - yg))) / 9.8, v1 = Math.abs(up - 9.8 * t1) * .28, t2 = 2 * v1 / 9.8, hs = Math.hypot(vx, vz) || 1, h1 = hs * .45, ts = h1 / 9, ux = vx / hs, uz = vz / hs, dx = hs * t1 + h1 * t2 + h1 * ts / 2;
+      return { tl, x0, z0, y0, vx, vz, up, t1, t2, ts, h1, ux, uz, hs, yg: G0(x0 + ux * dx, z0 + uz * dx) - S.Y0 + sy / 2, ax: new THREE.Vector3(r() - .5, r() - .5, r() - .5).normalize(), w: 3 + r() * 10, yf: r() * 6.28 } };
     const SL = CXK.SL, wingT = CXP[1][0], mkI = (geo, mat, N, gen) => { const m = new THREE.InstancedMesh(geo, mat, N); m.castShadow = true; m.visible = false; m.frustumCulled = false; G.add(m); objs.push(m); const D = []; for (let i = 0; i < N; i++) { const d = gen(i); D.push(d); col.setRGB(d.c[0], d.c[1], d.c[2]); m.setColorAt(i, col) } m.instanceColor.needsUpdate = true; return { m, D } };
     const grey = () => { const g = r(), v = .3 + r() * .14, d = .07 + r() * .12; return g < .3 ? [v * 1.06, v, v * .9] : g < .45 ? [.27 + r() * .05, .29 + r() * .05, .22 + r() * .04] : [d * 1.1, d, d * .85] };
     const NP = MOBL ? 200 : 330, plates = mkI(new THREE.BoxGeometry(1, 1, 1), MS(0xffffff, { roughness: .85, metalness: .05 }), NP, i => { const k = i / NP, sy = .04 + r() * .22; let d;
@@ -725,8 +742,8 @@ var AIRSHOW = (function () {
       return Object.assign(d, { sx: s * (1 + r() * .6), sy: s * .8, sz: s, c: CC[i % 4], w: 1 + r() * 4 }) });
     // rozlité hořící palivo podél dráhy smyku a u křídla; dodatečné výbuchy (pneumatiky, kyslík, zbytky paliva)
     const gf = []; for (let i = 0; i < (MOBL ? 9 : 15); i++) { const u = .12 + .86 * i / (MOBL ? 8 : 14), b = cxBody(P, P.tI + u * SL, {}), cs = Math.cos(b.yaw), sn = Math.sin(b.yaw), lx = -26 + r() * 30, lz = (r() < .5 ? -1 : 1) * (2 + r() * 8), x = b.x + cs * lx + sn * lz, z = b.z - sn * lx + cs * lz;
-      gf.push({ x, z, y: S.W.ground(x, z), t: P.tI + u * SL + .4 + r() * 2, d: 90 + r() * 280, f: .55 + r() * .5 }) }
-    { const q = P.pr[1].p; for (let i = 0; i < 3; i++) { const x = q.x + (r() - .5) * 18, z = q.z + (r() - .5) * 18; gf.push({ x, z, y: S.W.ground(x, z), t: P.tI + 2 + r(), d: 200 + r() * 200, f: .8 }) } }
+      gf.push({ x, z, y: G0(x, z), t: P.tI + u * SL + .4 + r() * 2, d: 90 + r() * 280, f: .55 + r() * .5 }) }
+    { const q = P.pr[1].p; for (let i = 0; i < 3; i++) { const x = q.x + (r() - .5) * 18, z = q.z + (r() - .5) * 18; gf.push({ x, z, y: G0(x, z), t: P.tI + 2 + r(), d: 200 + r() * 200, f: .8 }) } }
     for (const g of gf) sc.push(scorch(g.x, g.z, 3 + g.f * 3));
     const sx = [6, 11, 18, 29, 47, 73, 104].map((t, i) => ({ t: P.tI + t + r() * 2, i: [1, 0, 2, 3, 1, 4, 0][i], lx: (r() - .5) * 10 }));
     X.scene = { objs, fur, fw, so, sc, deb: plates.m, D: plates.D, insts: [plates, chunks, crates], gf, sx, P }; X.emA = {}; psClear(X.fire); psClear(X.smoke); X.warm = false; X.debDone = false }
@@ -739,7 +756,7 @@ var AIRSHOW = (function () {
   // ---------------------------------------------------------------- tik: poloha letadla / vraku, díly, trosky, oheň a kouř, kolize, zvuk
   const cxp = {}, cxb = {}, cxd = {}, cxQd = new THREE.Quaternion();
   function cxFlyState(T, o) { const P = CXE.plan; o = o || {}; if (!P || T < P.t0 || T > P.tI + .2) { o.x = 0; o.y = -999; o.z = 0; o.run = 0; o.thr = 0; return o } P.fly.at(clamp(T - P.t0, 0, P.fly.T), o); o.run = 1; o.thr = .55 + .3 * Math.sin(T * 7.3) * Math.sin(T * 2.1) + .1 * Math.sin(T * 23); return o }
-  function cxTick(T, dt, camp, ft, night) { const X = PL.cx; if (!X) return; const P = cxPlan(), W = S.W, Y0 = S.Y0, B = CXB, sce = X.scene;
+  function cxTick(T, dt, camp, ft, night) { const X = PL.cx; CXC.on = false; if (!X) return; const P = cxPlan(), W = S.W, Y0 = S.Y0, B = CXB, sce = X.scene;
     const hideAll = () => { X.g.visible = false; if (B) for (const p of B.parts) p.visible = false; if (sce) { for (const o of sce.objs) o.visible = false } X.fire.g.instanceCount = 0; X.smoke.g.instanceCount = 0 };
     if (!P || T < P.t0 - 1 || T > P.tEnd) { hideAll(); cxSnd(T, null, camp, dt); return }
     const wx = 2.2, wz = -1.1, sdt = Math.min(dt, .1);
@@ -755,6 +772,48 @@ var AIRSHOW = (function () {
     psStep(X.fire, sdt, wx, wz, true); psStep(X.smoke, sdt, wx, wz, true);
     cxSnd(T, P, camp, dt);
     soundTick('c17', X, T, camp, dt, cxFlyState) }
+  // kolize vraku podle skutečného tvaru: díly v klidu se rozloží na voxely (V m) v rámci natočeném jen kolem svislé osy, vnitřek trupu se vyplní,
+  // zasypané buňky se vynechají a sousední buňky se sloučí do kvádrů; kvádr se stáhne na skutečné body povrchu v něm. Vyhledání kvádrů přes mřížku 2 m.
+  function cxCol(P) { const X = PL.cx, B = cxBuild(), W = S.W, V = MOBL ? .75 : .6, out = [], t0 = performance.now(), INF = 1e9;
+    const mats = [P.restM]; for (let i = 1; i < B.parts.length; i++) mats.push(new THREE.Matrix4().compose(P.pr[i].p, P.pr[i].q, cxS1));
+    for (let pi = 0; pi < B.parts.length; pi++) { const M = mats[pi], e = M.elements, yaw = pi ? cxE.setFromQuaternion(P.pr[pi].q, 'YZX').y : P.rest.yaw, c = Math.cos(yaw), s = Math.sin(yaw), ox = e[12], oz = e[14];
+      // vrcholy trupu do rámce dílu
+      const L = []; let n3 = 0; for (const m of B.parts[pi].children) if (m.userData.hull) n3 += m.geometry.attributes.position.count * 3;
+      const Q = new Float32Array(n3); let q = 0, x0 = INF, x1 = -INF, y0 = INF, y1 = -INF, z0 = INF, z1 = -INF;
+      for (const m of B.parts[pi].children) if (m.userData.hull) { const a = m.geometry.attributes.position.array; for (let i = 0; i < a.length; i += 3) { const X0 = a[i], Y0v = a[i + 1], Z0 = a[i + 2], wx = e[0] * X0 + e[4] * Y0v + e[8] * Z0 + e[12], wy = e[1] * X0 + e[5] * Y0v + e[9] * Z0 + e[13], wz = e[2] * X0 + e[6] * Y0v + e[10] * Z0 + e[14], dx = wx - ox, dz = wz - oz, lx = dx * c - dz * s, lz = dx * s + dz * c;
+          Q[q++] = lx; Q[q++] = wy; Q[q++] = lz; if (lx < x0) x0 = lx; if (lx > x1) x1 = lx; if (wy < y0) y0 = wy; if (wy > y1) y1 = wy; if (lz < z0) z0 = lz; if (lz > z1) z1 = lz } }
+      if (!q) continue; x0 -= V; y0 -= V; z0 -= V; const NX = Math.ceil((x1 - x0) / V) + 2, NY = Math.ceil((y1 - y0) / V) + 2, NZ = Math.ceil((z1 - z0) / V) + 2, NC = NX * NY * NZ, id = (i, j, k) => (j * NZ + k) * NX + i;
+      const occ = new Uint8Array(NC), bb = new Float32Array(NC * 6); for (let i = 0; i < NC; i++) { bb[i * 6] = bb[i * 6 + 1] = bb[i * 6 + 2] = INF; bb[i * 6 + 3] = bb[i * 6 + 4] = bb[i * 6 + 5] = -INF }
+      const mark = (x, y, z) => { const i = Math.floor((x - x0) / V), j = Math.floor((y - y0) / V), k = Math.floor((z - z0) / V), o = id(i, j, k), b6 = o * 6; occ[o] = 1; if (x < bb[b6]) bb[b6] = x; if (y < bb[b6 + 1]) bb[b6 + 1] = y; if (z < bb[b6 + 2]) bb[b6 + 2] = z; if (x > bb[b6 + 3]) bb[b6 + 3] = x; if (y > bb[b6 + 4]) bb[b6 + 4] = y; if (z > bb[b6 + 5]) bb[b6 + 5] = z };
+      // povrch: body trojúhelníků po ≤ V/2
+      for (let t = 0; t < q; t += 9) { const ax = Q[t], ay = Q[t + 1], az = Q[t + 2], ux = Q[t + 3] - ax, uy = Q[t + 4] - ay, uz = Q[t + 5] - az, vx = Q[t + 6] - ax, vy = Q[t + 7] - ay, vz = Q[t + 8] - az,
+          l = Math.max(Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz), Math.hypot(ux - vx, uy - vy, uz - vz)), n = Math.max(1, Math.ceil(l / (V * .5)));
+        for (let a = 0; a <= n; a++) for (let b = 0; b <= n - a; b++) { const fa = a / n, fb = b / n; mark(ax + ux * fa + vx * fb, ay + uy * fa + vy * fb, az + uz * fa + vz * fb) } }
+      // vnitřek: v každém řezu x vyplnit, kam se zvenku nedostane (4 sousedé); roztržený bok zůstane jen skořepinou
+      const vis = new Uint8Array(NY * NZ), st = [];
+      for (let i = 0; i < NX; i++) { vis.fill(0); st.length = 0; for (let j = 0; j < NY; j++) for (const k of [0, NZ - 1]) st.push(j * NZ + k); for (let k = 0; k < NZ; k++) st.push(k, (NY - 1) * NZ + k);
+        while (st.length) { const g = st.pop(); if (vis[g] || occ[id(i, (g / NZ) | 0, g % NZ)]) continue; vis[g] = 1; const j = (g / NZ) | 0, k = g % NZ; if (j > 0) st.push(g - NZ); if (j < NY - 1) st.push(g + NZ); if (k > 0) st.push(g - 1); if (k < NZ - 1) st.push(g + 1) }
+        for (let g = 0; g < NY * NZ; g++) if (!vis[g]) { const j = (g / NZ) | 0, k = g % NZ, o = id(i, j, k); if (!occ[o]) { occ[o] = 2; const b6 = o * 6; bb[b6] = x0 + i * V; bb[b6 + 1] = y0 + j * V; bb[b6 + 2] = z0 + k * V; bb[b6 + 3] = bb[b6] + V; bb[b6 + 4] = bb[b6 + 1] + V; bb[b6 + 5] = bb[b6 + 2] + V } } }
+      // zasypané buňky pryč (pod terénem)
+      for (let i = 0; i < NX; i++) for (let k = 0; k < NZ; k++) { const lx = x0 + (i + .5) * V, lz = z0 + (k + .5) * V, gy = G0(ox + lx * c + lz * s, oz - lx * s + lz * c) + .05; for (let j = 0; j < NY; j++) { const o = id(i, j, k); if (occ[o] && bb[o * 6 + 4] < gy) occ[o] = 0 } }
+      // slučování: x, pak z, pak y
+      const used = new Uint8Array(NC), free = (i, j, k) => { const o = id(i, j, k); return occ[o] && !used[o] };
+      for (let j = 0; j < NY; j++) for (let k = 0; k < NZ; k++) for (let i = 0; i < NX; i++) { if (!free(i, j, k)) continue; let i2 = i, k2 = k, j2 = j;
+        while (i2 + 1 < NX && free(i2 + 1, j, k)) i2++;
+        z: while (k2 + 1 < NZ) { for (let a = i; a <= i2; a++) if (!free(a, j, k2 + 1)) break z; k2++ }
+        y: while (j2 + 1 < NY) { for (let b = k; b <= k2; b++) for (let a = i; a <= i2; a++) if (!free(a, j2 + 1, b)) break y; j2++ }
+        let b0 = INF, b1 = INF, b2 = INF, b3 = -INF, b4 = -INF, b5 = -INF;
+        for (let jj = j; jj <= j2; jj++) for (let kk = k; kk <= k2; kk++) for (let ii = i; ii <= i2; ii++) { const o = id(ii, jj, kk), b6 = o * 6; used[o] = 1; if (bb[b6] < b0) b0 = bb[b6]; if (bb[b6 + 1] < b1) b1 = bb[b6 + 1]; if (bb[b6 + 2] < b2) b2 = bb[b6 + 2]; if (bb[b6 + 3] > b3) b3 = bb[b6 + 3]; if (bb[b6 + 4] > b4) b4 = bb[b6 + 4]; if (bb[b6 + 5] > b5) b5 = bb[b6 + 5] }
+        const hx = Math.max(.15, (b3 - b0) / 2), hy = Math.max(.15, (b4 - b1) / 2), hz = Math.max(.15, (b5 - b2) / 2), lx = (b0 + b3) / 2, lz = (b2 + b5) / 2;
+        out.push([ox + lx * c + lz * s, (b1 + b4) / 2, oz - lx * s + lz * c, hx, hy, hz, yaw]) } }
+    // vypadlý náklad a kusy konstrukce leží na zemi (natočené jen kolem svislé osy)
+    const sce = X.scene; if (sce) for (const I of sce.insts.slice(1)) for (const d of I.D) { if (!debPose(d, 1e4, cxd)) continue; const geoK = I === sce.insts[1] ? .9 : .5; if (d.sy * geoK < .2) continue; out.push([cxd.x, S.Y0 + cxd.y, cxd.z, d.sx * geoK, d.sy * geoK, d.sz * geoK, d.yf]) }
+    // kvádry z bazénu (W.boxes je pevný seznam světa) + mřížka 2 m
+    const pool = X.pool || (X.pool = []); while (pool.length < out.length) pool.push(box(W, 0, 0, 0)); const gr = new Map();
+    for (let i = 0; i < pool.length; i++) { const b = W.boxes[pool[i]]; if (i >= out.length) { b.cy = -999; continue } const o = out[i]; b.hx = o[3]; b.hy = o[4]; b.hz = o[5]; setBox(W, pool[i], o[0], o[1], o[2], o[6]);
+      const cc = Math.abs(b.c), ss = Math.abs(b.s), ex = b.hx * cc + b.hz * ss + 1.1, ez = b.hx * ss + b.hz * cc + 1.1;
+      for (let gx = Math.floor((o[0] - ex) / 2); gx <= Math.floor((o[0] + ex) / 2); gx++) for (let gz = Math.floor((o[2] - ez) / 2); gz <= Math.floor((o[2] + ez) / 2); gz++) { const key = (gx + 16384) * 32768 + gz + 16384, a = gr.get(key); if (a) a.push(pool[i]); else gr.set(key, [pool[i]]) } }
+    X.col = { id: P.id, t0: P.t0, gr, n: out.length, ms: Math.round(performance.now() - t0) }; return X.col }
   function cxDown(P, T, dt, sdt, camp) { const X = PL.cx, B = cxBuild(), sce = X.scene, W = S.W, Y0 = S.Y0, tau = T - P.tI;
     // kdo přijde pozdě: kouř se „předehřeje“, aby sloup stál hned
     if (!X.warm) { X.warm = true; if (tau > 25) { const n = Math.min(160, Math.round(Math.min(tau, 60) / .25)); for (let i = 0; i < n; i++) { cxFires(P, T - (n - i) * .25, .25, true); psStep(X.smoke, .25, 2.2, -1.1, false); psStep(X.fire, .25, 2.2, -1.1, false) } } }
@@ -772,7 +831,8 @@ var AIRSHOW = (function () {
     if (tau < 30 || !X.debDone) { const m = new THREE.Matrix4(); for (const I of sce.insts) { I.m.visible = true; for (let i = 0; i < I.D.length; i++) { const d = I.D[i]; if (!debPose(d, tau - d.tl, cxd)) m.makeScale(0, 0, 0); else { if (cxd.ang < 0) { cxE.set(0, d.yf, 0); cxQ.setFromEuler(cxE) } else cxQ.setFromAxisAngle(d.ax, cxd.ang); cxV.set(cxd.x, Y0 + cxd.y, cxd.z); cxV2.set(d.sx, d.sy, d.sz); m.compose(cxV, cxQ, cxV2) } I.m.setMatrixAt(i, m) }
         I.m.instanceMatrix.needsUpdate = true } X.debDone = tau >= 30 } else for (const I of sce.insts) I.m.visible = true
     // kolize: trup, křídlo, motory (od zastavení)
-    if (tau > CXK.SL) { const bx = X.boxes; setBox(W, bx[0], b.x, Y0 + b.y + 2.6, b.z, b.yaw); for (let i = 1; i < bx.length; i++) { const R = P.pr[i]; cxE.setFromQuaternion(R.q, 'YZX'); setBox(W, bx[i], R.p.x, R.p.y, R.p.z, cxE.y) } S.dyn.push({ x: b.x, z: b.z, r: 70, ix: bx }) }
+    CXC.on = tau > CXK.SL - 1.2;
+    if (tau > CXK.SL) { const cl = X.col && X.col.id === P.id && X.col.t0 === P.t0 ? X.col : cxCol(P); S.dyn.push({ x: b.x, z: b.z, r: 400, gr: cl.gr }) }
     cxFires(P, T, sdt, false) }
   // ohně: dopad, utržení křídla, výbuch paliva, prach ze smyku, pak hořící vrak a sloup kouře (slábne)
   function cxFires(P, T, sdt, warm) { const X = PL.cx, B = cxBuild(), tau = T - P.tI, A = X.emA, Y0 = S.Y0, F = X.fire, Sm = X.smoke, rn = Math.random;
@@ -797,7 +857,7 @@ var AIRSHOW = (function () {
     const k = tau < 2 ? 0 : tau < 240 ? 1 : tau < 900 ? 1 - .65 * (tau - 240) / 660 : .35 - .2 * clamp((tau - 900) / 600, 0, 1);
     if (k <= 0) return; const R1 = P.pr[1], wl = [];
     { const m = new THREE.Matrix4().compose(R1.p, R1.q, cxS1); for (const z of [-4, 2, 7]) wl.push(cxV2.set(0, .5, z).applyMatrix4(m).clone()) }
-    const pts = [[wpt(0, 6.8, -3.6), 1, 1.4], [[wl[0].x, wl[0].y, wl[0].z], 1, 1], [[wl[1].x, wl[1].y, wl[1].z], .8, .6], [[wl[2].x, wl[2].y, wl[2].z], .6, .4], [wpt(-1, 4.6, 8.6), .5, .5], [wpt(19, 2.4, 0), .45, .4]];
+    const pts = [[wpt(0, 6.8, -3.6), 1, 1.4], [[wl[0].x, wl[0].y, wl[0].z], 1, 1], [[wl[1].x, wl[1].y, wl[1].z], .8, .6], [[wl[2].x, wl[2].y, wl[2].z], .6, .4], [wpt(-1, 4.6, 8.6), .5, .5], [wpt(18, 2.6, 0), .45, .4]];
     for (const [p, f, sm2] of pts) { const rf = 22 * k * f * sdt * (MOBL ? .6 : 1), rs = (5 * k + 1) * sm2 * sdt * SMK;
       for (let i = 0, n = Math.floor(rf) + (rn() < rf % 1 ? 1 : 0); i < n; i++) emit(F, p[0] + (rn() - .5) * 4 * f, p[1] + rn() * 1.5, p[2] + (rn() - .5) * 4 * f, (rn() - .5) * 1.5, 2.5 + rn() * 3.5, (rn() - .5) * 1.5, .7 + rn() * .9, 2 * f + 1, (5 + rn() * 4) * f + 1.5, .55, FC.y, FC.r, 2.5, .4);
       for (let i = 0, n = Math.floor(rs) + (rn() < rs % 1 ? 1 : 0); i < n; i++) emit(Sm, p[0] + (rn() - .5) * 3, p[1] + 3, p[2] + (rn() - .5) * 3, (rn() - .5) * 1.2, 5 + rn() * 3, (rn() - .5) * 1.2, 40 + rn() * 16, 7, 55 + rn() * 30, .8, FC.d, FC.g, .45, .04) } }
