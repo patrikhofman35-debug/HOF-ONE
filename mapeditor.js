@@ -5,12 +5,12 @@
   const MB = window.MAPB, $ = id => document.getElementById(id), cv = $('cv'), ctx = cv.getContext('2d');
   const S = { D: null, E: null, hs: null, img: null, key: '', dirty: false, src: '', v: { cx: -300, cz: -50, k: .35 }, tool: 'sel', sel: null, hist: [], fut: [], conf: [], ci: -1, ever: 0, bver: -1,
     rcls: 2, rsw: true, otype: 'lamp', osize: 1, hmode: 'dom', hfl: 2, hrt: 2, draw: null, drag: null, snap: null, mouse: null,
-    fst: 1, fh: null, pmode: 0, plamp: true, tmode: 'up', brR: 14, brK: .5, pval: 2, stroke: null, noRoad: [],
+    fst: 1, fh: null, pmode: 0, plamp: true, wt: 'r', wW: null, wD: null, tmode: 'up', brR: 14, brK: .5, pval: 2, stroke: null, noRoad: [],
     lay: { bg: 1, houses: 1, roads: 1, objs: 1, trees: 1, river: 1, labels: 1, sites: 1, park: 1, fence: 1, relief: 0, paint: 1 }, ph: false, sh: 'min', tp: false };
   const OBJI = { tree: '🌳', pine: '🌲', bush: '🌿', lamp: '💡', bench: '🪑', bin: '🗑', stop: '🚏', sign: '🚫', hydrant: '🧯', cone: '🔶', barrier: '🚧', car: '🚗', container: '📦', statue: '🗿' };
   const HT = { 5: 'Rodinný / bytový dům', 6: 'Veřejná budova', 7: 'Garáž / hala' }, HCOL = { 5: '#d8c6a6', 6: '#cfa3a0', 7: '#9aa2ac' };
-  const CK = { road: 'roads', farm: 'farm', house: 'houses', obj: 'objs', mbr: 'mbr', park: 'park', fen: 'fen', ford: 'ford' };
-  const KN = { road: 'Silnice', farm: 'Polní cesta', house: 'Dům', obj: 'Objekt', mbr: 'Most', park: 'Parkoviště', fen: 'Plot', ford: 'Brod' };
+  const CK = { road: 'roads', farm: 'farm', house: 'houses', obj: 'objs', mbr: 'mbr', park: 'park', fen: 'fen', ford: 'ford', wat: 'wat' };
+  const KN = { road: 'Silnice', farm: 'Polní cesta', house: 'Dům', obj: 'Objekt', mbr: 'Most', park: 'Parkoviště', fen: 'Plot', ford: 'Brod', wat: 'Voda' };
   const FARMN = { p: 'Polní cesta', o: 'Šotolinová cesta' }, FARMC = { p: '#9a7444', o: '#b8a27a' };
   const TMODE = [['up', '⬆ Zvednout'], ['down', '⬇ Snížit'], ['flat', '▬ Srovnat'], ['smooth', '≈ Vyhladit'], ['paint', '🎨 Povrch'], ['ford', '🟤 Brod']];
   const hexs = n => '#' + n.toString(16).padStart(6, '0');
@@ -26,6 +26,9 @@
   const segD = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1e-9; let t = ((x - ax) * dx + (z - az) * dz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; return [Math.hypot(ax + dx * t - x, az + dz * t - z), t, ax + dx * t, az + dz * t] };
   const cent = P => { let x = 0, z = 0; const n = P.length >> 1; for (let i = 0; i < n; i++) { x += P[2 * i]; z += P[2 * i + 1] } return [x / n, z / n] };
   const dens = r => r._d || (r._d = r.P0 || MB.densify(r.S, 2));
+  // voda: hustá osa (mezipaměť mimo objekt, ať se neukládá ani nekopíruje do historie)
+  const WD = new WeakMap(), wd = w => { let c = WD.get(w); if (!c) { c = MB.watDense(w); WD.set(w, c) } return c };
+  const wNew = () => S.wW != null ? S.wW : (MB.WAT[S.wt] || MB.WAT.r).hw || 1.5;
   const setDirty = () => { S.dirty = true; S.ever++; status() };
   const sm = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t) };
   const isLine = k => k === 'road' || k === 'farm';
@@ -49,6 +52,10 @@
   function redo() { const ch = S.fut.pop(); if (!ch) return; applyCh(ch, 1); S.hist.push(ch); S.sel = null; setDirty(); if (S.m3) S.m3.changed(ch); panel(); draw() }
   const modBegin = (col, i) => ({ col, i, op: 'mod', before: clone(col, S.E[col][i]) });
   const modEnd = c => { c.after = clone(c.col, S.E[c.col][c.i]); return c };
+  // změna koryta: terén z MB.watApply do mřížky a do historie
+  const terOp = t => ({ op: 'ter', idx: t.idx, b: t.b, a: t.a, bb: [t.bb[0] - 8, t.bb[1] - 8, t.bb[2] + 8, t.bb[3] + 8] });
+  function terApply(t) { if (!t.idx.length) return; const f = MB.hf(S.D); for (let q = 0; q < t.idx.length; q++)f[t.idx[q]] = t.a[q]; S.D._hfDirty = true; reliefUpd([t.bb[0] - 8, t.bb[1] - 8, t.bb[2] + 8, t.bb[3] + 8]) }
+  function watCommit(c) { const w = S.E.wat[c.i]; WD.delete(w); const t = MB.watApply(S.D, S.E.wat, [c.before], [w]); terApply(t); const ch = [modEnd(c)]; if (t.idx.length) ch.push(terOp(t)); commit(ch); panel(); draw() }
   function addEnt(col, val) { S.E[col].push(val); const i = S.E[col].length - 1; commit([{ col, i, op: 'add', after: clone(col, val) }]); return i }
   function delEnt(col, i) { const b = clone(col, S.E[col][i]); S.E[col].splice(i, 1); commit([{ col, i, op: 'del', before: b }]) }
   const ent = s => s && CK[s.k] && S.E[CK[s.k]] ? S.E[CK[s.k]][s.i] : null;
@@ -74,7 +81,7 @@
     const E = S.E; if (!E) return;
     $('st').textContent = 'Zdroj: ' + S.src + (S.dirty ? ' · neuložené změny' : ' · uloženo') + (S.D && S.D.savedAt ? ' · ' + new Date(S.D.savedAt).toLocaleString('cs-CZ') : '');
     const c = [1, 2, 3].map(k => E.roads.filter(r => r.cls === k).length);
-    $('bcnt').innerHTML = `silnice <b>${E.roads.length}</b> (1. tř. ${c[0]} · vedlejší ${c[1]} · uličky ${c[2]}) · polní cesty <b>${E.farm.length}</b> · domy <b>${E.houses.length}</b> · objekty <b>${E.objs.length}</b> · mosty ručně <b>${E.mbr.length}</b> · parkoviště <b>${E.park.length}</b> · ploty <b>${E.fen.length}</b> · brody <b>${E.ford.length}</b>`;
+    $('bcnt').innerHTML = `silnice <b>${E.roads.length}</b> (1. tř. ${c[0]} · vedlejší ${c[1]} · uličky ${c[2]}) · polní cesty <b>${E.farm.length}</b> · domy <b>${E.houses.length}</b> · objekty <b>${E.objs.length}</b> · mosty ručně <b>${E.mbr.length}</b> · parkoviště <b>${E.park.length}</b> · ploty <b>${E.fen.length}</b> · brody <b>${E.ford.length}</b> · voda <b>${(E.wat || []).length}</b>`;
     $('bcf').innerHTML = S.conf.length ? `<a id="cfA">⚠ zúžení u domů: ${S.conf.length}</a>` : '';
     const a = $('cfA'); if (a) a.onclick = cfNext;
     const cc = $('cfChip'); cc.classList.toggle('on', S.conf.length > 0); cc.textContent = '⚠ ' + S.conf.length;
@@ -105,7 +112,8 @@
     if (s.k === 'house') return cent(o[9]);
     if (s.k === 'obj' || s.k === 'park' || s.k === 'ford') return s.k === 'obj' ? [o[1], o[2]] : [o[0], o[1]];
     if (s.k === 'fen') return cent(o[2]);
-    if (s.k === 'mbr') return [(o[0] + o[2]) / 2, (o[1] + o[3]) / 2]; return null }
+    if (s.k === 'mbr') return [(o[0] + o[2]) / 2, (o[1] + o[3]) / 2];
+    if (s.k === 'wat') { if (o.t === 'l') return cent(o.S.flat()); const P = wd(o).P; return P[P.length >> 1] } return null }
   // vybraný prvek nesmí zůstat pod panelem
   function ensureVisible(x, z) { if (!S.ph) return;
     if (S.m3) { const land = isLand(); S.m3.ensure(x, z, land ? H : H - Math.max(0, sheetPx(S.sh) - 56), land ? W - (S.sh === 'min' ? 0 : $('side').offsetWidth) : W); return }
@@ -124,6 +132,8 @@
     const d = S.draw, s = S.sel, E = S.E, L = [], o = ent(s);
     if (d && (d.k === 'road' || d.k === 'fen')) L.push(['↶ Bod', () => { d.P.pop(); draw() }, '', !d.P.length], ['✕ Zrušit', cancelDraw, 'bad'], ['✓ Hotovo', d.k === 'fen' ? finishFence : finishRoad, 'pri', d.P.length < 2]);
     else if (d && d.k === 'poly') L.push(['↶ Roh', () => { d.P.pop(); draw() }, '', !d.P.length], ['✕ Zrušit', cancelDraw, 'bad'], ['✓ Hotovo', finishPoly, 'pri', d.P.length < 3]);
+    else if (d && (d.k === 'wat' || d.k === 'wpoly')) L.push(['↶ Bod', () => { d.P.pop(); draw() }, '', !d.P.length], ['✕ Zrušit', cancelDraw, 'bad'], ['✓ Hotovo', finishWat, 'pri', d.P.length < (d.k === 'wpoly' ? 3 : 2)]);
+    else if (o && s.k === 'wat' && s.v != null) L.push(['🗑 Bod', delSel, 'bad', o.S.length <= (o.t === 'l' ? 3 : 2)], ['✕', () => { s.v = null; panel(); draw() }]);
     else if (d && d.k === 'bridge') L.push(['✕ Zrušit most', cancelDraw, 'bad']);
     else if (o && isLine(s.k) && s.v != null) { const n = o.S.length; L.push(['🗑 Bod', delSel, 'bad', n <= 2]); if (s.v > 0 && s.v < n - 1) L.push(['✂ Rozdělit', () => splitRoadAt(s)]); L.push(['✕', () => { s.v = null; panel(); draw() }]) }
     else if (o && s.k === 'house' && s.v != null) L.push(['🗑 Roh', delSel, 'bad', o[9].length <= 6], ['✕', () => { s.v = null; draw() }]);
@@ -166,7 +176,15 @@
     if (L.paint) { const G = E.pnt; ctx.imageSmoothingEnabled = k < 1.2; ctx.drawImage(paintC(), G.x0 - G.c / 2, G.z0 - G.c / 2, G.nw * G.c, G.nh * G.c) }
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     // řeka
-    if (L.river && D.river) { const p = D.river.p, hw = D.river.hw; ctx.strokeStyle = '#3f86c9'; for (let i = 0; i < (p.length >> 1) - 1; i++) { ctx.lineWidth = 2 * hw[i]; ctx.beginPath(); ctx.moveTo(p[2 * i], p[2 * i + 1]); ctx.lineTo(p[2 * i + 2], p[2 * i + 3]); ctx.stroke() } }
+    if (L.river) E.wat.forEach((w, i) => { const on = isSel('wat', i), T = MB.WAT[w.t] || MB.WAT.r;
+      if (w.t === 'l') { if (!w.S || w.S.length < 3) return; polyPath(w.S, true); ctx.fillStyle = 'rgba(63,134,201,.88)'; ctx.fill(); ctx.strokeStyle = on ? '#27e0d0' : '#2a5f8f'; ctx.lineWidth = (on ? 2.5 : 1) * px; ctx.stroke(); return }
+      const dn = wd(w), P = dn.P; if (P.length < 2) return; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of P) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < z0) z0 = p[1]; if (p[1] > z1) z1 = p[1] } if (!vis(x0 - 20, z0 - 20, x1 + 20, z1 + 20)) return;
+      ctx.strokeStyle = T.col; for (let j = 0; j < P.length - 1; j++) { ctx.lineWidth = Math.max(2 * dn.hw[j], 1.5 * px); ctx.beginPath(); ctx.moveTo(P[j][0], P[j][1]); ctx.lineTo(P[j + 1][0], P[j + 1][1]); ctx.stroke() }
+      if (on) { ctx.strokeStyle = '#27e0d0'; ctx.lineWidth = 2 * px; polyPath(P); ctx.stroke() }
+      // šipky po proudu
+      if (k > .45) { ctx.strokeStyle = 'rgba(235,245,255,.8)'; ctx.lineWidth = Math.max(.25, 1.5 * px); const st = Math.max(40, 120 * px); let acc = st / 2;
+        for (let j = 0; j < P.length - 1; j++) { const sl = Math.hypot(P[j + 1][0] - P[j][0], P[j + 1][1] - P[j][1]); acc += sl; if (acc < st) continue; acc = 0; const ux = (P[j + 1][0] - P[j][0]) / (sl || 1), uz = (P[j + 1][1] - P[j][1]) / (sl || 1), a = Math.max(1.2, Math.min(dn.hw[j] * .8, 7 * px)), cx = P[j][0], cz = P[j][1];
+          ctx.beginPath(); ctx.moveTo(cx - ux * a - uz * a, cz - uz * a + ux * a); ctx.lineTo(cx, cz); ctx.lineTo(cx - ux * a + uz * a, cz - uz * a - ux * a); ctx.stroke() } } });
     // brody
     E.ford.forEach((f, i) => { if (!vis(f[0] - f[3], f[1] - f[3], f[0] + f[3], f[1] + f[3])) return; ctx.save(); ctx.translate(f[0], f[1]); ctx.rotate(f[2]);
       ctx.fillStyle = 'rgba(92,72,48,.85)'; ctx.beginPath(); ctx.ellipse(0, 0, f[3] / 2 * 1.3, f[4] / 2 * 1.3, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(96,120,128,.9)'; ctx.beginPath(); ctx.ellipse(0, 0, f[3] / 2 * .86, f[4] / 2 * .86, 0, 0, 7); ctx.fill();
@@ -228,20 +246,23 @@
         ctx.stroke(); ctx.setLineDash([]) }
       for (let q = 0; q < P.length; q += 2) { const r = (q + 2) % P.length; hnd((P[q] + P[r]) / 2, (P[q + 1] + P[r + 1]) / 2, false, true) } for (let q = 0; q < P.length; q += 2)hnd(P[q], P[q + 1], sel.v === q >> 1); rotH() }
     if (so && sel.k === 'fen') { const P = so[2]; for (let q = 0; q + 3 < P.length; q += 2)hnd((P[q] + P[q + 2]) / 2, (P[q + 1] + P[q + 3]) / 2, false, true); for (let q = 0; q < P.length; q += 2)hnd(P[q], P[q + 1], sel.v === q >> 1) }
+    if (so && sel.k === 'wat') { const P = so.S, nn = so.t === 'l' ? P.length : P.length - 1; for (let j = 0; j < nn; j++) { const q = P[(j + 1) % P.length]; hnd((P[j][0] + q[0]) / 2, (P[j][1] + q[1]) / 2, false, true) } P.forEach((p, j) => hnd(p[0], p[1], sel.v === j)) }
     if (so && (sel.k === 'obj' || sel.k === 'park' || sel.k === 'ford')) rotH();
     if (so && sel.k === 'mbr') { hnd(so[0], so[1]); hnd(so[2], so[3]) }
     // rozkreslené
     const dr = S.draw;
     if (dr && dr.k === 'road' && dr.P.length) { const fm = typeof S.rcls === 'string', C = fm ? { col: FARMC[S.rcls], hw: S.rcls === 'o' ? 2.4 : 2 } : MB.CLS[S.rcls], P = dr.P.concat(S.mouse ? [S.snap ? [S.snap[0], S.snap[1]] : S.mouse] : []); ctx.globalAlpha = .75; ctx.strokeStyle = C.col; ctx.lineWidth = 2 * C.hw; polyPath(P); ctx.stroke(); ctx.globalAlpha = 1; P.forEach(p => hnd(p[0], p[1])) }
     if (dr && dr.k === 'fen' && dr.P.length) { const P = dr.P.concat(S.mouse ? [S.snap ? [S.snap[0], S.snap[1]] : S.mouse] : []); ctx.strokeStyle = (MB.FEN[S.fst] || MB.FEN[0]).col; ctx.lineWidth = Math.max(.5, 3 * px); polyPath(P); ctx.stroke(); P.forEach(p => hnd(p[0], p[1])) }
+    if (dr && dr.k === 'wat' && dr.P.length) { const P = dr.P.concat(S.mouse ? [S.snap ? [S.snap[0], S.snap[1]] : S.mouse] : []); ctx.globalAlpha = .75; ctx.strokeStyle = (MB.WAT[dr.t] || MB.WAT.r).col; ctx.lineWidth = Math.max(2 * wNew(), 2 * px); polyPath(P); ctx.stroke(); ctx.globalAlpha = 1; dr.P.forEach(p => hnd(p[0], p[1])) }
+    if (dr && dr.k === 'wpoly' && dr.P.length) { const P = dr.P.concat(S.mouse ? [S.mouse] : []); ctx.fillStyle = 'rgba(63,134,201,.55)'; ctx.strokeStyle = '#27e0d0'; ctx.lineWidth = 2 * px; polyPath(P, true); ctx.fill(); ctx.stroke(); dr.P.forEach((p, q) => hnd(p[0], p[1], q === 0 && dr.P.length >= 3)) }
     if (dr && dr.k === 'rect' && dr.b) { const [a, b] = [dr.a, dr.b]; ctx.fillStyle = 'rgba(216,198,166,.6)'; ctx.strokeStyle = '#27e0d0'; ctx.lineWidth = 2 * px; ctx.beginPath(); ctx.rect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); ctx.fill(); ctx.stroke() }
     if (dr && dr.k === 'poly' && dr.P.length) { const P = dr.P.concat(S.mouse ? [S.mouse] : []); ctx.fillStyle = 'rgba(216,198,166,.6)'; ctx.strokeStyle = '#27e0d0'; ctx.lineWidth = 2 * px; polyPath(P, true); ctx.fill(); ctx.stroke(); dr.P.forEach(p => hnd(p[0], p[1])) }
     if (dr && dr.k === 'bridge' && dr.a) { const m = S.snap || S.mouse; ctx.strokeStyle = '#e07a2e'; ctx.lineWidth = 9; ctx.lineCap = 'butt'; ctx.globalAlpha = .7; ctx.beginPath(); ctx.moveTo(dr.a[0], dr.a[1]); if (m) ctx.lineTo(m[0], m[1]); ctx.stroke(); ctx.globalAlpha = 1; ctx.lineCap = 'round'; hnd(dr.a[0], dr.a[1]) }
-    if (S.snap && (S.tool === 'road' || S.tool === 'bridge' || S.tool === 'fence' || (S.drag && /rv|fv/.test(S.drag.k)))) { ctx.strokeStyle = '#27e0d0'; ctx.lineWidth = 2 * px; ctx.beginPath(); ctx.arc(S.snap[0], S.snap[1], (S.ph ? 14 : 8) * px, 0, 7); ctx.stroke() }
+    if (S.snap && (S.tool === 'road' || S.tool === 'bridge' || S.tool === 'fence' || S.tool === 'wat' || (S.drag && /rv|fv|wv/.test(S.drag.k)))) { ctx.strokeStyle = '#27e0d0'; ctx.lineWidth = 2 * px; ctx.beginPath(); ctx.arc(S.snap[0], S.snap[1], (S.ph ? 14 : 8) * px, 0, 7); ctx.stroke() }
     // štětec terénu
     if (S.tool === 'ter' && S.tmode !== 'ford' && S.mouse) { ctx.strokeStyle = S.tmode === 'paint' ? (MB.PNT[S.pval] ? MB.PNT[S.pval].col : '#fff') : '#f2b632'; ctx.lineWidth = 2 * px; ctx.beginPath(); ctx.arc(S.mouse[0], S.mouse[1], S.brR, 0, 7); ctx.stroke(); ctx.globalAlpha = .35; ctx.beginPath(); ctx.arc(S.mouse[0], S.mouse[1], S.brR * .5, 0, 7); ctx.stroke(); ctx.globalAlpha = 1 }
     // tažený bod na dotyku: kroužek kolem, ať je vidět i pod prstem
-    if (S.tp && S.drag && S.drag.go && /rv|hv|mv|fv/.test(S.drag.k) && S.mouse) { ctx.strokeStyle = 'rgba(242,182,50,.9)'; ctx.lineWidth = 2 * px; ctx.beginPath(); ctx.arc(S.mouse[0], S.mouse[1], 26 * px, 0, 7); ctx.stroke() }
+    if (S.tp && S.drag && S.drag.go && /rv|hv|mv|fv|wv/.test(S.drag.k) && S.mouse) { ctx.strokeStyle = 'rgba(242,182,50,.9)'; ctx.lineWidth = 2 * px; ctx.beginPath(); ctx.arc(S.mouse[0], S.mouse[1], 26 * px, 0, 7); ctx.stroke() }
     // měřítko
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const m = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(v => v * k > 70) || 1000; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(10, H - 30, m * k + 50, 22); ctx.fillStyle = '#fff'; ctx.fillRect(16, H - 16, m * k, 3); ctx.font = '12px system-ui'; ctx.textAlign = 'left'; ctx.fillText(m + ' m', 22 + m * k, H - 13);
   }
@@ -264,6 +285,8 @@
       E.farm.forEach((r, i) => { const P = dens(r), hw = Math.max(r.t === 'o' ? 2.4 : 2, 5 * px); for (let j = 0; j < P.length - 1; j++) { const d = segD(x, z, P[j][0], P[j][1], P[j + 1][0], P[j + 1][1])[0]; if (d < hw && (!best || d < best[0])) best = [d, i] } }); if (best) return { k: 'farm', i: best[1] } }
     for (let i = E.ford.length - 1; i >= 0; i--) if (MB.fordE(E.ford[i], x, z) < 1.3) return { k: 'ford', i };
     if (S.lay.park) for (let i = E.park.length - 1; i >= 0; i--) { const p = E.park[i], l = MB.parkL(p, x, z); if (Math.abs(l[0]) < p[3] / 2 && Math.abs(l[1]) < p[4] / 2) return { k: 'park', i } }
+    if (S.lay.river) for (let i = E.wat.length - 1; i >= 0; i--) { const w = E.wat[i]; if (w.t === 'l') { if (w.S && w.S.length >= 3 && MB.inPoly(x, z, w.S.flat())) return { k: 'wat', i }; continue }
+      const dn = wd(w), P = dn.P; for (let j = 0; j < P.length - 1; j++) if (segD(x, z, P[j][0], P[j][1], P[j + 1][0], P[j + 1][1])[0] < Math.max(dn.hw[j], 5 * px)) return { k: 'wat', i } }
     if (S.lay.houses) for (let i = E.houses.length - 1; i >= 0; i--) if (MB.inPoly(x, z, E.houses[i][9])) return { k: 'house', i };
     if (tb) return { k: 'obj', i: tb[1] };
     return null;
@@ -275,6 +298,10 @@
       const Q = dens(r); for (let j = 0; j < Q.length - 1; j++) { const s = segD(x, z, Q[j][0], Q[j][1], Q[j + 1][0], Q[j + 1][1]); if (s[0] < R && (!best || s[0] < best[2])) best = [s[2], s[3], s[0], i, false, col] } });
     return best;
   }
+  // konec potoka / řeky na ose jiného toku (soutok); skipI = index taženého toku
+  function snapWat(x, z, skipI) { const R = Math.max(2, (S.tp ? 22 : 11) * mpp()); let best = null;
+    S.E.wat.forEach((w, i) => { if (i === skipI || w.t === 'l') return; const P = wd(w).P; for (let j = 0; j < P.length - 1; j++) { const s = segD(x, z, P[j][0], P[j][1], P[j + 1][0], P[j + 1][1]); if (s[0] < R && (!best || s[0] < best[2])) best = [P[j][0] + (P[j + 1][0] - P[j][0]) * s[1], P[j][1] + (P[j + 1][1] - P[j][1]) * s[1], s[0]] } });
+    return best }
   // body plotů (konce a rohy) – plot jde napojit nebo uzavřít
   function snapFen(x, z, skipI) { const R = Math.max(1.5, (S.tp ? 22 : 11) * mpp()); let best = null;
     S.E.fen.forEach((f, i) => { if (i === skipI) return; const P = f[2]; for (let q = 0; q < P.length; q += 2) { const d = Math.hypot(P[q] - x, P[q + 1] - z); if (d < R && (!best || d < best[2])) best = [P[q], P[q + 1], d] } });
@@ -358,13 +385,19 @@
         S.drag = Object.assign(at, { k: 'rot', c: modBegin(col, sel.i), a0: Math.atan2(z - rh[3], x - rh[2]), cen: [rh[2], rh[3]], P0: sel.k === 'house' ? so[9].slice() : null, H0: sel.k === 'house' ? (so[10] || []).map(h => h.slice()) : null, y0: sel.k === 'obj' ? (so[3] || 0) : sel.k === 'house' ? 0 : so[2] }); return } }
       if (so && sel.k === 'house') { const P = so[9]; for (let q = 0; q < P.length; q += 2)if (near(P[q], P[q + 1])) { if (e.altKey && P.length > 6) { const c = modBegin('houses', sel.i); const NP = P.slice(); NP.splice(q, 2); houseRebuild(sel.i, { P: NP }); commit([modEnd(c)]); draw(); return } sel.v = q >> 1; S.drag = Object.assign(at, { k: 'hv', c: modBegin('houses', sel.i), q }); panel(); draw(); return }
         for (let q = 0; q < P.length; q += 2) { const r = (q + 2) % P.length; if (near((P[q] + P[r]) / 2, (P[q + 1] + P[r + 1]) / 2)) { const c = modBegin('houses', sel.i); P.splice(q + 2, 0, (P[q] + P[r]) / 2, (P[q + 1] + P[r + 1]) / 2); sel.v = (q >> 1) + 1; S.drag = Object.assign(at, { k: 'hv', c, q: q + 2, ins: true }); draw(); return } } }
+      if (so && sel.k === 'wat') { const P = so.S, cl = so.t === 'l';
+        for (let j = 0; j < P.length; j++)if (near(P[j][0], P[j][1])) { if (e.altKey && P.length > (cl ? 3 : 2)) { const c = modBegin('wat', sel.i); MB.watTouch(so); P.splice(j, 1); if (so.W) so.W.splice(j, 1); if (so.L) so.L.splice(j, 1); sel.v = null; watCommit(c); return } sel.v = j; S.drag = Object.assign(at, { k: 'wv', c: modBegin('wat', sel.i), j }); panel(); draw(); return }
+        const nn = cl ? P.length : P.length - 1; for (let j = 0; j < nn; j++) { const q = P[(j + 1) % P.length]; if (near((P[j][0] + q[0]) / 2, (P[j][1] + q[1]) / 2)) { const c = modBegin('wat', sel.i); MB.watTouch(so); const j2 = (j + 1) % P.length;
+          P.splice(j + 1, 0, [(P[j][0] + q[0]) / 2, (P[j][1] + q[1]) / 2]); if (so.W) so.W.splice(j + 1, 0, (so.W[j] + so.W[j2]) / 2); if (so.L) so.L.splice(j + 1, 0, (so.L[j] + so.L[j2]) / 2); WD.delete(so); sel.v = j + 1; S.drag = Object.assign(at, { k: 'wv', c, j: j + 1, ins: true }); draw(); return } } }
       if (so && sel.k === 'mbr') { for (const e2 of [0, 2]) if (near(so[e2], so[e2 + 1], S.m3 ? S.m3.bry(sel.i, e2) : null)) { S.drag = Object.assign(at, { k: 'mv', c: modBegin('mbr', sel.i), e: e2 }); return } }
       const prev = S.sel, p = selPick(x, z, ox, oy);
       // dotyk: nový výběr až po ťuknutí; tažení mimo vybraný prvek posouvá mapu (ať se při posouvání nic omylem nepřesune)
-      if (S.tp && !(p && prev && p.k === prev.k && p.i === prev.i && /house|obj|park|ford/.test(p.k))) { S.drag = { k: 'pan', sx: ox, sz: oy, cx: S.v.cx, cz: S.v.cz, go: true, mx: 0, tap: { x, z, ox, oy, t0: Date.now(), sel: 1 } }; return }
+      const lake = p && p.k === 'wat' && E.wat[p.i] && E.wat[p.i].t === 'l', again = p && prev && p.k === prev.k && p.i === prev.i;
+      if (S.tp && !(again && (/house|obj|park|ford/.test(p.k) || lake))) { S.drag = { k: 'pan', sx: ox, sz: oy, cx: S.v.cx, cz: S.v.cz, go: true, mx: 0, tap: { x, z, ox, oy, t0: Date.now(), sel: 1 } }; return }
       S.sel = p; panel(); selChanged(prev, p);
       if (p && p.k === 'obj') S.drag = Object.assign(at, { k: 'om', c: modBegin('objs', p.i), x, z, o0: E.objs[p.i].slice() });
       else if (p && (p.k === 'park' || p.k === 'ford')) { const o = ent(p); S.drag = Object.assign(at, { k: 'pm', c: modBegin(CK[p.k], p.i), x, z, o0: o.slice() }) }
+      else if (lake && again) S.drag = Object.assign(at, { k: 'wm', c: modBegin('wat', p.i), x, z, S0: E.wat[p.i].S.map(q => q.slice()) });
       else if (p && p.k === 'house') S.drag = Object.assign(at, { k: 'hm', c: modBegin('houses', p.i), x, z, P0: E.houses[p.i][9].slice(), H0: (E.houses[p.i][10] || []).map(h => h.slice()), moved: false });
       else if (!p) S.drag = { k: 'pan', sx: ox, sz: oy, cx: S.v.cx, cz: S.v.cz, go: true };
       draw(); return;
@@ -393,6 +426,11 @@
       if (MB.PRE[S.hmode]) { const pr = MB.PRE[S.hmode], q = placeAlong(x, z, pr.W / 2), i = addEnt('houses', MB.preHouse(S.hs, S.hmode, q.x, q.z, q.a)); S.sel = { k: 'house', i }; panel(); if (S.ph) setSheet('mid'); draw(); toast(pr.ic + ' ' + pr.n + ' postaven' + (S.hmode === 'pan' ? '' : '') + '. Táhni ho na místo, kruhový úchyt ho otočí.'); return }
       lastTap = now; if (!S.draw) { S.draw = { k: 'poly', P: [] }; if (S.ph) setSheet('min') }
       if (dbl && S.draw.P.length >= 3) { finishPoly(); return } S.draw.P.push([x, z]); draw(); return }
+    if (t === 'wat') { lastTap = now; const pl = S.wt === 'l', sp = pl ? null : snapWat(x, z, -1), p = sp ? [sp[0], sp[1]] : [x, z];
+      if (!S.draw) { S.draw = { k: pl ? 'wpoly' : 'wat', t: S.wt, P: [] }; if (S.ph) setSheet('min'); panel() }
+      if (dbl && S.draw.P.length >= (pl ? 3 : 2)) { finishWat(); return }
+      if (pl && S.draw.P.length >= 3 && Math.hypot(p[0] - S.draw.P[0][0], p[1] - S.draw.P[0][1]) < 10 * mpp() * (S.tp ? 2.2 : 1)) { finishWat(); return }   // klik na první roh rybník uzavře
+      const Lp = S.draw.P[S.draw.P.length - 1]; if (!Lp || Math.hypot(Lp[0] - p[0], Lp[1] - p[1]) > 1) S.draw.P.push(p); S.snap = S.tp ? sp : S.snap; if (S.draw.P.length === 2 && !pl || S.draw.P.length === 3 && pl) panel(); draw(); return }
     if (t === 'obj') { const yaw = 0, i = addEnt('objs', [S.otype, x, z, yaw, S.osize]); S.sel = { k: 'obj', i }; panel(); draw(); return }
     if (t === 'park') { const L = 32, Wd = 22, q = placeAlong(x, z, Wd / 2), i = addEnt('park', [Math.round(q.x * 10) / 10, Math.round(q.z * 10) / 10, Math.round(q.a * 1e4) / 1e4, L, Wd, S.pmode, S.plamp ? 1 : 0]); S.sel = { k: 'park', i }; panel(); if (S.ph) setSheet('mid'); draw(); toast('🅿 Parkoviště přidáno. Velikost a stání nastavíš v panelu, táhnutím ho posuneš.'); return }
     if (t === 'ter' && S.tmode === 'ford') { const nr = nearRoad(x, z, 12, true), a = nr ? Math.atan2(nr.tz, nr.tx) : 0; if (nr && nr.col === 'farm') { x = nr.px; z = nr.pz }   // (na polní cestě: brod přímo na ní)
@@ -428,6 +466,8 @@
       if (d.k === 'pan') { panMove(d, ox, oy); if (d.tap) d.mx = Math.max(d.mx, Math.hypot(ox - d.sx, oy - d.sz)) }
       else if (d.k === 'brush') { strokeTo(x, z); return }
       else if (d.k === 'rv') { const r = E[d.c.col][d.c.i], end = d.j === 0 || d.j === r.S.length - 1, sp = end ? snapAt(x, z, [d.c.col, d.c.i]) : null; S.snap = sp; r.S[d.j] = sp ? [sp[0], sp[1]] : [x, z]; delete r.P0; r._d = null }
+      else if (d.k === 'wv') { const w = E.wat[d.c.i]; if (!d.t) { MB.watTouch(w); d.t = 1 } const end = w.t !== 'l' && (d.j === 0 || d.j === w.S.length - 1), sp = end ? snapWat(x, z, d.c.i) : null; S.snap = sp; w.S[d.j] = sp ? [sp[0], sp[1]] : [x, z]; WD.delete(w) }
+      else if (d.k === 'wm') { const w = E.wat[d.c.i]; if (!d.t) { MB.watTouch(w); d.t = 1 } w.S = d.S0.map(q => [q[0] + x - d.x, q[1] + z - d.z]); WD.delete(w) }
       else if (d.k === 'fv') { const f = E.fen[d.c.i], sp = snapFen(x, z, d.c.i); S.snap = sp; f[2][d.q] = sp ? sp[0] : x; f[2][d.q + 1] = sp ? sp[1] : z }
       else if (d.k === 'om') { const o = E.objs[d.c.i]; o[1] = d.o0[1] + x - d.x; o[2] = d.o0[2] + z - d.z }
       else if (d.k === 'pm') { const o = E[d.c.col][d.c.i]; o[0] = d.o0[0] + x - d.x; o[1] = d.o0[1] + z - d.z }
@@ -438,8 +478,8 @@
         if (S.sel.k === 'house') { const b = E.houses[d.c.i]; b[9] = rotPts(d.P0, d.cen, a); b[10] = d.H0.map(h => rotPts(h, d.cen, a)) } else if (S.sel.k === 'obj') { E.objs[d.c.i][3] = d.y0 - a } else { E[d.c.col][d.c.i][2] = d.y0 + a } }
       draw(); return }
     if (S.draw && (S.draw.k === 'rect') && e.buttons) S.draw.b = [x, z];
-    if (!S.tp && (S.tool === 'road' || S.tool === 'bridge')) S.snap = snapAt(x, z, null); else if (!S.tp && S.tool === 'fence') S.snap = snapFen(x, z, -1); else if (!S.tp) S.snap = null;
-    if (S.draw || S.snap || S.tool === 'ter') draw();
+    if (!S.tp && (S.tool === 'road' || S.tool === 'bridge')) S.snap = snapAt(x, z, null); else if (!S.tp && S.tool === 'fence') S.snap = snapFen(x, z, -1); else if (!S.tp && S.tool === 'wat' && S.wt !== 'l') S.snap = snapWat(x, z, -1); else if (!S.tp) S.snap = null;
+    if (S.draw || S.snap || S.tool === 'ter' || S.tool === 'wat') draw();
   }
   const up = e => {
     ptrs.delete(e.pointerId); if (pinch) { if (ptrs.size < 2) pinch = null; if (S.tp) S.mouse = null; draw(); return }
@@ -449,10 +489,11 @@
     if (d) {
       if (d.k === 'brush') { strokeEnd(); return }
       if (d.k === 'pan') { if (d.tap && (d.mx || 0) < 10 && Date.now() - d.tap.t0 < 900) { if (d.tap.sel) { const prev = S.sel, p = selPick(d.tap.x, d.tap.z, d.tap.ox, d.tap.oy); S.sel = p; panel(); selChanged(prev, p) } else toolAct(d.tap.x, d.tap.z, d.tap.ox, d.tap.oy) } if (S.tp) S.mouse = null; draw(); return }
-      if (d.ins && !d.go) { S.E[d.c.col][d.c.i] = clone(d.c.col, d.c.before); const o = S.E[d.c.col][d.c.i]; if (o && o.S) o._d = null; if (S.sel) S.sel.v = null; panel(); draw(); return }
+      if (d.ins && !d.go) { S.E[d.c.col][d.c.i] = clone(d.c.col, d.c.before); const o = S.E[d.c.col][d.c.i]; if (o && o.S) o._d = null; if (o) WD.delete(o); if (S.sel) S.sel.v = null; panel(); draw(); return }
       if (!d.go) { if (S.tp) S.mouse = null; panel(); draw(); return }
       const wh0 = d.c && d.c.col === 'houses' ? MB.wallOf(d.c.before, S.hs) : 0, same = () => JSON.stringify(d.c.before) === JSON.stringify(clone(d.c.col, S.E[d.c.col][d.c.i]));
-      if (/rv|om|mv|fv|pm/.test(d.k)) { if (!same()) commit([modEnd(d.c)]) }
+      if (d.k === 'wv' || d.k === 'wm') { if (!same()) watCommit(d.c) }
+      else if (/rv|om|mv|fv|pm/.test(d.k)) { if (!same()) commit([modEnd(d.c)]) }
       else if (d.k === 'hm') { if (d.moved) { houseRebuild(d.c.i, { wh: wh0 }); commit([modEnd(d.c)]) } }
       else if (d.k === 'hv' || d.k === 'rot') { if (!same()) { if (d.c.col === 'houses') houseRebuild(d.c.i, { wh: wh0 }); commit([modEnd(d.c)]) } }
       if (S.tp) S.mouse = null; panel(); draw(); return }
@@ -462,19 +503,29 @@
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('pointerleave', () => { if (!S.tp && S.tool === 'ter' && !S.drag) { S.mouse = null; draw() } });
   cv.addEventListener('wheel', e => { e.preventDefault(); const [x, z] = s2w(e.offsetX, e.offsetY); S.v.k = Math.max(.05, Math.min(14, S.v.k * Math.exp(-e.deltaY * .0015))); S.v.cx = x - (e.offsetX - W / 2) / S.v.k; S.v.cz = z - (e.offsetY - H / 2) / S.v.k; draw() }, { passive: false });
-  function onDbl() { if (S.tool === 'road' && S.draw && S.draw.P.length >= 2) finishRoad(); else if (S.tool === 'fence' && S.draw && S.draw.P.length >= 2) finishFence(); else if (S.tool === 'house' && S.draw && S.draw.k === 'poly' && S.draw.P.length >= 3) finishPoly() }
+  function onDbl() { if (S.tool === 'wat' && S.draw && S.draw.P.length >= (S.draw.k === 'wpoly' ? 3 : 2)) finishWat(); else if (S.tool === 'road' && S.draw && S.draw.P.length >= 2) finishRoad(); else if (S.tool === 'fence' && S.draw && S.draw.P.length >= 2) finishFence(); else if (S.tool === 'house' && S.draw && S.draw.k === 'poly' && S.draw.P.length >= 3) finishPoly() }
   cv.addEventListener('dblclick', e => { if (S.tp) return; onDbl() });
 
   function finishRoad() { const P = S.draw.P; S.draw = null; if (P.length < 2 || MB.len(P) < 4) { toast('Cesta musí mít aspoň 4 m.'); draw(); return }
     let i, k; if (typeof S.rcls === 'string') { i = addEnt('farm', { t: S.rcls, S: P }); k = 'farm' } else { i = addEnt('roads', { cls: S.rcls, sw: S.rsw && S.rcls < 3, z19: false, S: P }); k = 'road' }
     S.sel = { k, i }; panel(); if (S.ph) { setSheet('mid'); const c = selCenter(S.sel); if (c) ensureVisible(c[0], c[1]) } draw(); toast(k === 'farm' ? FARMN[S.rcls] + ' přidána.' : 'Silnice přidána. Konce přichycené na jinou silnici tvoří křižovatku.') }
+  function finishWat() { const d = S.draw; S.draw = null; S.snap = null; if (!d) return; const pl = d.k === 'wpoly', P = d.P, T = MB.WAT[d.t] || MB.WAT.r;
+    if (pl ? P.length < 3 || Math.abs(MB.area(P.flat())) < 30 : P.length < 2 || MB.len(P) < 8) { toast(pl ? 'Rybník musí mít aspoň 3 rohy a 30 m².' : 'Tok musí mít aspoň 8 m.'); panel(); draw(); return }
+    const dd = Math.round((S.wD != null ? S.wD : T.d) * 10) / 10, w = pl ? { t: 'l', S: P, d: dd } : { t: d.t, S: P, W: P.map(() => wNew()), d: dd }, rev = MB.watOrient(S.D, w);
+    busy('Hloubím koryto…'); S.E.wat.push(w); const i = S.E.wat.length - 1, t = MB.watApply(S.D, S.E.wat, [], [w]); terApply(t); busy(null);
+    const ch = [{ col: 'wat', i, op: 'add', after: clone('wat', w) }]; if (t.idx.length) ch.push(terOp(t)); commit(ch);
+    S.sel = { k: 'wat', i }; panel(); if (S.ph) setSheet('mid'); draw();
+    toast(pl ? '🏞 Rybník přidán, hladina ' + (w.lv != null ? w.lv.toFixed(1) : '?') + ' m n. m. Dno je vyhloubené v terénu.' : T.ic + ' ' + T.n + ' přidán' + (d.t === 'r' ? 'a' : '') + (rev ? ' (proud teče od vyššího konce, směr jsem otočil)' : '') + '. Koryto je vyhloubené, mosty přes silnice se udělají při uložení.', 6000) }
   function finishFence() { const P = S.draw.P; S.draw = null; if (P.length < 2 || MB.len(P) < 2) { toast('Plot musí mít aspoň 2 m.'); draw(); return } const st = S.fst, h = S.fh != null ? S.fh : MB.FEN[st].h;
     const i = addEnt('fen', [st, h, P.flat().map(v => Math.round(v * 10) / 10)]); S.sel = { k: 'fen', i }; panel(); if (S.ph) setSheet('mid'); draw(); toast('Plot přidán (' + Math.round(MB.len(P)) + ' m). Kde ho kříží silnice nebo cesta, zůstane ve hře průjezd.') }
   function finishPoly() { const P = S.draw.P; S.draw = null; if (P.length < 3) return; newHouse(P.flat()) }
   function newHouse(P) { if (Math.abs(MB.area(P)) < 9) { toast('Dům je moc malý.'); return } const wc = MB.WALLC[Math.floor(Math.random() * MB.WALLC.length)], rc = MB.ROOFC[Math.floor(Math.random() * 3)];
     const i = addEnt('houses', MB.house(S.hs, P, { t: 5, rt: S.hrt, floors: S.hfl, wc, rc })); S.sel = { k: 'house', i }; panel(); if (S.ph) { setSheet('mid'); const c = cent(S.E.houses[i][9]); ensureVisible(c[0], c[1]) } draw() }
-  function cancelDraw() { S.draw = null; S.snap = null; draw() }
+  function cancelDraw() { S.draw = null; S.snap = null; if (S.tool === 'wat') panel(); draw() }
   function delSel() { const s = S.sel, o = ent(s); if (!o) return;
+    if (s.k === 'wat') { if (s.v != null && o.S.length > (o.t === 'l' ? 3 : 2)) { const c = modBegin('wat', s.i); MB.watTouch(o); o.S.splice(s.v, 1); if (o.W) o.W.splice(s.v, 1); if (o.L) o.L.splice(s.v, 1); s.v = null; watCommit(c); return }
+      const leg = !!(o.P0 || o.leg), b = clone('wat', o); S.E.wat.splice(s.i, 1); const t = MB.watApply(S.D, S.E.wat, [b], []); terApply(t); const ch = [{ col: 'wat', i: s.i, op: 'del', before: b }]; if (t.idx.length) ch.push(terOp(t)); commit(ch);
+      S.sel = null; panel(); draw(); toast(leg ? 'Voda smazána. Původní koryto je vyryté přímo v terénu – zasyp ho nástrojem ⛰ Terén (Zvednout / Srovnat).' : 'Voda smazána, koryto je zasypané.', 6000); return }
     if (isLine(s.k) && s.v != null && o.S.length > 2) { const c = modBegin(CK[s.k], s.i); o.S.splice(s.v, 1); delete o.P0; o._d = null; commit([modEnd(c)]); s.v = null; draw(); return }
     if (s.k === 'house' && s.v != null && o[9].length > 6) { const c = modBegin('houses', s.i), NP = o[9].slice(); NP.splice(s.v * 2, 2); houseRebuild(s.i, { P: NP }); commit([modEnd(c)]); s.v = null; draw(); return }
     if (s.k === 'fen' && s.v != null && o[2].length > 4) { const c = modBegin('fen', s.i); o[2].splice(s.v * 2, 2); commit([modEnd(c)]); s.v = null; draw(); return }
@@ -489,11 +540,11 @@
     if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); save(); return }
     if (k === ' ') { S.space = true; cv.style.cursor = 'grab'; e.preventDefault(); return }
     if (k === 'escape') { if (S.draw) cancelDraw(); else { S.sel = null; panel(); draw() } return }
-    if (k === 'enter') { if (S.draw && S.draw.k === 'road') finishRoad(); else if (S.draw && S.draw.k === 'fen') finishFence(); else if (S.draw && S.draw.k === 'poly') finishPoly(); return }
+    if (k === 'enter') { if (S.draw && (S.draw.k === 'wat' || S.draw.k === 'wpoly')) finishWat(); else if (S.draw && S.draw.k === 'road') finishRoad(); else if (S.draw && S.draw.k === 'fen') finishFence(); else if (S.draw && S.draw.k === 'poly') finishPoly(); return }
     if (k === 'delete' || k === 'backspace') { e.preventDefault(); delSel(); return }
     if (k === '3' && !e.ctrlKey && !e.metaKey) { set3D(); return }
     if (S.tool === 'ter' && (k === '[' || k === ']')) { S.brR = Math.max(4, Math.min(60, S.brR + (k === ']' ? 2 : -2))); panel(); draw(); return }
-    const tm = { v: 'sel', r: 'road', b: 'bridge', h: 'house', o: 'obj', p: 'park', f: 'fence', t: 'ter' }; if (tm[k] && !e.ctrlKey && !e.metaKey) setTool(tm[k]);
+    const tm = { v: 'sel', r: 'road', b: 'bridge', h: 'house', o: 'obj', p: 'park', f: 'fence', t: 'ter', w: 'wat' }; if (tm[k] && !e.ctrlKey && !e.metaKey) setTool(tm[k]);
   });
   window.addEventListener('keyup', e => { if (e.key === ' ') { S.space = false; cv.style.cursor = 'crosshair' } });
 
@@ -601,6 +652,28 @@
       P.append(rng('Výška', .5, 4, .05, () => f[1] || st.h, v => f[1] = v, m1, 'fen', s.i), row('Délka', Math.round(MB.len(Array.from({ length: f[2].length >> 1 }, (_, q) => [f[2][2 * q], f[2][2 * q + 1]]))) + ' m'));
       if (!cl && f[2].length >= 6) P.append(btn('⭕ Uzavřít plot dokola', () => chg('fen', s.i, f => { f[2].push(f[2][0], f[2][1]) })));
       P.append(h('div', hx('Body táhni, kruhový bod mezi nimi přidá nový, <kbd>Alt</kbd>+klik nebo <kbd>Delete</kbd> bod smaže. Kde plot kříží silnici nebo cestu, zůstane ve hře průjezd.', 'Body táhni prstem, tažením kruhového bodu přidáš nový. Kde plot kříží silnici nebo cestu, zůstane ve hře průjezd.'), 'hint'), btn('🗑 Smazat plot', () => delSel())); return }
+    if (o && s.k === 'wat') { const w = o, T = MB.WAT[w.t] || MB.WAT.r, i = s.i, leg = !!(w.P0 || w.leg);
+      // posuvník vody: živě mění tvar, koryto se přepočítá po puštění
+      const wr = (lab, min, max, step, get, set, fmt) => { const g = h('div', null, 'rg'), r = h('input'), v = h('span', fmt(get())); r.type = 'range'; r.min = min; r.max = max; r.step = step; r.value = get(); let c = null;
+        r.oninput = () => { const ww = S.E.wat[i]; if (!c) { c = modBegin('wat', i); MB.watTouch(ww) } set(+r.value, ww); WD.delete(ww); v.textContent = fmt(+r.value); draw() };
+        r.onchange = () => { if (c) { const cc = c; c = null; busy('Hloubím koryto…'); setTimeout(() => { watCommit(cc); busy(null) }, 20) } }; g.append(r, v); return row(lab, g) };
+      const act = f => { const c = modBegin('wat', i); MB.watTouch(S.E.wat[i]); f(S.E.wat[i]); watCommit(c) };
+      P.append(h('h2', T.ic + ' ' + (w.n ? esc(w.n) + ' · ' + T.n.toLowerCase() : T.n)));
+      if (w.t !== 'l') { const W0 = w.P0 ? w.P0.hw : w.W, avg = W0.reduce((a, b) => a + b, 0) / W0.length, L = w.P0 ? w.P0.lv : w.L;
+        P.append(row('Druh', seg([['r', '🌊 Řeka'], ['p', '💧 Potok']], w.t, v => act(x => { x.t = v }))));
+        P.append(wr('Šířka toku', 1, 40, .5, () => Math.round(avg * 4) / 2, (v, x) => { const k = v / 2 / (avg || 1); x.W = x.W.map(q => Math.max(.4, Math.round(q * k * 10) / 10)) }, m1));
+        if (s.v != null && w.W && w.W[s.v] != null) P.append(wr('Šířka v bodě ' + (s.v + 1), 1, 40, .5, () => Math.round(w.W[s.v] * 4) / 2, (v, x) => { x.W[s.v] = v / 2 }, m1));
+        P.append(wr('Hloubka', .3, 5, .1, () => w.d != null ? w.d : T.d, (v, x) => { x.d = v }, m1));
+        P.append(row('Délka', Math.round(MB.watLen(w)).toLocaleString('cs-CZ') + ' m')); if (L && L.length) P.append(row('Hladina', L[0].toFixed(1).replace('.', ',') + ' → ' + L[L.length - 1].toFixed(1).replace('.', ',') + ' m n. m.'));
+        P.append(btn('⇄ Otočit směr toku', () => act(x => { x.S.reverse(); x.W.reverse(); x.L = null })));
+        P.append(h('div', hx('Šipky ukazují směr proudu (hladina po proudu jen klesá). Táhni čtvercové body, kruhový bod mezi nimi přidá nový, <kbd>Alt</kbd>+klik nebo <kbd>Delete</kbd> smaže vybraný bod. Konec toku se přichytí na jinou řeku (soutok). Kde tok kříží silnici, udělá se při uložení most.', 'Šipky ukazují směr proudu. Body táhni prstem, tažením kruhového bodu přidáš nový. Konec toku se přichytí na jinou řeku. Kde tok kříží silnici, udělá se při uložení most.'), 'hint'));
+      } else { const A = Math.abs(MB.area(w.S.flat())), lv = w.lv != null ? w.lv : 0;
+        P.append(row('Plocha', Math.round(A).toLocaleString('cs-CZ') + ' m²'), wr('Hloubka', .5, 8, .1, () => w.d != null ? w.d : T.d, (v, x) => { x.d = v }, m1));
+        P.append(chk('Hladina ručně', w.man, v => act(x => { x.man = v; if (!v) x.lv = null })));
+        if (w.man) P.append(wr('Hladina', Math.floor(lv - 4), Math.ceil(lv + 2), .1, () => lv, (v, x) => { x.lv = v }, v => v.toFixed(1).replace('.', ',') + ' m n. m.')); else if (w.lv != null) P.append(row('Hladina', lv.toFixed(1).replace('.', ',') + ' m n. m. (podle nejnižšího břehu)'));
+        P.append(h('div', hx('Táhni rohy, kruhový bod mezi nimi přidá nový roh, <kbd>Delete</kbd> smaže vybraný roh. Vybraný rybník přesuneš tažením.', 'Rohy táhni prstem, tažením kruhového bodu přidáš roh. Vybraný rybník posuneš tažením.'), 'hint')) }
+      if (leg) P.append(h('div', 'Původní ' + (w.t === 'l' ? 'rybník má' : 'koryto Stěnavy má') + ' dno vyryté přímo v terénu. Po první úpravě se tvar koryta spočítá znovu; když vodu posuneš jinam, staré koryto zasyp nástrojem ⛰ Terén.', 'hint'));
+      P.append(btn('🗑 Smazat ' + (w.t === 'l' ? 'rybník' : w.t === 'p' ? 'potok' : 'řeku'), () => delSel())); return }
     if (o && s.k === 'ford') { const f = o;
       P.append(h('h2', '🟤 Bahenní brod'), rng('Délka', 6, 60, 1, () => f[3], v => f[3] = v, v => v + ' m', 'ford', s.i), rng('Šířka', 4, 40, 1, () => f[4], v => f[4] = v, v => v + ' m', 'ford', s.i), rng('Hloubka', .2, 1.4, .05, () => f[5], v => f[5] = v, v => m1(v) + (v > 1 ? ' (jen pro offroad)' : ''), 'ford', s.i), rng('Otočení', -180, 180, 1, () => Math.round(f[2] * 180 / Math.PI), v => f[2] = v * Math.PI / 180, v => v + '°', 'ford', s.i));
       P.append(h('div', 'Kaluž s měkkým blátem a kalnou vodou. Polní cesta se v brodu přeruší, auto tu zapadá a cáká. Táhni brod pro přesun, kruhový úchyt ho otočí.', 'hint'), (S.m3 ? '' : btn('🧊 Upravit ve 3D', () => open3D(selCenter(s)))), btn('🗑 Smazat brod', () => delSel())); return }
@@ -624,6 +697,14 @@
       const g = h('div', null, 'pal'); MB.FEN.forEach((q, k) => { const b = h('button', `<i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${q.col};margin-right:6px"></i>${q.n}`); if (k === S.fst) b.className = 'on'; b.onclick = () => { S.fst = k; S.fh = null; panel() }; g.appendChild(b) }); P.append(g);
       P.append(rng('Výška', .5, 4, .05, () => S.fh != null ? S.fh : MB.FEN[S.fst].h, v => S.fh = v, m1));
       P.append(h('div', hx('Klikáním přidávej body plotu, dvojklik nebo <kbd>Enter</kbd> ho dokončí. Klik na první bod plot uzavře dokola. Kde plot kříží silnici nebo cestu, nechá ve hře průjezd.', 'Ťukáním přidávej body plotu, ✓ Hotovo ho dokončí. Ťuknutí na první bod plot uzavře dokola. Kde plot kříží silnici nebo cestu, nechá ve hře průjezd.'), 'hint')); return }
+    if (t === 'wat') { const T = MB.WAT[S.wt] || MB.WAT.r, d = S.draw, pl = S.wt === 'l';
+      P.append(h('h2', '💧 Voda'), row('Druh', seg([['r', '🌊 Řeka'], ['p', '💧 Potok'], ['l', '🏞 Rybník']], S.wt, v => { S.wt = v; S.wW = null; S.wD = null; S.draw = null; panel(); draw() })));
+      if (!pl) P.append(rng('Šířka', 1, 40, .5, () => Math.round(wNew() * 4) / 2, v => { S.wW = v / 2 }, m1));
+      P.append(rng('Hloubka', pl ? .5 : .3, pl ? 8 : 5, .1, () => S.wD != null ? S.wD : T.d, v => { S.wD = v }, m1));
+      P.append(h('div', pl ? hx('Klikej rohy rybníka nebo jezera. Klik na první roh nebo dvojklik ho uzavře. Hladina se nastaví podle nejnižšího místa na břehu a dno se vyhloubí.', 'Ťukej rohy rybníka. Ťuknutí na první roh nebo ✓ Hotovo ho uzavře. Hladina se nastaví podle nejnižšího místa na břehu.')
+        : hx('Klikej body toku od pramene po proudu (když začneš u ústí, směr se otočí sám). Dvojklik nebo <kbd>Enter</kbd> dokončí. Konec se přichytí na jinou řeku. Koryto se vyhloubí do terénu, hladina po proudu klesá.', 'Ťukej body toku od pramene po proudu, ✓ Hotovo dokončí. Konec se přichytí na jinou řeku. Koryto se vyhloubí do terénu.'), 'hint'));
+      if (d && (d.k === 'wat' || d.k === 'wpoly')) { const f = h('div'); f.style.display = 'flex'; f.style.gap = '6px'; f.append(btn('✓ Hotovo', finishWat, 'pri'), btn('✕ Zrušit', cancelDraw)); P.append(f) }
+      P.append(h('div', 'Na mapě je ' + S.E.wat.filter(w => w.t !== 'l').length + ' toků a ' + S.E.wat.filter(w => w.t === 'l').length + ' rybníků. Existující vodu upravíš nástrojem 🖱 Výběr.', 'hint')); return }
     if (t === 'ter') { P.append(h('h2', '⛰ Terén'), seg(TMODE, S.tmode, v => { S.tmode = v; panel(); draw() }));
       if (S.tmode === 'paint') { const g = h('div', null, 'pal'); MB.PNT.forEach((q, k) => { if (!q) return; const b = h('button', `<i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${q.col};margin-right:6px"></i>${q.n}`); if (k === S.pval) b.className = 'on'; b.onclick = () => { S.pval = k; panel(); draw() }; g.appendChild(b) });
         const er = h('button', '🧽 Guma (původní povrch)'); if (S.pval === 0) er.className = 'on'; er.onclick = () => { S.pval = 0; panel() }; g.appendChild(er); P.append(h('h3', 'Povrch'), g) }
@@ -631,7 +712,7 @@
       const HT2 = { up: 'Tahem zvedáš terén (víc tahů = víc).', down: 'Tahem snižuješ terén.', flat: 'Srovná terén na výšku místa, kde tah začneš – plocha pro stavbu nebo parkoviště.', smooth: 'Uhladí hrboly a ostré hrany.', paint: 'Tahem maluješ povrch: mění barvu terénu i jízdu (šotolina klouže, bahno je měkké a auto v něm zapadá).', ford: (S.ph ? 'Ťukni' : 'Klikni') + ' na polní cestu nebo do terénu a vznikne bahenní brod (kaluž s blátem). Natočí se podle cesty, rozměry a hloubku upravíš v panelu.' };
       P.append(h('div', HT2[S.tmode] + (S.tmode !== 'ford' ? hx(' Mapu posouváš mezerníkem + tažením nebo pravým tlačítkem, <kbd>[</kbd> <kbd>]</kbd> mění velikost štětce.', ' Mapu tu posouváš a přibližuješ dvěma prsty.') : '') + ' Domy na upraveném terénu se samy posadí. Výšky silnic se přepočítají při uložení.', 'hint')); return }
     // výběr bez vybraného prvku
-    P.append(h('h2', '🖱 Výběr'), h('div', hx('Klikni na silnici, cestu, dům, most, parkoviště, plot, brod nebo objekt a uprav ho vpravo. ' + (S.m3 ? 'Tažení po zemi posouvá pohled, pravé tlačítko otáčí a naklání, kolečko přibližuje k ukazateli, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> nebo šipky jedou pohledem, <kbd>Q</kbd> <kbd>E</kbd> otáčí. Když dojedeš dál, okolí se samo dostaví.' : 'Tažení prázdné mapy ji posouvá, kolečko přibližuje (na dotyku dva prsty). <kbd>Mezerník</kbd> + tažení posouvá i nad prvky.') + '<br><br>Zkratky: <kbd>V</kbd> výběr · <kbd>R</kbd> silnice · <kbd>B</kbd> most · <kbd>H</kbd> dům · <kbd>O</kbd> objekt · <kbd>P</kbd> parkoviště · <kbd>F</kbd> plot · <kbd>T</kbd> terén · <kbd>3</kbd> 2D / 3D · <kbd>Delete</kbd> smazat · <kbd>Ctrl+Z</kbd> zpět · <kbd>Ctrl+S</kbd> uložit', 'Ťukni na silnici, cestu, dům, most, parkoviště, plot, brod nebo objekt a uprav ho v tomhle panelu. ' + (S.m3 ? 'Ve 3D tažením jedním prstem posouváš pohled, dvěma prsty přibližuješ, otáčíš (otočením prstů) a nakláníš (oběma prsty nahoru a dolů). Vybraný dům, objekt, parkoviště nebo brod přetáhneš prstem.' : 'Tažením jedním prstem posouváš mapu, dvěma prsty přibližuješ. Vybraný dům, objekt, parkoviště nebo brod pak přetáhneš prstem. 🧊 nahoře přepne na úpravy ve 3D.')), 'hint'));
+    P.append(h('h2', '🖱 Výběr'), h('div', hx('Klikni na silnici, cestu, dům, most, parkoviště, plot, brod, řeku, rybník nebo objekt a uprav ho vpravo. ' + (S.m3 ? 'Tažení po zemi posouvá pohled, pravé tlačítko otáčí a naklání, kolečko přibližuje k ukazateli, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> nebo šipky jedou pohledem, <kbd>Q</kbd> <kbd>E</kbd> otáčí. Když dojedeš dál, okolí se samo dostaví.' : 'Tažení prázdné mapy ji posouvá, kolečko přibližuje (na dotyku dva prsty). <kbd>Mezerník</kbd> + tažení posouvá i nad prvky.') + '<br><br>Zkratky: <kbd>V</kbd> výběr · <kbd>R</kbd> silnice · <kbd>B</kbd> most · <kbd>H</kbd> dům · <kbd>O</kbd> objekt · <kbd>P</kbd> parkoviště · <kbd>F</kbd> plot · <kbd>T</kbd> terén · <kbd>W</kbd> voda · <kbd>3</kbd> 2D / 3D · <kbd>Delete</kbd> smazat · <kbd>Ctrl+Z</kbd> zpět · <kbd>Ctrl+S</kbd> uložit', 'Ťukni na silnici, cestu, dům, most, parkoviště, plot, brod nebo objekt a uprav ho v tomhle panelu. ' + (S.m3 ? 'Ve 3D tažením jedním prstem posouváš pohled, dvěma prsty přibližuješ, otáčíš (otočením prstů) a nakláníš (oběma prsty nahoru a dolů). Vybraný dům, objekt, parkoviště nebo brod přetáhneš prstem.' : 'Tažením jedním prstem posouváš mapu, dvěma prsty přibližuješ. Vybraný dům, objekt, parkoviště nebo brod pak přetáhneš prstem. 🧊 nahoře přepne na úpravy ve 3D.')), 'hint'));
     P.append(h('h3', 'Vrstvy')); const lay = h('div', null, 'lay'); for (const [k, n] of LAYN) { const l = h('label'), c = h('input'); c.type = 'checkbox'; c.checked = !!S.lay[k]; c.onchange = () => { S.lay[k] = c.checked ? 1 : 0; draw() }; l.append(c, document.createTextNode(n)); lay.appendChild(l) } P.append(lay);
     P.append(h('h3', 'Jak se změny dostanou do hry'), h('div', S.ph ? '💾 <b>Uložit</b> spočítá výšky silnic, mosty a zúžení u domů a uloží rozpracovanou mapu na server. 🚗 nahoře tě pustí jezdit po mapě i s neuloženými změnami (start z místa, kam se díváš). V menu ⋯: 🌍 <b>Zveřejnit</b> udělá z konceptu mapu pro všechny hráče, 🕘 <b>Verze</b> vrátí dřívější mapu.' : '💾 <b>Uložit koncept</b> spočítá výšky silnic, mosty a zúžení u domů a uloží rozpracovanou mapu na server. 🚗 <b>Projet se</b> spustí jízdu po celé mapě i s neuloženými změnami, start z místa, kam se díváš (jen pro tebe). 🌍 <b>Zveřejnit</b> udělá z konceptu mapu pro všechny hráče, předchozí verze jde vrátit v 🕘 Verze.', 'hint'));
   }
@@ -675,7 +756,7 @@
       $('fRes').innerHTML = R.map(l => `<button data-i="${L.indexOf(l)}">${esc(l[0])}<small>${l[2]}</small></button>`).join('') || '<div class="hint" style="padding:10px 0">Nic nenalezeno.</div>';
       $('fRes').querySelectorAll('button').forEach(b => b.onclick = () => go(L[+b.dataset.i])) };
     $('fIn').oninput = show; $('fIn').onkeydown = e => { if (e.key === 'Enter') { const b = $('fRes').querySelector('button'); if (b) b.click() } }; $('fClose').onclick = () => modal(null); show(); if (!S.ph) setTimeout(() => $('fIn').focus(), 50) }
-  const LAYN = [['bg', 'Podklad (barvy terénu)'], ['relief', 'Reliéf terénu (stínování)'], ['paint', 'Namalovaný povrch'], ['roads', 'Silnice a polní cesty'], ['houses', 'Domy'], ['park', 'Parkoviště'], ['fence', 'Ploty'], ['objs', 'Objekty'], ['trees', 'Stromy'], ['river', 'Řeka'], ['labels', 'Popisky'], ['sites', 'Herní místa (nezastavovat)']];
+  const LAYN = [['bg', 'Podklad (barvy terénu)'], ['relief', 'Reliéf terénu (stínování)'], ['paint', 'Namalovaný povrch'], ['roads', 'Silnice a polní cesty'], ['houses', 'Domy'], ['park', 'Parkoviště'], ['fence', 'Ploty'], ['objs', 'Objekty'], ['trees', 'Stromy'], ['river', 'Voda (řeky, potoky, rybníky)'], ['labels', 'Popisky'], ['sites', 'Herní místa (nezastavovat)']];
   function layersDlg() { modal(`<h2>🗂 Vrstvy mapy</h2><div class="lay" id="lyL"></div><div style="text-align:right;margin-top:10px"><button class="btn" id="lyC">Hotovo</button></div>`);
     const box = $('lyL'); for (const [k, n] of LAYN) { const l = h('label'), c = h('input'); c.type = 'checkbox'; c.checked = !!S.lay[k]; c.onchange = () => { S.lay[k] = c.checked ? 1 : 0; draw() }; l.append(c, document.createTextNode(n)); box.appendChild(l) } $('lyC').onclick = () => { modal(null); panel() } }
   function helpDlg() { modal(`<h2>❓ Ovládání na telefonu</h2><div class="hint" style="font-size:14px;line-height:1.55">
@@ -740,7 +821,7 @@
   $('bTry').onclick = drive; $('bPub').onclick = pubAsk; $('bVer').onclick = verDlg; $('bFind').onclick = findPlace; $('bMore').onclick = menu; $('cfChip').onclick = cfNext; $('b3d').onclick = () => set3D();
   $('bFit').onclick = fitAll;
   document.querySelectorAll('.tl[data-t]').forEach(b => b.onclick = () => setTool(b.dataset.t));
-  { const N = { sel: 'Výběr', road: 'Silnice', bridge: 'Most', house: 'Dům', obj: 'Objekt', park: 'Parking', fence: 'Plot', ter: 'Terén' }; document.querySelectorAll('.tl[data-t]').forEach(b => { const s = document.createElement('small'); s.textContent = N[b.dataset.t]; b.appendChild(s) }); const f = document.createElement('small'); f.textContent = 'Celá'; $('bFit').appendChild(f) }
+  { const N = { sel: 'Výběr', road: 'Silnice', bridge: 'Most', house: 'Dům', obj: 'Objekt', park: 'Parking', fence: 'Plot', ter: 'Terén', wat: 'Voda' }; document.querySelectorAll('.tl[data-t]').forEach(b => { const s = document.createElement('small'); s.textContent = N[b.dataset.t]; b.appendChild(s) }); const f = document.createElement('small'); f.textContent = 'Celá'; $('bFit').appendChild(f) }
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', () => setTimeout(resize, 250));
   window.addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = '' } });

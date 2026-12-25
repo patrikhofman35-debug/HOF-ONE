@@ -224,6 +224,78 @@
   };
 
   // ---------------------------------------------------------------- data editoru z herního JSONu
+  // ---------------------------------------------------------------- voda: řeky, potoky, rybníky / jezera (editor: E.wat, uloženo v D.wat)
+  // položka: { t: 'r' řeka | 'p' potok | 'l' rybník, S: body osy po proudu (u rybníka rohy), W: poloviční šířka v bodech, d: hloubka, L: hladina v bodech (spočítá se),
+  //            lv + man: hladina rybníka (ruční), n: jméno, P0: původní hustá osa Stěnavy (dokud se nezmění), leg: koryto už je vyryté v terénu (původní rybníky) }
+  // koryta: terén = min(původní terén, tvar koryta všech vodních ploch); původní výšky dotčených buněk jsou v D.wb (aby šlo koryto posunout nebo smazat)
+  MB.WAT = { r: { n: 'Řeka', ic: '🌊', hw: 6, d: 2.2, fb: .9, bk: 5, col: '#3f86c9' }, p: { n: 'Potok', ic: '💧', hw: 1.5, d: .8, fb: .45, bk: 2.5, col: '#5aa7dd' }, l: { n: 'Rybník / jezero', ic: '🏞', d: 2.5, fb: .25, bk: 4, col: '#3f86c9' } };
+  const cum = P => { const s = [0]; for (let i = 1; i < P.length; i++)s.push(s[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return s };
+  const lerpAt = (sA, A, s) => { if (!A || !A.length) return null; if (s <= 0 || sA.length < 2) return A[0]; const n = sA.length; if (s >= sA[n - 1]) return A[n - 1]; let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (sA[m] <= s) lo = m; else hi = m } const u = (s - sA[lo]) / ((sA[hi] - sA[lo]) || 1e-9); return A[lo] + (A[hi] - A[lo]) * u };
+  // hustá osa řeky / potoka: body po 2 m, poloviční šířka a hladina (z bodů podle délky)
+  MB.watDense = function (w) {
+    if (w.P0) { const p = w.P0.p, P = []; for (let i = 0; i < p.length; i += 2)P.push([p[i], p[i + 1]]); return { P, hw: w.P0.hw.slice(), lv: w.P0.lv.slice() } }
+    if (!w.S || w.S.length < 2) return { P: [], hw: [], lv: null };
+    const P = MB.densify(w.S, 2), sS = cum(w.S), sP = cum(P), k = sS[sS.length - 1] / (sP[sP.length - 1] || 1), W = w.W && w.W.length === w.S.length ? w.W : w.S.map(() => (MB.WAT[w.t] || MB.WAT.r).hw);
+    return { P, hw: sP.map(s => lerpAt(sS, W, s * k)), lv: w.L && w.L.length === w.S.length ? sP.map(s => lerpAt(sS, w.L, s * k)) : null };
+  };
+  // směr toku od vyššího konce k nižšímu (při kreslení): otočí body, když začátek leží níž než konec
+  MB.watOrient = function (D, w) { if (w.t === 'l' || !w.S || w.S.length < 2) return false; const hs = MB.terrain(D), P = MB.densify(w.S, 2), n = P.length, k = Math.max(1, Math.min(4, n >> 2)); let a = 0, b = 0;
+    for (let i = 0; i < k; i++) { a += hs(P[i][0], P[i][1]); b += hs(P[n - 1 - i][0], P[n - 1 - i][1]) } if (a / k >= b / k - .5) return false; w.S.reverse(); if (w.W) w.W.reverse(); if (w.L) w.L.reverse(); return true };
+  // první úprava původní vody: Stěnava si nechá původní průběh hladiny jako vodítko, původní rybník se začne tvarovat jako nový
+  MB.watTouch = function (w) { if (w.P0) { w.R0 = { p: w.P0.p, lv: w.P0.lv }; delete w.P0 } if (w.leg) delete w.leg };
+  MB.watLen = w => w.P0 ? MB.watDense(w).P.length * 2 : MB.len(w.S || []);
+  // původní výšky buněk pod koryty (skrytá mapa D._wb, ukládá se jako D.wb = {i, h})
+  MB.wbMap = function (D) { if (D._wb) return D._wb; const m = new Map(), w = D.wb; if (w && w.i) for (let q = 0; q < w.i.length; q++)m.set(w.i[q], w.h[q]); hidden(D, '_wb', m); return m };
+  const sampler = (g, f) => (x, z) => { const nx = g.nx, nz = g.nz; let fx = (x - g.x0) / g.cell, fz = (z - g.z0) / g.cell; fx = fx < 0 ? 0 : fx > nx - 1.001 ? nx - 1.001 : fx; fz = fz < 0 ? 0 : fz > nz - 1.001 ? nz - 1.001 : fz;
+    const i = fx | 0, j = fz | 0, tx = fx - i, tz = fz - j, k = j * nx + i; return (f[k] * (1 - tx) + f[k + 1] * tx) * (1 - tz) + (f[k + nx] * (1 - tx) + f[k + nx + 1] * tx) * tz };
+  const segNear = (P) => { const H = new Map(), C = 12, key = (a, b) => (a + 4096) * 8192 + b + 4096; for (let i = 0; i < P.length - 1; i++) { const x0 = Math.min(P[i][0], P[i + 1][0]), x1 = Math.max(P[i][0], P[i + 1][0]), z0 = Math.min(P[i][1], P[i + 1][1]), z1 = Math.max(P[i][1], P[i + 1][1]);
+      for (let a = Math.floor(x0 / C); a <= Math.floor(x1 / C); a++)for (let b = Math.floor(z0 / C); b <= Math.floor(z1 / C); b++) { const k = key(a, b); let l = H.get(k); if (!l) H.set(k, l = []); l.push(i) } }
+    return (x, z, R) => { let bd = 1e9, bi = -1, bt = 0; const r = Math.ceil(R / C); const a0 = Math.floor(x / C), b0 = Math.floor(z / C);
+      for (let a = a0 - r; a <= a0 + r; a++)for (let b = b0 - r; b <= b0 + r; b++) { const l = H.get(key(a, b)); if (l) for (const i of l) { const ax = P[i][0], az = P[i][1], dx = P[i + 1][0] - ax, dz = P[i + 1][1] - az, L2 = dx * dx + dz * dz || 1e-9; let t = ((x - ax) * dx + (z - az) * dz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; const d = Math.hypot(x - ax - dx * t, z - az - dz * t); if (d < bd) { bd = d; bi = i; bt = t } } }
+      return [bd, bi, bt] } };
+  // tvar koryta jedné vodní plochy: mapa index buňky → výška dna/břehu; wr = zapsat hladinu do položky (L / lv)
+  MB.watTargets = function (D, w, hsB, wr) {
+    const g = D.hgrid, cs = g.cell, nx = g.nx, nz = g.nz, T = MB.WAT[w.t] || MB.WAT.r, out = new Map(); if (w.P0 || w.leg) return out;
+    const put = (i, j, v) => { if (i < 0 || j < 0 || i >= nx || j >= nz) return; const k = j * nx + i, c = out.get(k); if (c == null || v < c) out.set(k, v) };
+    const d = Math.max(.2, w.d != null ? w.d : T.d);
+    if (w.t === 'l') { const S = w.S; if (!S || S.length < 3) return out; const F = S.flat(); let mn = 1e9, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (let q = 0; q < S.length; q++) { const a = S[q], b = S[(q + 1) % S.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t <= L; t += 2) { const u = t / (L || 1); mn = Math.min(mn, hsB(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)) } x0 = Math.min(x0, a[0]); x1 = Math.max(x1, a[0]); z0 = Math.min(z0, a[1]); z1 = Math.max(z1, a[1]) }
+      const lv = w.man && w.lv != null ? w.lv : mn - T.fb; if (wr) w.lv = Math.round(lv * 100) / 100; const bk = T.bk, ed = (x, z) => { let e = 1e9; for (let q = 0; q < S.length; q++) { const a = S[q], b = S[(q + 1) % S.length], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1e-9; let t = ((x - a[0]) * dx + (z - a[1]) * dz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; e = Math.min(e, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)) } return e };
+      for (let j = Math.floor((z0 - bk - cs - g.z0) / cs); j <= Math.ceil((z1 + bk + cs - g.z0) / cs); j++)for (let i = Math.floor((x0 - bk - cs - g.x0) / cs); i <= Math.ceil((x1 + bk + cs - g.x0) / cs); i++) { const x = g.x0 + i * cs, z = g.z0 + j * cs, e = ed(x, z);
+        if (MB.inPoly(x, z, F)) put(i, j, lv - .25 - (d - .25) * sm(e / Math.max(5, cs * 1.3)));
+        else if (e < cs * .55 + bk && hsB(x, z) - lv < 3) put(i, j, lv - .2 + Math.max(0, e - cs * .55) / bk * 1.4) }
+      return out }
+    // řeka / potok: hladina z nižšího břehu (vyhlazená), po proudu nikdy nestoupá; dno = hladina − hloubka
+    const dn = MB.watDense(Object.assign({}, w, { L: null })), P = dn.P, n = P.length; if (n < 2) return out;
+    const bank = P.map((p, i) => { const a = P[Math.max(0, i - 1)], c = P[Math.min(n - 1, i + 1)], tx = c[0] - a[0], tz = c[1] - a[1], l = Math.hypot(tx, tz) || 1, nxv = -tz / l, nzv = tx / l, r = Math.max(dn.hw[i], cs * .75) + T.bk * .6 + 2;
+      return Math.min(hsB(p[0] + nxv * r, p[1] + nzv * r), hsB(p[0] - nxv * r, p[1] - nzv * r)) });
+    const bm = bank.map((v, i) => { let m = v; for (let k = Math.max(0, i - 3); k <= Math.min(n - 1, i + 3); k++)m = Math.min(m, bank[k]); return m }), bs = bm.map((v, i) => { let s = 0, c = 0; for (let k = Math.max(0, i - 5); k <= Math.min(n - 1, i + 5); k++) { s += bm[k]; c++ } return s / c });
+    // upravená Stěnava: hladina z původního průběhu (R0), kde je osa do 60 m od původní
+    let ref = null; if (w.R0 && w.R0.p) { const RP = []; for (let i = 0; i < w.R0.p.length; i += 2)RP.push([w.R0.p[i], w.R0.p[i + 1]]); ref = segNear(RP) }
+    const lv = new Float64Array(n); for (let i = 0; i < n; i++) { let v = bs[i] - T.fb; if (ref) { const [dd, si, st] = ref(P[i][0], P[i][1], 60); if (si >= 0 && dd < 60) v = w.R0.lv[si] + (w.R0.lv[si + 1] - w.R0.lv[si]) * st }
+      if (i) v = Math.min(v, lv[i - 1]); lv[i] = Math.max(v, bs[i] - T.fb - 4) }   // proti proudu do kopce: koryto nejvýš o 4 m hlubší
+    if (wr) { const sS = cum(w.S), sP = cum(P), k = (sP[n - 1] || 1) / (sS[sS.length - 1] || 1); w.L = sS.map(s => { const t = s * k; let i = 0; while (i < n - 1 && sP[i + 1] < t) i++; return Math.round(lv[Math.min(n - 1, i)] * 100) / 100 }) }
+    const near = segNear(P); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, R = 0; for (let i = 0; i < n; i++) { x0 = Math.min(x0, P[i][0]); x1 = Math.max(x1, P[i][0]); z0 = Math.min(z0, P[i][1]); z1 = Math.max(z1, P[i][1]); R = Math.max(R, Math.max(dn.hw[i], cs * .75) + T.bk) }
+    for (let j = Math.floor((z0 - R - g.z0) / cs); j <= Math.ceil((z1 + R - g.z0) / cs); j++)for (let i = Math.floor((x0 - R - g.x0) / cs); i <= Math.ceil((x1 + R - g.x0) / cs); i++) { const x = g.x0 + i * cs, z = g.z0 + j * cs, [da, si, st] = near(x, z, R); if (si < 0) continue;
+      const hw = dn.hw[si] + (dn.hw[si + 1] - dn.hw[si]) * st, hwc = Math.max(hw, cs * .75), L = lv[si] + (lv[si + 1] - lv[si]) * st, bed = L - d; if (da > hwc + T.bk) continue;
+      if (da > hwc * .55 && hsB(x, z) - L > T.fb + 2.5) continue;   // strmý svah (soutěska): mimo střed koryta se kopec nekope
+      put(i, j, da <= hwc * .55 ? bed : da <= hwc ? bed + (L - .2 - bed) * sm((da - hwc * .55) / (hwc * .45)) : L - .2 + (da - hwc) / T.bk * (T.fb + .5)) }
+    return out };
+  // změna vody: olds = položky před změnou, news = po změně (nebo nové). Přepočítá terén v jejich okolí z původních výšek a všech koryt.
+  // Vrátí rozdíl terénu {idx, b, a, bb} (neaplikuje ho), nové položky dostanou hladinu (L / lv).
+  MB.watApply = function (D, wat, olds, news) {
+    const g = D.hgrid, f = MB.hf(D), wb = MB.wbMap(D), fb = f.slice(); for (const [k, h] of wb) fb[k] = h; const hsB = sampler(g, fb), reg = new Set();
+    for (const w of olds) if (w) for (const k of MB.watTargets(D, w, hsB, false).keys()) reg.add(k);
+    for (const w of news) if (w) for (const k of MB.watTargets(D, w, hsB, true).keys()) reg.add(k);
+    const out = { idx: [], b: [], a: [], bb: [1e9, 1e9, -1e9, -1e9] }; if (!reg.size) return out;
+    const T = new Map(); for (const w of wat) { if (!w || w.P0 || w.leg) continue; for (const [k, v] of MB.watTargets(D, w, hsB, false)) { if (!reg.has(k)) continue; const c = T.get(k); if (c == null || v < c) T.set(k, v) } }
+    for (const k of reg) { if (!wb.has(k)) wb.set(k, f[k]); const base = wb.get(k), t = T.get(k), v = Math.round((t != null && t < base ? t : base) * 10) / 10; if (Math.abs(v - f[k]) < .05) continue;
+      out.idx.push(k); out.b.push(f[k]); out.a.push(v); const x = g.x0 + (k % g.nx) * g.cell, z = g.z0 + Math.floor(k / g.nx) * g.cell; out.bb[0] = Math.min(out.bb[0], x); out.bb[1] = Math.min(out.bb[1], z); out.bb[2] = Math.max(out.bb[2], x); out.bb[3] = Math.max(out.bb[3], z) }
+    return out };
+  // řeky pro výpočet mostů a pro hru: [{t, P, hw, lv}]
+  MB.watRivers = function (D, E) {
+    if (E && E.wat) return E.wat.filter(w => w.t !== 'l').map(w => { const dn = MB.watDense(w); if (!dn.lv) { const hs = MB.terrain(D), T = MB.WAT[w.t] || MB.WAT.r; dn.lv = dn.P.map(p => hs(p[0], p[1]) + (w.d || T.d) - .2) } return Object.assign(dn, { t: w.t, n: w.n }) }).filter(r => r.P.length > 1);
+    const L = D.rivers || (D.river ? [D.river] : []); return L.map(r => { const P = []; for (let i = 0; i < r.p.length; i += 2)P.push([r.p[i], r.p[i + 1]]); return { t: r.t || 'r', P, hw: r.hw, lv: r.lv } }) };
   MB.toEdit = function (D) {
     const E = { roads: [], houses: D.b, objs: [], mbr: (D.mbr || []).map(MB.mbrN), farm: [], park: (D.park || []).map(p => p.slice(0, 7)), fen: D.fen ? D.fen.map(f => [f[0], f[1], f[2].slice()]) : MB.defFen(D), ford: (D.ford || []).map(f => f.slice(0, 6)), pnt: MB.pntDecode(D) };
     for (const f of D.farm || []) { const P = []; for (let i = 0; i < f[1].length; i += 3)P.push([f[1][i], f[1][i + 1]]); if (P.length < 2) continue;
@@ -236,6 +308,12 @@
     }
     for (const o of D.obj || []) E.objs.push(o.slice());
     for (const t of D.t || []) E.objs.push(['tree', t[0], t[1], 0, 1]);
+    // voda: z D.wat, jinak ze starých dat (Stěnava = D.river, rybníky = D.w druhu 0; jejich koryta už jsou vyrytá v terénu)
+    if (D.wat) E.wat = JSON.parse(JSON.stringify(D.wat));
+    else { E.wat = []; const R = D.river;
+      if (R && R.p && R.p.length >= 4) { const P = []; for (let i = 0; i < R.p.length; i += 2)P.push([R.p[i], R.p[i + 1]]); const S = MB.dp(P, 1.5), idx = S.map(q => P.indexOf(q));
+        E.wat.push({ t: 'r', n: 'Stěnava', S: S.map(q => q.slice()), W: idx.map(i => R.hw[i]), d: 1.9, L: idx.map(i => R.lv[i]), P0: { p: R.p.slice(), hw: R.hw.slice(), lv: R.lv.slice() } }) }
+      for (const w of D.w || []) if (w[0] === 0 && w[1].length >= 6) { const S = []; for (let i = 0; i < w[1].length; i += 2)S.push([w[1][i], w[1][i + 1]]); E.wat.push({ t: 'l', S, d: 2, lv: w[2][0], man: true, leg: 1 }) } }
     return E;
   };
 
@@ -330,7 +408,7 @@
     const items = R.map(r => ({ P: r.P, lam: 2401, hw: i => r.HW[i] + (r.SW[i] > .3 ? r.SW[i] : 0), dw: i => r.HW[i], road: r }))
       .concat(F.map(f => ({ P: f.P, lam: 150, hw: () => f.t === 'p' ? 2.2 : 2.5, dw: () => f.t === 'p' ? 2 : 2.4, farm: f })), G.map(g => ({ P: g.P, lam: 600, hw: () => 1.7, gar: g })));
     const off = []; let N = 0; for (const it of items) { off.push(N); N += it.P.length }
-    const RV = D.river, RVP = RV.p, RVW = RV.hw, RVL = RV.lv, nRV = RVP.length >> 1;
+    const RVS = MB.watRivers(D, E), RVP = [], RVW = [], RVL = []; for (const r of RVS) r.P.forEach((p, i) => { RVP.push(p[0], p[1]); RVW.push(r.hw[i]); RVL.push(r.lv[i]) }); const nRV = RVP.length >> 1;
     const rvIdx = new Map(); for (let k = 0; k < nRV; k++) { const kk = Math.floor(RVP[2 * k] / 20) * 4096 + Math.floor(RVP[2 * k + 1] / 20); let l = rvIdx.get(kk); if (!l) rvIdx.set(kk, l = []); l.push(k) }
     const rvNear = (x, z) => { let bd = 1e9, bk = -1; const a = Math.floor(x / 20), c = Math.floor(z / 20); for (let u = a - 2; u <= a + 2; u++)for (let v = c - 2; v <= c + 2; v++) { const l = rvIdx.get(u * 4096 + v); if (l) for (const k of l) { const d = Math.hypot(RVP[2 * k] - x, RVP[2 * k + 1] - z); if (d < bd) { bd = d; bk = k } } } return [bd, bk] };
     // ruční mosty: patří jim jen body cesty, která vede podél mostu (cesta pod mostem napříč zůstává dole)
@@ -423,6 +501,11 @@
     D.fen = (E.fen || []).filter(f => f[2] && f[2].length >= 4).map(f => [f[0] | 0, Math.round((f[1] || MB.FEN[f[0] | 0].h) * 100) / 100, f[2].map(v => Math.round(v * 10) / 10)]);
     D.ford = (E.ford || []).map(f => f.map((v, i) => i === 2 ? Math.round(v * 1e4) / 1e4 : Math.round(v * 100) / 100));
     D.pnt = MB.pntEncode(E.pnt);
+    if (E.wat) { const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
+      D.wat = E.wat.map(w => { const o = { t: w.t, S: (w.S || []).map(p => [r1(p[0]), r1(p[1])]), d: r2(w.d != null ? w.d : (MB.WAT[w.t] || MB.WAT.r).d) }; if (w.n) o.n = w.n; if (w.t !== 'l') { o.W = (w.W || []).map(r1); if (w.L) o.L = w.L.map(r2) } else { if (w.lv != null) o.lv = r2(w.lv); if (w.man) o.man = true; if (w.leg) o.leg = 1 } if (w.P0) o.P0 = w.P0; if (w.R0) o.R0 = w.R0; return o });
+      D.rivers = MB.watRivers(D, E).map(r => ({ t: r.t, p: r.P.flat().map(r1), hw: r.hw.map(r2), lv: r.lv.map(r2) })); delete D.river;
+      D.w = (D.w || []).filter(w => w[0] !== 0).concat(E.wat.filter(w => w.t === 'l' && w.S && w.S.length >= 3 && w.lv != null).map(w => [0, w.S.flat().map(r1), w.S.map(() => r2(w.lv))]));
+      const wb = MB.wbMap(D); if (wb.size) { const i = [], h = []; for (const [k, v] of wb) { i.push(k); h.push(Math.round(v * 10) / 10) } D.wb = { i, h } } }
     D.rprof = 1; D.ed = (D.ed || 0) + 1; D.edAt = Date.now();
     log('hotovo', ((Date.now() - t0) / 1000).toFixed(1) + ' s');
     return { conflicts: c.conflicts, bridges: D.bridges.length, noRoad: c.noRoad, roads: D.roads.length, it: c.so.it, res: c.so.res, ms: Date.now() - t0 };

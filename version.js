@@ -1,7 +1,14 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.29.0';
+window.HOF_VERSION = '1.30.0';
 window.HOF_CHANGES = [
+  { v: '1.30.0', at: '2026-12-25T11:30:00+01:00', items: [
+    ['nove', 'Editor mapy má nový nástroj 💧 Voda (klávesa W). Jde jím kreslit řeky, potoky a rybníky nebo jezera, na počítači i na telefonu a ve 2D i ve 3D.'],
+    ['nove', 'Koryto se samo vyhloubí do terénu. Hladina řeky po proudu klesá podle břehů a šipky na mapě ukazují směr toku. Když tok nakreslíš od ústí, směr se otočí sám. Rybník má hladinu podle nejnižšího místa na břehu, nebo ji nastavíš ručně.'],
+    ['nove', 'Existující voda jde upravovat: Stěnava i původní rybníky. Body jde posouvat, přidávat a mazat. Měnit jde šířka celého toku i v jednom bodě, hloubka, druh (řeka nebo potok) a směr toku. Vybraný rybník se dá přesunout tažením. Konec potoka se přichytí na řeku (soutok).'],
+    ['nove', 'Když vodu posuneš nebo smažeš, staré koryto se zasype. Zpět a znovu funguje i pro koryta.'],
+    ['nove', 'Kde tok kříží silnici nebo polní cestu, udělá se při uložení konceptu most. Ve hře mají všechny toky a rybníky z editoru vodu i koryto a jsou na minimapě.'],
+  ] },
   { v: '1.29.0', at: '2026-12-25T10:00:00+01:00', items: [
     ['nove', 'Vrak C-17 se při smyku zaryje do země. Trup je na konci asi 1,6 m pod terénem a příď je zabořená do velké hromady hlíny. Utržené díly jsou taky trochu zapadlé.'],
     ['nove', 'Podél zarytého trupu jsou valy vytlačené zeminy. Po hromadách hlíny se dá jezdit, auto na ně vyjede jako na kopec.'],

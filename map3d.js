@@ -220,14 +220,15 @@
     if (A.p.length) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(A.p, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(A.c, 3)); geo.computeVertexNormals();
       const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); m.receiveShadow = true; g.add(m) } }
   // --- řeka a rybníky
-  function bWater() { const S = V.S, D = S.D, g = layer('wat'), cx = V.c[0], cz = V.c[1], y0 = V.y0, RV = D.river, p = RV.p, Wp = [];
-    for (let i = 0; i < (p.length >> 1) - 1; i++) { const ax = p[2 * i], az = p[2 * i + 1], bx = p[2 * i + 2], bz = p[2 * i + 3]; if (!V.inR(ax, az, 60) && !V.inR(bx, bz, 60)) continue;
-      const l = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / l, nz = (bx - ax) / l, wa = RV.hw[i] + 1.2, wb = RV.hw[i + 1] + 1.2, ya = RV.lv[i] - y0 - .05, yb = RV.lv[i + 1] - y0 - .05;
-      for (const q of [[ax + nx * wa, ya, az + nz * wa], [ax - nx * wa, ya, az - nz * wa], [bx - nx * wb, yb, bz - nz * wb], [ax + nx * wa, ya, az + nz * wa], [bx - nx * wb, yb, bz - nz * wb], [bx + nx * wb, yb, bz + nz * wb]]) Wp.push(q[0] - cx, q[1], q[2] - cz) }
+  function bWater() { const S = V.S, D = S.D, E = S.E, g = layer('wat'), cx = V.c[0], cz = V.c[1], y0 = V.y0, Wp = [], RVS = MB.watRivers(D, E);
+    for (const RV of RVS) { const P = RV.P, mg = RV.t === 'p' ? .35 : 1.2; for (let i = 0; i < P.length - 1; i++) { const ax = P[i][0], az = P[i][1], bx = P[i + 1][0], bz = P[i + 1][1]; if (!V.inR(ax, az, 60) && !V.inR(bx, bz, 60)) continue;
+      const l = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / l, nz = (bx - ax) / l, wa = RV.hw[i] + mg, wb = RV.hw[i + 1] + mg, ya = RV.lv[i] - y0 - .05, yb = RV.lv[i + 1] - y0 - .05;
+      for (const q of [[ax + nx * wa, ya, az + nz * wa], [ax - nx * wa, ya, az - nz * wa], [bx - nx * wb, yb, bz - nz * wb], [ax + nx * wa, ya, az + nz * wa], [bx - nx * wb, yb, bz - nz * wb], [bx + nx * wb, yb, bz + nz * wb]]) Wp.push(q[0] - cx, q[1], q[2] - cz) } }
     const wm = new THREE.MeshPhongMaterial({ color: 0x3a7fa5, shininess: 80, transparent: true, opacity: .88, side: THREE.DoubleSide });
     if (Wp.length) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(Wp, 3)); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, wm)) }
-    for (const w of D.w || []) { if (w[0]) continue; const Pp = w[1]; let ok = false; for (let i = 0; i < Pp.length; i += 2)if (V.inR(Pp[i], Pp[i + 1], 40)) ok = true; if (!ok) continue; const pts = []; for (let i = 0; i < Pp.length; i += 2)pts.push(new THREE.Vector2(Pp[i] - cx, -(Pp[i + 1] - cz)));
-      try { const geo = new THREE.ShapeGeometry(new THREE.Shape(pts)); geo.rotateX(-PI / 2); geo.translate(0, w[2][0] - y0 + .1, 0); g.add(new THREE.Mesh(geo, wm.clone())) } catch (e) { } } }
+    const LK = E && E.wat ? E.wat.filter(w => w.t === 'l' && w.S && w.S.length >= 3 && w.lv != null).map(w => [w.S.flat(), w.lv]) : (D.w || []).filter(w => !w[0]).map(w => [w[1], w[2][0]]);
+    for (const [Pp, lv] of LK) { let ok = false; for (let i = 0; i < Pp.length; i += 2)if (V.inR(Pp[i], Pp[i + 1], 40)) ok = true; if (!ok) continue; const pts = []; for (let i = 0; i < Pp.length; i += 2)pts.push(new THREE.Vector2(Pp[i] - cx, -(Pp[i + 1] - cz)));
+      try { const geo = new THREE.ShapeGeometry(new THREE.Shape(pts)); geo.rotateX(-PI / 2); geo.translate(0, lv - y0 + .1, 0); g.add(new THREE.Mesh(geo, wm.clone())) } catch (e) { } } }
   // --- brody: kalná voda
   function bFord() { const S = V.S, E = S.E, g = layer('ford'), cx = V.c[0], cz = V.c[1]; V.fM = [];
     E.ford.forEach((f, fi) => { if (!V.inR(f[0], f[1], 40)) return; const geo = new THREE.CircleGeometry(1, 36), a = geo.attributes.position, ca = Math.cos(f[2]), sa = Math.sin(f[2]);
@@ -366,6 +367,8 @@
           const fm = v => v.toFixed(1).replace('.', ','), lw = 'zdi ' + fm(m.wh) + ' m', lr = m.pitch.toFixed(0) + '° · ' + fm(m.rise) + ' m';
           HH.forEach((q, k) => { line([P3(q.x, q.z, q.y - (q.k === 'wh' ? Math.min(2.5, m.wh * .4) : .6)), P3(q.x, q.z, q.y + .4)], T.lineO); spr(T.up, q.x, q.z, q.y, 1.6);
             if (!close) txt(q.k === 'wh' ? lw : lr, q.x, q.z, q.y + Math.max(2.2, V.S.m3.mpp * 30)); else if (k === HH.length - 1) txt(lw + ' · ' + lr, q.x, q.z, q.y + Math.max(2.2, V.S.m3.mpp * 30)) }) } }
+      if (k === 'wat') { const P = so.S, cl = so.t === 'l'; if (cl) drape(P, .35, T.line, true); else { const dn = MB.watDense(so); ribbonHL(dn.P, Math.max(1.2, dn.hw.reduce((a, b) => a + b, 0) / (dn.hw.length || 1))); drape(dn.P, .4, T.line) }
+        const nn = cl ? P.length : P.length - 1; for (let j = 0; j < nn; j++) { const q = P[(j + 1) % P.length]; spr(T.ci, (P[j][0] + q[0]) / 2, (P[j][1] + q[1]) / 2, null, .8) } P.forEach((p, j) => spr(sel.v === j ? T.sqOn : T.sq, p[0], p[1])) }
       if (k === 'fen') { const P = pairs(so[2]), hh = so[1] || MB.FEN[so[0] | 0].h; drape(P, .3, T.line); drape(P, hh, T.line); for (let q = 0; q < P.length - 1; q++)spr(T.ci, (P[q][0] + P[q + 1][0]) / 2, (P[q][1] + P[q + 1][1]) / 2, null, .8); P.forEach((p, q) => spr(sel.v === q ? T.sqOn : T.sq, p[0], p[1])) }
       if (k === 'obj') { const r = so[0] === 'tree' || so[0] === 'pine' ? 2.6 * (so[4] || 1) : Math.max(1, ((MB.OBJ[so[0]] && MB.OBJ[so[0]].col) || [.6, .6])[0] * (so[4] || 1) + .6); circ(so[1], so[2], r, T.line); if (ghost || pend) objGhost(so, P3); rotH(spr, line, P3) }
       if (k === 'park') { const K = MB.parkCorners(so); drape(K, .35, T.line, true); if (ghost) for (const q of MB.parkLay(so).lines) drape([[q[0], q[1]], [q[2], q[3]]], .3, T.line); rotH(spr, line, P3) }
@@ -376,6 +379,8 @@
     // rozkreslené
     const dr = S.draw, ms = S.snap ? [S.snap[0], S.snap[1]] : S.mouse;
     if (dr && (dr.k === 'road' || dr.k === 'fen') && dr.P.length) { const P = dr.P.concat(ms ? [ms] : []); drape(P, .45, dr.k === 'road' ? T.lineY : T.line); if (dr.k === 'road' && P.length > 1) ribbonHL(P, typeof S.rcls === 'string' ? (S.rcls === 'o' ? 2.4 : 2) : MB.CLS[S.rcls].hw); dr.P.forEach(p => spr(T.sq, p[0], p[1])) }
+    if (dr && dr.k === 'wat' && dr.P.length) { const P = dr.P.concat(ms ? [ms] : []); drape(P, .45, T.line); if (P.length > 1) ribbonHL(P, S.wW != null ? S.wW : (MB.WAT[dr.t] || MB.WAT.r).hw); dr.P.forEach(p => spr(T.sq, p[0], p[1])) }
+    if (dr && dr.k === 'wpoly' && dr.P.length) { const P = dr.P.concat(S.mouse ? [S.mouse] : []); drape(P, .4, T.line, P.length > 2); dr.P.forEach(p => spr(T.sq, p[0], p[1])) }
     if (dr && dr.k === 'poly' && dr.P.length) { const P = dr.P.concat(S.mouse ? [S.mouse] : []); drape(P, .4, T.line, P.length > 2); dr.P.forEach(p => spr(T.sq, p[0], p[1])) }
     if (dr && dr.k === 'rect' && dr.b) { const a = dr.a, b = dr.b; drape([[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]], .4, T.line, true) }
     if (dr && dr.k === 'bridge' && dr.a) { const m2 = ms; spr(T.sq, dr.a[0], dr.a[1]); if (m2) line([P3(dr.a[0], dr.a[1], gW(dr.a[0], dr.a[1]) + .6), P3(m2[0], m2[1], gW(m2[0], m2[1]) + .6)], T.lineO) }
