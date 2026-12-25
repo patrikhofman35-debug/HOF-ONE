@@ -1,7 +1,15 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.31.0';
+window.HOF_VERSION = '1.32.0';
 window.HOF_CHANGES = [
+  { v: '1.32.0', at: '2026-12-25T14:40:00+01:00', items: [
+    ['nove', 'Zaparkovaná auta v Broumově (Mírové náměstí, parkoviště Penny a Lidl) jsou skutečné modely Lev 508 Kombi a Vlk Grizzly 4x4 v různých barvách. Když do nich narazíš, promáčknou se, odsunou a můžou přijít o kolo. Mají stejnou fyziku a poškození jako tvoje auto.'],
+    ['nove', 'Pomačkané zaparkované auto zůstane pomačkané a odstrčené, i když odjedeš a vrátíš se. Deformace zaparkovaných aut vidíš jen ty, v multiplayeru se ostatním neposílají.'],
+    ['trate', 'Auta na Mírovém náměstí, která dřív stála zčásti ve zdech domů nebo přes obrubník pěší zóny, stojí podélně. Kde se auto nevešlo vůbec, zůstalo prázdné stání.'],
+    ['auta', 'Nové auto Lev 508 Kombi: rodinné kombi s turbomotorem 1,6 l (165 kW), pohonem předních kol a automatem. Kit PSE má hybrid 265 kW a pohon všech kol. V kariéře stojí 55 000 Kč.'],
+    ['auta', 'Nové auto Falke GT V10: otevřený supersport s atmosférickým V10 5,7 l (450 kW) uprostřed, zadním pohonem a vlastním ostrým zvukem desetiválce. V kariéře stojí 700 000 Kč.'],
+    ['auta', 'Crewe GT W12 má extrémně měkký „gaučový“ podvozek: na nerovnostech se pomalu houpe, v zatáčkách se naklání a při brzdění se předklání. Kdo chce tuhý podvozek, vybere kit Speed.'],
+  ] },
   { v: '1.31.0', at: '2026-12-25T12:30:00+01:00', items: [
     ['trate', 'Terén Broumova je podle skutečnosti. Výšky jsou z leteckého laserového skenování ČÚZK (DMR 5G, mřížka 2 m), dřív byly z hrubého modelu po 120 m. Město na ostrohu, údolí Stěnavy a Liščího potoka i svahy kolem teď odpovídají skutečnosti.'],
     ['trate', 'Stěnava teče skutečným korytem podle ZABAGED. Na severu a na jihu mapy byla dřív i 100–280 m vedle. Šířka a hladina jsou podle terénu, mosty jsou tam, kde řeka opravdu kříží silnice.'],

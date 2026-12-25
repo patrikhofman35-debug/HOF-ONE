@@ -650,6 +650,7 @@ console.warn=function(){ow.apply(console,arguments);try{var t=Array.prototype.sl
 <script src="signs.js"></script>
 <script src="klaster.js"></script>
 <script src="shops.js"></script>
+<script src="pcars.js"></script>
 <script src="config.js"></script>
 <script>
 // ---- standalone.js ----
@@ -4716,16 +4717,17 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
     const cx=(MQ[0]+MQ[2]+MQ[4]+MQ[6])/4,cz=(MQ[1]+MQ[3]+MQ[5]+MQ[7])/4;
     for(let e=0;e<4;e++){const ax=MQ[e*2],az=MQ[e*2+1],bx=MQ[(e+1)%4*2],bz=MQ[(e+1)%4*2+1],L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L;let nx=uz,nz=-ux;if((ax-cx)*nx+(az-cz)*nz<0){nx=-nx;nz=-nz}
       for(let t=7;t<L-7;t+=2.6){const x=ax+ux*t+nx*3.0,z=az+uz*t+nz*3.0;if(ends.some(p=>Math.hypot(p[0]-x,p[1]-z)<10)||Math.hypot(sn[0]-x,sn[1]-z)<14)continue;const car=rr()<.55;
-        PARKED.push({x,z,yaw:Math.atan2(nz,-nx),car,c:Math.floor(rr()*8),e,t,ux,uz,nx,nz});if(car){const y=hRaw(x,z);BOX(x,y+.75,z,2.25,.75,.95,Math.atan2(nz,-nx))}}}}
+        const pk={x,z,yaw:Math.atan2(nz,-nx),car,c:Math.floor(rr()*8),e,t,ux,uz,nx,nz};PARKED.push(pk);if(car){const y=hRaw(x,z);pk.box=BOX(x,y+.75,z,2.25,.75,.95,Math.atan2(nz,-nx))}}}}
   // stromy (ve městě i v lesích) – kmen jako kvádr
   T.trees=[];T.rocks=[];
   const nearFeat=(x,z,m)=>{const l=LH.get(lk(Math.floor(x/LC)+4096,Math.floor(z/LC)+4096));if(l)for(const s of l)if(segQ(x,z,s)[0]<s.hw+m)return true;return false};
   const onRally=(x,z)=>{const n=T.nearest(x,z);return n>=0&&T.nd<HALF+3};
   for(const t of D.t){const x=t[0],z=t[1];if(nearFeat(x,z,1.2)||deckW(x,z)>0||offGround(x,z,1.5))continue;const sz=.7+rnd()*.6;T.trees.push([x,z,sz,0]);boxes.push({cx:x,cy:hRaw(x,z)+2.7,cz:z,hx:.32*sz,hy:3,hz:.32*sz,yaw:0,c:1,s:0})}
   const PLAMP=[];if(MBJ)for(const q of PARK)try{for(const l of MBJ.parkLay(q.p).lamps)PLAMP.push(['lamp',l[0],l[1],Math.atan2(-(q.p[1]-l[1]),q.p[0]-l[0]),1])}catch(e){}
+  const PCSP=[];for(const pk of PARKED)if(pk.car)PCSP.push({x:pk.x,z:pk.z,yaw:pk.yaw,box:pk.box});   // zaparkovaná auta (PCARS: skutečné modely, zblízka plná auta s deformacemi)
   const OBJS=[];for(const o of (D.obj||[]).concat(PLAMP)){const ty=o[0],x=o[1],z=o[2],yaw=o[3]||0,s=o[4]||1;if(KL&&(KL.inMask(x,z,1.5)||KL.clearAt(x,z)))continue;if((ty==='tree'||ty==='pine'||ty==='bush')&&(deckW(x,z)>0||nearFeat(x,z,1.2)||offGround(x,z,1)))continue;
     if(ty==='tree'||ty==='pine'){if(nearFeat(x,z,.8))continue;T.trees.push([x,z,s,0,ty==='pine'?0:1]);boxes.push({cx:x,cy:hRaw(x,z)+2.7,cz:z,hx:.32*s,hy:3,hz:.32*s,yaw:0,c:1,s:0});continue}
-    const C=OBJC[ty];if(C===undefined)continue;OBJS.push([ty,x,z,yaw,s]);if(C){const y=hGround(x,z);boxes.push({cx:x,cy:y+C[2]*s/2,cz:z,hx:C[0]*s,hy:C[2]*s/2,hz:C[1]*s,yaw,c:Math.cos(yaw),s:Math.sin(yaw)})}}
+    const C=OBJC[ty];if(C===undefined)continue;OBJS.push([ty,x,z,yaw,s]);if(C){const y=hGround(x,z),bb={cx:x,cy:y+C[2]*s/2,cz:z,hx:C[0]*s,hy:C[2]*s/2,hz:C[1]*s,yaw,c:Math.cos(yaw),s:Math.sin(yaw)};boxes.push(bb);if(ty==='car')PCSP.push({x,z,yaw,box:bb})}}
   W_OBJS=OBJS;
   // ---- zahrady: ploty / živé ploty podél ulic před rodinnými domy (mimo centrum), stromy na zahradách; s kolizemi ----
   const FENCE=[];{const OT=(x,z)=>Math.hypot(x+420,z+90)<185||(D.mal&&Math.hypot(x-D.mal[0],z-D.mal[1])<75);
@@ -4837,7 +4839,7 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
   W.surfName=c=>['asfalt','šotolina','štěrk','tráva','bahno','voda','skála','sníh','led'][c]||'';
   W.alt=hGround;W.altD=(x,z,dir)=>dir?hGroundD(x,z,dir[0],dir[1]):hGround(x,z);W.deckPar=(x,z,dir)=>{const d=deckAt(x,z);return!!d&&deckPar(d,dir[0],dir[1])};W.hRaw=hRaw;W.rasterH=()=>({H,x0,z0,RC,NW,NX,NZ});W.OBJS=W_OBJS;W.rgAt=(x,z)=>{const h=rgAt(x,z,hRaw(x,z));return RGG.m>0?h:null};W.LIN=W_LIN;W.RG=RG;W.deckAt=deckAt;W.deckW=deckW;W.featAt=featAt;W.rivNear=rivNear;
   W.plane=(x,z)=>h6(Math.max(x0,Math.min(x0+NX*RC,x)),Math.max(z0,Math.min(z0+NZ*RC,z)));W.ySnow=1e9;W.yRock0=1e4;W.yRock1=1e4;W.snowF=9;W.lakeE=()=>9;W.LE=[];W.sectors=T.sectors;W.pads=[];
-  W.STR=[];W.town={bl:[],lamps:[],fount:null};W.GA=GA;W.ELV=ELV;W.drv=DRV;W.D=D;W.ROADS=ROADS;W.NET=NET;W.APR=W_APR;W.FENCE=W_FENCE;W.GTREES=W_GTREES;W.PARK=PARK.map(q=>q.p);W.FORD=FORD.map(q=>q.f);W.inFord=inFord;W.parkY=(p,x,z)=>p[7]-Y0+p[8]*(x-p[0])+p[9]*(z-p[1]);W.FARM=FARM;W.BRG=BRG;W.TRL=TRL;W.MUDP=MUDP;W.GDN=GDN;W.MQ=MQ;W.mqIn=mqIn;W.PH=PH;W.RAISE=RAISE;W.PARKED=PARKED;W.rIn=rIn;W.RVP=RVP;W.RVW=RVW;W.RVL=RVL;W.RIVS=RIVS;W.PK=[PK[0],PK[1],PKy];W.AIR=AIR;W.HOME=HM;W.pip=pip;
+  W.STR=[];W.town={bl:[],lamps:[],fount:null};W.PCSPOTS=PCSP;W.GA=GA;W.ELV=ELV;W.drv=DRV;W.D=D;W.ROADS=ROADS;W.NET=NET;W.APR=W_APR;W.FENCE=W_FENCE;W.GTREES=W_GTREES;W.PARK=PARK.map(q=>q.p);W.FORD=FORD.map(q=>q.f);W.inFord=inFord;W.parkY=(p,x,z)=>p[7]-Y0+p[8]*(x-p[0])+p[9]*(z-p[1]);W.FARM=FARM;W.BRG=BRG;W.TRL=TRL;W.MUDP=MUDP;W.GDN=GDN;W.MQ=MQ;W.mqIn=mqIn;W.PH=PH;W.RAISE=RAISE;W.PARKED=PARKED;W.rIn=rIn;W.RVP=RVP;W.RVW=RVW;W.RVL=RVL;W.RIVS=RIVS;W.PK=[PK[0],PK[1],PKy];W.AIR=AIR;W.HOME=HM;W.pip=pip;
   W.noTree=(x,z)=>true;W.noCow=(x,z)=>Math.hypot(x,z)<1300;W.meet=ELV.meet;W.meetX=KL&&KL.showSpots?KL.showSpots(KY0):null;
   W.inHouse=(x,z,m)=>false;
   // admin: spawn doma – na příjezdu před proskleně garáží, čelem k bráně do ulice
@@ -5156,7 +5158,7 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
     const LN={p:[],u:[]};for(const s2 of W.PARKED){for(const o of[-1.3,1.3]){const x0=s2.x+s2.ux*o-s2.nx*2.5,z0=s2.z+s2.uz*o-s2.nz*2.5,x1=s2.x+s2.ux*o+s2.nx*2.5,z1=s2.z+s2.uz*o+s2.nz*2.5,px=s2.ux*.06,pz=s2.uz*.06,q=[[x0-px,hR(x0,z0)+.045,z0-pz],[x1-px,hR(x1,z1)+.045,z1-pz],[x1+px,hR(x1,z1)+.045,z1+pz],[x0+px,hR(x0,z0)+.045,z0+pz]];for(const k of[0,1,2,0,2,3]){LN.p.push(...q[k]);LN.u.push(0,0)}}}
     mesh(LN,new THREE.MeshBasicMaterial(PO(-7,{color:0xd8d6cc})));
     const PAL=[0x1d1f22,0x9aa1a8,0xe9e9e9,0x24408a,0x8a1f1f,0x2f4f3a,0x6d6f73,0xc9b27a],tm=M(0x111214,{roughness:.6}),gm=M(0x1c2630,{roughness:.1,metalness:.6});
-    for(const s2 of W.PARKED){if(!s2.car)continue;const g=new THREE.Group(),pm=M(PAL[s2.c],{roughness:.25,metalness:.5}),y=hR(s2.x,s2.z);const b=new THREE.Mesh(new THREE.BoxGeometry(4.4,.7,1.85),pm);b.position.y=.62;b.castShadow=true;g.add(b);
+    for(const s2 of W.PARKED){if(!s2.car||window.PCARS)continue;const g=new THREE.Group(),pm=M(PAL[s2.c],{roughness:.25,metalness:.5}),y=hR(s2.x,s2.z);const b=new THREE.Mesh(new THREE.BoxGeometry(4.4,.7,1.85),pm);b.position.y=.62;b.castShadow=true;g.add(b);
       const cab=new THREE.Mesh(new THREE.BoxGeometry(2.3,.55,1.6),gm);cab.position.set(-.2,1.22,0);g.add(cab);for(const sx of[-1.4,1.4])for(const sz of[-.86,.86]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.33,.33,.24,12),tm);w.rotation.x=PI/2;w.position.set(sx,.33,sz);g.add(w)}
       g.position.set(s2.x,y,s2.z);g.rotation.y=s2.yaw;G.add(g)}}
   // ---------- Mírové a Malé náměstí: průčelí do náměstí (pilastry, římsy, výlohy s markýzami), kavárenské zahrádky, lavičky, květináče, stromy, lampy ----------
@@ -5342,7 +5344,7 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
     const lp=M(0x3a4440,{roughness:.5,metalness:.5}),N=L.length,po=new THREE.InstancedMesh(new THREE.CylinderGeometry(.07,.1,5.2,8),lp,N),hd=new THREE.InstancedMesh(new THREE.BoxGeometry(.5,.16,.3),lhM,N),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),s=new THREE.Vector3(1,1,1);
     L.forEach((l,i)=>{m4.compose(v.set(l[0],l[1]+2.6,l[2]),q,s);po.setMatrixAt(i,m4);m4.compose(v.set(l[0]+l[3],l[1]+5.1,l[2]+l[4]),q,s);hd.setMatrixAt(i,m4)});po.castShadow=true;G.add(po);G.add(hd)}
   // ---------- objekty z editoru mapy (lampy, lavičky, zastávky, značky, auta, kontejnery…) ----------
-  if(W.OBJS&&W.OBJS.length){const byT={};for(const o of W.OBJS)(byT[o[0]]=byT[o[0]]||[]).push(o);
+  if(W.OBJS&&W.OBJS.length){const byT={};for(const o of W.OBJS){if(o[0]==='car'&&window.PCARS)continue;(byT[o[0]]=byT[o[0]]||[]).push(o)}
     const m4=new THREE.Matrix4(),ml=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),sc=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0),cl=new THREE.Color();
     const tx=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t};
     // část objektu: geometrie, materiál, posun [x,y,z] (místní, y od země), otočení kolem y, barva instance (fn)
@@ -5374,6 +5376,7 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
       if(ty==='statue'){const st=M(0xb9b2a4,{roughness:.9});part(L,new THREE.BoxGeometry(1,1,1),st,[0,.5,0]);part(L,new THREE.CylinderGeometry(.22,.26,2.2,10),st,[0,2.1,0]);part(L,new THREE.SphereGeometry(.32,10,8),st,[0,3.4,0]);continue}}}
   // ---------- Broumovský klášter: low-poly model podle skutečné předlohy (klaster.js) ----------
   if(window.SHOPS&&SHOPS.list&&SHOPS.list.length)try{W.SHM=SHOPS.build({THREE,G,Y0}).group}catch(e){console.warn('obchody',e)}
+  if(window.PCARS)try{PCARS.init(W,G,MOB)}catch(e){console.warn('zaparkovaná auta',e)}
   if(window.KLASTER)try{const KR=KLASTER.build({THREE,G,hR:W.hRaw,alt:W.alt,Y0:Y0-(D.klDy||0),TX,C});W.KLM=KR.group;const a1=W.anim;W.anim=function(dt){if(a1)a1(dt);let el=30;try{el=TODS[tod].el}catch(e){}const nl=Math.max(0,Math.min(1,(5-el)/12));for(const[m,k]of KR.night)m.emissiveIntensity=nl*k}}catch(e){console.warn('klášter – model',e)}
   // ---------- příjezd k letišti (W.APR z buildBroumov): lampy s prapory ve středním pásu, brána LETIŠTĚ BROUMOV, ostrůvek objezdu s pomníkem F-22, předprostor s vlajkami, markýza, prosklená fasáda a nápis terminálu, vrátnice ----------
   if(W.APR)try{const AP=W.APR,A=W.AIR,gA=new THREE.Group();G.add(gA);const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0),v3=new THREE.Vector3(),one=new THREE.Vector3(1,1,1),cl=new THREE.Color();
@@ -6833,15 +6836,21 @@ const MODEL_PRESETS={
  // (isr = kopnutí při přeřazení nahoru, štěk z výfuku a ohnivá koule), obří plameny (flk, fball, jet) ze dvou koncovek uprostřed nahoře, ostrý hlas V12 (snd v12furia)
  torov12:{ds:1,name:'Toro V12 Furia',paint:0x76c418,cal:0xd4a017,tyreW:.8,L:4.94,mass:1525,roll:1.9,power:566,drive:'AWD',engine:'rear',cdA:.7,fs:.43,eff:.9,mu:1.44,redline:8700,idle:1000,vmax:97,sag:.045,zeta:.56,bump:.1,dforce:1,diff:'lsd',bias:2.4,pops:true,snd:'v12furia',wade:.3,zones:{xwr:.211,xwf:.75,belt:.7},
   isr:.5,flk:2.5,crack:32,jet:1,fball:1,exh:[[.27,.86,.07,-1,.12,0],[.27,.86,-.07,-1,.12,0]]},
- // Crewe GT W12 (Tripo od uživatele, britské luxusní GT kupé ve stříbrné): W12 6,0 l biturbo 467 kW, trvalé AWD se zadním důrazem, 2,24 t, ~333 km/h; vzduchové pérování a aktivní stabilizátory (málo náklonu, měkké na nerovnostech)
- crewegt:{ds:1,name:'Crewe GT W12',tyreW:.8,L:4.85,mass:2245,roll:2.4,power:467,drive:'AWD',engine:'front',cdA:.72,fs:.55,eff:.88,mu:1.3,redline:6500,idle:650,vmax:92,sag:.075,zeta:.5,bump:.14,dforce:.2,diff:'lsd',bias:1.8,pops:false,snd:'w12bt',wade:.32,zones:{xwr:.079,xwf:.754,belt:.633},
+ // Crewe GT W12 (Tripo od uživatele, britské luxusní GT kupé ve stříbrné): W12 6,0 l biturbo 467 kW, trvalé AWD se zadním důrazem, 2,24 t, ~333 km/h; „gaučový“ podvozek (přání uživatele): pérování ~1 Hz (sag .25), slabé tlumení (zeta .2), velký náklon (7°/g) – karoserie se houpe a naklání, nerovnosti spolkne; kit Speed je tuhý
+ crewegt:{ds:1,name:'Crewe GT W12',tyreW:.8,L:4.85,mass:2245,roll:6.5,power:467,drive:'AWD',engine:'front',cdA:.72,fs:.55,eff:.88,mu:1.3,redline:6500,idle:650,vmax:92,sag:.3,zeta:.18,bump:.45,droop:.32,dforce:.2,diff:'lsd',bias:1.8,pops:false,snd:'w12bt',wade:.32,zones:{xwr:.079,xwf:.754,belt:.633},
   exh:[[.05,.44,.62],[.05,.44,-.62]]},
+ // Lev 508 Kombi (Tripo od uživatele, tmavě modré rodinné kombi; je i jako zaparkované auto v Broumově – PCARS): 1,6 l turbo 165 kW, pohon předních kol, automat, 1,62 t, ~240 km/h; kit PSE: hybrid 265 kW, 4x4
+ lev508:{ds:1,name:'Lev 508 Kombi',tyreW:.8,L:4.65,mass:1620,roll:3.6,power:165,drive:'FWD',engine:'front',cdA:.7,fs:.61,eff:.87,mu:1.12,redline:6500,idle:750,vmax:67,sag:.09,zeta:.46,bump:.16,dforce:.1,pops:false,snd:'i4tsi',wade:.42,zones:{xwr:.03,xwf:.706,belt:.699},
+  exh:[[.05,.4,.72],[.05,.4,-.72]]},
+ // Falke GT V10 (Tripo od uživatele, bílý otevřený supersport s motorem uprostřed a pevným zadním křídlem): atmosférický V10 5,7 l 450 kW, zadní pohon s LSD, 1,38 t, ~330 km/h, ručně řazený, ostrý jekot V10 (snd v10cgt)
+ falkegt:{ds:1,name:'Falke GT V10',tyreW:.8,L:4.61,mass:1380,roll:2,power:450,drive:'RWD',engine:'rear',cdA:.66,fs:.42,eff:.9,mu:1.38,redline:8400,idle:1000,vmax:92,sag:.05,zeta:.55,bump:.1,dforce:.55,diff:'lsd',bias:2.3,pops:true,flk:1.2,crack:20,snd:'v10cgt',wade:.28,zones:{xwr:.35,xwf:.701,belt:.7},
+  exh:[[.05,.55,.27],[.05,.55,-.27]]},
  // Vlk Grizzly 4x4 (Tripo od uživatele, sedmimístné SUV v modré): 2,0 l turbo čtyřválec 140 kW, 4x4 s lamelovou spojkou (otevřené diferenciály), DSG, 1,73 t, ~210 km/h; kit RS: 180 kW, nižší a tužší
  grizzly:{ds:1,name:'Vlk Grizzly 4x4',rh:[-3,6],tyreW:.82,L:4.76,mass:1730,roll:4.4,power:140,drive:'AWD',engine:'front',cdA:.92,fs:.58,eff:.86,mu:1.06,redline:6500,idle:750,vmax:58,sag:.1,zeta:.46,bump:.2,dforce:.1,xcase:false,pops:false,snd:'i4tsi',wade:.5,zones:{xwr:.036,xwf:.73,belt:.682},
   exh:[[.08,.3,.5],[.08,.3,-.5]]},
  hyper:{ds:1,name:'Hypercar V12',paint:0x8c0d16,tyreW:.8,L:4.7,mass:1250,roll:1.9,power:574,drive:'RWD',engine:'rear',cdA:.66,fs:.44,eff:.9,mu:1.45,redline:8800,idle:1000,vmax:93,sag:.045,zeta:.58,bump:.09,dforce:1,pops:true,snd:'zondar',wade:.3,zones:{xwr:.184,xwf:.783,belt:.72},
   flk:1.7,crack:24,jet:1,exh:[[1.48,.37,1.0,-.35,-.04,1],[1.48,.37,-1.0,-.35,-.04,-1]]}};
-const MODEL_URL={gtr:'models/gtr.txt',gtrrally:'models/gtrrally.txt',jeep:'models/jeep.txt',pagani:'models/pagani.txt',lexus:'models/lexus.txt',r5:'models/r5.txt',rallyx:'models/rallyx.txt',bajax:'models/bajax.txt',chiron:'models/chiron.txt',f430:'models/f430.txt',urus:'models/urus.txt',urusrally:'models/urusrally.txt',csc:'models/csc.txt',fabia:'models/fabia.txt',p1:'models/p1.txt',hyper:'models/hyper.txt',crewegt:'models/crewegt.txt',grizzly:'models/grizzly.txt',bizonbaja:'models/bizonbaja.txt',armyjeep:'models/armyjeep.txt',tatran:'models/tatran.txt',falkers:'models/falkers.txt',torov12:'models/torov12.txt'}; // base64 text (artifacts only serve text/image/media types)
+const MODEL_URL={gtr:'models/gtr.txt',gtrrally:'models/gtrrally.txt',jeep:'models/jeep.txt',pagani:'models/pagani.txt',lexus:'models/lexus.txt',r5:'models/r5.txt',rallyx:'models/rallyx.txt',bajax:'models/bajax.txt',chiron:'models/chiron.txt',f430:'models/f430.txt',urus:'models/urus.txt',urusrally:'models/urusrally.txt',csc:'models/csc.txt',fabia:'models/fabia.txt',p1:'models/p1.txt',hyper:'models/hyper.txt',crewegt:'models/crewegt.txt',grizzly:'models/grizzly.txt',lev508:'models/lev508.txt',falkegt:'models/falkegt.txt',bizonbaja:'models/bizonbaja.txt',armyjeep:'models/armyjeep.txt',tatran:'models/tatran.txt',falkers:'models/falkers.txt',torov12:'models/torov12.txt'}; // base64 text (artifacts only serve text/image/media types)
 
 // ---- brakes.js ----
 // ===== brakes.js: finds the brake calipers inside the (welded) wheel meshes so they can stand still while the wheel spins =====
@@ -6924,6 +6933,10 @@ const SND={
   w12bt:{n:'W12 biturbo (hladký, hluboký)',cyl:12,w:.06,ring:.12,rd:.55,rf:1.9,imb:.035,tj:.016,seed:121,jit:.003,chorus:.4,
     drv:[.85,1.9],lp:[850,3000,.28],fm:[[70,1.3,6],[190,1.5,4],[950,1.8,3],[2000,2.2,2]],tk:{ord:2,q:2,db:3},
     noise:{g:.12,f0:260,k:.08,q:1},wh:null,tbw:{f0:900,k:.26,g:.014},sub:{ord:3,g:.12,roll:200},vol:1,lvl:[.22,.46],tc:.035,pop:[800,2400],idleHunt:.007},
+  // Falke GT V10: 5.7 l 68-degree V10, 8400 rpm - a raw mechanical scream, a little rougher and lower than the Raijin, intake howl and a faint gear whine from the manual box
+  v10cgt:{n:'V10 5.7 (jekot, mechanický)',cyl:10,w:.03,ring:.34,rd:.45,rf:3.2,imb:.03,tj:.012,seed:131,jit:.0026,chorus:.45,
+    drv:[1.35,3.3],lp:[2200,7800,.36],fm:[[180,1.4,4],[1250,2.6,5],[2700,3.1,6],[4600,3.5,5],[6800,3.7,3]],tk:{ord:2,q:3.2,db:6},
+    noise:{g:.26,f0:1000,k:.2,q:1.7},wh:{teeth:19,g:.03},vol:1,lvl:[.2,.4],tc:.018,pop:[1500,4200],idleHunt:.006},
   // Vlk Grizzly: 2.0 turbo four in a family SUV - smooth, muted hum, a light turbo whistle under load, quiet exhaust
   i4tsi:{n:'Řadová čtyřka 2.0 turbo',cyl:4,w:.06,ring:.12,rd:.55,rf:1.8,imb:.04,tj:.02,seed:111,jit:.005,chorus:.05,
     drv:[.8,1.6],lp:[900,2800,.24],fm:[[110,1.3,4],[300,1.6,3],[900,1.8,2],[2000,2,1]],tk:null,
@@ -8234,7 +8247,7 @@ var SOFT=(function(){
   function setOn(car,on){car.on=!!on;for(const b of car.bx)b.on=car.on}
   // the player's sim takes part in the contact too (it is stepped by the game loop, SOFT.pre / SOFT.post bracket its step)
   // every user of this module (the race rival, the derby) switches its own cars on and off; the contact machinery runs while any user is active
-  function setActive(v,owner){v=!!v;owner=owner||'rival';if(A.users[owner]!==v){A.minN=12;A.maxN=99;A.nsub=18;if(v&&owner==='derby'){A.minN=8;A.maxN=12;A.nsub=10}if(v&&owner==='conv'){A.minN=9;A.maxN=14;A.nsub=12}}A.users[owner]=v;if(!v)for(const c of A.cars)if((c.own||'rival')===owner)setOn(c,false);
+  function setActive(v,owner){v=!!v;owner=owner||'rival';if(A.users[owner]!==v){A.minN=12;A.maxN=99;A.nsub=18;if(v&&owner==='derby'){A.minN=8;A.maxN=12;A.nsub=10}if(v&&owner==='conv'){A.minN=9;A.maxN=14;A.nsub=12}if(v&&owner==='park'){A.minN=8;A.maxN=12;A.nsub=10}}A.users[owner]=v;if(!v)for(const c of A.cars)if((c.own||'rival')===owner)setOn(c,false);
     const any=Object.keys(A.users).some(k=>A.users[k]);if(A.act===any)return;A.act=any;if(!any){A.foreign.length=0;if(A.pl)setOn(A.pl,false)}}
   // the game loop calls this every frame: keeps the player's pseudo-car registered on the current world
   function bindPlayer(S,r,W){if(!S||!W)return null;const p=setPlayer(S,r);if(p.W!==W)attach(p,W);return p}
@@ -12299,7 +12312,7 @@ function loop(now){requestAnimationFrame(loop);if(window.ED&&ED.open){last=now;r
       if(nA&&simMs>hi*(nA>2?1.6:1.9)&&S.nsub<=14&&SOFT.nsub<=mN){if(++slowAI>=6){slowAI=0;try{SOFT.slow()}catch(e){}}}else slowAI=0}
     const imp=S.maxImpact;S.maxImpact=0;
     if(st){let cx=0,cz=0;for(const w of S.wheels){cx+=S.P[w.i*3];cz+=S.P[w.i*3+2]}const sdt=st/60;lapUpdate(sdt,cx/4,cz/4);modeUpdate(sdt,S,cx/4,cz/4);try{propsUpdate(sdt,S)}catch(e){if(!window._pe){window._pe=1;console.warn('props',e)}}if(typeof SPT!=='undefined'&&SPT.on)SPT.step(sdt,cx/4,cz/4,inp);if(PL)PL.sim(dt,cx/4,cz/4);if(DBY.on)DBY.step(sdt,cx/4,cz/4,S);if(typeof RIV!=='undefined')RIV.step(sdt,cx/4,cz/4,S);if(typeof HELI!=='undefined'&&HELI.on){try{HELI.step(sdt,cx/4,cz/4,S)}catch(e){if(!window._hle){window._hle=1;console.warn('heli',e)}}}effects(dt,imp);if(S.P[1]<-30)resetCar()}
-    exhaustFX(dt);try{svcUpdate(dt,S)}catch(e){if(!window._sve){window._sve=1;console.warn('svc',e);try{svcClear()}catch(_){}}}applyPose(R,acc*60);if(DBY.on)DBY.render(dt,acc*60);if(typeof RIV!=='undefined')RIV.render(dt,acc*60);if(typeof HELI!=='undefined')HELI.render(dt,acc*60);if(WORLD.heapFX){try{WORLD.heapFX(S,dt)}catch(e){if(!window._hfe){window._hfe=1;console.warn('heapFX',e)}}}SMOKE.update(dt);FIRE.update(dt);fxTick(dt);WX.tick(dt);DUST.update(dt);CLOD.update(dt);updateCamera(dt);updateLights(TODS[tod].night);hud(dt,TODS[tod].night)}
+    exhaustFX(dt);try{svcUpdate(dt,S)}catch(e){if(!window._sve){window._sve=1;console.warn('svc',e);try{svcClear()}catch(_){}}}applyPose(R,acc*60);if(window.PCARS)try{PCARS.frame(dt,acc*60)}catch(e){if(!window._pcf){window._pcf=1;console.warn('PCARS',e)}}if(DBY.on)DBY.render(dt,acc*60);if(typeof RIV!=='undefined')RIV.render(dt,acc*60);if(typeof HELI!=='undefined')HELI.render(dt,acc*60);if(WORLD.heapFX){try{WORLD.heapFX(S,dt)}catch(e){if(!window._hfe){window._hfe=1;console.warn('heapFX',e)}}}SMOKE.update(dt);FIRE.update(dt);fxTick(dt);WX.tick(dt);DUST.update(dt);CLOD.update(dt);updateCamera(dt);updateLights(TODS[tod].night);hud(dt,TODS[tod].night)}
   else if(R){EXL.intensity=0;if(showroom){const S=R.sim;acc+=dt;let st=0;while(acc>=1/60&&st<2){simStep(S,1/60,{hand:true,t:0,steer:0});acc-=1/60;st++}if(acc>1/60)acc=0;applyPose(R,acc*60);SMOKE.update(dt);FIRE.update(dt);DUST.update(dt);CLOD.update(dt)}updateCamera(dt)}  // workshop open: the car idles on the handbrake so suspension / tyre changes show
 
   if(PL)PL.frame(dt,now);if(window.RMP&&R)RMP.frame(dt,now);try{if(typeof COOP!=='undefined'&&COOP.on)COOP.tick(dt)}catch(e){if(!window._coe){window._coe=1;console.warn('coop',e)}}try{OPPSND.tick(dt)}catch(e){if(!window._ose){window._ose=1;console.warn('oppsnd',e)}}if(FX.ok){FX.grade.uniforms.time.value=(now*.001)%10;FX.comp.render()}else rd.render(sc,cam)
@@ -12405,8 +12418,10 @@ const BUILTIN=[
  {name:'Vlk R5 Rally',cat:'rally',note:'3D model (rallyový hatchback v modro-bílo-oranžovém polepu s GT křídlem), 1,6 l turbo 260 kW, trvalé AWD s LSD, šotolinové gumy, dlouhý zdvih na skoky, ~220 km/h',model:MODEL_URL.fabia,kits:[{id:'std',name:'Rally R5',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.fabia,{cam:[.46,.72]})},
  {name:'Kestrel K1',cat:'ss',note:'3D model (hypercar s GT křídlem), kit GTR závodní: slicky, velký přítlak, odlehčený (1250 kg), 735 kW, zadní pohon s LSD – postavený na nejlepší čas na okruhu; kit Silniční: 673 kW, ~350 km/h',model:MODEL_URL.p1,kits:[{id:'gtr',name:'GTR závodní',note:'slicky, přítlak, 1250 kg, 735 kW, LSD, tuhé podvozek',cfg:{tire:'slick',mu:1.5,mass:1250,power:735,dforce:1.1,cdA:.7,sag:.035,zeta:.6,roll:1.4,bump:.08,diff:'lsd',bias:2.2,vmax:100}},{id:'std',name:'Silniční',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.p1,{cam:[.5,.7]})},
  {name:'Toro V12 Furia',cat:'ss',note:'3D model (ostré kupé s velkým křídlem), atmosférický V12 6,5 l 566 kW, AWD se zadním důrazem, ~350 km/h. Neurvalá jednospojková převodovka: při řazení nahoru kopne, štěkne a vyšlehne ohnivá koule; na plný plyn ve vysokých otáčkách šlehá z koncovek souvislý plamen',model:MODEL_URL.torov12,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.torov12,{cam:[.5,.7]})},
- {name:'Crewe GT W12',cat:'ss',note:'3D model (britské luxusní GT kupé), W12 6,0 l biturbo 467 kW, trvalé AWD se zadním důrazem, 2,24 t, ~333 km/h, vzduchové pérování, hladký hluboký zvuk dvanáctiválce',model:MODEL_URL.crewegt,kits:[{id:'std',name:'Sériový',note:'',cfg:{}},{id:'speed',name:'Speed',note:'485 kW, tužší podvozek, ostřejší diferenciál, ~335 km/h',cfg:{power:485,sag:.06,zeta:.55,roll:2,bias:2.2,vmax:93,mu:1.33}}],cfg:Object.assign({},MODEL_PRESETS.crewegt,{cam:[.5,.72]})},
+ {name:'Crewe GT W12',cat:'ss',note:'3D model (britské luxusní GT kupé), W12 6,0 l biturbo 467 kW, trvalé AWD se zadním důrazem, 2,24 t, ~333 km/h, extrémně měkké vzduchové pérování – jede jako gauč, hladký hluboký zvuk dvanáctiválce; kit Speed: tuhý sportovní podvozek',model:MODEL_URL.crewegt,kits:[{id:'std',name:'Sériový',note:'',cfg:{}},{id:'speed',name:'Speed',note:'485 kW, tuhý sportovní podvozek, ostřejší diferenciál, ~335 km/h',cfg:{power:485,sag:.07,zeta:.52,roll:2.2,bump:.14,droop:.14,bias:2.2,vmax:93,mu:1.33}}],cfg:Object.assign({},MODEL_PRESETS.crewegt,{cam:[.5,.72]})},
  {name:'Vlk Grizzly 4x4',cat:'suv',note:'3D model (sedmimístné rodinné SUV), 2,0 l turbo 140 kW, 4x4, DSG, 1,73 t, ~210 km/h; kit RS: 180 kW, nižší a tužší',model:MODEL_URL.grizzly,kits:[{id:'std',name:'2.0 Turbo 4x4',note:'',cfg:{}},{id:'rs',name:'RS',note:'180 kW, nižší o 15 mm, tužší pružiny, ~230 km/h',cfg:{power:180,mass:1750,sag:.08,zeta:.52,roll:3.4,mu:1.12,vmax:64,diff:'lsd',bias:1.5}}],cfg:Object.assign({},MODEL_PRESETS.grizzly,{cam:[.56,.74]})},
+ {name:'Lev 508 Kombi',cat:'suv',note:'3D model (rodinné kombi), 1,6 l turbo 165 kW, pohon předních kol, automat, 1,62 t, ~240 km/h; kit PSE: hybrid 265 kW, 4x4, tužší a nižší',model:MODEL_URL.lev508,kits:[{id:'std',name:'1.6 Turbo',note:'',cfg:{}},{id:'pse',name:'PSE',note:'hybrid 265 kW, pohon všech kol, nižší a tužší, ~250 km/h',cfg:{power:265,mass:1850,drive:'AWD',sag:.075,zeta:.5,roll:3,mu:1.18,vmax:69,fs:.57}}],cfg:Object.assign({},MODEL_PRESETS.lev508,{cam:[.56,.74]})},
+ {name:'Falke GT V10',cat:'ss',note:'3D model (otevřený supersport s motorem uprostřed), atmosférický V10 5,7 l 450 kW, zadní pohon s LSD, 1,38 t, ~330 km/h, ostrý mechanický jekot V10',model:MODEL_URL.falkegt,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.falkegt,{cam:[.5,.7]})},
  {name:'Hypercar V12',cat:'ss',note:'3D model (hypercar s GT křídlem), V12 6,3 l 574 kW, zadní pohon, střední motor, BOČNÍ VÝFUKY: při řazení a po sundání plynu střílí dlouhé zlaté plameny; kit Závodní: slicky, přítlak',model:MODEL_URL.hyper,kits:[{id:'gtr',name:'Závodní',note:'slicky, větší přítlak, 1150 kg, 640 kW, LSD',cfg:{tire:'slick',mu:1.55,mass:1150,power:640,dforce:1.3,cdA:.7,sag:.035,zeta:.6,roll:1.4,bump:.08,diff:'lsd',bias:2.2,vmax:96}},{id:'std',name:'Silniční',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.hyper,{paint:0xe9a10c,cam:[.5,.7]})},
  {name:'Rosso V8',cat:'ss',note:'3D model (originál), V8 4,3 l 360 kW, zadní pohon, řezaná plochá klika – zvuk jako superbike, ~315 km/h',model:MODEL_URL.f430,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.f430,{cam:[.52,.74]})},
  {name:'Strada R5 Rally',cat:'rally',note:'3D model (originál), 340 kW, trvalé AWD s LSD, šotolinové gumy, dlouhý zdvih na skoky, ~220 km/h',model:MODEL_URL.r5,kits:[{id:'std',name:'Rally R5',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.r5,{cam:[.46,.72]})},
