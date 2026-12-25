@@ -9,6 +9,8 @@ window.HOF_CHANGES = [
     ['trate', 'Hora Broumovka, rally okruh, bahenní trať, trial a letiště zůstaly, jak byly, a do skutečného terénu plynule přecházejí.'],
     ['nove', 'Penny U Dolní brány a Lidl na Komenského: budovy podle skutečného půdorysu, prosklená výloha, nápis, přístřešek s vozíky a parkoviště s místy, zaparkovanými auty a vozíky.'],
     ['nove', 'Do obou obchodů jde vjet autem. Uvnitř jsou regály se zbožím, chladicí vitríny, pokladny a bedny s ovocem, všechno s kolizemi.'],
+    ['auta', 'Nové auto Crewe GT W12: britské luxusní GT kupé se šestilitrovým dvanáctiválcem biturbo (467 kW), pohonem všech kol a vzduchovým pérováním. Má vlastní hladký a hluboký zvuk motoru. Kit Speed má 485 kW a tužší podvozek. V kariéře stojí 480 000 Kč.'],
+    ['auta', 'Nové auto Vlk Grizzly 4x4: sedmimístné rodinné SUV s dvoulitrovým turbem (140 kW), pohonem 4x4 a automatem. Kit RS má 180 kW, je nižší a tužší. V kariéře stojí 70 000 Kč.'],
   ] },
   { v: '1.30.0', at: '2026-12-25T11:30:00+01:00', items: [
     ['nove', 'Editor mapy má nový nástroj 💧 Voda (klávesa W). Jde jím kreslit řeky, potoky a rybníky nebo jezera, na počítači i na telefonu a ve 2D i ve 3D.'],
