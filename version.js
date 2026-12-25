@@ -1,7 +1,15 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.30.0';
+window.HOF_VERSION = '1.31.0';
 window.HOF_CHANGES = [
+  { v: '1.31.0', at: '2026-12-25T12:30:00+01:00', items: [
+    ['trate', 'Terén Broumova je podle skutečnosti. Výšky jsou z leteckého laserového skenování ČÚZK (DMR 5G, mřížka 2 m), dřív byly z hrubého modelu po 120 m. Město na ostrohu, údolí Stěnavy a Liščího potoka i svahy kolem teď odpovídají skutečnosti.'],
+    ['trate', 'Stěnava teče skutečným korytem podle ZABAGED. Na severu a na jihu mapy byla dřív i 100–280 m vedle. Šířka a hladina jsou podle terénu, mosty jsou tam, kde řeka opravdu kříží silnice.'],
+    ['trate', 'Domy stojí na skutečném terénu a většina má výšku podle laserového skenování povrchu (DMP 1G). Věžáky na sídlišti mají kolem 30 m, rodinné domy jsou nižší. Silnice, polní cesty, rybníky a klášter jsou na nových výškách.'],
+    ['trate', 'Hora Broumovka, rally okruh, bahenní trať, trial a letiště zůstaly, jak byly, a do skutečného terénu plynule přecházejí.'],
+    ['nove', 'Penny U Dolní brány a Lidl na Komenského: budovy podle skutečného půdorysu, prosklená výloha, nápis, přístřešek s vozíky a parkoviště s místy, zaparkovanými auty a vozíky.'],
+    ['nove', 'Do obou obchodů jde vjet autem. Uvnitř jsou regály se zbožím, chladicí vitríny, pokladny a bedny s ovocem, všechno s kolizemi.'],
+  ] },
   { v: '1.30.0', at: '2026-12-25T11:30:00+01:00', items: [
     ['nove', 'Editor mapy má nový nástroj 💧 Voda (klávesa W). Jde jím kreslit řeky, potoky a rybníky nebo jezera, na počítači i na telefonu a ve 2D i ve 3D.'],
     ['nove', 'Koryto se samo vyhloubí do terénu. Hladina řeky po proudu klesá podle břehů a šipky na mapě ukazují směr toku. Když tok nakreslíš od ústí, směr se otočí sám. Rybník má hladinu podle nejnižšího místa na břehu, nebo ji nastavíš ručně.'],

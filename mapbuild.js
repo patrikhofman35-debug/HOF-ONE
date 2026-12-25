@@ -27,6 +27,7 @@
     cone: { n: 'Kužel', col: null },
     barrier: { n: 'Zábrana', col: [1, .2, 1] },
     car: { n: 'Zaparkované auto', col: [2.25, .95, 1.5] },
+    cart: { n: 'Nákupní vozík', col: [.48, .3, 1.05] },
     container: { n: 'Kontejner', col: [1.1, .8, 1.5] },
     statue: { n: 'Socha / sloup', col: [.5, .5, 3] }
   };
@@ -478,7 +479,7 @@
       let gx = det > 1e-6 ? (cxy * czz - czy * cxz) / det : 0, gz = det > 1e-6 ? (czy * cxx - cxy * cxz) / det : 0; const gm = Math.hypot(gx, gz); if (gm > .04) { gx *= .04 / gm; gz *= .04 / gm }
       let y0 = my - gx * mx - gz * mz, bd = 10, by = 0;
       R.forEach((r, ri) => { const o = off[ri]; r.P.forEach((q, i) => { const [u, v] = MB.parkL(p, q[0], q[1]), d = Math.hypot(Math.max(0, Math.abs(u) - p[3] / 2), Math.max(0, Math.abs(v) - p[4] / 2)) - r.HW[i] - (r.SW[i] > .3 ? r.SW[i] : 0); if (d < bd) { bd = d; by = Y[o + i] - (y0 + gx * (q[0] - p[0]) + gz * (q[1] - p[1])) } }) });
-      if (bd < 10) y0 += Math.max(-3, Math.min(3, by));
+      if (bd < 10 && Math.abs(by) < 1.5) y0 += by;   // u silnice ve stejné úrovni srovnat; silnice na náspu (výš / níž o víc než 1,5 m) parkoviště nezvedá
       return p.concat([Math.round(y0 * 100) / 100, Math.round(gx * 1e4) / 1e4, Math.round(gz * 1e4) / 1e4]) });
     return { hs, R, F, G, items, off, Y, OWN, RMP, conflicts, BRr: keep, BRm, BRmI, noRoad, PK, so, MBR };
   }
