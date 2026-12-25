@@ -1,7 +1,14 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.33.0';
+window.HOF_VERSION = '1.34.0';
 window.HOF_CHANGES = [
+  { v: '1.34.0', at: '2026-12-26T01:00:00+01:00', items: [
+    ['auta', 'Jízdní režimy Comfort, Normal a Sport pro Crewe GT W12, Toro V8, Vlk Grizzly 4x4 a Lev 508 Kombi. Přepínají se klávesou 4, v panelu Vozidlo nebo tlačítkem vlevo nahoře na dotykovém ovládání. Režim se ukazuje vedle převodovky a každé auto si pamatuje svůj.'],
+    ['auta', 'Comfort: měkčí pružiny, tlumiče a stabilizátory (Toro V8 se o 1,5 cm zvedne), automat řadí brzy a plynule, plyn je jemnější a pozvolnější, motor je tišší a výfuk neprská.'],
+    ['auta', 'Sport: tužší podvozek (Crewe a Toro se o 1,5–2 cm sníží), automat drží vysoké otáčky, řadí rychle a při brzdění podřazuje dřív, plyn je ostrý, motor zní hlasitěji a výfuk prská. Grizzly a Lev mají adaptivní tlumiče, takže se jim mění jen tlumiče a stabilizátory, ne výška.'],
+    ['auta', 'Crewe GT W12 jezdí výchozí v režimu Comfort jako dosud (gaučový podvozek). Normal a Sport ho zpevní. Kit Speed začíná v režimu Sport.'],
+    ['web', 'Na přihlašovací obrazovce jde místo admin hesla zadat admin klíč serveru. Klíč se zároveň uloží pro editor aut, editor mapy a akce na letišti.'],
+  ] },
   { v: '1.33.0', at: '2026-12-25T21:15:00+01:00', items: [
     ['opravy', 'Úpravy z dílny (výkon i vzhled) patří vždy jen tomu autu, na kterém je uděláš. Dřív si nově vybrané auto vzalo úpravy auta, které jsi měl vybrané předtím.'],
     ['nove', 'Úpravy výkonu jdou vrátit: tlačítko „− Vrátit“ sníží úpravu o stupeň. Peníze se nevrací, ale koupený stupeň zůstane tvůj a „Zapnout“ ho kdykoli vrátí zdarma. Tečky ukazují ● zapnuto, ◍ koupeno a vypnuto, ○ nekoupeno.'],

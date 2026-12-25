@@ -31,7 +31,8 @@ button.pri{background:var(--ac);color:#04201d;border-color:transparent;font-weig
 #warn{color:var(--wr);font-weight:700;min-height:16px;margin-top:4px;font-size:12px}
 #vig{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;background:radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.7) 100%);transition:opacity .25s}#tele{right:12px;bottom:14px;width:236px;height:150px;padding:0}@media(max-width:1000px){#tele{display:none!important}}
 #spw{bottom:14px;left:50%;transform:translateX(-50%);text-align:center;min-width:190px}
-#spd{font-size:46px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}#spw small{color:var(--dim)}#gear{font-size:18px;font-weight:700;color:var(--ac);margin-left:8px}#xmode,#tcmode,#dirt,#smash{font-size:12px;font-weight:700;color:#ffd24a;margin-left:8px}#gmode{font-size:10px;letter-spacing:.08em;color:var(--dim);margin-left:6px;vertical-align:3px}
+#spd{font-size:46px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}#spw small{color:var(--dim)}#gear{font-size:18px;font-weight:700;color:var(--ac);margin-left:8px}#dmode{font-size:10px;letter-spacing:.08em;font-weight:800;margin-left:8px;padding:1px 6px;border-radius:6px}#dmode:empty{display:none}#dmode.comfort{color:#9fd3ff;background:rgba(80,150,220,.18)}#dmode.normal{color:#e6edf3;background:rgba(255,255,255,.1)}#dmode.sport{color:#ff8a5c;background:rgba(255,90,40,.2)}
+#xmode,#tcmode,#dirt,#smash{font-size:12px;font-weight:700;color:#ffd24a;margin-left:8px}#gmode{font-size:10px;letter-spacing:.08em;color:var(--dim);margin-left:6px;vertical-align:3px}
 #rpmw{height:6px;background:rgba(255,255,255,.1);border-radius:3px;margin-top:6px;overflow:hidden}#rpm{height:100%;width:0;background:var(--ac)}
 #mini{position:fixed;left:12px;bottom:14px;width:230px;height:140px;background:var(--pn);border:1px solid var(--ln);border-radius:12px;cursor:zoom-in}
 body.mmbig #mini{width:min(920px,calc(100vw - 24px));height:min(560px,calc(100vh - 120px));z-index:30;cursor:zoom-out;box-shadow:0 10px 40px rgba(0,0,0,.5)}
@@ -441,7 +442,7 @@ body.slowmo::after{content:'🐢 ZPOMALENÍ ×0,3';position:fixed;left:50%;botto
 #hubbg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,9,13,.97) 0%,rgba(6,9,13,.9) 30%,rgba(6,9,13,.52) 54%,rgba(6,9,13,.3) 74%,rgba(6,9,13,.72) 100%),linear-gradient(0deg,rgba(6,9,13,.88) 0%,rgba(6,9,13,0) 42%),linear-gradient(180deg,rgba(6,9,13,.55) 0%,rgba(6,9,13,0) 22%)}
 body.hub:not(.hubst) #hubbg{display:block}
 body.hub #top,body.hub #tb,body.hub #dmg,body.hub #tele,body.hub #spw,body.hub #mini,body.hub #help,body.hub #spt,body.hub #tc,body.hub #tsk,body.hub #tsl,body.hub #tth,body.hub #tpr,body.hub #tup,body.hub #ttr,body.hub #tpd,
-body.hub #tGas,body.hub #tBrk,body.hub #tHB,body.hub #tCam,body.hub #tRes,body.hub #tSlo,body.hub #tEng,body.hub #tUp,body.hub #tDn,body.hub #tMenu,body.hub #tVeh,body.hub #fps,
+body.hub #tGas,body.hub #tBrk,body.hub #tHB,body.hub #tCam,body.hub #tRes,body.hub #tSlo,body.hub #tDm,body.hub #tEng,body.hub #tUp,body.hub #tDn,body.hub #tMenu,body.hub #tVeh,body.hub #fps,
 body.hub #heliHud,body.hub #radio,body.hub #rwr,body.hub #hpil,body.hub #htgt,body.hub #harr,body.hub #hret,body.hub #hhelp,body.hub #mend,body.hub #dby,body.hub #dbyb,body.hub #crHud,body.hub #mphud,
 body.hub #rcd,body.hub #repo,body.hub #vig,body.hub #offv,body.hub #chb,body.hub #svcp,body.hub #msrHud,body.hub #msrCd,body.hub #msrZone,body.hub #msrBtn,body.hub #meetBtn,body.hub #meetCard,
 body.hub #coH,body.hub #coTip,body.hub #coX,body.hub #coFire,body.hub #coZoom,body.hub #coopUi{visibility:hidden!important}
@@ -527,6 +528,7 @@ setTimeout(function(){if(L.on&&!L.fin){L.msg("Načítání trvá neobvykle dlouh
 <div class="pn" id="tb"><h2><span>Vozidlo</span><label class="vpaint ao" title="Barva laku">Barva <input type="color" id="paint" value="#3d6a4c"></label></h2>
 <div class="vrow"><span class="vl">Motor</span><button id="bEng" title="Nastartovat / vypnout motor (Y)">běží</button></div>
 <div class="vrow"><span class="vl">Zpomalení</span><button id="bSlo" title="Zpomalený pohyb (1)">vyp</button></div>
+<div class="vrow" id="vrDm" hidden><span class="vl">Jízdní režim</span><button id="bDmC" title="Comfort (4 přepíná)">Comfort</button><button id="bDmN" title="Normal (4 přepíná)">Normal</button><button id="bDmS" title="Sport (4 přepíná)">Sport</button></div>
 <div class="vrow"><span class="vl">Převodovka</span><button id="bGb" title="Manuál / automat (X)">AUTO</button><button id="bSd" title="Podřadit (Q)">▼</button><button id="bSu" title="Řadit výš (E)">▲</button></div>
 <div class="vrow ao"><span class="vl">Pohon / redukce</span><button id="bXc" title="2H / 4H / 4L – redukce (F)">4x4</button></div>
 <div class="vrow ao" id="vrSp" hidden><span class="vl">Moment př. / zad.</span><button id="bSpD" title="Víc momentu na zadní nápravu ([)">◀ zadní</button><button id="bSp" title="Rozdělení momentu přední / zadní – klik = 50 / 50">př 50 / zad 50</button><button id="bSpU" title="Víc momentu na přední nápravu (])">přední ▶</button></div>
@@ -547,7 +549,7 @@ setTimeout(function(){if(L.on&&!L.fin){L.msg("Načítání trvá neobvykle dlouh
 <section class="ao rl"><h3>Admin</h3><div class="wmr wrap"><button id="bGar">Vozy · garáž (G)</button><button id="bWs">Dílna – úpravy (U)</button></div></section></div>
 <div class="wmft"><button id="wmHome">Ukončit jízdu · hlavní menu</button><button id="wmRst">Znovu od startu</button><button id="bPl">Hráči a časy (P)</button><button id="wmGo" class="pri">POKRAČOVAT ▶</button></div></div></div>
 <div class="pn" id="dmg"><h2><span>Poškození</span><span id="tot"></span></h2><canvas id="dmT" width="480" height="170"></canvas><canvas id="dmS" width="480" height="150"></canvas><div id="zl"></div><div class="sep"></div><div id="cl"></div><div style="margin-top:6px;color:var(--dim);font-size:11.5px">Teplota motoru</div><div id="tmpw"><div id="tmp"></div></div><div style="margin-top:6px;color:var(--dim);font-size:11.5px">Pneumatiky (tlak · žár)</div><div id="tyr"></div><div id="warn"></div></div>
-<div id="vig"></div><div id="offv"></div><div id="rcd"></div><div id="repo" aria-live="polite"></div><canvas class="pn" id="tele" width="236" height="150"></canvas><div class="pn" id="spw"><span id="spd">0</span> <small>km/h</small><span id="gear">N</span><span id="gmode">AUTO</span><span id="xmode"></span><span id="tcmode"></span><span id="dirt"></span><span id="smash"></span><div id="rpmw"><div id="rpm"></div></div></div>
+<div id="vig"></div><div id="offv"></div><div id="rcd"></div><div id="repo" aria-live="polite"></div><canvas class="pn" id="tele" width="236" height="150"></canvas><div class="pn" id="spw"><span id="spd">0</span> <small>km/h</small><span id="gear">N</span><span id="gmode">AUTO</span><span id="dmode"></span><span id="xmode"></span><span id="tcmode"></span><span id="dirt"></span><span id="smash"></span><div id="rpmw"><div id="rpm"></div></div></div>
 <canvas id="mini" width="460" height="280"></canvas>
 <div class="pn" id="spt"><h2><span>Test rychlosti</span><span id="sptst">…</span></h2><div class="sb"><b id="sptv">0</b> km/h <small>max <b id="sptm">0</b> km/h</small></div><div id="sptt">0.0 s · 0 m</div><div class="lt"><span>0–100</span><b id="spt1">–</b><span>0–200</span><b id="spt2">–</b><span>0–300</span><b id="spt3">–</b><span>Vmax po</span><b id="sptmd">–</b><span>402 m</span><b id="spt4">–</b><span>1000 m</span><b id="spt5">–</b><span>Brzdění</span><b id="spt6">–</b></div><div id="sptw"></div><div class="sptb"><button id="sptr">Na start<span class="kb"> (Enter)</span></button><button id="spth">Rekordy</button></div><div id="sptrec"></div><button id="sptdel" style="display:none;margin-top:6px;font-size:11px">Smazat rekordy</button></div>
 <div id="help"><kbd>W</kbd><kbd>S</kbd> plyn/brzda · <kbd>A</kbd><kbd>D</kbd> zatáčení · <kbd>Mezerník</kbd> ruční brzda (+ plyn ze stoje = burnout) · <kbd>E</kbd><kbd>Q</kbd> řazení · <kbd>Y</kbd> motor start / stop · <kbd>1</kbd> zpomalení · <kbd>Esc</kbd> pauza (odtud do hlavního menu – jízda se ukončí a mapa zavře; trasa, režim, čas dne, auto i úpravy se nastavují před startem) · <span class="ao"><kbd>X</kbd> manuál/auto · <kbd>F</kbd> 2H/4H/4L · <kbd>Z</kbd> uzávěrka · <kbd>[</kbd><kbd>]</kbd> moment · <kbd>B</kbd> trakce · <kbd>J</kbd> režim · <kbd>T</kbd> čas dne · </span><span class="ao"><kbd>N</kbd> další trasa · <kbd>G</kbd> vozy (výběr auta) · <kbd>U</kbd> garáž (úpravy + jejich dopad) · </span><kbd>Enter</kbd> oprava a nový start · <kbd>H</kbd> přivolat servis (mechanik opraví auto na místě) · <kbd>L</kbd> světla · <kbd>I</kbd> rentgen (mechanika pod karoserií) · <kbd>O</kbd> poškození · <kbd>K</kbd> telemetrie · <kbd>V</kbd> kamera · <kbd>P</kbd> hráči a časy · <b>táhni myší</b> otáčí kamerou kolem auta, kolečko zoom, <kbd>C</kbd>/dvojklik reset · <b>offroad bažina</b> vpravo za startem okruhu, na rally trial jáma u startu (v menu Úpravy: 4L + uzávěrka + trial pneu)</div>
@@ -1319,12 +1321,14 @@ function gbShift(S,dir){const C=S.ctrl,G=S.gb,av=Math.abs(C.vfwd);if(!C.manual)r
   C.gear=g;C.shDir=dir>0?1:-1;C.shiftT=g===0?0:(dir>0?(S.opt.isr?.1:.14):.1);return''}   // up: short ignition cut, down: only a clutch blip (the revs are matched to the new ratio by gbFrame)
 function gbFrame(S,dt,t){const C=S.ctrl,G=S.gb,vf=C.vfwd,av=Math.abs(vf),H=S.health,hp=H.power==null?1:H.power,pw=(S.opt.power||150)*1000,eff=S.opt.eff||.62,isr=S.opt.isr||0;
   {const was=C.shiftT>0;C.shiftT=Math.max(0,C.shiftT-dt);if(isr&&was&&C.shiftT<=0&&C.shDir>0&&C.gear>1&&C.thr>.45){C.kick=.12;C.kickN=(C.kickN||0)+1}C.kick=Math.max(0,(C.kick||0)-dt)}
-  if(C.manual){C.brake=t<0?1:0;C.thr=C.brake?0:Math.max(0,t);C.reverse=C.gear<0?1:0}
-  else{C.reverse=t<0&&vf<1.2?1:0;C.brake=(t<0&&vf>=1.2)||(t>0&&vf<-1.2)?1:0;C.thr=C.brake?0:Math.abs(t);
+  const dm=S.dm;   // jízdní režim (Comfort / Normal / Sport): křivka plynu, náběh plynu, body řazení, doba řazení
+  const thrM=q=>{if(!dm)return q;if(q>0&&dm.thr!==1)q=Math.pow(q,dm.thr);const p=C.thrD||0;C.thrD=q>p?Math.min(q,p+dt*dm.ramp):Math.max(q,p-dt*10);return C.thrD};
+  if(C.manual){C.brake=t<0?1:0;C.thr=thrM(C.brake?0:Math.max(0,t));C.reverse=C.gear<0?1:0}
+  else{C.reverse=t<0&&vf<1.2?1:0;C.brake=(t<0&&vf>=1.2)||(t>0&&vf<-1.2)?1:0;C.thr=thrM(C.brake?0:Math.abs(t));
     if(C.reverse)C.gear=-1;else if(C.gear<1)C.gear=1;
-    if(C.gear>=1&&C.shiftT<=0&&!C.reverse){const g=C.gear,r=gbKof(S,g)*av,up=G.redline*(.56+.39*C.thr),dn=G.redline*(.2+.17*C.thr);
-      if(g<G.n&&r>up&&vf>1){C.gear++;C.shDir=1;C.shiftT=isr?.13:.22}
-      else if(g>1&&(r<dn||C.thr>.85&&r<G.redline*.46&&r*G.k[g-2]/G.k[g-1]<G.redline*.88)){C.gear--;C.shDir=-1;C.shiftT=.18}}}
+    if(C.gear>=1&&C.shiftT<=0&&!C.reverse){const g=C.gear,r=gbKof(S,g)*av,U=dm?dm.up:[.56,.39],D=dm?dm.dn:[.2,.17],kd=dm?dm.kd:.85,up=G.redline*(U[0]+U[1]*C.thr),dn=G.redline*(D[0]+D[1]*C.thr+(dm&&dm.brkDn&&C.brake?dm.brkDn:0));
+      if(g<G.n&&r>up&&vf>1){C.gear++;C.shDir=1;C.shiftT=isr?.13:dm?dm.sh:.22}
+      else if(g>1&&(r<dn||C.thr>kd&&r<G.redline*.46&&r*G.k[g-2]/G.k[g-1]<G.redline*.88)&&r*G.k[g-2]/G.k[g-1]<G.redline*.96){C.gear--;C.shDir=-1;C.shiftT=dm?dm.sh*.8:.18}}}
   // engine <-> wheels: with a gear engaged the clutch is closed and the crank turns EXACTLY as fast as the driven wheels x the ratio (open diff: the mean of the driven wheels, wheelspin included).
   // Only when pulling away in 1st / reverse the clutch slips (it fades out by ~4 m/s) and in neutral the engine free-revs. A shift moves the revs onto the new ratio in ~0.1 s.
   C.wspin=(C.wspin||0)+((C.wsa||0)-(C.wspin||0))*Math.min(1,dt*30);
@@ -6800,7 +6804,7 @@ const MODEL_PRESETS={
  f430:{name:'Rosso V8',cal:0xc4161c,tyreW:.82,L:4.51,mass:1450,roll:2.3,power:360,drive:'RWD',engine:'rear',cdA:.62,fs:.43,eff:.88,mu:1.34,redline:8500,idle:1000,vmax:87,sag:.05,zeta:.56,bump:.1,dforce:.2,pops:true,snd:'v8flat',wade:.3,zones:{xwr:.21,xwf:.77,belt:.66},
   exh:[[.05,.34,.3],[.05,.34,-.3]]},
  // Toro V8: 4.0 l twin-turbo V8, 478 kW (650 PS), 850 Nm, permanent AWD (rear-biased), 2.2 t, ~305 km/h - original as supplied
- urus:{ds:1,name:'Toro V8',tyreW:.8,L:5.11,mass:2200,roll:3.4,power:478,drive:'AWD',engine:'front',cdA:1.05,fs:.57,eff:.86,mu:1.28,redline:6800,idle:800,vmax:85,sag:.09,zeta:.5,bump:.16,dforce:.3,pops:true,snd:'v8big',diff:'lsd',bias:2,xcase:false,wade:.4,zones:{xwr:.18,xwf:.76,belt:.72},
+ urus:{ds:1,name:'Toro V8',rh:[-3,4],tyreW:.8,L:5.11,mass:2200,roll:3.4,power:478,drive:'AWD',engine:'front',cdA:1.05,fs:.57,eff:.86,mu:1.28,redline:6800,idle:800,vmax:85,sag:.09,zeta:.5,bump:.16,dforce:.3,pops:true,snd:'v8big',diff:'lsd',bias:2,xcase:false,wade:.4,modes:{def:'normal',comfort:{spring:.72,damp:.7,arb:.65,rh:1.5},normal:{},sport:{spring:1.45,damp:1.4,arb:1.6,rh:-1.5}},zones:{xwr:.18,xwf:.76,belt:.72},
   exh:[[.06,.32,.7],[.06,.32,-.7]]},
  // Toro V8 Rally kit (3D model as built: body lifted on taller wheels, widened fenders, bare tube bumpers, central triangular exhaust): same 478 kW V8, gravel tyres, long-travel setup
  // Armádní Jeep XJ (model z Tripo od uživatele: Cherokee XJ na 33" gumách s nárazníkem a rámem; jen pro AI – doprovod s kulometem v misi útěk, není v nabídce aut): V8 6,2 l s kompresorem 430 kW, 4x4
@@ -6837,16 +6841,16 @@ const MODEL_PRESETS={
  torov12:{ds:1,name:'Toro V12 Furia',paint:0x76c418,cal:0xd4a017,tyreW:.8,L:4.94,mass:1525,roll:1.9,power:566,drive:'AWD',engine:'rear',cdA:.7,fs:.43,eff:.9,mu:1.44,redline:8700,idle:1000,vmax:97,sag:.045,zeta:.56,bump:.1,dforce:1,diff:'lsd',bias:2.4,pops:true,snd:'v12furia',wade:.3,zones:{xwr:.211,xwf:.75,belt:.7},
   isr:.5,flk:2.5,crack:32,jet:1,fball:1,exh:[[.27,.86,.07,-1,.12,0],[.27,.86,-.07,-1,.12,0]]},
  // Crewe GT W12 (Tripo od uživatele, britské luxusní GT kupé ve stříbrné): W12 6,0 l biturbo 467 kW, trvalé AWD se zadním důrazem, 2,24 t, ~333 km/h; „gaučový“ podvozek (přání uživatele): pérování ~1 Hz (sag .25), slabé tlumení (zeta .2), velký náklon (7°/g) – karoserie se houpe a naklání, nerovnosti spolkne; kit Speed je tuhý
- crewegt:{ds:1,name:'Crewe GT W12',tyreW:.8,L:4.85,mass:2245,roll:6.5,power:467,drive:'AWD',engine:'front',cdA:.72,fs:.55,eff:.88,mu:1.3,redline:6500,idle:650,vmax:92,sag:.3,zeta:.18,bump:.45,droop:.32,dforce:.2,diff:'lsd',bias:1.8,pops:false,snd:'w12bt',wade:.32,zones:{xwr:.079,xwf:.754,belt:.633},
+ crewegt:{ds:1,name:'Crewe GT W12',rh:[-3,3],tyreW:.8,L:4.85,mass:2245,roll:6.5,power:467,drive:'AWD',engine:'front',cdA:.72,fs:.55,eff:.88,mu:1.3,redline:6500,idle:650,vmax:92,sag:.3,zeta:.18,bump:.45,droop:.32,dforce:.2,diff:'lsd',bias:1.8,pops:false,snd:'w12bt',modes:{def:'comfort',comfort:{arb:1.5,rh:3},normal:{spring:1.9,damp:2,arb:2.4},sport:{spring:3.4,damp:3,arb:4.2,rh:-2}},wade:.32,zones:{xwr:.079,xwf:.754,belt:.633},
   exh:[[.05,.44,.62],[.05,.44,-.62]]},
  // Lev 508 Kombi (Tripo od uživatele, tmavě modré rodinné kombi; je i jako zaparkované auto v Broumově – PCARS): 1,6 l turbo 165 kW, pohon předních kol, automat, 1,62 t, ~240 km/h; kit PSE: hybrid 265 kW, 4x4
- lev508:{ds:1,name:'Lev 508 Kombi',tyreW:.8,L:4.65,mass:1620,roll:3.6,power:165,drive:'FWD',engine:'front',cdA:.7,fs:.61,eff:.87,mu:1.12,redline:6500,idle:750,vmax:67,sag:.09,zeta:.46,bump:.16,dforce:.1,pops:false,snd:'i4tsi',wade:.42,zones:{xwr:.03,xwf:.706,belt:.699},
+ lev508:{ds:1,name:'Lev 508 Kombi',tyreW:.8,L:4.65,mass:1620,roll:3.6,power:165,drive:'FWD',engine:'front',cdA:.7,fs:.61,eff:.87,mu:1.12,redline:6500,idle:750,vmax:67,sag:.09,zeta:.46,bump:.16,dforce:.1,pops:false,snd:'i4tsi',wade:.42,modes:{def:'normal',comfort:{damp:.72,arb:.9},normal:{},sport:{damp:1.4,arb:1.12,pops:false}},zones:{xwr:.03,xwf:.706,belt:.699},
   exh:[[.05,.4,.72],[.05,.4,-.72]]},
  // Falke GT V10 (Tripo od uživatele, bílý otevřený supersport s motorem uprostřed a pevným zadním křídlem): atmosférický V10 5,7 l 450 kW, zadní pohon s LSD, 1,38 t, ~330 km/h, ručně řazený, ostrý jekot V10 (snd v10cgt)
  falkegt:{ds:1,name:'Falke GT V10',tyreW:.8,L:4.61,mass:1380,roll:2,power:450,drive:'RWD',engine:'rear',cdA:.66,fs:.42,eff:.9,mu:1.38,redline:8400,idle:1000,vmax:92,sag:.05,zeta:.55,bump:.1,dforce:.55,diff:'lsd',bias:2.3,pops:true,flk:1.2,crack:20,snd:'v10cgt',wade:.28,zones:{xwr:.35,xwf:.701,belt:.7},
   exh:[[.05,.55,.27],[.05,.55,-.27]]},
  // Vlk Grizzly 4x4 (Tripo od uživatele, sedmimístné SUV v modré): 2,0 l turbo čtyřválec 140 kW, 4x4 s lamelovou spojkou (otevřené diferenciály), DSG, 1,73 t, ~210 km/h; kit RS: 180 kW, nižší a tužší
- grizzly:{ds:1,name:'Vlk Grizzly 4x4',rh:[-3,6],tyreW:.82,L:4.76,mass:1730,roll:4.4,power:140,drive:'AWD',engine:'front',cdA:.92,fs:.58,eff:.86,mu:1.06,redline:6500,idle:750,vmax:58,sag:.1,zeta:.46,bump:.2,dforce:.1,xcase:false,pops:false,snd:'i4tsi',wade:.5,zones:{xwr:.036,xwf:.73,belt:.682},
+ grizzly:{ds:1,name:'Vlk Grizzly 4x4',rh:[-3,6],tyreW:.82,L:4.76,mass:1730,roll:4.4,power:140,drive:'AWD',engine:'front',cdA:.92,fs:.58,eff:.86,mu:1.06,redline:6500,idle:750,vmax:58,sag:.1,zeta:.46,bump:.2,dforce:.1,xcase:false,pops:false,snd:'i4tsi',wade:.5,modes:{def:'normal',comfort:{damp:.72,arb:.9},normal:{},sport:{damp:1.4,arb:1.15,pops:false}},zones:{xwr:.036,xwf:.73,belt:.682},
   exh:[[.08,.3,.5],[.08,.3,-.5]]},
  hyper:{ds:1,name:'Hypercar V12',paint:0x8c0d16,tyreW:.8,L:4.7,mass:1250,roll:1.9,power:574,drive:'RWD',engine:'rear',cdA:.66,fs:.44,eff:.9,mu:1.45,redline:8800,idle:1000,vmax:93,sag:.045,zeta:.58,bump:.09,dforce:1,pops:true,snd:'zondar',wade:.3,zones:{xwr:.184,xwf:.783,belt:.72},
   flk:1.7,crack:24,jet:1,exh:[[1.48,.37,1.0,-.35,-.04,1],[1.48,.37,-1.0,-.35,-.04,-1]]}};
@@ -7012,9 +7016,9 @@ function Engine(ac,dest,P,o){o=o||{};const out=ac.createGain();out.gain.value=0;
       const u=Math.min(1.1,rpm/Math.max(3000,redline||6500)),fc=rpm/120*(P.pk||1),fire=fc*P.cyl,tc=P.tc,dead=eh<.08,rough=Math.max(0,1-eh),uu=Math.min(1,u*1.1);
       ex.frequency.setTargetAtTime(fc,t,tc);if(ex2)ex2.frequency.setTargetAtTime(fc,t,tc);
       jg.gain.setTargetAtTime(fc*(P.jit+rough*.03+(rpm<(redline||6500)*.22?P.idleHunt:0)),t,.1);
-      exG.gain.setTargetAtTime(dead?0:P.vol*(.6+.4*thr),t,.03);
+      const dmS=typeof R!=='undefined'&&R&&R.dm;exG.gain.setTargetAtTime(dead?0:P.vol*(.6+.4*thr)*(dmS?dmS.vol:1),t,.03);   // jízdní režim: Comfort tišší, Sport hlasitější
       dr.gain.setTargetAtTime(P.drv[0]+(P.drv[1]-P.drv[0])*thr,t,.05);
-      lp.frequency.setTargetAtTime(P.lp[0]+(P.lp[1]-P.lp[0])*thr+rpm*P.lp[2],t,.05);
+      lp.frequency.setTargetAtTime((P.lp[0]+(P.lp[1]-P.lp[0])*thr+rpm*P.lp[2])*(dmS?dmS.lp:1),t,.05);
       if(sb){const f=Math.min(260,rpm/60*P.sub.ord);sb.frequency.setTargetAtTime(f,t,tc);sbG.gain.setTargetAtTime(dead?0:P.sub.g*(.55+.45*thr)/(1+Math.pow(f/(P.sub.roll||150),2)),t,.06)}
       if(tk)tk.frequency.setTargetAtTime(Math.min(9000,fire*P.tk.ord),t,.04);
       out.gain.setTargetAtTime(dead?0:(P.lvl[0]+(P.lvl[1]-P.lvl[0])*(.65*thr*uu+.35*uu))*(1-.3*rough),t,.05);
@@ -8915,11 +8919,29 @@ function installVehicle(r){
   carGroup.add(r.mesh);if(r.mech)carGroup.add(r.mech.mesh);r.wm.forEach(w=>{carGroup.add(w);if(w.userData.cal)carGroup.add(w.userData.cal)});r.sim.world=WORLD;placeStart(r);return r}
 // differential set-up: t.diff 'fixed' (series: both wheels pulled equally), 'open', 'lsd'; t.lk = locker stages (1 = one key locks both axles, 2 = rear first, then front)
 function baseDiff(c){return c.diff==='open'?'open':c.diff==='lsd'?'lsd':'fixed'}
+// ---- jízdní režimy: Comfort / Normal / Sport (auta s cfg.modes – Crewe GT W12, Toro V8, Vlk Grizzly 4x4, Lev 508 Kombi) ----
+// podvozek: násobky tuhosti pružin (výška auta zůstává), tlumičů a stabilizátorů + výška (vzduchové pérování, cm); převodovka: body řazení výš / níž
+// (podíl otáček omezovače: a + b·plyn), kickdown, doba řazení, podřazování při brzdění; motor: křivka plynu (mocnina), náběh plynu (1/s), hlasitost a jas zvuku, prskání výfuku
+const DMODES=['comfort','normal','sport'],DMN={comfort:'Comfort',normal:'Normal',sport:'Sport'};
+const DM_STD={
+  comfort:{spring:1,damp:1,arb:1,rh:0,thr:1.45,ramp:2.4,up:[.42,.34],dn:[.15,.12],kd:.95,sh:.32,brkDn:0,vol:.78,lp:.8,pops:false},
+  normal:{spring:1,damp:1,arb:1,rh:0,thr:1,ramp:7,up:[.56,.39],dn:[.2,.17],kd:.85,sh:.22,brkDn:0,vol:1,lp:1,pops:null},
+  sport:{spring:1,damp:1,arb:1,rh:0,thr:.7,ramp:40,up:[.72,.26],dn:[.36,.2],kd:.7,sh:.14,brkDn:.12,vol:1.25,lp:1.22,pops:true}};
+const DMKEY='hof.dmode';let DMS={};try{DMS=JSON.parse(localStorage.getItem(DMKEY)||'{}')||{}}catch(e){DMS={}}
+function dmName(r){return (r&&r.gname)||(typeof GAR!=='undefined'&&GAR.list[GAR.cur]&&GAR.list[GAR.cur].name)||(r&&r.cfg&&r.cfg.name)||''}
+function dmModeOf(r){const M=r&&r.cfg&&r.cfg.modes;if(!M)return null;const m=DMS[dmName(r)];return DMODES.includes(m)?m:(DMODES.includes(M.def)?M.def:'normal')}
+function dmCalc(r){if(!r||r!==R)return null;const m=dmModeOf(r);if(!m)return null;return Object.assign({mode:m},DM_STD[m],r.cfg.modes[m]||{})}
+function setDMode(m,quiet){if(!R||!R.cfg||!R.cfg.modes){if(!quiet)toast('Toto auto nemá jízdní režimy');return}if(!DMODES.includes(m))return;
+  DMS[dmName(R)]=m;try{localStorage.setItem(DMKEY,JSON.stringify(DMS))}catch(e){}tuneApply(R);vpSync();
+  if(!quiet)toast({comfort:'🛋 Comfort · měkký podvozek, brzké a plynulé řazení, jemný plyn, tichý motor',normal:'🚗 Normal · vyvážený podvozek, řazení a plyn',sport:'🏁 Sport · tuhý podvozek'+(R.dm&&R.dm.rh<0?' a nižší auto':'')+', pozdní a rychlé řazení, ostrý plyn, hlasitější výfuk'}[m])}
+function dmKey(){if(!R||!R.cfg||!R.cfg.modes){toast('Toto auto nemá jízdní režimy (mají je třeba Crewe GT W12, Toro V8, Vlk Grizzly 4x4, Lev 508 Kombi)');return}const m=dmModeOf(R);setDMode(DMODES[(DMODES.indexOf(m)+1)%3])}
 function tuneApply(r){const S=r.sim,b=S.base,t=r.tune,TF=TIRES[t.tire]||TIRES.road,CU=r===R&&typeof CAREER!=='undefined'?CAREER.mul(r):{power:1,grip:1,df:1,spring:1,damp:1,brake:1,rh:0};if(S.brkK0==null)S.brkK0=S.brkK;S.brkK=S.brkK0*(CU.brake||1);S.opt.power=b.power*t.power*CU.power;S.opt.mu=b.mu*t.grip*TF.mu*CU.grip;S.opt.mudK=b.mudK*TF.mud;S.opt.tk=TF.tk;S.opt.rr=TF.rr;S.opt.tyreK=TF.tough||1;try{tyreApply(r,t.tire)}catch(e){console.warn('pneu',e)}S.opt.dforce=b.dforce*t.df*CU.df;S.opt.wade=b.wade;
   const x=S.xc,dt=t.diff||b.diff,lk=t.lk||b.lk;x.diff=dt==='fixed'?'':dt;x.bias=dt==='lsd'?(S.opt.bias||2.2):dt==='open'?1:1e9;
   if(x.on&&x.lvls!==lk){x.lvls=lk;x.lvl=0;xcApply(S)}
   if(S.opt.tsplit)splitSet(S,t.split==null?(S.opt.split==null?.5:S.opt.split):t.split);
-  applyTune(S,CU.spring!==1||CU.damp!==1||CU.rh?Object.assign({},t,{spring:(t.spring||1)*CU.spring,damp:(t.damp||1)*CU.damp,rh:(t.rh||0)+(CU.rh||0)}):t);
+  const DM=dmCalc(r);r.dm=DM;S.dm=DM;   // jízdní režim (jen auta s cfg.modes)
+  if(S.arb){if(!S.arb0)S.arb0=S.arb.slice();S.arb[0]=S.arb0[0]*(DM?DM.arb:1);S.arb[1]=S.arb0[1]*(DM?DM.arb:1)}
+  applyTune(S,CU.spring!==1||CU.damp!==1||CU.rh||DM?Object.assign({},t,{spring:(t.spring||1)*CU.spring*(DM?DM.spring:1),damp:(t.damp||1)*CU.damp*(DM?DM.damp:1),rh:(t.rh||0)+(CU.rh||0)+(DM?DM.rh:0)}):t);
   if(r===R&&typeof CAREER!=='undefined')try{CAREER.applyVis(r)}catch(e){console.warn('tuning',e)}}
 // startovní rošt multiplayer závodu: 2 vedle sebe, řady po 8 m (do kopce za sebou)
 function gridSpot(k,g){if(g==null||!(g>=0))return{x:TRK.x[k],z:TRK.z[k],yaw:TRK.yaw[k]};const M=TRK.M,row=TRK.hill?g:g>>1,side=TRK.hill?0:(g&1?1:-1),back=row*(TRK.hill?9:8);
@@ -9631,6 +9653,7 @@ addEventListener('keydown',e=>{if(typeof LG!=='undefined'&&LG.open)return;if(foc
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(e.repeat)return;
   if(R&&!(typeof HELI!=='undefined'&&HELI.pilot)&&(e.key==='y'||e.key==='Y')){engKey();return}
+  if(e.code==='Digit4'||e.code==='Numpad4'){dmKey();return}   // 4 = jízdní režim Comfort / Normal / Sport
   if(e.code==='Digit1'||e.code==='Numpad1'){slowKey();return}   // 1 = zpomalený pohyb   // Y = nastartovat / vypnout motor (podle znaku na klávese – QWERTY i QWERTZ)
   if(typeof HELI!=='undefined'&&HELI.key(e.code))return;   // mise vrtulník: F raketa, V kamera, R hlas vysílačky; klávesy auta (řazení, servis…) pilot nemá
   // trasa, režim, čas dne a nastavení auta se mění jen v menu před startem (Esc → Hlavní menu)
@@ -9682,6 +9705,7 @@ const CAMN=['za autem','kokpit','shora','prohlídka'];
 function vpSync(){if(!R)return;const S=R.sim,C=S.ctrl,x=S.xc;
   const set=(id,t,on,dis,ti)=>{const b=$(id);if(!b)return;if(b._t!==t){b.textContent=t;b._t=t}b.classList.toggle('on',!!on);b.disabled=!!dis;if(ti!=null&&b._ti!==ti){b.title=ti;b._ti=ti}};
   set('bSlo',SLOW.on?'zap · ×0,3':'vyp',SLOW.on);
+  {const vr=$('vrDm'),m=dmModeOf(R);if(vr){if(vr.hidden===!!m)vr.hidden=!m;if(m){set('bDmC','Comfort',m==='comfort');set('bDmN','Normal',m==='normal');set('bDmS','Sport',m==='sport')}}const tb=$('tDm');if(tb){tb.style.display=m?'':'none';if(m&&tb._m!==m){tb._m=m;tb.innerHTML=DMN[m]}}const hd=$('dmode');if(hd&&hd._m!==m){hd._m=m;hd.textContent=m?DMN[m].toUpperCase():'';hd.className=m||''}}
   {const ig=S.ign;set('bEng',ig&&ig.cr>0?'startuje…':ig&&!ig.on?'vypnutý · nastartovat':'běží · vypnout',!!(ig&&ig.on&&!ig.cr))}
   set('bGb',GBMAN?'MANUÁL':'AUTO',GBMAN);
   set('bXc',x.on?(x.mode==='2H'?'2H · zadní':x.mode==='4H'?'4H · všechna kola':'4L · redukce '+x.ratio.toFixed(1).replace('.',',')+':1'):'nemá',x.on&&x.mode!=='2H',!x.on,x.on?'Pohon: 2H / 4H / 4L redukce (F)':'Toto vozidlo nemá přepínání pohonu ani redukci');
@@ -10051,7 +10075,7 @@ function exhaustJet(S,dt,j){const cfg=R.cfg||{},fk=cfg.flk||1;let lx=0,ly=0,lz=0
     lx+=x+d0*.8;ly+=y+d1*.8+.12;lz+=z+d2*.8;ln++});
   if(ln){EXL.color.setHex(0xff9a3a);EXL.position.set(lx/ln,ly/ln,lz/ln);EXF.e=Math.max(EXF.e,(.45+.6*j)*(.85+Math.random()*.3))}}
 function exhaustFX(dt){EXF.e*=Math.exp(-dt*22);const nt=TODS[tod]?TODS[tod].night:0;EXL.intensity=EXF.e<.02||!R?0:EXF.e*(1+5.5*nt)*(.85+Math.random()*.3);
-  if(!R)return;const S=R.sim,C=S.ctrl,G=S.gb,cfg=R.cfg||{},pops=cfg.pops!=null?cfg.pops:(cfg.power/cfg.mass*1000>=200);
+  if(!R)return;const S=R.sim,C=S.ctrl,G=S.gb,cfg=R.cfg||{},pops=R.dm&&R.dm.pops!=null?R.dm.pops:cfg.pops!=null?cfg.pops:(cfg.power/cfg.mass*1000>=200);   // jízdní režim: Sport prská, Comfort ne
   if(!pops||S.hl.stall||(S.ign&&(!S.ign.on||S.ign.cr>0))){PX.thr=C.thr;PX.gear=C.gear;PX.lim=C.lim;PX.jet=0;return}
   const rf=C.rpm/G.redline;let k=0;
   if(cfg.jet){const jt=C.thr>.82&&C.gear>0&&!(C.shiftT>0)?Math.max(0,Math.min(1,(rf-.55)/.33))*Math.min(1,(C.thr-.82)/.15):0;PX.jet+=(jt-PX.jet)*Math.min(1,dt*(jt>PX.jet?14:9));if(PX.jet>.04)exhaustJet(S,dt,PX.jet)}
@@ -12418,7 +12442,7 @@ const BUILTIN=[
  {name:'Vlk R5 Rally',cat:'rally',note:'3D model (rallyový hatchback v modro-bílo-oranžovém polepu s GT křídlem), 1,6 l turbo 260 kW, trvalé AWD s LSD, šotolinové gumy, dlouhý zdvih na skoky, ~220 km/h',model:MODEL_URL.fabia,kits:[{id:'std',name:'Rally R5',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.fabia,{cam:[.46,.72]})},
  {name:'Kestrel K1',cat:'ss',note:'3D model (hypercar s GT křídlem), kit GTR závodní: slicky, velký přítlak, odlehčený (1250 kg), 735 kW, zadní pohon s LSD – postavený na nejlepší čas na okruhu; kit Silniční: 673 kW, ~350 km/h',model:MODEL_URL.p1,kits:[{id:'gtr',name:'GTR závodní',note:'slicky, přítlak, 1250 kg, 735 kW, LSD, tuhé podvozek',cfg:{tire:'slick',mu:1.5,mass:1250,power:735,dforce:1.1,cdA:.7,sag:.035,zeta:.6,roll:1.4,bump:.08,diff:'lsd',bias:2.2,vmax:100}},{id:'std',name:'Silniční',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.p1,{cam:[.5,.7]})},
  {name:'Toro V12 Furia',cat:'ss',note:'3D model (ostré kupé s velkým křídlem), atmosférický V12 6,5 l 566 kW, AWD se zadním důrazem, ~350 km/h. Neurvalá jednospojková převodovka: při řazení nahoru kopne, štěkne a vyšlehne ohnivá koule; na plný plyn ve vysokých otáčkách šlehá z koncovek souvislý plamen',model:MODEL_URL.torov12,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.torov12,{cam:[.5,.7]})},
- {name:'Crewe GT W12',cat:'ss',note:'3D model (britské luxusní GT kupé), W12 6,0 l biturbo 467 kW, trvalé AWD se zadním důrazem, 2,24 t, ~333 km/h, extrémně měkké vzduchové pérování – jede jako gauč, hladký hluboký zvuk dvanáctiválce; kit Speed: tuhý sportovní podvozek',model:MODEL_URL.crewegt,kits:[{id:'std',name:'Sériový',note:'',cfg:{}},{id:'speed',name:'Speed',note:'485 kW, tuhý sportovní podvozek, ostřejší diferenciál, ~335 km/h',cfg:{power:485,sag:.07,zeta:.52,roll:2.2,bump:.14,droop:.14,bias:2.2,vmax:93,mu:1.33}}],cfg:Object.assign({},MODEL_PRESETS.crewegt,{cam:[.5,.72]})},
+ {name:'Crewe GT W12',cat:'ss',note:'3D model (britské luxusní GT kupé), W12 6,0 l biturbo 467 kW, trvalé AWD se zadním důrazem, 2,24 t, ~333 km/h, extrémně měkké vzduchové pérování – jede jako gauč, hladký hluboký zvuk dvanáctiválce; kit Speed: tuhý sportovní podvozek',model:MODEL_URL.crewegt,kits:[{id:'std',name:'Sériový',note:'',cfg:{}},{id:'speed',name:'Speed',note:'485 kW, tuhý sportovní podvozek, ostřejší diferenciál, ~335 km/h',cfg:{power:485,sag:.07,zeta:.52,roll:2.2,bump:.14,droop:.14,bias:2.2,vmax:93,mu:1.33,modes:{def:'sport',comfort:{spring:.55,damp:.6,arb:.55,rh:1},normal:{spring:.75,damp:.8,arb:.75,rh:.5},sport:{}}}}],cfg:Object.assign({},MODEL_PRESETS.crewegt,{cam:[.5,.72]})},
  {name:'Vlk Grizzly 4x4',cat:'suv',note:'3D model (sedmimístné rodinné SUV), 2,0 l turbo 140 kW, 4x4, DSG, 1,73 t, ~210 km/h; kit RS: 180 kW, nižší a tužší',model:MODEL_URL.grizzly,kits:[{id:'std',name:'2.0 Turbo 4x4',note:'',cfg:{}},{id:'rs',name:'RS',note:'180 kW, nižší o 15 mm, tužší pružiny, ~230 km/h',cfg:{power:180,mass:1750,sag:.08,zeta:.52,roll:3.4,mu:1.12,vmax:64,diff:'lsd',bias:1.5}}],cfg:Object.assign({},MODEL_PRESETS.grizzly,{cam:[.56,.74]})},
  {name:'Lev 508 Kombi',cat:'suv',note:'3D model (rodinné kombi), 1,6 l turbo 165 kW, pohon předních kol, automat, 1,62 t, ~240 km/h; kit PSE: hybrid 265 kW, 4x4, tužší a nižší',model:MODEL_URL.lev508,kits:[{id:'std',name:'1.6 Turbo',note:'',cfg:{}},{id:'pse',name:'PSE',note:'hybrid 265 kW, pohon všech kol, nižší a tužší, ~250 km/h',cfg:{power:265,mass:1850,drive:'AWD',sag:.075,zeta:.5,roll:3,mu:1.18,vmax:69,fs:.57}}],cfg:Object.assign({},MODEL_PRESETS.lev508,{cam:[.56,.74]})},
  {name:'Falke GT V10',cat:'ss',note:'3D model (otevřený supersport s motorem uprostřed), atmosférický V10 5,7 l 450 kW, zadní pohon s LSD, 1,38 t, ~330 km/h, ostrý mechanický jekot V10',model:MODEL_URL.falkegt,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.falkegt,{cam:[.5,.7]})},
@@ -12558,7 +12582,7 @@ $('wsFix').onclick=()=>{if(!R)return;if(window.MP&&MP.racing()){repStart();retur
 const press=c=>window.dispatchEvent(new KeyboardEvent('keydown',{code:c}));
 $('bQual').textContent='Grafika: '+QLV[QI].n;   // the world-menu buttons (mode, map, time of day, graphics, sound, x-ray) are wired in menu.js (WM)
 $('bGar').onclick=()=>toggleGarage();$('bWs').onclick=()=>toggleWs();$('bLt').onclick=()=>{press('KeyL');vpSync()};$('bCam').onclick=()=>{press('KeyV');vpSync()};$('bFix').onclick=()=>press('Enter');$('bRes').onclick=()=>press('KeyR');
-$('bEng').onclick=()=>engKey();$('bSlo').onclick=()=>slowKey();$('bGb').onclick=()=>{if(!isAdm()){toast('Převodovku (automat / manuál) nastavíš v menu → Úpravy');return}setManual(!GBMAN)};$('bSd').onclick=()=>{shiftKey(-1);vpSync()};$('bSu').onclick=()=>{shiftKey(1);vpSync()};$('bXc').onclick=()=>{xcKey(0);vpSync()};$('bLk').onclick=()=>{xcKey(1);vpSync()};$('bTc').onclick=()=>{tcKey();vpSync()};$('bSvc').onclick=()=>{svcKey();vpSync()};$('bSpD').onclick=()=>{splitKey(-1)};$('bSpU').onclick=()=>{splitKey(1)};$('bSp').onclick=()=>{splitKey(0)};
+$('bEng').onclick=()=>engKey();$('bSlo').onclick=()=>slowKey();$('bDmC').onclick=()=>setDMode('comfort');$('bDmN').onclick=()=>setDMode('normal');$('bDmS').onclick=()=>setDMode('sport');$('bGb').onclick=()=>{if(!isAdm()){toast('Převodovku (automat / manuál) nastavíš v menu → Úpravy');return}setManual(!GBMAN)};$('bSd').onclick=()=>{shiftKey(-1);vpSync()};$('bSu').onclick=()=>{shiftKey(1);vpSync()};$('bXc').onclick=()=>{xcKey(0);vpSync()};$('bLk').onclick=()=>{xcKey(1);vpSync()};$('bTc').onclick=()=>{tcKey();vpSync()};$('bSvc').onclick=()=>{svcKey();vpSync()};$('bSpD').onclick=()=>{splitKey(-1)};$('bSpU').onclick=()=>{splitKey(1)};$('bSp').onclick=()=>{splitKey(0)};
 (function(){const b=$('bHb');let id=null;   // handbrake: hold the button (same as holding Space)
   const dn=e=>{e.preventDefault();id=e.pointerId;try{b.setPointerCapture(id)}catch(_){}keys.Space=true;b.classList.add('on')},up=e=>{if(id==null||(e.pointerId!=null&&e.pointerId!==id))return;id=null;keys.Space=false;b.classList.remove('on')};
   b.addEventListener('pointerdown',dn);['pointerup','pointercancel','lostpointercapture'].forEach(n=>b.addEventListener(n,up));b.addEventListener('contextmenu',e=>e.preventDefault())})();
@@ -12575,7 +12599,7 @@ wpInit();
   root.innerHTML='<div id="tsl"><div id="tsk"><i id="tth"></i><span>◀ zatáčení ▶</span></div></div>'+
    '<div id="tpr"><div id="tup"><button id="tHB" class="tb hb">Ruční<br>brzda</button><button id="tDn" class="tb sh">▼<small>níž</small></button><button id="tUp" class="tb sh">▲<small>výš</small></button></div>'+
    '<div id="tpd"><button id="tBrk" class="tp brk">BRZDA<small>zpátečka</small></button><button id="tGas" class="tp gas">PLYN</button></div></div>'+
-   '<div id="ttr"><button id="tSlo" class="tb">🐢</button><button id="tEng" class="tb">Motor</button><button id="tVeh" class="tb">Auto</button><button id="tMenu" class="tb">☰ Menu</button><button id="tCam" class="tb">Kamera</button><button id="tRes" class="tb">Na trať</button></div>';
+   '<div id="ttr"><button id="tDm" class="tb" style="display:none">Normal</button><button id="tSlo" class="tb">🐢</button><button id="tEng" class="tb">Motor</button><button id="tVeh" class="tb">Auto</button><button id="tMenu" class="tb">☰ Menu</button><button id="tCam" class="tb">Kamera</button><button id="tRes" class="tb">Na trať</button></div>';
   document.body.appendChild(root);
   const $q=id=>document.getElementById(id),tb=$q('tb');
   // extra menu buttons (touch has no keyboard)
@@ -12601,7 +12625,7 @@ wpInit();
   hold($q('tHB'),()=>TOUCH.hand=true,()=>TOUCH.hand=false);
   const heliT=()=>document.body.classList.contains('helimode');   // mise vrtulník: ▲ / ▼ = stoupat / klesat (držet), ruční brzda = raketa
   hold($q('tUp'),()=>{TOUCH.up=true;if(!heliT())shiftKey(1)},()=>TOUCH.up=false);hold($q('tDn'),()=>{TOUCH.dn=true;if(!heliT())shiftKey(-1)},()=>TOUCH.dn=false);
-  tap($q('tEng'),()=>{initAudio();engKey()});tap($q('tSlo'),()=>slowKey());tap($q('tCam'),()=>press('KeyV'));tap($q('tRes'),()=>press('KeyR'));
+  tap($q('tEng'),()=>{initAudio();engKey()});tap($q('tSlo'),()=>slowKey());tap($q('tDm'),()=>dmKey());tap($q('tCam'),()=>press('KeyV'));tap($q('tRes'),()=>press('KeyR'));
   // these two open overlays, so they react on click (after the finger lifts) – a pointerdown handler would get the tap's own click on the new overlay
   $q('tMenu').addEventListener('click',()=>{if(window.WM)WM.toggle()});
   $q('tVeh').addEventListener('click',()=>{const o=document.body.classList.toggle('menuopen');$q('tVeh').classList.toggle('open',o)});
@@ -13514,8 +13538,12 @@ var LG=(function(){
   $('lgForm').onsubmit=function(ev){ev.preventDefault();const now=Date.now();
     if(now<L.lockUntil){$('lgE').textContent='Chvilku počkej a zkus to znovu.';return}
     const u=$('lgU').value,p=$('lgP').value;
+    const bad=()=>{L.fails++;L.lockUntil=Date.now()+Math.min(4000,600*L.fails);$('lgE').textContent='Špatné jméno nebo heslo.';$('lgP').value='';$('lgP').focus()};
     if(L.check(u,p)){L.fails=0;setRole('admin',$('lgR').checked);hide();if(typeof toast==='function')toast('Přihlášen: admin – plný přístup')}
-    else{L.fails++;L.lockUntil=now+Math.min(4000,600*L.fails);$('lgE').textContent='Špatné jméno nebo heslo.';$('lgP').value='';$('lgP').focus()}};
+    // místo hesla jde zadat admin klíč serveru (ADMIN_KEY z Railway): ověří ho server, klíč se uloží i pro editory a akce
+    else if(p.trim().length>=6){const k=p.trim();$('lgE').textContent='Ověřuji…';fetch('/api/admin',{cache:'no-store',headers:{'x-hof-admin':k}}).then(r=>r.ok?r.json():null).then(j=>{
+      if(j&&j.admin){L.fails=0;try{localStorage.setItem('hof.adminkey',k)}catch(e){}$('lgE').textContent='';setRole('admin',$('lgR').checked);hide();if(typeof toast==='function')toast('Přihlášen admin klíčem – plný přístup')}else bad()}).catch(bad)}
+    else bad()};
   return L})();
 
 // ---- menu.js ----
