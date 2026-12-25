@@ -1,7 +1,9 @@
 // HOF-ONE – kariéra: peníze, vlastněná auta, úpravy, odemčené závody (jen přihlášení hráči; host hraje s lokálním profilem v prohlížeči)
 //   GET  /api/career            → { p }            profil (nový hráč dostane startovní: peníze + Raijin V10)
 //   POST /api/career/buy  {car}         koupě auta (cena z career.json)
-//   POST /api/career/up   {car, part}   další stupeň úpravy (cena podle ceny auta)
+//   POST /api/career/up   {car, part}   další stupeň úpravy (cena podle ceny auta; stupeň, který už jednou koupil, je zdarma – p.upm = nejvyšší koupený stupeň)
+//   POST /api/career/down {car, part}   o stupeň zpět (bez vrácení peněz, koupený stupeň zůstává a jde znovu zapnout zdarma)
+//   POST /api/career/stock {car}        auto do sériového stavu: všechny úpravy výkonu na 0, vzhled původní (koupené zůstávají)
 //   POST /api/career/sel  {car}         vybrané auto
 //   POST /api/career/vis  {car, k, v}   vzhledová úprava (career.json → vis): koupí volbu, kterou ještě nemá, a nastaví ji; mezi koupenými se přepíná zdarma
 //   POST /api/career/res  {ev, t, win}  výsledek závodu → odměna (medaile se počítá tady z času a „par“, opakování 20 %)
@@ -20,6 +22,8 @@ module.exports = function (o) {
     if (!(t > 0)) return '';
     if (e.par && t <= e.par[0]) return 'g'; if (e.par && t <= e.par[1]) return 's'; return 'b';
   };
+  // nejvyšší koupený stupeň úprav auta (starší profily: podle současných stupňů)
+  const upm = (p, car) => { const M = (p.upm = p.upm || {}), m = (M[car] = M[car] || {}), u = (p.up && p.up[car]) || {}; for (const k in u) if ((u[k] || 0) > (m[k] || 0)) m[k] = u[k]; return m; };
   const rank = { '': 0, b: 1, s: 2, g: 3 };
   function unlocked(p, e) { return (e.req || []).every(r => p.ev[r] && p.ev[r].m); }
   async function handle(req, res, parts) {
@@ -39,9 +43,19 @@ module.exports = function (o) {
     if (act === 'up') {
       const car = String(d.car || ''), part = String(d.part || ''), P = D.parts && D.parts[part];
       if (!P || !p.cars.includes(car)) return o.json(res, 400, { error: 'part' });
-      const u = p.up[car] = p.up[car] || {}, lv = (u[part] || 0) + 1; if (lv > P.max) return o.json(res, 400, { error: 'max', msg: 'Tahle úprava je už na maximu.' });
-      const c = upCost(car, lv); if (p.money < c) return o.json(res, 402, { error: 'money', msg: 'Na tuhle úpravu nemáš dost peněz.' });
-      p.money -= c; u[part] = lv; o.save(); return o.json(res, 200, { p, cost: c });
+      const u = p.up[car] = p.up[car] || {}, m = upm(p, car), lv = (u[part] || 0) + 1; if (lv > P.max) return o.json(res, 400, { error: 'max', msg: 'Tahle úprava je už na maximu.' });
+      const c = lv <= (m[part] || 0) ? 0 : upCost(car, lv); if (p.money < c) return o.json(res, 402, { error: 'money', msg: 'Na tuhle úpravu nemáš dost peněz.' });
+      p.money -= c; u[part] = lv; m[part] = Math.max(m[part] || 0, lv); o.save(); return o.json(res, 200, { p, cost: c });
+    }
+    if (act === 'down') {
+      const car = String(d.car || ''), part = String(d.part || ''), P = D.parts && D.parts[part];
+      if (!P || !p.cars.includes(car)) return o.json(res, 400, { error: 'part' });
+      const u = p.up[car] = p.up[car] || {}; upm(p, car); if (!(u[part] > 0)) return o.json(res, 200, { p });
+      u[part]--; if (!u[part]) delete u[part]; o.save(); return o.json(res, 200, { p });
+    }
+    if (act === 'stock') {
+      const car = String(d.car || ''); if (!p.cars.includes(car)) return o.json(res, 400, { error: 'car' });
+      upm(p, car); p.up[car] = {}; if (p.vis && p.vis[car]) p.vis[car].cur = {}; o.save(); return o.json(res, 200, { p });
     }
     if (act === 'vis') {
       const car = String(d.car || ''), k = String(d.k || ''), v = String(d.v == null ? '' : d.v), V = D.vis && D.vis[k];

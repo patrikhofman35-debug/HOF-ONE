@@ -1,7 +1,12 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.32.0';
+window.HOF_VERSION = '1.33.0';
 window.HOF_CHANGES = [
+  { v: '1.33.0', at: '2026-12-25T21:15:00+01:00', items: [
+    ['opravy', 'Úpravy z dílny (výkon i vzhled) patří vždy jen tomu autu, na kterém je uděláš. Dřív si nově vybrané auto vzalo úpravy auta, které jsi měl vybrané předtím.'],
+    ['nove', 'Úpravy výkonu jdou vrátit: tlačítko „− Vrátit“ sníží úpravu o stupeň. Peníze se nevrací, ale koupený stupeň zůstane tvůj a „Zapnout“ ho kdykoli vrátí zdarma. Tečky ukazují ● zapnuto, ◍ koupeno a vypnuto, ○ nekoupeno.'],
+    ['nove', 'Dole v dílně je tlačítko „↺ Vrátit auto do sériového stavu“: po druhém klepnutí vrátí výkon, vzhled i barvu laku do původního stavu. Koupené úpravy zůstávají a jdou znovu zapnout zdarma. Vzhledové úpravy šly vracet už dřív volbou Původní.'],
+  ] },
   { v: '1.32.0', at: '2026-12-25T14:40:00+01:00', items: [
     ['nove', 'Zaparkovaná auta v Broumově (Mírové náměstí, parkoviště Penny a Lidl) jsou skutečné modely Lev 508 Kombi a Vlk Grizzly 4x4 v různých barvách. Když do nich narazíš, promáčknou se, odsunou a můžou přijít o kolo. Mají stejnou fyziku a poškození jako tvoje auto.'],
     ['nove', 'Pomačkané zaparkované auto zůstane pomačkané a odstrčené, i když odjedeš a vrátíš se. Deformace zaparkovaných aut vidíš jen ty, v multiplayeru se ostatním neposílají.'],

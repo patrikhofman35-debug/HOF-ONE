@@ -12475,7 +12475,7 @@ async function srcOf(v){if(v.builtin&&v.builtin.model){const b=v.builtin;if(!b.m
   if(v.builtin){const k=kitOf(v),g=k.gen();v.genL=g.L;return{obj:g.obj,mtl:g.mtl,tex:{}}}return v.src}
 function cfgOf(v){if(!v.builtin)return Object.assign({},v.cfg,{name:v.name,tune:v.tune});const k=kitOf(v),c=Object.assign({},v.builtin.cfg,k.cfg,{name:v.name+(k.id!=='std'?' – '+k.name:''),tune:v.tune});if(k.id!=='std'&&v.genL)c.L=Math.round(v.genL*100)/100;return c}
 function selectVehicle(i,keep){if(window.MP&&MP.racing()){toast('Během závodu session auto měnit nejde');return}const v=GAR.list[i];if(window.HLD&&!HLD.on&&v.builtin&&v.builtin.model&&!v.builtin.msrc)HLD.show(v.name);busy('Generuji deformační zóny a jízdní vlastnosti…');
-  setTimeout(async()=>{try{const s=await srcOf(v);busy('Generuji deformační zóny a jízdní vlastnosti…');ldp(68,null,84,1);await ldw();await new Promise(r=>setTimeout(r,16));const r=buildVehicle(s,cfgOf(v));ldp(90,'Sestavuji vůz…',95,1);installVehicle(r);GAR.cur=i;try{$('paint').value='#'+('000000'+((r.cfg.paint||0)>>>0).toString(16)).slice(-6)}catch(e){}resetRun();if(isAdm())describe(r);ldp(97,'Spouštím simulaci…',99,1);if(keep){renderGarage();if(wsOpen())renderTune()}else toggleGarage(false);$('cname').textContent=r.name;if(window.MENU)MENU.vehReady(i,true)}catch(e){console.error(e);if(v.builtin&&v.builtin.model){toast('Model se nepodařilo načíst ('+e.message+')'+(R?'':' – vybírám zjednodušený Bizon'));if(!R){const fb=GAR.list.findIndex(q=>q.builtin&&!q.builtin.model);if(fb>=0){return selectVehicle(fb,keep)}}}else toast('Chyba: '+e.message);if(window.MENU)MENU.vehReady(i,false)}busy('')},30)}
+  setTimeout(async()=>{try{const s=await srcOf(v);busy('Generuji deformační zóny a jízdní vlastnosti…');ldp(68,null,84,1);await ldw();await new Promise(r=>setTimeout(r,16));const r=buildVehicle(s,cfgOf(v));ldp(90,'Sestavuji vůz…',95,1);r.gname=v.name;const gc0=GAR.cur;GAR.cur=i;try{installVehicle(r)}catch(e){GAR.cur=gc0;throw e}GAR.cur=i;try{$('paint').value='#'+('000000'+((r.cfg.paint||0)>>>0).toString(16)).slice(-6)}catch(e){}resetRun();if(isAdm())describe(r);ldp(97,'Spouštím simulaci…',99,1);if(keep){renderGarage();if(wsOpen())renderTune()}else toggleGarage(false);$('cname').textContent=r.name;if(window.MENU)MENU.vehReady(i,true)}catch(e){console.error(e);if(v.builtin&&v.builtin.model){toast('Model se nepodařilo načíst ('+e.message+')'+(R?'':' – vybírám zjednodušený Bizon'));if(!R){const fb=GAR.list.findIndex(q=>q.builtin&&!q.builtin.model);if(fb>=0){return selectVehicle(fb,keep)}}}else toast('Chyba: '+e.message);if(window.MENU)MENU.vehReady(i,false)}busy('')},30)}
 // ---- configuration of the build (written next to every lap time) ----
 const DIFFN={fixed:'sériový dif',open:'otevřený dif',lsd:'LSD'},TCNN=['TC plné','TC sport','TC vypnuto'];
 function confNow(){const v=GAR.list[GAR.cur];if(!v||!R)return null;const t=R.tune||{},S=R.sim,k=kitOf(v),r2=x=>Math.round((x==null?1:x)*100)/100,C=S.ctrl;
@@ -13856,6 +13856,8 @@ var CAREER=(function(){
   const S={D:null,P:null,src:'',busy:false,ev:null,res:null,ui:0,tab:'gar',hub:false,mk:0,wc:'perf',prev:null,A:(()=>{try{return JSON.parse(localStorage.getItem('hof.career.adm')||'null')||{up:{},vis:{}}}catch(e){return{up:{},vis:{}}}})()};
   const asave=()=>{try{localStorage.setItem('hof.career.adm',JSON.stringify(S.A))}catch(e){}};   // admin: úpravy a vzhled zdarma, uložené v prohlížeči
   const upOf=car=>adm()?(S.A.up[car]=S.A.up[car]||{}):S.P?(S.P.up[car]=S.P.up[car]||{}):{};
+  // nejvyšší koupený stupeň (hráč): stupeň, který už jednou zaplatil, jde po vrácení znovu zapnout zdarma
+  const upmOf=car=>{if(adm()||!S.P)return{};const M=(S.P.upm=S.P.upm||{}),m=(M[car]=M[car]||{}),u=(S.P.up&&S.P.up[car])||{};for(const k in u)if((u[k]||0)>(m[k]||0))m[k]=u[k];return m};
   // vzhled auta: aktuální volby (u vlastního auta i s náhledem z dílny); ownOf = koupené volby
   function visOf(car,noPrev){if(!car)return{};let v=adm()?(S.A.vis[car]||{}):(S.P&&S.P.vis&&S.P.vis[car]&&S.P.vis[car].cur)||{};v=Object.assign({},v);const cur=GAR.list[GAR.cur];if(!noPrev&&S.prev&&cur&&cur.name===car){if(S.prev.v)v[S.prev.k]=S.prev.v;else delete v[S.prev.k]}return v}
   const ownOf=(car,k,v)=>adm()||!v||!!(S.P&&S.P.vis&&S.P.vis[car]&&(S.P.vis[car].own[k]||[]).includes(v));
@@ -13881,10 +13883,10 @@ var CAREER=(function(){
   function locRes(e,t,win){const P=S.P,m=medalOf(e,t,win);if(!m)return{gain:0,m:''};const k=S.D.medal,prev=P.ev[e.id]||{m:'',best:0,n:0};let g=0;if(rank[m]>rank[prev.m])g=Math.round(e.reward*((k[m]||1)-(k[prev.m]||0)));
     g+=Math.round(e.reward*(k[m]||1)*(prev.n?(S.D.repeat||.2):0));g=Math.round(g/50)*50;P.ev[e.id]={m:rank[m]>rank[prev.m]?m:prev.m,best:e.kind==='win'?0:(prev.best&&prev.best<t?prev.best:+t.toFixed(3)),n:(prev.n||0)+1};P.money+=g;P.earned=(P.earned||0)+g;lsave();return{gain:g,m}}
   // úpravy → násobitele ladění (tuneApply)
-  function mul(r){const o={power:1,grip:1,spring:1,damp:1,df:1,brake:1,rh:0};try{if(!S.D||!S.P)return o;const v=GAR.list[GAR.cur],nm=v&&v.name;if(!nm)return o;const u=upOf(nm);
+  function mul(r){const o={power:1,grip:1,spring:1,damp:1,df:1,brake:1,rh:0};try{if(!S.D||!S.P)return o;const v=GAR.list[GAR.cur],nm=(r&&r.gname)||(v&&v.name);if(!nm)return o;const u=upOf(nm);   // úpravy auta, které se právě staví (r.gname), ne předchozího vybraného
       for(const k in u){const P=S.D.parts[k];if(!P)continue;for(const q in P.mul)o[q]*=1+P.mul[q]*u[k]}
       const vi=visOf(nm);o.rh=+vi.rh||0;if(vi.wing)o.df*=({lip:1.04,gt:1.12,big:1.25})[vi.wing]||1}catch(e){}return o}
-  function applyVis(r){if(!r||r!==R)return;const v=GAR.list[GAR.cur];visApply(r,visOf(v&&v.name))}
+  function applyVis(r){if(!r||r!==R)return;const v=GAR.list[GAR.cur];visApply(r,visOf((r&&r.gname)||(v&&v.name)))}
   function reTune(){try{if(R&&R.tune)tuneApply(R)}catch(e){}}
   // vybrané auto musí být vlastní (hráč); admin cokoli
   function sync(){if(!S.P||adm()||typeof GAR==='undefined'||!GAR.list.length)return;const v=GAR.list[GAR.cur];if(v&&owns(v.name))return;
@@ -13895,8 +13897,19 @@ var CAREER=(function(){
     if(j){toast('🚗 Koupeno: '+car);pick(car)}}
   async function up(part){const v=GAR.list[GAR.cur];if(!v)return;const car=v.name,P=S.D.parts[part],u=upOf(car),lv=(u[part]||0)+1;if(lv>P.max)return;
     if(adm()){u[part]=lv;asave();reTune();toast('🔧 '+P.n+' · stupeň '+lv+' (admin zdarma)');render();return}
-    const c=upCost(car,lv);const j=await act('/up',{car,part},()=>{if(S.P.money<c)throw new Error('Na tuhle úpravu nemáš dost peněz.');S.P.money-=c;u[part]=lv;lsave();return{}});
-    if(j){reTune();toast('🔧 '+P.n+' · stupeň '+lv+' · −'+money(c))}}
+    const m=upmOf(car),c=lv<=(m[part]||0)?0:upCost(car,lv);const j=await act('/up',{car,part},()=>{if(S.P.money<c)throw new Error('Na tuhle úpravu nemáš dost peněz.');S.P.money-=c;u[part]=lv;m[part]=Math.max(m[part]||0,lv);lsave();return{}});
+    if(j){reTune();toast('🔧 '+P.n+' · stupeň '+lv+(c?' · −'+money(c):' · koupeno dřív, zdarma'))}}
+  // o stupeň zpět: peníze se nevrací, koupený stupeň zůstává (znovu zapnout zdarma)
+  async function down(part){const v=GAR.list[GAR.cur];if(!v)return;const car=v.name,P=S.D.parts[part],u=upOf(car),lv=(u[part]||0)-1;if(lv<0)return;
+    if(adm()){if(lv)u[part]=lv;else delete u[part];asave();reTune();toast('↩ '+P.n+' · '+(lv?'stupeň '+lv:'sériový'));render();return}
+    upmOf(car);const j=await act('/down',{car,part},()=>{if(lv)u[part]=lv;else delete u[part];lsave();return{}});
+    if(j){reTune();toast('↩ '+P.n+' · '+(lv?'stupeň '+lv:'sériový')+' · koupené stupně zůstávají')}}
+  // celé auto do sériového stavu (výkon, vzhled i barva laku); potvrzuje se druhým klepnutím
+  async function stock(){const v=GAR.list[GAR.cur];if(!v)return;const car=v.name,now=Date.now();if(!(S.stockAsk&&now-S.stockAsk<4000&&S.stockCar===car)){S.stockAsk=now;S.stockCar=car;render();return}S.stockAsk=0;
+    if(adm()){S.A.up[car]={};S.A.vis[car]={};asave()}
+    else{upmOf(car);const j=await act('/stock',{car},()=>{S.P.up[car]={};if(S.P.vis&&S.P.vis[car])S.P.vis[car].cur={};lsave();return{}});if(!j)return}
+    try{const PL=MENU.pal(),i=PL.c.indexOf(null);if(i>=0)MENU.paint(i)}catch(e){}
+    S.prev=null;reTune();render();toast('↺ '+car+' je v sériovém stavu'+(adm()?'':' · koupené úpravy zůstávají, jdou znovu zapnout zdarma'))}
   // ---- dílna jak v GTA: kategorie, náhled na autě, kamera podle kategorie ----
   const WCAT=[['perf','⚙ Výkon'],['paint','🎨 Lak'],['rim','◎ Disky'],['wing','✈ Spoiler'],['rh','↕ Podvozek'],['tint','▣ Skla'],['light','💡 Světla'],['neon','✦ Neon'],['flame','🔥 Plamen']];
   const WCAM={perf:[.85,.04,1],paint:[2.35,.14,.92],rim:[1.62,.0,.55],wing:[.55,.32,.78],rh:[1.57,-.02,.85],tint:[2.0,.08,.78],light:[2.75,.06,.8],neon:[1.2,-.08,.9],flame:[.3,.05,.7]};
@@ -13950,7 +13963,7 @@ var CAREER=(function(){
     '.hbcar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.hbcar .hbb{min-height:64px}.hbmoney{font:800 15px system-ui;color:#ffd45a;margin:6px 0 2px}';document.head.appendChild(st);
     const d=document.createElement('div');d.innerHTML='<div id="crP"><div class="cw"></div></div><div id="crHud"></div><div id="crRes"></div>';while(d.firstChild)document.body.appendChild(d.firstChild);
     $('crP').onclick=e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target.id==='crP')panel(false);return}const a=b.dataset.a,v=b.dataset.v;
-      if(a==='x')panel(false);else if(a==='tab'){panel(true,v)}else if(a==='buy')buy(v);else if(a==='pick')pick(v);else if(a==='up')up(v);else if(a==='go')launch(v);else if(a==='paint'){try{MENU.paint(+v)}catch(x){}render()}else if(a==='hub')hub(false);else if(a==='wc'){S.wc=v;preview(null);wcam(v);render()}else if(a==='vpv'){preview(b.dataset.k,v);render()}else if(a==='vset'){e.stopPropagation();setVis(b.dataset.k,v)}};
+      if(a==='x')panel(false);else if(a==='tab'){panel(true,v)}else if(a==='buy')buy(v);else if(a==='pick')pick(v);else if(a==='up')up(v);else if(a==='down')down(v);else if(a==='stock')stock();else if(a==='go')launch(v);else if(a==='paint'){try{MENU.paint(+v)}catch(x){}render()}else if(a==='hub')hub(false);else if(a==='wc'){S.wc=v;preview(null);wcam(v);render()}else if(a==='vpv'){preview(b.dataset.k,v);render()}else if(a==='vset'){e.stopPropagation();setVis(b.dataset.k,v)}};
     $('crRes').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;$('crRes').style.display='none';if(a==='again'&&S.res)launch(S.res.e.id);else if(a==='town')toTown();else if(a==='hub')hub(true)}}
   function toTown(){try{if(window.MP&&auth()&&MP.lobbyJoin){MP.lobbyJoin();return}}catch(e){}if(MAPID!=='mesto')setMap('mesto',true)}
   // miniatury aut (thumbs/<jméno>.jpg – vyrenderované ve studiu ze skutečných modelů)
@@ -13975,11 +13988,14 @@ var CAREER=(function(){
       const opts=k=>{const V=S.D.vis[k];if(!V)return'';let t='<div class="tier" style="margin-top:8px">'+esc(V.n)+'</div>';for(const o of V.o){const isC=(vc[k]||'')===o[0],pv=S.prev&&S.prev.k===k&&(S.prev.v||'')===o[0],own=ownOf(nm,k,o[0]);
           t+='<div class="opt'+(isC?' cur':'')+(pv?' pv':'')+'" data-a="vpv" data-k="'+k+'" data-v="'+esc(o[0])+'"><b>'+esc(o[1])+'</b>'+(isC?'<span class="ok">✓ nastaveno</span>':own?'<small>koupeno</small><button class="go" data-a="vset" data-k="'+k+'" data-v="'+esc(o[0])+'">Použít</button>':
             '<span class="pr">'+(adm()?'admin':money(o[2]))+'</span><button class="go" data-a="vset" data-k="'+k+'" data-v="'+esc(o[0])+'"'+(!adm()&&p.money<o[2]?' disabled':'')+'>Koupit</button>')+'</div>'}return t};
-      if(S.wc==='perf'){for(const k in S.D.parts){const P=S.D.parts[k],lv=u[k]||0,mx=lv>=P.max,c=mx?0:upCost(nm,lv+1),ef=Object.keys(P.mul).map(q=>({power:'výkon',grip:'přilnavost',spring:'pružiny',damp:'tlumiče',df:'přítlak',brake:'brzdy'})[q]+' +'+Math.round(P.mul[q]*100)+' %').join(', ');
-          h+='<div class="opt" style="cursor:default"><div style="flex:1"><b>'+esc(P.n)+'</b><br><small>'+esc(P.d)+' · každý stupeň: '+esc(ef)+'</small><br><span class="lv">'+'●'.repeat(lv)+'○'.repeat(P.max-lv)+'</span></div>'+(mx?'<span class="ok">max</span>':'<span class="pr">'+(adm()?'admin':money(c))+'</span><button class="go" data-a="up" data-v="'+k+'"'+(!adm()&&p.money<c?' disabled':'')+'>Upravit</button>')+'</div>'}}
+      if(S.wc==='perf'){const um=nm?upmOf(nm):{};for(const k in S.D.parts){const P=S.D.parts[k],lv=u[k]||0,om=Math.max(lv,um[k]||0),mx=lv>=P.max,fr=!mx&&lv+1<=om,c=mx||fr?0:upCost(nm,lv+1),ef=Object.keys(P.mul).map(q=>({power:'výkon',grip:'přilnavost',spring:'pružiny',damp:'tlumiče',df:'přítlak',brake:'brzdy'})[q]+' +'+Math.round(P.mul[q]*100)+' %').join(', ');
+          h+='<div class="opt" style="cursor:default"><div style="flex:1"><b>'+esc(P.n)+'</b><br><small>'+esc(P.d)+' · každý stupeň: '+esc(ef)+'</small><br><span class="lv" title="● zapnuto · ◍ koupeno, vypnuto · ○ nekoupeno">'+'●'.repeat(lv)+'◍'.repeat(om-lv)+'○'.repeat(P.max-om)+'</span></div>'+
+            (lv>0?'<button class="go" style="background:#2a3442;color:#dfe8f2" data-a="down" data-v="'+k+'" title="O stupeň zpět (koupený stupeň zůstává)">− Vrátit</button>':'')+
+            (mx?'<span class="ok">max</span>':fr?'<small>koupeno</small><button class="go" data-a="up" data-v="'+k+'">Zapnout</button>':'<span class="pr">'+(adm()?'admin':money(c))+'</span><button class="go" data-a="up" data-v="'+k+'"'+(!adm()&&p.money<c?' disabled':'')+'>Upravit</button>')+'</div>'}}
       else if(S.wc==='paint'){h+='<div class="tier" style="margin-top:8px">Barva laku</div><div class="pal">';try{const PL=MENU.pal();PL.c.forEach((c,i)=>{h+='<button data-a="paint" data-v="'+i+'" title="'+esc(PL.n[i])+'" style="background:'+(c==null?'linear-gradient(135deg,#888,#333)':'#'+c.toString(16).padStart(6,'0'))+'"></button>'})}catch(x){}h+='</div>'+opts('fin')}
       else h+=opts(S.wc);
-      h+='<div class="wh">Klik na volbu = náhled na autě · Koupit / Použít = nasadit · auto otáčíš tažením myší nebo prstem</div>'}
+      if(nm){const ask=S.stockAsk&&Date.now()-S.stockAsk<4000&&S.stockCar===nm;h+='<div style="margin-top:10px;text-align:center"><button class="go" data-a="stock" style="'+(ask?'background:#e0533f;color:#fff':'background:#2a3442;color:#dfe8f2')+'">'+(ask?'Opravdu? Klepni znovu – výkon, vzhled i lak do původního stavu':'↺ Vrátit '+esc(nm)+' do sériového stavu')+'</button></div>'}
+      h+='<div class="wh">Klik na volbu = náhled na autě · Koupit / Použít = nasadit · úpravy patří jen tomuto autu · auto otáčíš tažením myší nebo prstem</div>'}
     W.innerHTML=h}
   function panel(on,tab){ui();if(tab)S.tab=tab;S.hub=false;const P=$('crP');P.style.display=on?'block':'none';P.classList.toggle('side',!!on&&S.tab==='ws');try{rd.domElement.classList.add('glc')}catch(e){}document.body.classList.toggle('crws',!!on&&S.tab==='ws');if(on){try{MENU.hide()}catch(e){}render()}if(!on||S.tab!=='ws'){if(S.prev)preview(null);wcam('perf')}try{syncModals()}catch(e){}if(on&&S.tab==='ws')wcam(S.wc)}
   function hub(on){ui();S.hub=!!on;const P=$('crP');P.style.display=on?'block':'none';P.classList.remove('side');document.body.classList.remove('crws');if(on)render();try{syncModals()}catch(e){}}
