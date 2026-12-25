@@ -1,7 +1,12 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.34.0';
+window.HOF_VERSION = '1.35.0';
 window.HOF_CHANGES = [
+  { v: '1.35.0', at: '2026-12-26T01:30:00+01:00', items: [
+    ['web', 'Editor mapy: kde nakreslená silnice přejde jinou silnici, vznikne ve hře křižovatka se zaoblenými rohy. Dřív vznikala, jen když tam jedna z nich končila. Platí to i pro silnice nakreslené dřív. Křížení s vyvýšeným mostem (nadjezd) křižovatku nedělá.'],
+    ['web', 'Editor mapy: úsek nové cesty nakreslený po existující cestě se nezdvojí. Když existující cesta leží celá pod novou (třeba silnice po mostě), nová ji nahradí. Jinak se souběžný úsek vystřihne a nová cesta se na existující napojí křižovatkou. Po dokončení editor napíše, kolik křižovatek vznikne a co se sloučilo. Zpět vrátí všechno najednou.'],
+    ['web', 'Editor mapy: most, který vede po části existující silnice, doplní silnici jen tam, kde chybí, a napojí ji.'],
+  ] },
   { v: '1.34.0', at: '2026-12-26T01:00:00+01:00', items: [
     ['auta', 'Jízdní režimy Comfort, Normal a Sport pro Crewe GT W12, Toro V8, Vlk Grizzly 4x4 a Lev 508 Kombi. Přepínají se klávesou 4, v panelu Vozidlo nebo tlačítkem vlevo nahoře na dotykovém ovládání. Režim se ukazuje vedle převodovky a každé auto si pamatuje svůj.'],
     ['auta', 'Comfort: měkčí pružiny, tlumiče a stabilizátory (Toro V8 se o 1,5 cm zvedne), automat řadí brzy a plynule, plyn je jemnější a pozvolnější, motor je tišší a výfuk neprská.'],

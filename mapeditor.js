@@ -445,7 +445,7 @@
       const den = ux * dz - uz * dx; if (Math.abs(den) < 1e-6) continue; const t = ((p[0] - a[0]) * dz - (p[1] - a[1]) * dx) / den, s = ((p[0] - a[0]) * uz - (p[1] - a[1]) * ux) / den; if (s < 0 || s > 1 || t < 2 || t > L - 2) continue; const hw = col === 'roads' ? MB.rhw(r) + (r.sw ? MB.rsw(r) : 0) : 2.4; if (!cross || hw > cross.hw) cross = { t, hw, col } } });
     let msg = '';
     if (!covered) { const src = (sa && sa[5] === 'roads' && E.roads[sa[3]]) || (sb && sb[5] === 'roads' && E.roads[sb[3]]), cls = src ? src.cls : (typeof S.rcls === 'number' ? S.rcls : 2), sw = src ? src.sw : cls < 3;
-      E.roads.push({ cls, sw, z19: false, S: [a.slice(), b.slice()] }); ch.push({ col: 'roads', i: E.roads.length - 1, op: 'add', after: clone('roads', E.roads[E.roads.length - 1]) }); msg = 'Silnice po mostě doplněná. ' }
+      const r = lineAdd([a.slice(), b.slice()], 'roads', Q => ({ cls, sw, z19: false, S: Q }), (MB.CLS[cls] || MB.CLS[2]).hw, ch); msg = r.idx.length ? 'Silnice po mostě doplněná' + (r.mg.cut > 0 ? ' a napojená na silnici, která vede po části mostu' : '') + '. ' : '' }
     const h = cross ? 6.5 : 0; E.mbr.push([a[0], a[1], b[0], b[1], h, null, null, 0]); const i = E.mbr.length - 1; ch.push({ col: 'mbr', i, op: 'add', after: clone('mbr', E.mbr[i]) }); commit(ch);
     S.draw = null; S.sel = { k: 'mbr', i }; panel(); if (S.ph) setSheet('mid'); draw();
     if (cross) { const m = Math.min(cross.t, L - cross.t) - cross.hw; toast(msg + 'Nadjezd nad silnicí: paluba 6,5 m nad terénem, náběhy ' + MB.rampDef(h) + ' m.' + (m < 9 ? ' ⚠ Konec mostu je moc blízko silnice pod ním – prodluž most (aspoň 9 m za okraj).' : ''), 6500) }
@@ -506,9 +506,61 @@
   function onDbl() { if (S.tool === 'wat' && S.draw && S.draw.P.length >= (S.draw.k === 'wpoly' ? 3 : 2)) finishWat(); else if (S.tool === 'road' && S.draw && S.draw.P.length >= 2) finishRoad(); else if (S.tool === 'fence' && S.draw && S.draw.P.length >= 2) finishFence(); else if (S.tool === 'house' && S.draw && S.draw.k === 'poly' && S.draw.P.length >= 3) finishPoly() }
   cv.addEventListener('dblclick', e => { if (S.tp) return; onDbl() });
 
+  // ---------------------------------------------------------------- nová cesta přes existující: bez zdvojení, napojení do křižovatek
+  // Souběh s existující cestou (do 20°, osy blíž než 0,6 × součet polovičních šířek, aspoň 6 m):
+  //  · existující cesta leží celá pod novou (třeba silnice po mostě) → nová ji nahradí,
+  //  · jinak se souběžný úsek z nové cesty vystřihne a konce se přichytí na osu té cesty → napojí se v křižovatce.
+  // Silnice se kvůli polní cestě nestříhá (polní cestu celou pod sebou jen nahradí); polní cesta se stříhá i o silnice.
+  const lineHw = (col, r) => col === 'roads' ? MB.rhw(r) : (r.t === 'o' ? 2.4 : 2);
+  function lineMerge(P, col, hwN) {
+    const E = S.E, sP = [0]; for (let i = 1; i < P.length; i++)sP.push(sP[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const L = sP[sP.length - 1], out = { pieces: [], del: [], cut: 0 }; if (L < 1) { out.pieces.push(P); return out }
+    const at = s => { let i = 0; while (i < P.length - 2 && sP[i + 1] < s) i++; const l = (sP[i + 1] - sP[i]) || 1e-9, u = (s - sP[i]) / l; return [P[i][0] + (P[i + 1][0] - P[i][0]) * u, P[i][1] + (P[i + 1][1] - P[i][1]) * u, (P[i + 1][0] - P[i][0]) / l, (P[i + 1][1] - P[i][1]) / l] };
+    const n = Math.max(2, Math.ceil(L)), ds = L / n, Q = []; for (let k = 0; k <= n; k++)Q.push(at(k * ds));
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const q of Q) { x0 = Math.min(x0, q[0]); z0 = Math.min(z0, q[1]); x1 = Math.max(x1, q[0]); z1 = Math.max(z1, q[1]) }
+    const T = []; for (const c of ['roads', 'farm']) E[c].forEach((r, i) => { const D = dens(r), hw = lineHw(c, r), tol = .6 * (hwN + hw); let a0 = 1e9, b0 = 1e9, a1 = -1e9, b1 = -1e9; for (const p of D) { a0 = Math.min(a0, p[0]); b0 = Math.min(b0, p[1]); a1 = Math.max(a1, p[0]); b1 = Math.max(b1, p[1]) }
+      if (a1 < x0 - tol || a0 > x1 + tol || b1 < z0 - tol || b0 > z1 + tol) return; T.push({ c, i, D, tol, trim: col === 'farm' || c === 'roads', canDel: c === col || (col === 'roads' && c === 'farm'), hits: 0 }) });
+    // souběžné vzorky nové cesty (po ~1 m): nejbližší existující cesta a průmět na její osu
+    const hit = Q.map(q => { let best = null; for (const t of T) { const D = t.D; for (let j = 0; j < D.length - 1; j++) { const s = segD(q[0], q[1], D[j][0], D[j][1], D[j + 1][0], D[j + 1][1]); if (s[0] > t.tol || (best && s[0] >= best.d)) continue;
+      const l = Math.hypot(D[j + 1][0] - D[j][0], D[j + 1][1] - D[j][1]) || 1; if (Math.abs(((D[j + 1][0] - D[j][0]) * q[2] + (D[j + 1][1] - D[j][1]) * q[3]) / l) < .94) continue; best = { t, d: s[0], x: s[2], z: s[3] } } } if (best) best.t.hits++; return best });
+    // existující cesta celá pod novou → smazat (nová ji nahradí)
+    const polyD = (x, z) => { let m = 1e9; for (let i = 0; i < P.length - 1; i++)m = Math.min(m, segD(x, z, P[i][0], P[i][1], P[i + 1][0], P[i + 1][1])[0]); return m };
+    for (const t of T) if (t.canDel && t.hits >= 3 && t.D.every(p => polyD(p[0], p[1]) < t.tol)) { t.gone = true; out.del.push({ c: t.c, i: t.i }) }
+    // souběžné úseky (aspoň 6 m) z nové cesty vystřihnout
+    const cut = Q.map((q, k) => !!(hit[k] && hit[k].t.trim && !hit[k].t.gone));
+    for (let k = 0; k <= n;) { if (!cut[k]) { k++; continue } let e = k; while (e < n && cut[e + 1]) e++; if ((e - k) * ds < 6 && !(k === 0 && e === n)) for (let m = k; m <= e; m++)cut[m] = false; else out.cut += (e - k) * ds; k = e + 1 }
+    for (let k = 0; k <= n;) { if (cut[k]) { k++; continue } let e = k; while (e < n && !cut[e + 1]) e++;
+      const sa = k * ds, sb = e * ds, A = k > 0 ? [hit[k - 1].x, hit[k - 1].z] : P[0].slice(), B = e < n ? [hit[e + 1].x, hit[e + 1].z] : P[P.length - 1].slice(), Pc = [A];
+      for (let i = 1; i < P.length - 1; i++)if (sP[i] > sa + .5 && sP[i] < sb - .5) Pc.push(P[i].slice()); Pc.push(B);
+      if (MB.len(Pc) >= 4) out.pieces.push(Pc); k = e + 1 }
+    return out;
+  }
+  // kolikrát nová cesta přejde napříč jinou silnici (tam vznikne křižovatka; pod vyvýšeným mostem ne)
+  function lineCrossings(P) { const E = S.E; let n = 0; const pts = [];
+    const upper = (x, z) => E.mbr.some(b => b[4] > 0 && segD(x, z, b[0], b[1], b[2], b[3])[0] < 4.5);
+    E.roads.forEach(r => { const D = dens(r); for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], ux = b[0] - a[0], uz = b[1] - a[1], la = Math.hypot(ux, uz); if (la < .1) continue;
+      for (let j = 0; j < D.length - 1; j++) { const c = D[j], d = D[j + 1], vx = d[0] - c[0], vz = d[1] - c[1], lb = Math.hypot(vx, vz), den = ux * vz - uz * vx; if (lb < .1 || Math.abs(den) < .26 * la * lb) continue;
+        const t = ((c[0] - a[0]) * vz - (c[1] - a[1]) * vx) / den, u = ((c[0] - a[0]) * uz - (c[1] - a[1]) * ux) / den; if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+        const x = a[0] + ux * t, z = a[1] + uz * t; if (upper(x, z) || pts.some(p => Math.hypot(p[0] - x, p[1] - z) < 6)) continue;
+        const hw = MB.rhw(r) + 1.5, e0 = D[0], e1 = D[D.length - 1], q0 = P[0], q1 = P[P.length - 1]; if (Math.hypot(x - e0[0], z - e0[1]) < hw || Math.hypot(x - e1[0], z - e1[1]) < hw || Math.hypot(x - q0[0], z - q0[1]) < hw || Math.hypot(x - q1[0], z - q1[1]) < hw) continue;
+        pts.push([x, z]); n++ } } });
+    return n }
+  // přidá cestu (kusy z lineMerge) a smaže cesty, které nahradila – jedním krokem historie; vrací indexy nových kusů a zprávu
+  function lineAdd(P, col, mk, hwN, ch) {
+    const E = S.E, mg = lineMerge(P, col, hwN), del = mg.del.slice().sort((a, b) => a.c < b.c ? -1 : a.c > b.c ? 1 : b.i - a.i);
+    let xs = 0; if (col === 'roads') for (const Pc of mg.pieces) xs += lineCrossings(Pc);
+    for (const d of del) { ch.push({ col: d.c, i: d.i, op: 'del', before: clone(d.c, E[d.c][d.i]) }); E[d.c].splice(d.i, 1) }
+    const idx = []; for (const Pc of mg.pieces) { E[col].push(mk(Pc)); const i = E[col].length - 1; idx.push(i); ch.push({ col, i, op: 'add', after: clone(col, E[col][i]) }) }
+    const m = []; if (xs) m.push(xs === 1 ? 'Přechází jinou silnici – vznikne tam křižovatka.' : 'Přechází jiné silnice na ' + xs + ' místech – vzniknou tam křižovatky.');
+    if (mg.cut > 0) m.push('Úsek po existující cestě (' + Math.round(mg.cut) + ' m) se nezdvojil, nová cesta se na ni napojila.');
+    if (del.length) m.push(del.length === 1 ? 'Nahradila cestu, která pod ní celá ležela.' : 'Nahradila ' + del.length + ' cesty, které pod ní celé ležely.');
+    return { idx, msg: m.join(' '), mg } }
   function finishRoad() { const P = S.draw.P; S.draw = null; if (P.length < 2 || MB.len(P) < 4) { toast('Cesta musí mít aspoň 4 m.'); draw(); return }
-    let i, k; if (typeof S.rcls === 'string') { i = addEnt('farm', { t: S.rcls, S: P }); k = 'farm' } else { i = addEnt('roads', { cls: S.rcls, sw: S.rsw && S.rcls < 3, z19: false, S: P }); k = 'road' }
-    S.sel = { k, i }; panel(); if (S.ph) { setSheet('mid'); const c = selCenter(S.sel); if (c) ensureVisible(c[0], c[1]) } draw(); toast(k === 'farm' ? FARMN[S.rcls] + ' přidána.' : 'Silnice přidána. Konce přichycené na jinou silnici tvoří křižovatku.') }
+    const fm = typeof S.rcls === 'string', col = fm ? 'farm' : 'roads', k = fm ? 'farm' : 'road', mk = Q => fm ? { t: S.rcls, S: Q } : { cls: S.rcls, sw: S.rsw && S.rcls < 3, z19: false, S: Q };
+    const ch = [], r = lineAdd(P, col, mk, fm ? (S.rcls === 'o' ? 2.4 : 2) : (MB.CLS[S.rcls] || MB.CLS[2]).hw, ch);
+    if (!r.idx.length) { S.sel = null; panel(); draw(); toast('Celá vede po existující cestě – nic nového se nepřidalo.', 4000); return }
+    commit(ch); S.sel = { k, i: r.idx[0] }; panel(); if (S.ph) { setSheet('mid'); const c = selCenter(S.sel); if (c) ensureVisible(c[0], c[1]) } draw();
+    toast((fm ? FARMN[S.rcls] + ' přidána' + (r.idx.length > 1 ? ' (' + r.idx.length + ' kusy)' : '') + '.' : 'Silnice přidána' + (r.idx.length > 1 ? ' (' + r.idx.length + ' kusy)' : '') + '. Konce přichycené na jinou silnici tvoří křižovatku.') + (r.msg ? ' ' + r.msg : ''), r.msg ? 6500 : 2600) }
   function finishWat() { const d = S.draw; S.draw = null; S.snap = null; if (!d) return; const pl = d.k === 'wpoly', P = d.P, T = MB.WAT[d.t] || MB.WAT.r;
     if (pl ? P.length < 3 || Math.abs(MB.area(P.flat())) < 30 : P.length < 2 || MB.len(P) < 8) { toast(pl ? 'Rybník musí mít aspoň 3 rohy a 30 m².' : 'Tok musí mít aspoň 8 m.'); panel(); draw(); return }
     const dd = Math.round((S.wD != null ? S.wD : T.d) * 10) / 10, w = pl ? { t: 'l', S: P, d: dd } : { t: d.t, S: P, W: P.map(() => wNew()), d: dd }, rev = MB.watOrient(S.D, w);
@@ -681,7 +733,7 @@
     const t = S.tool;
     if (t === 'road') { P.append(h('h2', '🛣 Nová silnice / cesta'), row('Druh', seg([[1, '1. třída'], [2, 'Vedlejší'], [3, 'Ulička'], ['p', 'Polní cesta'], ['o', 'Šotolina']], S.rcls, v => { S.rcls = v; panel() })));
       if (typeof S.rcls === 'number') { const cb = h('input'); cb.type = 'checkbox'; cb.checked = S.rsw && S.rcls < 3; cb.disabled = S.rcls === 3; cb.onchange = () => { S.rsw = cb.checked }; P.append(row('Chodníky', cb)) }
-      P.append(h('div', hx('Klikáním přidávej body, dvojklik nebo <kbd>Enter</kbd> cestu dokončí, <kbd>Esc</kbd> zruší. Body se přichytí na osu nebo konec jiné silnice (tyrkysový kroužek) a vznikne křižovatka. Rohy se samy zaoblí. Přes řeku vznikne most sám.', 'Ťukáním přidávej body, dole ✓ Hotovo cestu dokončí, ↶ Bod vrátí poslední bod, ✕ zruší. Body se přichytí na osu nebo konec jiné silnice (tyrkysový kroužek) a vznikne křižovatka. Rohy se samy zaoblí, přes řeku vznikne most sám. Mapu posouváš tažením jedním prstem, přibližuješ dvěma.'), 'hint'));
+      P.append(h('div', hx('Klikáním přidávej body, dvojklik nebo <kbd>Enter</kbd> cestu dokončí, <kbd>Esc</kbd> zruší. Body se přichytí na osu nebo konec jiné silnice (tyrkysový kroužek) a vznikne křižovatka. Křižovatka vznikne i tam, kde cesta jinou silnici přejde (pod vyvýšeným mostem ne). Úsek nakreslený po existující cestě (třeba po mostě) se nezdvojí, nová cesta se na ni napojí. Rohy se samy zaoblí. Přes řeku vznikne most sám.', 'Ťukáním přidávej body, dole ✓ Hotovo cestu dokončí, ↶ Bod vrátí poslední bod, ✕ zruší. Body se přichytí na osu nebo konec jiné silnice (tyrkysový kroužek) a vznikne křižovatka, stejně jako tam, kde cesta jinou silnici přejde. Úsek po existující cestě (třeba po mostě) se nezdvojí, nová cesta se na ni napojí. Rohy se samy zaoblí, přes řeku vznikne most sám. Mapu posouváš tažením jedním prstem, přibližuješ dvěma.'), 'hint'));
       P.append(h('h3', 'Druhy'), h('div', [1, 2, 3].map(k => `<div class="row"><i style="display:inline-block;width:28px;height:10px;border-radius:3px;background:${MB.CLS[k].col}"></i> ${MB.CLS[k].name} – ${(2 * MB.CLS[k].hw).toFixed(1)} m${MB.CLS[k].sw ? ', chodníky ' + MB.CLS[k].sw + ' m' : ''}</div>`).join('') + `<div class="row"><i style="display:inline-block;width:28px;height:10px;border-radius:3px;background:${FARMC.p}"></i> Polní cesta (hlína) – 4 m</div><div class="row"><i style="display:inline-block;width:28px;height:10px;border-radius:3px;background:${FARMC.o}"></i> Šotolinová cesta – 4,8 m</div>`, 'hint')); return }
     if (t === 'bridge') { P.append(h('h2', '🌉 Most'), h('div', (S.ph ? 'Ťukni' : 'Klikni') + ' na začátek mostu a pak na konec – nejlépe na osu silnice (přichytí se). Když po ose mostu ještě nevede silnice, doplní se. Když most přechází jinou silnici, udělá se z něj nadjezd (paluba 6,5 m nad terénem, náběhy z obou stran). Výšku, náběhy a styl pak upravíš v panelu mostu.<br><br>Přes řeku Stěnavu vznikají mosty samy.', 'hint')); return }
     if (t === 'house') { P.append(h('h2', '🏠 Nový dům'));

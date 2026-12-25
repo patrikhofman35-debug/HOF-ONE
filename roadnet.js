@@ -53,6 +53,17 @@
       if (sB < 2.5) tg = endEv[best.rj * 2]; else if (q.L - sB < 2.5) tg = endEv[best.rj * 2 + 1];
       else { const f = frame(q, sB); tg = ev.push({ ri: best.rj, s: sB, x: f.x, z: f.z, end: 0 }) - 1 }
       pairs.push([endEv[ri * 2 + e], tg]) } });
+    // 1b) silnice, které se překříží uprostřed (ani jedna v průsečíku nekončí): obě se v průsečíku rozdělí do společného uzlu → křižovatka.
+    //     Nadjezd (výšky v průsečíku se liší o víc než 1,5 m) křižovatku nedělá; téměř rovnoběžné překryvy (< 15°) taky ne.
+    if (!RN.noCross) R.forEach((r, ri) => { for (let i = 0; i < r.P.length - 1; i++) {
+      const a = r.P[i], b = r.P[i + 1], ux = b[0] - a[0], uz = b[1] - a[1], la = hyp(ux, uz); if (la < 1e-6) continue;
+      near((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, la / 2 + .5, (rj, j) => { if (rj <= ri) return; const q = R[rj], c = q.P[j], d = q.P[j + 1], vx = d[0] - c[0], vz = d[1] - c[1], lb = hyp(vx, vz); if (lb < 1e-6) return;
+        const den = ux * vz - uz * vx; if (Math.abs(den) < .26 * la * lb) return;
+        const t = ((c[0] - a[0]) * vz - (c[1] - a[1]) * vx) / den, u = ((c[0] - a[0]) * uz - (c[1] - a[1]) * ux) / den; if (t < -1e-6 || t > 1 + 1e-6 || u < -1e-6 || u > 1 + 1e-6) return;
+        const sA = r.s[i] + t * (r.s[i + 1] - r.s[i]), sB = q.s[j] + u * (q.s[j + 1] - q.s[j]), hwA = atS(r, r.HW, sA), hwB = atS(q, q.HW, sB);
+        if (sA < hwB + 1.5 || r.L - sA < hwB + 1.5 || sB < hwA + 1.5 || q.L - sB < hwA + 1.5) return;   // u konce: napojí ho krok 1
+        if (Math.abs(atS(r, r.Y, sA) - atS(q, q.Y, sB)) > 1.5) return;
+        const x = a[0] + ux * t, z = a[1] + uz * t, ea = ev.push({ ri, s: sA, x, z, end: 0 }) - 1, eb = ev.push({ ri: rj, s: sB, x, z, end: 0 }) - 1; pairs.push([ea, eb]) }) } });
     const uf = ev.map((_, i) => i), find = a => { while (uf[a] !== a) a = uf[a] = uf[uf[a]]; return a }, uni = (a, b) => { a = find(a); b = find(b); if (a !== b) uf[a] = b };
     for (const [a, b] of pairs) uni(a, b);
     // 2) události na stejné silnici blíž než 4 m = jeden uzel
