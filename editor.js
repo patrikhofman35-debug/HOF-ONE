@@ -20,7 +20,7 @@ const TOUCH=(()=>{try{return matchMedia('(pointer:coarse)').matches||/#touch/.te
 const M={P:null,C:null,T:null,tm:null,tp:null,del:null,mats:MN.slice(),name:'Nové auto',cfg:null,src:null,commId:null,base:null,raw:null,dirty:false,wheels:[null,null,null,null]};
 const U={stack:[],redo:[]};
 let three=null;   // scéna editoru
-const st={lp:'off',prim:'box',pp:null,sstr:.4,inv:false,exhDir:'auto',exhSym:true,psym:true,hl:true,tool:'orbit',mat:'glass',color:'#d01020',radius:.08,tol:.12,strength:1,mirror:true,view:'real',wheelSel:0,busy:false};
+const st={selSub:false,selSym:true,xsym:true,ksym:true,subLen:2,seamStop:true,isoGap:2,isoR:5,isoFlip:false,fpStr:50,fpAng:35,fpMat:true,fpKeep:true,lp:'off',prim:'box',pp:null,sstr:.4,inv:false,exhDir:'auto',exhSym:true,psym:true,hl:true,tool:'orbit',mat:'glass',color:'#d01020',radius:.08,tol:.12,strength:1,mirror:true,view:'real',wheelSel:0,busy:false};
 
 // ---------------------------------------------------------------- UI
 const css=`
@@ -59,6 +59,7 @@ const css=`
 #edVb{position:absolute;right:10px;top:10px;display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:60%}
 #edBack{position:fixed;left:12px;top:12px;z-index:9001;display:none;font:600 14px system-ui;background:#ffb41f;color:#231700;border:0;border-radius:9px;padding:9px 14px;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.4)}
 #edBack.on{display:block}
+#edOlDraw{display:none;margin-top:6px;padding:6px 8px;border:1px solid #2a3542;border-radius:8px}#edOlDraw.on{display:block}#edOlRows{display:none}
 #edLogin{display:none;gap:6px;flex-wrap:wrap;align-items:center}
 #edQuick{position:absolute;right:10px;bottom:12px;display:none;font-size:15px;padding:10px 14px!important;border-radius:22px!important;box-shadow:0 3px 12px rgba(0,0,0,.45);z-index:3}
 #edFold{display:none}
@@ -134,6 +135,7 @@ const html=`
   <div class="row"><label>Velikost štětce</label><input type="range" class="edRad" min="1" max="60" step="1"><output class="edRadO"></output></div>
   <div class="row"><label>Tolerance kbelíku</label><input type="range" id="edTol" min="2" max="50" step="1"><output id="edTolO"></output></div>
   <div class="row"><label><input type="checkbox" id="edSym" checked> malovat souměrně (obě strany)</label></div>
+  <div class="row"><label><input type="checkbox" id="edSeam2" checked> kbelík se zastaví na řezu (nůž je v záložce Modelování)</label></div>
   <div class="row"><label><input type="checkbox" id="edHl" checked> zvýraznit vybraný materiál (blikání)</label></div>
   <div class="row"><button id="edAuto">Automaticky odhadnout materiály</button></div></div>
  <div class="edP" data-t="colors"><h4>Barva laku</h4><div class="row"><label>Lak</label><input type="color" id="edPaint"><span class="note">mění barvu všeho s materiálem Lak</span></div>
@@ -158,13 +160,24 @@ const html=`
   <div class="note" id="edExhInfo"></div></div>
  <div class="edP" data-t="parts"><h4>Přidat díl</h4><div class="note">Vyber tvar a klikni na místo na autě – díl se postaví na povrch. Uprav velikost, natočení a materiál, pak „Vložit do modelu“.</div>
   <div class="grid" id="edPrims"></div>
+  <div id="edOlDraw"><div class="note">Vlastní obrys: vyber rovinu a klikej body obrysu (Enter nebo klik na první bod = hotovo). Díl se vytáhne do tloušťky a přichytí na povrch auta.</div>
+   <div class="row"><span class="seg"><button data-olp="side">Z boku</button><button data-olp="top">Shora</button><button data-olp="front">Zepředu</button></span><label style="min-width:0"><input type="checkbox" id="edOlSm"> hladký obrys</label></div>
+   <div class="row"><button class="pri edPtsGo" id="edOgo">✓ Hotovo</button><button class="edPtsBk" id="edObk">↶ Bod</button><button class="edPtsBk" id="edOno">✕ Zrušit</button></div></div>
   <div class="row"><label>Materiál</label><select id="edPMat"></select><input type="color" id="edPCol" value="#202226"></div>
-  <div class="row"><label>Délka (cm)</label><input type="range" id="edPL" min="2" max="320" step="1"><output id="edPLo"></output></div>
+  <div id="edPrimRows"><div class="row"><label>Délka (cm)</label><input type="range" id="edPL" min="2" max="320" step="1"><output id="edPLo"></output></div>
   <div class="row"><label>Šířka (cm)</label><input type="range" id="edPW" min="2" max="250" step="1"><output id="edPWo"></output></div>
   <div class="row"><label>Výška (cm)</label><input type="range" id="edPH" min="1" max="120" step="1"><output id="edPHo"></output></div>
   <div class="row"><label>Otočení (°)</label><input type="range" id="edPY" min="-180" max="180" step="1"><output id="edPYo"></output></div>
   <div class="row"><label>Náklon (°)</label><input type="range" id="edPP" min="-60" max="60" step="1"><output id="edPPo"></output></div>
   <div class="row"><label>Posun nahoru (cm)</label><input type="range" id="edPO" min="-40" max="40" step="1"><output id="edPOo"></output></div>
+  <div class="row"><label>Zaoblení hran (cm)</label><input type="range" id="edPR" min="0" max="10" step="0.1"><output id="edPRo"></output></div>
+  <div class="row"><label>Ohnutí (°)</label><input type="range" id="edPBe" min="-180" max="180" step="1"><output id="edPBeo"></output><select id="edPBd"><option value="v">nahoru / dolů</option><option value="h">do strany</option></select></div>
+  <div class="row"><label>Zúžení (%)</label><input type="range" id="edPTa" min="0" max="90" step="1"><output id="edPTao"></output></div>
+  <div class="row"><label>Zkosení (°)</label><input type="range" id="edPSh" min="-60" max="60" step="1"><output id="edPSho"></output></div></div>
+  <div id="edOlRows"><div class="row"><label>Tloušťka (cm)</label><input type="range" id="edOT" min="0.2" max="40" step="0.1"><output id="edOTo"></output></div>
+  <div class="row"><label>Poloha (cm)</label><input type="range" id="edOP" min="-300" max="500" step="0.5"><output id="edOPo"></output></div>
+  <div class="row"><label>Zaoblení (cm)</label><input type="range" id="edOR" min="0" max="5" step="0.1"><output id="edORo"></output></div>
+  <div class="row"><label><input type="checkbox" id="edOSm"> hladký obrys</label></div></div>
   <div class="row"><label><input type="checkbox" id="edPSym" checked> zrcadlit na druhou stranu</label></div>
   <div class="row"><button id="edPAdd" class="pri">Vložit do modelu</button><button id="edPCancel">Zrušit</button></div>
   <h4>Oprava povrchu</h4><div class="note">Štětce vyhladí hrbolatý nebo zubatý povrch, případně ho vytáhnou / zatlačí. Tlačítka opraví celý model najednou (Ctrl+Z vrátí).</div>
@@ -172,11 +185,55 @@ const html=`
   <div class="row"><label>Velikost štětce</label><input type="range" class="edRad" min="1" max="60" step="1"><output class="edRadO"></output></div>
   <div class="row"><label>Síla</label><input type="range" id="edSStr" min="5" max="100" step="5"><output id="edSStrO"></output></div>
   <div class="row"><label><input type="checkbox" id="edInv"> zatlačit dovnitř (u Vytáhnout)</label></div></div>
+<div class="edP" data-t="model"><h4>Výběr ploch</h4><div class="note">Vyber plochy štětcem, kliknutím celý kus nebo souvislou plochu jednoho materiálu. Vybrané plochy svítí oranžově.</div>
+  <div class="grid"><button data-tool="sel">🖌 Vybírat štětcem</button><button data-tool="selpart">🧩 Vybrat kus</button><button data-tool="selmat">🎨 Plocha materiálu</button><button data-tool="move">✋ Táhnout výběr</button></div>
+  <div class="row"><span class="seg"><button data-ss="0">＋ Přidávat</button><button data-ss="1">－ Odebírat</button></span><label style="min-width:0"><input type="checkbox" id="edSelSym" checked> souměrně</label></div>
+  <div class="row"><label>Velikost štětce</label><input type="range" class="edRad" min="1" max="60" step="1"><output class="edRadO"></output></div>
+  <div class="grid"><button data-so="all">Vybrat vše</button><button data-so="none">Zrušit výběr</button><button data-so="inv">Obrátit výběr</button><button data-so="mirror">Doplnit druhou stranu</button><button data-so="grow">Zvětšit výběr</button><button data-so="shrink">Zmenšit výběr</button></div>
+  <div class="row"><label>Celý materiál</label><select id="edSelMat"></select><button data-so="mat">Vybrat</button></div>
+  <div class="note" id="edSelInfo"></div>
+  <h4>Posun, otočení, měřítko, ohnutí</h4><div class="note">Posuvníky mění výběr naživo, „Použít“ změnu potvrdí. Souměrně = druhá strana auta se upraví zrcadlově. Měkký okraj táhne s sebou i okolí výběru.</div>
+  <div class="row"><label>Posun dopředu (cm)</label><input type="range" id="edXtx" min="-100" max="100" step="0.5"><output id="edXtxo"></output></div>
+  <div class="row"><label>Posun nahoru (cm)</label><input type="range" id="edXty" min="-100" max="100" step="0.5"><output id="edXtyo"></output></div>
+  <div class="row"><label>Posun do strany (cm)</label><input type="range" id="edXtz" min="-100" max="100" step="0.5"><output id="edXtzo"></output></div>
+  <div class="row"><label>Otočení kolem délky (°)</label><input type="range" id="edXrx" min="-180" max="180" step="1"><output id="edXrxo"></output></div>
+  <div class="row"><label>Otočení svisle (°)</label><input type="range" id="edXry" min="-180" max="180" step="1"><output id="edXryo"></output></div>
+  <div class="row"><label>Naklonění (°)</label><input type="range" id="edXrz" min="-180" max="180" step="1"><output id="edXrzo"></output></div>
+  <div class="row"><label>Měřítko (%)</label><input type="range" id="edXs" min="10" max="300" step="1"><output id="edXso"></output></div>
+  <div class="row"><label>Měřítko délka (%)</label><input type="range" id="edXsx" min="10" max="300" step="1"><output id="edXsxo"></output></div>
+  <div class="row"><label>Měřítko výška (%)</label><input type="range" id="edXsy" min="10" max="300" step="1"><output id="edXsyo"></output></div>
+  <div class="row"><label>Měřítko šířka (%)</label><input type="range" id="edXsz" min="10" max="300" step="1"><output id="edXszo"></output></div>
+  <div class="row"><label>Ohnutí (°)</label><input type="range" id="edXb" min="-180" max="180" step="1"><output id="edXbo"></output></div>
+  <div class="row"><label>Zúžení (%)</label><input type="range" id="edXtp" min="0" max="95" step="1"><output id="edXtpo"></output></div>
+  <div class="row"><label>Měkký okraj (cm)</label><input type="range" id="edXsoft" min="0" max="60" step="1"><output id="edXsofto"></output></div>
+  <div class="row"><label>Směr ohnutí</label><select id="edXbd"><option value="v">nahoru / dolů</option><option value="h">do strany</option></select></div>
+  <div class="row"><label><input type="checkbox" id="edXsym" checked> souměrně (zrcadlově)</label></div>
+  <div class="row"><button id="edXok" class="pri edNeedSel">✓ Použít</button><button id="edXno" class="edNeedSel">✕ Zrušit úpravu</button></div>
+  <h4>Úpravy výběru</h4>
+  <div class="row"><label>Vytáhnout o (cm)</label><input type="range" id="edXe" min="-30" max="30" step="0.5" value="3"><output id="edXeo"></output><button id="edXeGo" class="edNeedSel">⬆ Vytáhnout</button></div>
+  <div class="grid"><button id="edSelDup" class="edNeedSel">⧉ Kopie výběru</button><button id="edSelDet" class="edNeedSel">✂ Oddělit od zbytku</button><button id="edSelSub" class="edNeedSel">▦ Jemně rozdělit výběr</button><button id="edSelDel" class="edNeedSel">🗑 Smazat výběr</button></div>
+  <h4>Řez a dělení polygonů</h4><div class="note">Když jeden trojúhelník přesahuje přes hranu (půl skla, půl karoserie): nožem klikej body na povrchu podél hrany, Enter nebo „Řezat“ plochy rozdělí. Pak natři materiál – kbelík se na řezu zastaví. Jemné dělení zmenší velké trojúhelníky, aby šly malovat přesněji.</div>
+  <div class="grid"><button data-tool="knife">🔪 Řez nožem</button><button data-tool="subdiv">▦ Jemně dělit štětcem</button></div>
+  <div class="row"><button class="pri edPtsGo" id="edKgo">✓ Řezat</button><button class="edPtsBk" id="edKbk">↶ Bod</button><button class="edPtsBk" id="edKno">✕ Zrušit</button></div>
+  <div class="row"><label><input type="checkbox" id="edKsym" checked> řezat a dělit souměrně (obě strany)</label></div>
+  <div class="row"><label>Jemnost dělení (cm)</label><input type="range" id="edSubL" min="0.5" max="10" step="0.5"><output id="edSubLo"></output></div>
+  <div class="row"><label><input type="checkbox" id="edSeam" checked> kbelík se zastaví na řezu</label></div>
+  <h4>Prolínání ploch</h4><div class="note">Vyber plochu, která prostupuje jinou (třeba sklo, které leze skrz karoserii). „Vysunout“ ji posune nad okolní povrch, „Oříznout“ smaže její část pod povrchem. „Oddělit od zbytku“ ji odpojí, aby šla posunout samostatně.</div>
+  <div class="row"><label>Mezera (mm)</label><input type="range" id="edIsoG" min="0" max="20" step="0.5"><output id="edIsoGo"></output></div>
+  <div class="row"><label>Dosah (cm)</label><input type="range" id="edIsoR" min="1" max="30" step="1"><output id="edIsoRo"></output></div>
+  <div class="grid"><button id="edIsoP" class="edNeedSel">⬆ Vysunout nad povrch</button><button id="edIsoT" class="edNeedSel">✂ Oříznout pod povrchem</button></div>
+  <div class="row"><label><input type="checkbox" id="edIsoF"> obrátit stranu (model má otočené plochy)</label></div>
+  <h4>Vyhlazení se zachováním hran</h4><div class="note">Vyhladí hrbolatý povrch, ale ostré hrany (lemy, spáry, hrany světel) a hranice materiálů zůstanou ostré.</div>
+  <div class="grid"><button data-tool="smooth">〰 Vyhladit štětcem</button><button id="edFpSel" class="edNeedSel">〰 Vyhladit výběr</button><button id="edFpAll">〰 Vyhladit celou karoserii</button></div>
+  <div class="row"><label>Síla</label><input type="range" id="edFpS" min="5" max="100" step="5"><output id="edFpSo"></output></div>
+  <div class="row"><label>Ostrá hrana od (°)</label><input type="range" id="edFpA" min="10" max="80" step="1"><output id="edFpAo"></output></div>
+  <div class="row"><label><input type="checkbox" id="edFpM" checked> drží hranice materiálů</label></div>
+  <div class="row"><label><input type="checkbox" id="edFpK" checked> štětec drží ostré hrany</label></div></div>
  <div class="edP" data-t="drive"><div class="note">Jízdní vlastnosti. „Vyzkoušet jízdu“ auto hned postaví na trať.</div><div id="edCfg"></div></div>
 </div>
 <div id="edView"><canvas id="edCv"></canvas><div id="edVb"><button data-v="real" class="on">Vzhled</button><button data-v="mat">Mapa materiálů</button><button data-v="part">Díly</button><button data-cam="side">Bok</button><button data-cam="front">Předek</button><button data-cam="rear">Zadek</button><button data-cam="top">Shora</button><button data-cam="iso">3D</button></div>
  <div id="edHud"></div><button id="edQuick"></button><div id="edMsg"></div><div id="edBusy"><div id="edBusyT"></div></div></div></div>`;
-const TABS=[['open','📂 Otevřít'],['shape','📐 Tvar'],['wheels','⚙ Kola'],['mats','🎨 Materiály'],['colors','🖍 Barvy'],['fx','💡 Světla a výfuky'],['parts','🧩 Díly a povrch'],['drive','🏁 Jízda']];
+const TABS=[['open','📂 Otevřít'],['shape','📐 Tvar'],['wheels','⚙ Kola'],['mats','🎨 Materiály'],['colors','🖍 Barvy'],['fx','💡 Světla a výfuky'],['parts','🧩 Díly a povrch'],['model','✏ Modelování'],['drive','🏁 Jízda']];
 
 function ui(){
   const s=document.createElement('style');s.textContent=css;document.head.appendChild(s);
@@ -206,20 +263,23 @@ function ui(){
   $('edAutoW').onclick=()=>{if(!M.T)return;snap();const n=autoWheels();wheelPanel();drawWheels();syncUI();msg(n?'Rozpoznáno '+n+' / 4 kola – zkontroluj válce a případně dolaď posuvníky nebo klikni do středu kola.':'Kola se nepodařilo rozpoznat – vyber kolo a klikni do jeho středu.',8000)};$('edCut').onclick=cutWheels;$('edUncut').onclick=uncutWheels;$('edConv').onclick=convert;
   $('edAuto').onclick=()=>{if(!M.T)return;snap();autoMats();rebuildMesh();msg('Materiály odhadnuty podle barev a polohy – oprav štětcem, co nesedí.')};
   for(const[id,f]of[['edWR','R'],['edWW','w'],['edWI','zi'],['edWX','dx'],['edWY','dy']])$(id).oninput=e=>wheelSlider(f,+e.target.value/100);
-  window.addEventListener('keydown',e=>{if(!ED.open)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}},true);
+  window.addEventListener('keydown',e=>{if(!ED.open)return;const ae=document.activeElement,inp=ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)&&ae.type!=='range'&&ae.type!=='checkbox';
+    if(!inp&&(st.tool==='knife'||st.tool==='outline')&&!e.ctrlKey&&!e.metaKey){if(e.key==='Enter'){e.preventDefault();ptsDone();return}if(e.key==='Backspace'){e.preventDefault();ptsBack();return}if(e.key==='Escape'){ptsCancel();return}}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}},true);
   window.addEventListener('beforeunload',e=>{if(M.dirty){e.preventDefault();e.returnValue=''}});
   fxUI();tab('open');syncUI();who()}
 function fold(f){$('ed').classList.toggle('fold',f);$('edFold').textContent=f?'▴':'▾'}
 function tab(k){if(k!==st.tab||$('ed').classList.contains('fold'))fold(false);st.tab=k;st.prevTool=null;document.querySelectorAll('#edTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===k));document.querySelectorAll('.edP').forEach(p=>p.classList.toggle('on',p.dataset.t===k));
   if(k==='drive')cfgForm();if(k==='wheels')wheelPanel();
   if(k==='fx'){if(!/^(mbrush|mfill|exh)$/.test(st.tool)||!LMATS.includes(st.mat)&&st.tool!=='exh'){if(!LMATS.includes(st.mat))st.mat='headlight';setTool('mbrush')}if(st.view!=='real'){st.view='real';rebuildMesh()}}
-  if(k==='parts'){if(!/^(ppart|smooth|inflate|flat)$/.test(st.tool))setTool('ppart');if(st.view!=='real'){st.view='real';rebuildMesh()}}
+  if(k==='parts'){if(!/^(ppart|smooth|inflate|flat|outline)$/.test(st.tool))setTool('ppart');if(st.view!=='real'){st.view='real';rebuildMesh()}}
   if(k!=='parts'&&st.pp){st.pp=null;drawPP()}
+  if(k!=='model'&&XS)xsEnd();if(k==='model'){if(!/^(sel|selpart|selmat|move|knife|subdiv|smooth|orbit)$/.test(st.tool))setTool('sel');if(st.view!=='real'){st.view='real';rebuildMesh()}}if(three)selDraw();
   if(k!=='fx'&&st.lp!=='off'){st.lp='off';lpApply()}if(three)drawExh();
   if(k==='mats'&&!/^m/.test(st.tool))setTool('mbrush');if(k==='colors'&&!/^c/.test(st.tool))setTool('cbrush');if(k==='open'||k==='drive')setTool('orbit');if(k==='wheels')setTool('wheel');if(k==='shape'&&!/^del/.test(st.tool))setTool('orbit');
   if(k==='mats'&&st.view==='real'){st.view='mat';rebuildMesh()}if(k==='colors'&&st.view!=='real'){st.view='real';rebuildMesh()}if(k==='wheels'&&st.view!=='part'){st.view='part';rebuildMesh()}
   if(three)drawWheels();syncUI()}
-function setTool(t){st.tool=t;hlUpdate();syncUI();hud()}
+function setTool(t){if(XS&&!/^(move|orbit)$/.test(t))xsEnd();if(t!=='orbit'){if(t!=='knife')KN.pts=[];if(t!=='outline')OL.pts=[]}st.tool=t;hlUpdate();syncUI();if(three)ptsDraw();hud();if($('edOlDraw'))$('edOlDraw').classList.toggle('on',t==='outline')}
 function syncUI(){const d=$('ed');if(!d)return;
   d.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===st.tool));
   d.querySelectorAll('[data-mat]').forEach(b=>b.classList.toggle('on',b.dataset.mat===st.mat));
@@ -231,14 +291,17 @@ function syncUI(){const d=$('ed');if(!d)return;
   $('edConvBox').style.display=M.raw?'block':'none';
   if($('edName').value!==M.name&&document.activeElement!==$('edName'))$('edName').value=M.name;
   if(M.cfg)$('edPaint').value='#'+((M.cfg.paint>>>0)||0xb3121c).toString(16).padStart(6,'0');
-  fxSync();hud()}
+  fxSync();msync();hud()}
 function hud(){const h=$('edHud');if(!h)return;if(!M.T){h.textContent='Otevři auto ze hry nebo nahraj soubor (záložka Otevřít).';return}
   let n=0;for(let t=0;t<M.del.length;t++)if(!M.del[t])n++;
   const tips={orbit:'Levé tlačítko: otáčet · pravé: posun · kolečko: zoom',mbrush:'Maluješ materiál: '+MNAME[st.mat]+' (pravé tlačítko / Alt = otáčet)',mfill:'Kbelík: klikni na plochu → '+MNAME[st.mat],mpick:'Klikni na plochu – zjistí materiál',cbrush:'Maluješ barvou (pravé tlačítko = otáčet)',cfill:'Kbelík barvy: klikni na plochu',cpick:'Kapátko: klikni na plochu',wheel:'Klikni do středu kola: '+PNAME[st.wheelSel+1],delpart:'Klikni na kus, který chceš smazat',delbrush:'Mazací štětec (pravé tlačítko = otáčet)',exh:'Klikni na koncovku výfuku – odtud bude střílet plamen',ppart:st.pp?'Díl: uprav posuvníky a dej „Vložit do modelu“ (klik = přesunout)':'Klikni na místo, kam chceš díl postavit',smooth:'Vyhlazování povrchu (pravé tlačítko = otáčet)',inflate:'Vytahování / zatlačování povrchu (pravé tlačítko = otáčet)',flat:'Vyrovnání plochy (pravé tlačítko = otáčet)'};
+  Object.assign(tips,{sel:(st.selSub?'Odebíráš z výběru':'Vybíráš plochy')+' štětcem (pravé tlačítko / Alt = otáčet)',selpart:'Klikni na kus – '+(st.selSub?'odebere':'vybere')+' celý souvislý kus',selmat:'Klikni na plochu – '+(st.selSub?'odebere':'vybere')+' souvislou plochu stejného materiálu',move:'Táhni levým tlačítkem – posouvá výběr (pravé = posun pohledu, Alt = otáčet)',
+    knife:'Řez: klikej body na povrchu ('+KN.pts.length+') · Enter / dvojklik = řezat · klik na první bod = uzavřít · Backspace = zpět · Esc = zrušit',subdiv:'Jemné dělení: přejeď štětcem přes velké trojúhelníky',outline:'Obrys: klikej body v rovině ('+OL.pts.length+') · Enter nebo klik na první bod = hotovo',smooth:'Vyhlazování'+(st.fpKeep?' (drží ostré hrany)':'')+' (pravé tlačítko = otáčet)'});
+  if(TOUCH)Object.assign(tips,{sel:(st.selSub?'Odebíráš':'Vybíráš')+' prstem · 2 prsty: otáčet a zoom',selpart:'Klepni na kus',selmat:'Klepni na plochu materiálu',move:'Táhni prstem – posouvá výběr · 2 prsty: otáčet a zoom',knife:'Řez: klepej body ('+KN.pts.length+') · ✓ Řezat v panelu',subdiv:'Přejeď prstem přes velké trojúhelníky',outline:'Obrys: klepej body ('+OL.pts.length+') · ✓ Hotovo v panelu'});
   if(TOUCH)Object.assign(tips,{orbit:'1 prst: otáčet · 2 prsty: zoom a posun',mbrush:'Maluješ: '+MNAME[st.mat]+' · 2 prsty: otáčet a zoom',cbrush:'Maluješ barvou · 2 prsty: otáčet a zoom',delbrush:'Mazací štětec · 2 prsty: otáčet a zoom',mfill:'Klepni na plochu → '+MNAME[st.mat]+' · 2 prsty: otáčet',cfill:'Kbelík barvy: klepni na plochu',cpick:'Kapátko: klepni na plochu',mpick:'Klepni na plochu – zjistí materiál',wheel:'Klepni do středu kola: '+PNAME[st.wheelSel+1],delpart:'Klepni na kus, který chceš smazat',exh:'Klepni na koncovku výfuku',ppart:'Klepni na místo pro díl'});
   quick();
   h.textContent=(M.raw?'IMPORT – před uložením převeď do hry (záložka Kola) · ':'')+n.toLocaleString('cs')+' trojúhelníků · '+(tips[st.tool]||'')}
-const TNAME={exh:'🔥 Výfuk',ppart:'🧩 Díl',smooth:'〰 Vyhladit',inflate:'⬆ Vytáhnout',flat:'▭ Vyrovnat',mbrush:'🖌 Malovat',cbrush:'🖌 Malovat',delbrush:'🧽 Mazat',mfill:'🪣 Kbelík',cfill:'🪣 Kbelík',mpick:'💧 Kapátko',cpick:'💧 Kapátko',wheel:'⚙ Kolo',delpart:'✂ Smazat kus'};
+const TNAME={sel:'🖌 Výběr',selpart:'🧩 Kus',selmat:'🎨 Materiál',move:'✋ Táhnout výběr',knife:'🔪 Řez',subdiv:'▦ Dělit',outline:'✏ Obrys',exh:'🔥 Výfuk',ppart:'🧩 Díl',smooth:'〰 Vyhladit',inflate:'⬆ Vytáhnout',flat:'▭ Vyrovnat',mbrush:'🖌 Malovat',cbrush:'🖌 Malovat',delbrush:'🧽 Mazat',mfill:'🪣 Kbelík',cfill:'🪣 Kbelík',mpick:'💧 Kapátko',cpick:'💧 Kapátko',wheel:'⚙ Kolo',delpart:'✂ Smazat kus'};
 function quick(){const q=$('edQuick');if(!q)return;let t='';if(TOUCH&&M.T){if(st.tool!=='orbit')t='✋ Otáčet';else if(st.prevTool)t='↩ '+(TNAME[st.prevTool]||'Nástroj')}
   q.textContent=t;q.classList.toggle('on',!!t)}
 function msg(s,ms){const e=$('edMsg');e.onclick=()=>e.classList.remove('on');e.textContent=s;e.classList.add('on');clearTimeout(msg.t);msg.t=setTimeout(()=>e.classList.remove('on'),ms||4200)}
@@ -274,26 +337,28 @@ function orbit(cv){let drag=null;const pts=new Map();let two=null;
   // dotyk: 1 prst = nástroj (otáčení / štětec / klik), 2 prsty = zoom + otáčení (u štětce) nebo zoom + posun (u otáčení)
   const twoInfo=()=>{const[p,q]=[...pts.values()];return{x:(p.x+q.x)/2,y:(p.y+q.y)/2,d:Math.hypot(p.x-q.x,p.y-q.y)||1}};
   cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    if(pts.size>=2){if(drag&&drag.mode==='paint')rebuildMesh(true);drag=null;two=Object.assign(twoInfo(),{rot:st.tool!=='orbit'});three.brush.visible=false;return}
-    const paintTool=/^(mbrush|cbrush|delbrush|smooth|inflate|flat)$/.test(st.tool),clickTool=/^(mfill|mpick|cfill|cpick|wheel|delpart|exh|ppart)$/.test(st.tool);
+    if(pts.size>=2){if(drag&&drag.mode==='paint')strokeEnd();drag=null;two=Object.assign(twoInfo(),{rot:st.tool!=='orbit'});three.brush.visible=false;return}
+    const paintTool=PAINT_RE.test(st.tool),clickTool=/^(mfill|mpick|cfill|cpick|wheel|delpart|exh|ppart|knife|outline|selpart|selmat)$/.test(st.tool);
+    if(e.button===0&&!e.altKey&&M.T&&st.tool==='move'){if(!selList().length){msg('Nejdřív vyber plochy (štětec, kus nebo materiál).');return}drag={mode:'move',x:e.clientX,y:e.clientY,moved:0,touch:e.pointerType==='touch'};return}
     if(e.button===0&&!e.altKey&&M.T&&(paintTool||clickTool)){drag={mode:paintTool?'paint':'click',x:e.clientX,y:e.clientY,moved:0,touch:e.pointerType==='touch'};
       // na dotyku začni malovat až po malém pohybu / chvilce – druhý prst (zoom) pak nic nepokazí
-      if(paintTool){if(drag.touch){drag.pend=e;drag.t0=performance.now()}else{snap();strokeAt(e)}}return}
+      if(paintTool){if(drag.touch){drag.pend=e;drag.t0=performance.now()}else{strokeStart();strokeAt(e)}}return}
     drag={mode:e.button===2||e.shiftKey?'pan':'rot',x:e.clientX,y:e.clientY,moved:0}});
   cv.addEventListener('pointermove',e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(two&&pts.size>=2){const n=twoInfo(),o=three.orb,dx=n.x-two.x,dy=n.y-two.y;o.dist=Math.max(.3,Math.min(40,o.dist*two.d/n.d));
       if(two.rot){o.yaw+=dx*.008;o.pit=Math.max(-1.45,Math.min(1.52,o.pit+dy*.008))}else panBy(dx,dy);
       two.x=n.x;two.y=n.y;two.d=n.d;return}
-    if(e.pointerType!=='touch'||(drag&&drag.mode==='paint')){if(/^(mbrush|cbrush|delbrush|smooth|inflate|flat)$/.test(st.tool)&&M.T)brushCursor(e);else three.brush.visible=false}
+    if(e.pointerType!=='touch'||(drag&&drag.mode==='paint')){if(PAINT_RE.test(st.tool)&&M.T)brushCursor(e);else three.brush.visible=false}
     if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;const o=three.orb;
     if(drag.mode==='rot'){o.yaw+=dx*.008;o.pit=Math.max(-1.45,Math.min(1.52,o.pit+dy*.008))}
     else if(drag.mode==='pan')panBy(dx,dy);
-    else if(drag.mode==='paint'){if(drag.pend){if(drag.moved<8&&performance.now()-drag.t0<120)return;snap();strokeAt(drag.pend);drag.pend=null}
+    else if(drag.mode==='move')moveDrag(dx,dy);
+    else if(drag.mode==='paint'){if(drag.pend){if(drag.moved<8&&performance.now()-drag.t0<120)return;strokeStart();strokeAt(drag.pend);drag.pend=null}
       const now=performance.now();if(now-(drag.t||0)>30){drag.t=now;strokeAt(e)}}});
   const up=e=>{pts.delete(e.pointerId);if(two){if(pts.size<2)two=null;drag=null;return}
-    if(drag&&drag.mode==='paint'&&drag.pend){snap();strokeAt(drag.pend);drag.pend=null}
-    if(drag&&drag.mode==='click'&&drag.moved<(drag.touch?14:6))clickAt(e);if(drag&&drag.mode==='paint'){rebuildMesh(true);if(e.pointerType==='touch')three.brush.visible=false}drag=null};
-  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);if(pts.size<2)two=null;if(drag&&drag.mode==='paint'&&!drag.pend)rebuildMesh(true);drag=null});
+    if(drag&&drag.mode==='paint'&&drag.pend){strokeStart();strokeAt(drag.pend);drag.pend=null}
+    if(drag&&drag.mode==='click'&&drag.moved<(drag.touch?14:6))clickAt(e);if(drag&&drag.mode==='paint'){strokeEnd();if(e.pointerType==='touch')three.brush.visible=false}if(drag&&drag.mode==='move')rebuildMesh(true);drag=null};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);if(pts.size<2)two=null;if(drag&&drag.mode==='paint'&&!drag.pend)strokeEnd();drag=null});
   cv.addEventListener('wheel',e=>{e.preventDefault();three.orb.dist=Math.max(.3,Math.min(40,three.orb.dist*Math.exp(e.deltaY*.0012)))},{passive:false})}
 function panBy(dx,dy){const o=three.orb,s=o.dist*.0016,cy=Math.cos(o.yaw),sy=Math.sin(o.yaw);o.tx+=sy*dx*s;o.tz-=cy*dx*s;o.ty+=dy*s}
 const rc=new THREE.Raycaster();
@@ -343,19 +408,26 @@ function rebuildMesh(keepGeom){if(!three)return;const g0=three.mesh;
   if(hlOn()&&st.view==='real'){const mi=M.mats.indexOf(st.mat),a=by.get(mi);if(a&&a.length){const hi=new Uint32Array(a.length*3);a.forEach((t,i)=>{hi[i*3]=T[t*3];hi[i*3+1]=T[t*3+1];hi[i*3+2]=T[t*3+2]});
     const hg=new THREE.BufferGeometry();hg.setAttribute('position',geo.attributes.position);hg.setIndex(new THREE.BufferAttribute(hi,1));hg.computeBoundingSphere();
     three.hlMesh=new THREE.Mesh(hg,new THREE.MeshBasicMaterial({color:new THREE.Color(MAPC[st.mat]!=null?MAPC[st.mat]:0xffd24a).convertSRGBToLinear(),transparent:true,opacity:.45,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,toneMapped:false}));three.hlMesh.raycast=()=>{};three.grp.add(three.hlMesh)}}
-  drawWheels();drawExh();drawPP();hud()}
+  drawWheels();drawExh();drawPP();selDraw();hud()}
 
 // ---------------------------------------------------------------- historie
-function snap(){if(!M.T)return;U.stack.push({P:M.P.slice(),C:M.C.slice(),tm:M.tm.slice(),tp:M.tp.slice(),del:M.del.slice(),w:JSON.stringify(M.wheels),mats:M.mats.slice(),paint:M.cfg&&M.cfg.paint,xf:M.xf?M.xf.clone():null,T:M.T.slice(),exh:JSON.stringify(M.exh||[])});if(U.stack.length>25)U.stack.shift();U.redo.length=0;M.dirty=true;syncUI()}
-function cur(){return{P:M.P,C:M.C,tm:M.tm,tp:M.tp,del:M.del,w:JSON.stringify(M.wheels),mats:M.mats,paint:M.cfg&&M.cfg.paint,xf:M.xf,T:M.T,exh:JSON.stringify(M.exh||[])}}
-function restore(s){M.xf=s.xf;if(s.T)M.T=s.T;if(s.exh)M.exh=JSON.parse(s.exh);adj=null;M.P=s.P;M.C=s.C;M.tm=s.tm;M.tp=s.tp;M.del=s.del;M.wheels=JSON.parse(s.w);M.mats=s.mats;if(M.cfg&&s.paint!=null)M.cfg.paint=s.paint;computeCen();if(three.mesh){three.grp.remove(three.mesh);three.mesh.geometry.dispose();three.mesh=null}refreshMats();syncUI()}
-function undo(){if(!U.stack.length)return;U.redo.push(cur());restore(U.stack.pop())}
-function redo(){if(!U.redo.length)return;U.stack.push(cur());restore(U.redo.pop())}
+function snap(){if(!M.T)return;U.stack.push({P:M.P.slice(),C:M.C.slice(),tm:M.tm.slice(),tp:M.tp.slice(),del:M.del.slice(),w:JSON.stringify(M.wheels),mats:M.mats.slice(),paint:M.cfg&&M.cfg.paint,xf:M.xf?M.xf.clone():null,T:M.T.slice(),exh:JSON.stringify(M.exh||[]),sel:M.sel?M.sel.slice():null,seam:M.seam?[...M.seam]:null,vis:M.vis?M.vis.slice():null});if(U.stack.length>25)U.stack.shift();U.redo.length=0;M.dirty=true;syncUI()}
+function cur(){return{P:M.P,C:M.C,tm:M.tm,tp:M.tp,del:M.del,w:JSON.stringify(M.wheels),mats:M.mats,paint:M.cfg&&M.cfg.paint,xf:M.xf,T:M.T,exh:JSON.stringify(M.exh||[]),sel:M.sel,seam:M.seam?[...M.seam]:null,vis:M.vis}}
+function restore(s){M.xf=s.xf;M.sel=s.sel&&s.sel.length===s.tm.length?s.sel:null;M.seam=s.seam?new Set(s.seam):null;if(s.vis!==undefined)M.vis=s.vis&&s.vis.length===s.tm.length?s.vis:M.vis&&M.vis.length===s.tm.length?M.vis:null;if(s.T)M.T=s.T;if(s.exh)M.exh=JSON.parse(s.exh);adj=null;M.P=s.P;M.C=s.C;M.tm=s.tm;M.tp=s.tp;M.del=s.del;M.wheels=JSON.parse(s.w);M.mats=s.mats;if(M.cfg&&s.paint!=null)M.cfg.paint=s.paint;computeCen();if(three.mesh){three.grp.remove(three.mesh);three.mesh.geometry.dispose();three.mesh=null}refreshMats();syncUI()}
+function undo(){if(XS){XS=null;Object.assign(XP,XP0);xsUI()}if(!U.stack.length)return;U.redo.push(cur());restore(U.stack.pop())}
+function redo(){if(XS){XS=null;Object.assign(XP,XP0);xsUI()}if(!U.redo.length)return;U.stack.push(cur());restore(U.redo.pop())}
 
 // ---------------------------------------------------------------- nástroje
 function trisNear(p,r){const out=[],r2=r*r,n=M.del.length;for(let t=0;t<n;t++){if(M.del[t])continue;const dx=cen[t*3]-p.x,dy=cen[t*3+1]-p.y,dz=cen[t*3+2]-p.z;if(dx*dx+dy*dy+dz*dz<r2)out.push(t)}return out}
 function matIdx(name){let i=M.mats.indexOf(name);if(i<0){M.mats.push(name);i=M.mats.length-1}return i}
-function strokeAt(e){const h=pick(e);if(!h)return;const pts=[h.p];if(st.sym&&st.tool!=='delbrush')pts.push(new THREE.Vector3(h.p.x,h.p.y,-h.p.z));
+const PAINT_RE=/^(mbrush|cbrush|delbrush|smooth|inflate|flat|sel|subdiv)$/;
+// začátek a konec tahu štětcem (výběr se do historie neukládá, dělení mění síť → na konci nová geometrie)
+function strokeStart(){if(st.tool==='sel'){xsEnd();selArr();return}if(st.tool==='subdiv'&&!needModel())return;xsEnd();snap()}
+function strokeEnd(){if(st.tool==='sel'){selDraw();return}if(st.tool==='subdiv'){meshNew();return}if(st.tool==='smooth'&&st.fpKeep){computeCen();rebuildMesh();return}rebuildMesh(true)}
+function strokeAt(e){const h=pick(e);if(!h)return;const sym=st.tool==='sel'?st.selSym:st.tool==='subdiv'?st.ksym:st.sym;const pts=[h.p];if(sym&&st.tool!=='delbrush')pts.push(new THREE.Vector3(h.p.x,h.p.y,-h.p.z));
+  if(st.tool==='sel'){const S=selArr();for(const p of pts)for(const t of trisNear(p,st.radius))S[t]=st.selSub?0:1;selDraw();return}
+  if(st.tool==='subdiv'){if(M.raw)return;for(const p of pts)subdivAt(p);return}   // síť se překreslí až na konci tahu
+  if(st.tool==='smooth'&&st.fpKeep){if(M.raw)return;for(const p of pts)fpBrush(p);computeCen();rebuildMesh(true);return}
   if(/^(smooth|inflate|flat)$/.test(st.tool)){for(const p of pts)surfBrush(p);computeCen();rebuildMesh(true);return}
   if(st.tool==='mbrush'&&LMATS.includes(st.mat)&&M.cfg&&!M.cfg.lx){M.cfg.lx=true;fxSync()}
   for(const p of pts){const ts=trisNear(p,st.radius);
@@ -372,11 +444,12 @@ function flood(t0,ok){if(!adj)buildAdj();const n=M.del.length,seen=new Uint8Arra
 const triCol=t=>{const c=[0,0,0];for(let j=0;j<3;j++){const v=M.T[t*3+j]*3;c[0]+=M.C[v]/3;c[1]+=M.C[v+1]/3;c[2]+=M.C[v+2]/3}return c};
 const cdist=(a,b)=>Math.sqrt((a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2)/1.7;
 function mirrorTri(t){const x=cen[t*3],y=cen[t*3+1],z=-cen[t*3+2];let best=-1,bd=1e9;const n=M.del.length;for(let u=0;u<n;u++){if(M.del[u])continue;const d=(cen[u*3]-x)**2+(cen[u*3+1]-y)**2+(cen[u*3+2]-z)**2;if(d<bd){bd=d;best=u}}return bd<.0009?best:-1}
-function clickAt(e){const h=pick(e);if(!h&&st.tool!=='wheel')return;
+function clickAt(e){if(st.tool==='outline')return olClick(e);if(st.tool==='knife')return knifeClick(e);const h=pick(e);if(!h&&st.tool!=='wheel')return;
+  if(st.tool==='selpart'||st.tool==='selmat')return selClick(h);
   if(st.tool==='mpick'){msg('Materiál: '+(MNAME[M.mats[M.tm[h.t]]]||M.mats[M.tm[h.t]])+' · díl: '+PNAME[M.tp[h.t]]);st.mat=M.mats[M.tm[h.t]];syncUI();return}
   if(st.tool==='cpick'){st.color=rgbHex(triCol(h.t));$('edCol').value=st.color;msg('Barva '+st.color);return}
   if(st.tool==='mfill'||st.tool==='cfill'){snap();const seeds=[h.t];if(st.sym){const m=mirrorTri(h.t);if(m>=0&&m!==h.t)seeds.push(m)}let n=0;
-    for(const s of seeds){const c0=triCol(s),m0=M.tm[s],p0=M.tp[s];const ts=flood(s,u=>M.tm[u]===m0&&M.tp[u]===p0&&cdist(triCol(u),c0)<st.tol);n+=ts.length;
+    const ff=st.seamStop&&M.seam&&M.seam.size?sFlood:flood;for(const s of seeds){const c0=triCol(s),m0=M.tm[s],p0=M.tp[s];const ts=ff(s,u=>M.tm[u]===m0&&M.tp[u]===p0&&cdist(triCol(u),c0)<st.tol);n+=ts.length;
       if(st.tool==='mfill'){const mi=matIdx(st.mat);for(const t of ts)M.tm[t]=mi;if(LMATS.includes(st.mat)&&M.cfg)M.cfg.lx=true}else{const c=hexRgb(st.color);for(const t of ts)for(let j=0;j<3;j++){const v=M.T[t*3+j]*3;M.C[v]=c[0];M.C[v+1]=c[1];M.C[v+2]=c[2]}}}
     rebuildMesh(true);msg((st.tool==='mfill'?'Materiál '+MNAME[st.mat]:'Barva')+': '+n.toLocaleString('cs')+' trojúhelníků');return}
   if(st.tool==='delpart'){snap();const ts=flood(h.t,()=>true);for(const t of ts)M.del[t]=1;rebuildMesh();msg('Smazáno '+ts.length.toLocaleString('cs')+' trojúhelníků (Ctrl+Z vrátí)');return}
@@ -542,7 +615,7 @@ function autoOrient(R){const P=R.P,n=P.length/3;let mn=[1e30,1e30,1e30],mx=[-1e3
   R.P=out}
 function setFromRaw(prev,name){M.P=prev.P;M.T=prev.T;const n=M.T.length/3;M.C=new Float32Array(M.P.length);const vmap=prev.vmap;for(let i=0;i<M.P.length/3;i++){const o=vmap[i]*3;M.C[i*3]=M.raw.C[o];M.C[i*3+1]=M.raw.C[o+1];M.C[i*3+2]=M.raw.C[o+2]}
   M.tm=new Uint8Array(n);M.tp=new Uint8Array(n);M.del=new Uint8Array(n);M.rawOf=prev.A;M.xf=null;M.mats=MN.slice();M.wheels=[null,null,null,null];M.name=name||'Nové auto';M.commId=null;M.base=null;
-  M.cfg=Object.assign({},DEF_CFG,{name:M.name});M.exh=[];U.stack.length=0;U.redo.length=0;adj=null;computeCen();autoMats();
+  M.cfg=Object.assign({},DEF_CFG,{name:M.name});M.exh=[];M.sel=null;M.seam=null;U.stack.length=0;U.redo.length=0;adj=null;computeCen();autoMats();
   // materiály z názvů v souboru (glass, tire, light…), pokud tam jsou
   const cls=M.raw.matNames.map(nm=>stdFromName(nm));for(let t=0;t<n;t++){const s=cls[M.raw.A[M.rawOf[t]]];if(s)M.tm[t]=M.mats.indexOf(s)}
   M.dirty=true;rebuildMesh();camTo('iso');dims();syncUI()}
@@ -566,7 +639,7 @@ async function convert(){if(!M.raw)return;if(M.wheels.filter(Boolean).length<4&&
       const s=await worker('simplify',{P:new Float32Array(Pp),T:Tp,A:Ap,target:Math.min(goal,sel.length)});
       const nv=s.P.length/3;for(let i=0;i<nv;i++){out.P.push(s.P[i*3],s.P[i*3+1],s.P[i*3+2]);const o=back[s.vmap[i]]*3;out.C.push(R.C[o],R.C[o+1],R.C[o+2])}
       for(let i=0;i<s.T.length/3;i++){out.T.push(s.T[i*3]+vo,s.T[i*3+1]+vo,s.T[i*3+2]+vo);out.tm.push(rmat[s.A[i]]);out.tp.push(k)}vo+=nv}
-    snap();M.P=new Float32Array(out.P);M.C=new Float32Array(out.C);M.T=new Uint32Array(out.T);M.tm=new Uint8Array(out.tm);M.tp=new Uint8Array(out.tp);M.del=new Uint8Array(M.tm.length);M.raw=null;M.rawOf=null;adj=null;computeCen();
+    snap();M.P=new Float32Array(out.P);M.C=new Float32Array(out.C);M.T=new Uint32Array(out.T);M.tm=new Uint8Array(out.tm);M.tp=new Uint8Array(out.tp);M.del=new Uint8Array(M.tm.length);M.raw=null;M.rawOf=null;M.sel=null;M.seam=null;M.vis=null;adj=null;computeCen();
     if(!M.tm.some(x=>x))autoMats();
     U.stack.length=0;U.redo.length=0;rebuildMesh();busy('');wheelPanel();tab('mats');msg('Hotovo: '+(M.T.length/3).toLocaleString('cs')+' trojúhelníků. Teď oprav materiály (sklo, světla…) a vyzkoušej jízdu.',7000)}
   catch(e){console.error(e);busy('');msg('Převod se nepovedl: '+(e.message||e),8000)}}
@@ -617,7 +690,7 @@ async function openUrl(url,name,cfg,o){if(M.dirty&&M.T&&!confirm('Otevřít jin�
     M.partNames=[...new Set(F.map(f=>f.obj))];M.raw=null;M.name=name.slice(0,16);M.commId=o&&o.commId||null;M.base=o&&o.base||null;M.builtin=o&&o.builtin||null;M.cfg=Object.assign({},DEF_CFG,cfg||{});delete M.cfg.name;delete M.cfg.tune;
     if(M.cfg.paint==null&&h.paint)M.cfg.paint=(h.paint[0]<<16)|(h.paint[1]<<8)|h.paint[2];
     // model mohl být uložený v jiném rámci (např. x od 0 do L) – pro editor ho vycentrujeme a postavíme na zem
-    U.stack.length=0;U.redo.length=0;adj=null;computeCen();const B=bbox();const cx=(B.min[0]+B.max[0])/2,cz=(B.min[2]+B.max[2])/2,y0=B.min[1];for(let i=0;i<M.P.length;i+=3){M.P[i]-=cx;M.P[i+1]-=y0;M.P[i+2]-=cz}computeCen();
+    M.sel=null;M.seam=null;U.stack.length=0;U.redo.length=0;adj=null;computeCen();const B=bbox();const cx=(B.min[0]+B.max[0])/2,cz=(B.min[2]+B.max[2])/2,y0=B.min[1];for(let i=0;i<M.P.length;i+=3){M.P[i]-=cx;M.P[i+1]-=y0;M.P[i+2]-=cz}computeCen();
     M.wheels=wheelFromParts();exhFromCfg();M.dirty=false;refreshMats();camTo('iso');dims();busy('');tab('mats');msg(name+' otevřeno. Úpravy se uloží jako '+(M.commId?'nová verze tvého auta':'tvoje vlastní auto (originál zůstane)'),6000)}
   catch(e){console.error(e);busy('');msg('Otevření se nepovedlo: '+(e.message||e),7000)}}
 
@@ -636,7 +709,7 @@ function fxUI(){
   $('edFlk').oninput=e=>{if(!M.cfg)return;M.cfg.flk=+e.target.value/100;if(Math.abs(M.cfg.flk-1)<.01)delete M.cfg.flk;M.dirty=true;fxSync()};
   $('edFlc').onchange=e=>{if(!M.cfg)return;if(e.target.value)M.cfg.flc=e.target.value;else delete M.cfg.flc;M.dirty=true};
   $('edExhTest').onclick=flameTest;
-  const pg=$('edPrims');for(const[k,n]of PRIMS){const b=document.createElement('button');b.dataset.prim=k;b.textContent=n;b.onclick=()=>{st.prim=k;const d=PDEF[k];if(st.pp){st.pp.kind=k;Object.assign(st.pp,{L:d[0],W:d[1],H:d[2]});drawPP()}setTool('ppart');syncUI()};pg.appendChild(b)}
+  const pg=$('edPrims');for(const[k,n]of PRIMS){const b=document.createElement('button');b.dataset.prim=k;b.textContent=n;b.onclick=()=>{st.prim=k;const d=PDEF[k];if(st.pp&&st.pp.kind==='outline'){st.pp=null;drawPP()}if(st.pp){st.pp.kind=k;Object.assign(st.pp,{L:d[0],W:d[1],H:d[2]});drawPP()}setTool('ppart');syncUI()};pg.appendChild(b)}
   const pm=$('edPMat');for(const k of MN){const o=document.createElement('option');o.value=k;o.textContent=MNAME[k];pm.appendChild(o)}pm.value='plastic_black';
   pm.onchange=()=>{const k=pm.value,c=KD[k]||[.5,.5,.5];$('edPCol').value=rgbHex(c.map(x=>Math.pow(x,1/2.2)));drawPP()};$('edPCol').oninput=()=>drawPP();
   for(const[id,f,sc]of[['edPL','L',.01],['edPW','W',.01],['edPH','H',.01],['edPY','yaw',1],['edPP','pit',1],['edPO','off',.01]])$(id).oninput=e=>{if(!st.pp)return;st.pp[f]=+e.target.value*sc;drawPP();fxSync()};
@@ -644,7 +717,7 @@ function fxUI(){
   $('edPAdd').onclick=ppAdd;$('edPCancel').onclick=()=>{st.pp=null;drawPP();fxSync();hud()};
   $('edSStr').oninput=e=>{st.sstr=+e.target.value/100;fxSync()};$('edInv').onchange=e=>{st.inv=e.target.checked};
   $('edHoles').onclick=fillHoles;$('edClean').onclick=cleanMesh;$('edWeld').onclick=()=>{if(!M.T)return;if(M.raw)return msg('Nejdřív převeď import do hry (záložka Kola).');snap();const n=weld();rebuildMesh();msg('Spojeno '+n.toLocaleString('cs')+' zdvojených vrcholů – povrch je teď souvislý (vyhlazování a lepení děr fungují lépe).',7000)};
-  $('edFlat').onclick=()=>setTool('flat')}
+  $('edFlat').onclick=()=>setTool('flat');modelUI()}
 function fxSync(){if(!$('edLx'))return;const c=M.cfg||{};$('edLx').checked=!!c.lx;$('edPops').checked=c.pops!=null?!!c.pops:false;$('edFlk').value=Math.round((c.flk||1)*100);$('edFlkO').textContent=Math.round((c.flk||1)*100)+' %';$('edFlc').value=c.flc||'';
   document.querySelectorAll('[data-lp]').forEach(b=>b.classList.toggle('on',b.dataset.lp===st.lp));
   document.querySelectorAll('[data-prim]').forEach(b=>b.classList.toggle('on',b.dataset.prim===(st.pp?st.pp.kind:st.prim)));
@@ -652,6 +725,11 @@ function fxSync(){if(!$('edLx'))return;const c=M.cfg||{};$('edLx').checked=!!c.l
   const p=st.pp||Object.assign({kind:st.prim,yaw:0,pit:0,off:0},(([L,W,H])=>({L,W,H}))(PDEF[st.prim]));
   for(const[id,v,u]of[['edPL',p.L*100,' cm'],['edPW',p.W*100,' cm'],['edPH',p.H*100,' cm'],['edPY',p.yaw,'°'],['edPP',p.pit,'°'],['edPO',p.off*100,' cm']]){$(id).value=Math.round(v);$(id+'o').textContent=Math.round(v)+u;$(id).disabled=!st.pp}
   $('edPAdd').disabled=!st.pp;$('edPCancel').disabled=!st.pp;
+  const isOl=!!(st.pp&&st.pp.kind==='outline');$('edPrimRows').style.display=isOl?'none':'';$('edOlRows').style.display=isOl?'block':'none';
+  for(const[id,v,u]of[['edPR',(p.round||0)*100,' cm'],['edPBe',p.bend||0,'°'],['edPTa',p.taper||0,' %'],['edPSh',p.shear||0,'°']]){$(id).value=v;$(id+'o').textContent=(Math.round(v*10)/10)+u;$(id).disabled=!st.pp||isOl}
+  $('edPBd').value=p.bdir||'v';$('edPBd').disabled=!st.pp;if(st.pp&&!isOl&&!(p.kind==='box'||p.kind==='plate'))$('edPR').disabled=true;
+  if(isOl){for(const[id,v,u]of[['edOT',p.th*100,' cm'],['edOP',p.pos*100,' cm'],['edOR',p.round*100,' cm']]){$(id).value=v;$(id+'o').textContent=(Math.round(v*10)/10)+u}$('edOSm').checked=!!p.smooth}
+  document.querySelectorAll('[data-prim]').forEach(b=>{if(b.dataset.prim==='outline')b.classList.toggle('on',st.tool==='outline'||isOl)});
   // přehled světel
   if(M.T){const cnt={};for(let t=0;t<M.del.length;t++){if(M.del[t])continue;const m=M.mats[M.tm[t]];if(LMATS.includes(m))cnt[m]=(cnt[m]||0)+1}
     $('edLinfo').textContent=LMATS.map(k=>MNAME[k]+': '+(cnt[k]||0).toLocaleString('cs')).join(' · ')+(c.lx?' · svítí přesně vyznačená plocha':' · svítí jen světlá místa vyznačené plochy');
@@ -692,29 +770,32 @@ function fxTick(){if(!three||!three.fx.length)return;const dt=1/60;for(let k=thr
 // ---- díly: jednoduché tvary, které se vloží do modelu (karoserie) ----
 const PRIMS=[['box','▭ Kvádr'],['cyl','⬭ Válec'],['pipe','◎ Trubka / koncovka'],['sphere','● Koule'],['wing','✈ Křídlo'],['plate','▬ Deska']];
 const PDEF={box:[.4,.3,.15],cyl:[.4,.12,.12],pipe:[.2,.1,.1],sphere:[.2,.2,.2],wing:[.32,1.4,.25],plate:[.6,.5,.02]};
-function primGeo(k,L,W,H){const P=[],T=[];const v=(x,y,z)=>{P.push(x,y,z);return P.length/3-1},q=(a,b,c,d)=>{T.push(a,b,c,a,c,d)};
+function primGeo(k,L,W,H,o){o=o||{};const sg=Math.max(1,o.sg|0);if((k==='box'||k==='plate')&&(o.r>.0005||sg>1))return rboxGeo(L,W,H,o.r||0,o.A||0,sg);
+  const P=[],T=[];const v=(x,y,z)=>{P.push(x,y,z);return P.length/3-1},q=(a,b,c,d)=>{T.push(a,b,c,a,c,d)};
   const box=(x0,x1,y0,y1,z0,z1)=>{const F=[[[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]],[[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[x0,y0,z0]],[[x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0]],[[x0,y0,z1],[x0,y0,z0],[x1,y0,z0],[x1,y0,z1]],[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],[[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]]];
     for(const f of F){const i=f.map(p=>v(...p));q(i[0],i[1],i[2],i[3])}};
-  const tube=(r1,r0,cy,cap)=>{const n=24,o=[],u=[],ky=H/W;for(let j=0;j<n;j++){const a=j/n*Math.PI*2,c=Math.cos(a),s=Math.sin(a);o.push([v(-L/2,cy+s*r1*ky,c*r1),v(L/2,cy+s*r1*ky,c*r1)]);if(r0>0)u.push([v(-L/2,cy+s*r0*ky,c*r0),v(L/2,cy+s*r0*ky,c*r0)])}
-    for(let j=0;j<n;j++){const a=o[j],b=o[(j+1)%n];q(a[0],a[1],b[1],b[0]);if(r0>0){const c=u[j],d=u[(j+1)%n];q(c[0],d[0],d[1],c[1]);q(a[1],c[1],d[1],b[1]);q(a[0],b[0],d[0],c[0])}}
-    if(cap&&!(r0>0)){const c0=v(-L/2,cy,0),c1=v(L/2,cy,0);for(let j=0;j<n;j++){const a=o[j],b=o[(j+1)%n];T.push(c0,a[0],b[0],c1,b[1],a[1])}}};
+  // trubka / válec podél x, sg dílků po délce (kvůli ohnutí a zúžení)
+  const tube=(r1,r0,cy,cap)=>{const n=24,nL=sg,o=[],u=[],ky=H/W,X=i=>-L/2+L*i/nL;for(let j=0;j<n;j++){const a=j/n*Math.PI*2,c=Math.cos(a),s=Math.sin(a),ro=[],ri=[];for(let i=0;i<=nL;i++){ro.push(v(X(i),cy+s*r1*ky,c*r1));if(r0>0)ri.push(v(X(i),cy+s*r0*ky,c*r0))}o.push(ro);if(r0>0)u.push(ri)}
+    for(let j=0;j<n;j++){const a=o[j],b=o[(j+1)%n];for(let i=0;i<nL;i++)q(a[i],a[i+1],b[i+1],b[i]);if(r0>0){const c=u[j],d=u[(j+1)%n];for(let i=0;i<nL;i++)q(c[i],d[i],d[i+1],c[i+1]);q(a[nL],c[nL],d[nL],b[nL]);q(a[0],b[0],d[0],c[0])}}
+    if(cap&&!(r0>0)){const c0=v(-L/2,cy,0),c1=v(L/2,cy,0);for(let j=0;j<n;j++){const a=o[j],b=o[(j+1)%n];T.push(c0,a[0],b[0],c1,b[nL],a[nL])}}};
   if(k==='box'||k==='plate')box(-L/2,L/2,0,H,-W/2,W/2);
   else if(k==='cyl')tube(W/2,0,H/2,true);
   else if(k==='pipe')tube(W/2,W/2*.78,H/2,false);
   else if(k==='sphere'){const nu=24,nv=14,ix=[];for(let j=0;j<=nv;j++){const b=j/nv*Math.PI,row=[];for(let i=0;i<nu;i++){const a=i/nu*Math.PI*2;row.push(v(Math.cos(a)*Math.sin(b)*L/2,H/2+Math.cos(b)*H/2,Math.sin(a)*Math.sin(b)*W/2))}ix.push(row)}
     for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=ix[j][i],b=ix[j][(i+1)%nu],c=ix[j+1][(i+1)%nu],d=ix[j+1][i];q(a,b,c,d)}}
-  else if(k==='wing'){// profil křídla (tětiva L, rozpětí W), nahoře ve výšce H, dvě nožky a bočnice
+  else if(k==='wing'){// profil křídla (tětiva L, rozpětí W), nahoře ve výšce H, dvě nožky a bočnice; sg dílků po rozpětí
     const th=Math.max(.02,L*.12),yb=H-th,N=10,top=[],bot=[];for(let i=0;i<=N;i++){const u=i/N,x=L/2-u*L,tk=th*(u<.3?Math.sqrt(u/.3):1-(u-.3)/.7*.75);top.push([x,yb+tk,0]);bot.push([x,yb+(u<.3?0:-tk*.05),0])}
-    const ring=top.concat(bot.slice(1,-1).reverse()),nr=ring.length,A=ring.map(p=>v(p[0],p[1],-W/2)),Bq=ring.map(p=>v(p[0],p[1],W/2));for(let i=0;i<nr;i++){const j=(i+1)%nr;q(A[i],A[j],Bq[j],Bq[i])}
-    const ca=v(0,yb+th*.4,-W/2),cb=v(0,yb+th*.4,W/2);for(let i=0;i<nr;i++){const j=(i+1)%nr;T.push(ca,A[j],A[i],cb,Bq[i],Bq[j])}
+    const ring=top.concat(bot.slice(1,-1).reverse()),nr=ring.length,RW=[];for(let s2=0;s2<=sg;s2++){const z=-W/2+W*s2/sg;RW.push(ring.map(p=>v(p[0],p[1],z)))}
+    for(let s2=0;s2<sg;s2++){const A=RW[s2],Bq=RW[s2+1];for(let i=0;i<nr;i++){const j=(i+1)%nr;q(A[i],A[j],Bq[j],Bq[i])}}
+    const A=RW[0],Bq=RW[sg],ca=v(0,yb+th*.4,-W/2),cb=v(0,yb+th*.4,W/2);for(let i=0;i<nr;i++){const j=(i+1)%nr;T.push(ca,A[j],A[i],cb,Bq[i],Bq[j])}
     for(const z of[-W/2,W/2])box(-L*.55,L*.55,yb-th*.8,H+th*1.2,z-.006,z+.006);
     for(const z of[-W*.3,W*.3])box(-L*.12,L*.12,0,yb+.01,z-.008,z+.008)}
   return{P,T}}
-function ppPlace(h){if(M.raw)return msg('Nejdřív převeď import do hry (záložka Kola).');const d=PDEF[st.prim];if(!st.pp)st.pp={kind:st.prim,L:d[0],W:d[1],H:d[2],yaw:0,pit:0,off:0,col:null};st.pp.p=[h.p.x,h.p.y,h.p.z];drawPP();fxSync();hud()}
-function ppMats(pp,mirror){const m=new THREE.Matrix4(),e=new THREE.Euler(0,(mirror?-1:1)*pp.yaw*Math.PI/180,pp.pit*Math.PI/180,'YZX');m.makeRotationFromEuler(e);m.setPosition(pp.p[0],pp.p[1]+pp.off,(mirror?-1:1)*pp.p[2]);return m}
-function ppList(){const pp=st.pp;if(!pp||!pp.p)return[];const L=[ppMats(pp,false)];if(st.psym&&Math.abs(pp.p[2])>.02)L.push(ppMats(pp,true));return L}
+function ppPlace(h){if(M.raw)return msg('Nejdřív převeď import do hry (záložka Kola).');const d=PDEF[st.prim];if(st.pp&&st.pp.kind==='outline')return;if(!st.pp)st.pp={kind:st.prim,L:d[0],W:d[1],H:d[2],yaw:0,pit:0,off:0,col:null};st.pp.p=[h.p.x,h.p.y,h.p.z];drawPP();fxSync();hud()}
+function ppMats(pp,mirror){const m=new THREE.Matrix4();if(pp.kind==='outline')return mirror?m.makeScale(1,1,-1):m;const e=new THREE.Euler(0,(mirror?-1:1)*pp.yaw*Math.PI/180,pp.pit*Math.PI/180,'YZX');m.makeRotationFromEuler(e);m.setPosition(pp.p[0],pp.p[1]+pp.off,(mirror?-1:1)*pp.p[2]);if(mirror)m.multiply(new THREE.Matrix4().makeScale(1,1,-1));return m}
+function ppList(){const pp=st.pp;if(!pp||!pp.p)return[];const L=[ppMats(pp,false)];const z=pp.kind==='outline'?(pp.pl==='side'?pp.pos:pp.pl==='top'?pp.cv:pp.cu):pp.p[2];if(st.psym&&Math.abs(z)>.02)L.push(ppMats(pp,true));return L}
 function drawPP(){if(!three)return;if(three.pg){three.sc.remove(three.pg);three.pg.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.dispose)o.material.dispose()})}three.pg=null;const pp=st.pp;if(!pp||!pp.p)return;
-  const G=primGeo(pp.kind,pp.L,pp.W,pp.H),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(G.P,3));g.setIndex(G.T);g.computeVertexNormals();
+  const G=ppGeo(pp),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(G.P,3));g.setIndex(G.T);g.computeVertexNormals();
   const c=new THREE.Color($('edPCol').value).convertSRGBToLinear(),mat=new THREE.MeshStandardMaterial({color:c,roughness:.45,metalness:.3,emissive:0xffb41f,emissiveIntensity:.12,side:THREE.DoubleSide});
   const grp=three.pg=new THREE.Group();for(const m of ppList()){const me=new THREE.Mesh(g,mat);me.matrixAutoUpdate=false;me.matrix.copy(m);grp.add(me)}three.sc.add(grp)}
 // přidání trojúhelníků do modelu (karoserie): P místa, T indexy, barva (sRGB 0..1), materiál
@@ -722,8 +803,8 @@ function appendGeo(P,T,col,mat){const nv0=M.P.length/3,nt0=M.T.length/3,nv=P.len
   const P2=new Float32Array(M.P.length+P.length);P2.set(M.P);P2.set(P,M.P.length);const C2=new Float32Array(M.C.length+P.length);C2.set(M.C);for(let i=0;i<nv;i++)C2.set(col,(nv0+i)*3);
   const T2=new Uint32Array(M.T.length+T.length);T2.set(M.T);for(let i=0;i<T.length;i++)T2[M.T.length+i]=T[i]+nv0;
   const ext=(a,v)=>{const b=new a.constructor(a.length+nt);b.set(a);if(v)b.fill(v,a.length);return b};const mi=matIdx(mat);
-  M.tm=ext(M.tm,mi);M.tp=ext(M.tp,0);M.del=ext(M.del,0);if(M.vis)M.vis=ext(M.vis,0);M.P=P2;M.C=C2;M.T=T2;adj=null;computeCen();return nt0}
-function ppAdd(){const pp=st.pp;if(!pp||!pp.p||!M.T)return;snap();const G=primGeo(pp.kind,pp.L,pp.W,pp.H),col=hexRgb($('edPCol').value),mat=$('edPMat').value,v=new THREE.Vector3();let n=0;
+  M.tm=ext(M.tm,mi);M.tp=ext(M.tp,0);M.del=ext(M.del,0);if(M.vis)M.vis=ext(M.vis,0);if(M.sel)M.sel=ext(M.sel,0);M.P=P2;M.C=C2;M.T=T2;adj=null;computeCen();return nt0}
+function ppAdd(){const pp=st.pp;if(!pp||!pp.p||!M.T)return;snap();const G=ppGeo(pp),col=hexRgb($('edPCol').value),mat=$('edPMat').value,v=new THREE.Vector3();let n=0;
   for(const m of ppList()){const P=new Float32Array(G.P.length);for(let i=0;i<G.P.length;i+=3){v.set(G.P[i],G.P[i+1],G.P[i+2]).applyMatrix4(m);P[i]=v.x;P[i+1]=v.y;P[i+2]=v.z}
     let T=G.T;if(m.determinant()<0){T=G.T.slice();for(let i=0;i<T.length;i+=3){const a=T[i+1];T[i+1]=T[i+2];T[i+2]=a}}appendGeo(P,T,col,mat);n+=T.length/3}
   if(LMATS.includes(mat)&&M.cfg)M.cfg.lx=true;st.pp=null;if(three.mesh){three.grp.remove(three.mesh);three.mesh.geometry.dispose();three.mesh=null}rebuildMesh();fxSync();msg('Díl vložen do modelu (+'+n+' trojúhelníků). Ctrl+Z vrátí.',5000)}
@@ -756,7 +837,7 @@ function fillHoles(){if(!M.T)return;if(M.raw)return msg('Nejdřív převeď impo
     const t0=L[0].t,ci=M.P.length/3,P2=new Float32Array(M.P.length+3);P2.set(M.P);P2.set([cx/k,cy/k,cz/k],M.P.length);const C2=new Float32Array(M.C.length+3);C2.set(M.C);C2.set([cr/k,cg/k,cb/k],M.C.length);M.P=P2;M.C=C2;
     const nt=k,Tx=new Uint32Array(nt*3);for(let i=0;i<nt;i++){Tx[i*3]=L[i].b;Tx[i*3+1]=L[i].a;Tx[i*3+2]=ci}
     const T3=new Uint32Array(M.T.length+Tx.length);T3.set(M.T);T3.set(Tx,M.T.length);const ext=(a,v)=>{const b=new a.constructor(a.length+nt);b.set(a);if(v)b.fill(v,a.length);return b};
-    M.tm=ext(M.tm,M.tm[t0]);M.tp=ext(M.tp,M.tp[t0]);M.del=ext(M.del,0);if(M.vis)M.vis=ext(M.vis,0);M.T=T3;filled++;tris+=nt}
+    M.tm=ext(M.tm,M.tm[t0]);M.tp=ext(M.tp,M.tp[t0]);M.del=ext(M.del,0);if(M.vis)M.vis=ext(M.vis,0);if(M.sel)M.sel=ext(M.sel,0);M.T=T3;filled++;tris+=nt}
   adj=null;computeCen();if(three.mesh){three.grp.remove(three.mesh);three.mesh.geometry.dispose();three.mesh=null}rebuildMesh();
   msg(filled?'Zalepeno děr: '+filled+' (+'+tris+' trojúhelníků). Velké otvory (podvozek, okna bez skla) se nechávají.':'Žádné malé díry nenalezeny'+(loops.length?' (jen velké otvory – ty se nelepí)':'')+'.',7000)}
 // odstranit vadné plochy (nulová plocha) a drobné oddělené kousky (< 24 trojúhelníků a menší než 6 cm)
@@ -770,7 +851,351 @@ function cleanMesh(){if(!M.T)return;if(M.raw)return msg('Nejdřív převeď impo
   const G=new Map();for(let t=0;t<n;t++){if(M.del[t])continue;const r=find(tk[t*3]);let g=G.get(r);if(!g)G.set(r,g={ts:[],mn:[1e9,1e9,1e9],mx:[-1e9,-1e9,-1e9]});g.ts.push(t);for(let c=0;c<3;c++){g.mn[c]=Math.min(g.mn[c],cen[t*3+c]);g.mx[c]=Math.max(g.mx[c],cen[t*3+c])}}
   for(const g of G.values()){if(g.ts.length>=24)continue;const d=Math.hypot(g.mx[0]-g.mn[0],g.mx[1]-g.mn[1],g.mx[2]-g.mn[2]);if(d>.06)continue;if(g.ts.some(t=>M.tp[t]))continue;for(const t of g.ts){M.del[t]=1;small++}}
   rebuildMesh();msg('Odstraněno: '+bad+' vadných plošek, '+small+' trojúhelníků drobných kousků.',6000)}
+// ---------------------------------------------------------------- modelování: výběr ploch, posun, vytažení, řez, dělení, prolínání, vyhlazení se zachováním hran
+// Svařené body: vrcholy na stejném místě (zdvojené na švech barev) mají jedno číslo. Řez, dělení, posun i vyhlazení s nimi pracují jako s jedním bodem, takže se síť nikde neroztrhne.
+const qk=(x,y,z)=>(Math.round(x*1000)+20000)*1.6e9+(Math.round(y*1000)+20000)*4e4+(Math.round(z*1000)+20000);
+function wids(){const P=M.P,nv=P.length/3,id=new Int32Array(nv),map=new Map();let n=0;for(let v=0;v<nv;v++){const k=qk(P[v*3],P[v*3+1],P[v*3+2]);let q=map.get(k);if(q===undefined){q=n++;map.set(k,q)}id[v]=q}return{id,n}}
+const SK=67108864,sk=(a,b)=>a<b?a*SK+b:b*SK+a;   // klíč hrany pro řezy (čísla vrcholů)
+// stavitel sítě: nové vrcholy a trojúhelníky; změněný trojúhelník si nechá číslo, přidané dostanou vlastnosti (materiál, díl, výběr) od zdrojového
+function mbuild(){const nv0=M.P.length/3,nt0=M.T.length/3,NP=[],NC=[],NT=[],NS=[],SET=new Map();
+  return{nv0,nt0,
+    v(x,y,z,r,g,b){NP.push(x,y,z);NC.push(r,g,b);return nv0+NP.length/3-1},
+    p(i,k){return i<nv0?M.P[i*3+k]:NP[(i-nv0)*3+k]},
+    set(t,a,b,c){SET.set(t,[a,b,c])},
+    add(a,b,c,src){NT.push(a,b,c);NS.push(src);return nt0+NS.length-1},
+    get added(){return NS.length},
+    commit(){const nv=nv0+NP.length/3,nt=nt0+NS.length;
+      if(NP.length){const P=new Float32Array(nv*3);P.set(M.P);P.set(NP,nv0*3);const C=new Float32Array(nv*3);C.set(M.C);C.set(NC,nv0*3);M.P=P;M.C=C}
+      const T=new Uint32Array(nt*3);T.set(M.T);for(const[t,a]of SET){T[t*3]=a[0];T[t*3+1]=a[1];T[t*3+2]=a[2]}T.set(NT,nt0*3);M.T=T;
+      const ext=a=>{if(!a)return a;const b=new a.constructor(nt);b.set(a.subarray(0,Math.min(a.length,nt0)));for(let i=0;i<NS.length;i++)b[nt0+i]=a[NS[i]];return b};
+      M.tm=ext(M.tm);M.tp=ext(M.tp);M.del=ext(M.del);M.vis=ext(M.vis);M.sel=ext(M.sel);adj=null;computeCen()}}}
+function meshNew(){if(three&&three.mesh){three.grp.remove(three.mesh);three.mesh.geometry.dispose();three.mesh=null}rebuildMesh();syncUI()}
+const needModel=()=>{if(!M.T){msg('Nejdřív otevři auto.');return false}if(M.raw){msg('Nejdřív převeď import do hry (záložka Kola).');return false}return true};
+// rozdělení trojúhelníků na hranách: cuts = Map(klíč svařené hrany → {a: svařený bod, t: poměr od bodu a}); 1, 2 i 3 rozdělené hrany, sousedé se dělí s sebou (bez trhlin)
+function applyCuts(W,cuts){const T=M.T,P=M.P,C=M.C,id=W.id,WN=W.n,NV=P.length/3,B=mbuild(),mid=new Map(),segs=[],sp=[],S=M.seam;
+  const pt=(va,vb,t)=>{const k=va<vb?va*NV+vb:vb*NV+va;let q=mid.get(k);if(q!==undefined)return q;if(va>vb){const s=va;va=vb;vb=s;t=1-t}const isS=S&&S.has(sk(va,vb));
+    q=B.v(P[va*3]+(P[vb*3]-P[va*3])*t,P[va*3+1]+(P[vb*3+1]-P[va*3+1])*t,P[va*3+2]+(P[vb*3+2]-P[va*3+2])*t,C[va*3]+(C[vb*3]-C[va*3])*t,C[va*3+1]+(C[vb*3+1]-C[va*3+1])*t,C[va*3+2]+(C[vb*3+2]-C[va*3+2])*t);mid.set(k,q);if(isS)sp.push(va,q,q,vb);return q};
+  const d2=(a,b)=>{let s=0;for(let k=0;k<3;k++){const d=B.p(a,k)-B.p(b,k);s+=d*d}return s};
+  const n=M.del.length,v=[0,0,0],w=[0,0,0],c=[0,0,0],tt=[0,0,0];let ns=0;
+  for(let t=0;t<n;t++){if(M.del[t])continue;let k=0;for(let i=0;i<3;i++){v[i]=T[t*3+i];w[i]=id[v[i]]}
+    for(let i=0;i<3;i++){const a=w[i],b=w[(i+1)%3];if(a===b){c[i]=0;continue}const e=cuts.get(a<b?a*WN+b:b*WN+a);if(e){c[i]=1;tt[i]=e.a===a?e.t:1-e.t;k++}else c[i]=0}
+    if(!k)continue;ns++;
+    if(k===1){const i=c[0]?0:c[1]?1:2,a=v[i],b=v[(i+1)%3],cc=v[(i+2)%3],m=pt(a,b,tt[i]);B.set(t,a,m,cc);B.add(m,b,cc,t);segs.push(m,cc)}
+    else if(k===2){const s=!c[2]?1:!c[0]?2:0,i0=(s+2)%3,v0=v[i0],v1=v[s],v2=v[(s+1)%3],m01=pt(v0,v1,tt[i0]),m12=pt(v1,v2,tt[s]);B.set(t,m01,v1,m12);
+      if(d2(v0,m12)<=d2(m01,v2)){B.add(v0,m01,m12,t);B.add(v0,m12,v2,t)}else{B.add(v0,m01,v2,t);B.add(m01,m12,v2,t)}segs.push(m01,m12)}
+    else{const m01=pt(v[0],v[1],tt[0]),m12=pt(v[1],v[2],tt[1]),m20=pt(v[2],v[0],tt[2]);B.set(t,v[0],m01,m20);B.add(m01,v[1],m12,t);B.add(m20,m12,v[2],t);B.add(m01,m12,m20,t)}}
+  B.commit();if(sp.length)seamAdd(sp);return{segs,ns,add:B.added,nv0:B.nv0}}
+function seamAdd(list){if(!M.seam)M.seam=new Set();for(let i=0;i<list.length;i+=2)M.seam.add(sk(list[i],list[i+1]))}
+// hrany ze znaménkové funkce: řez tam, kde f mění znaménko; body velmi blízko řezu se přichytí (žádné tenké střípky)
+function cutsFromField(W,tris,fv,ok){const T=M.T,id=W.id,WN=W.n,seen=new Set(),E=[],zero=new Uint8Array(W.n);
+  for(const t of tris){if(M.del[t])continue;for(let i=0;i<3;i++){const va=T[t*3+i],vb=T[t*3+(i+1)%3],a=id[va],b=id[vb];if(a===b)continue;const k=a<b?a*WN+b:b*WN+a;if(seen.has(k))continue;seen.add(k);
+    const da=fv(va),db=fv(vb);if(!(da*db<0))continue;const s=da/(da-db);if(ok&&!ok(va,vb,s))continue;if(s<.04)zero[a]=1;else if(s>.96)zero[b]=1;E.push(k,a,b,va,vb)}}
+  const cuts=new Map();for(let i=0;i<E.length;i+=5){const a=E[i+1],b=E[i+2];if(zero[a]||zero[b])continue;const va=E[i+3],vb=E[i+4],da=fv(va),db=fv(vb);cuts.set(E[i],{a,t:da/(da-db)})}
+  // hrany ležící přímo na řezu (oba konce přichycené) – kvůli kbelíku, ať se na řezu zastaví
+  const on=[];for(const t of tris){if(M.del[t])continue;for(let i=0;i<3;i++){const va=T[t*3+i],vb=T[t*3+(i+1)%3];if(zero[id[va]]&&zero[id[vb]]&&(!ok||ok(va,vb,.5)))on.push(va,vb)}}
+  return{cuts,zero,on}}
+
+// ---- výběr ----
+function selArr(){const n=M.del.length;if(!M.sel||M.sel.length!==n)M.sel=new Uint8Array(n);return M.sel}
+function selList(){const out=[];if(!M.sel||M.sel.length!==M.del.length)return out;for(let t=0;t<M.sel.length;t++)if(M.sel[t]&&!M.del[t])out.push(t);return out}
+function selDraw(){if(!three)return;if(three.selMesh){three.grp.remove(three.selMesh);three.selMesh.geometry.dispose();three.selMesh=null}
+  const on=st.tab==='model'&&three.mesh&&M.sel&&M.sel.length===M.del.length;if(!on){selInfo();return}const ts=selList();selInfo(ts.length);if(!ts.length)return;
+  const T=M.T,hi=new Uint32Array(ts.length*3);ts.forEach((t,i)=>{hi[i*3]=T[t*3];hi[i*3+1]=T[t*3+1];hi[i*3+2]=T[t*3+2]});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',three.mesh.geometry.attributes.position);g.setIndex(new THREE.BufferAttribute(hi,1));g.computeBoundingSphere();
+  three.selMesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,toneMapped:false}));three.selMesh.raycast=()=>{};three.selMesh.renderOrder=3;three.grp.add(three.selMesh)}
+function selInfo(n){const e=$('edSelInfo');if(!e)return;if(n==null)n=selList().length;e.textContent=n?'Vybráno '+n.toLocaleString('cs')+' trojúhelníků'+(XS?' · úprava běží – „Použít“ ji potvrdí':''):'Nic není vybráno.';
+  document.querySelectorAll('.edNeedSel').forEach(b=>b.disabled=!n)}
+// sousedství přes svařené body (vrchol → trojúhelníky)
+function wVT(W){const id=W.id,T=M.T,n=M.del.length,cnt=new Int32Array(W.n+1);for(let t=0;t<n;t++){if(M.del[t])continue;for(let j=0;j<3;j++)cnt[id[T[t*3+j]]+1]++}for(let i=0;i<W.n;i++)cnt[i+1]+=cnt[i];
+  const vt=new Int32Array(cnt[W.n]),f=cnt.slice();for(let t=0;t<n;t++){if(M.del[t])continue;for(let j=0;j<3;j++)vt[f[id[T[t*3+j]]]++]=t}return{s:cnt,vt}}
+function wFlood(t0,ok){const W=wids(),A=wVT(W),id=W.id,n=M.del.length,seen=new Uint8Array(n),q=[t0],out=[];seen[t0]=1;
+  while(q.length){const t=q.pop();out.push(t);for(let j=0;j<3;j++){const w=id[M.T[t*3+j]];for(let k=A.s[w];k<A.s[w+1];k++){const u=A.vt[k];if(seen[u])continue;seen[u]=1;if(ok(u))q.push(u)}}}return out}
+// sousedství přes hrany (svařené) – kbelík, který se zastaví na řezu
+function wEdges(W){const id=W.id,WN=W.n,T=M.T,n=M.del.length,E=new Map();for(let t=0;t<n;t++){if(M.del[t])continue;for(let i=0;i<3;i++){const a=id[T[t*3+i]],b=id[T[t*3+(i+1)%3]];if(a===b)continue;const k=a<b?a*WN+b:b*WN+a,e=E.get(k);if(e===undefined)E.set(k,t);else if(typeof e==='number')E.set(k,[e,t]);else e.push(t)}}return E}
+function sFlood(t0,ok){const W=wids(),E=wEdges(W),id=W.id,WN=W.n,T=M.T,S=M.seam,n=M.del.length,seen=new Uint8Array(n),q=[t0],out=[];seen[t0]=1;
+  while(q.length){const t=q.pop();out.push(t);for(let i=0;i<3;i++){const va=T[t*3+i],vb=T[t*3+(i+1)%3];if(S&&S.has(sk(va,vb)))continue;const a=id[va],b=id[vb],e=E.get(a<b?a*WN+b:b*WN+a);if(e===undefined)continue;
+    for(const u of typeof e==='number'?[e]:e){if(seen[u]||M.del[u])continue;seen[u]=1;if(ok(u))q.push(u)}}}return out}
+// zrcadlový protějšek trojúhelníků (podle těžiště, mřížka 1 cm)
+function mirrorMap(){const n=M.del.length,G=new Map(),key=(x,y,z)=>(x+3000)*36e6+(y+3000)*6000+(z+3000);for(let t=0;t<n;t++){if(M.del[t])continue;const k=key(Math.round(cen[t*3]*100),Math.round(cen[t*3+1]*100),Math.round(cen[t*3+2]*100));let a=G.get(k);if(!a)G.set(k,a=[]);a.push(t)}
+  return t=>{const x=cen[t*3],y=cen[t*3+1],z=-cen[t*3+2],ix=Math.round(x*100),iy=Math.round(y*100),iz=Math.round(z*100);let best=-1,bd=1e-4;
+    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const L=G.get(key(ix+a,iy+b,iz+c));if(!L)continue;for(const u of L){const d=(cen[u*3]-x)**2+(cen[u*3+1]-y)**2+(cen[u*3+2]-z)**2;if(d<bd){bd=d;best=u}}}return best}}
+function selSet(ts,on){const S=selArr();for(const t of ts)S[t]=on?1:0}
+function selOp(k){if(!M.T)return;xsEnd();const S=selArr(),n=M.del.length;
+  if(k==='all'){for(let t=0;t<n;t++)S[t]=M.del[t]?0:1}
+  else if(k==='none')S.fill(0);
+  else if(k==='inv'){for(let t=0;t<n;t++)S[t]=M.del[t]?0:S[t]?0:1}
+  else if(k==='grow'||k==='shrink'){const W=wids(),id=W.id,T=M.T,mark=new Uint8Array(W.n);
+    if(k==='grow'){for(let t=0;t<n;t++)if(S[t]&&!M.del[t])for(let j=0;j<3;j++)mark[id[T[t*3+j]]]=1;for(let t=0;t<n;t++)if(!M.del[t]&&!S[t]&&(mark[id[T[t*3]]]||mark[id[T[t*3+1]]]||mark[id[T[t*3+2]]]))S[t]=1}
+    else{for(let t=0;t<n;t++)if(!S[t]&&!M.del[t])for(let j=0;j<3;j++)mark[id[T[t*3+j]]]=1;const out=[];for(let t=0;t<n;t++)if(S[t]&&(mark[id[T[t*3]]]||mark[id[T[t*3+1]]]||mark[id[T[t*3+2]]]))out.push(t);for(const t of out)S[t]=0}}
+  else if(k==='mirror'){const mf=mirrorMap(),add=[];for(let t=0;t<n;t++)if(S[t]&&!M.del[t]){const m=mf(t);if(m>=0)add.push(m)}for(const t of add)S[t]=1}
+  else if(k==='mat'){const mi=M.mats.indexOf($('edSelMat').value);if(mi<0)return msg('Tenhle materiál na modelu není.');let c=0;for(let t=0;t<n;t++)if(!M.del[t]&&M.tm[t]===mi){S[t]=st.selSub?0:1;c++}if(!c)return msg('Tenhle materiál na modelu není.')}
+  selDraw()}
+function selClick(h){if(!M.T)return;xsEnd();const seeds=[h.t];if(st.selSym){const m=mirrorMap()(h.t);if(m>=0&&m!==h.t)seeds.push(m)}let c=0;
+  for(const s of seeds){const ts=st.tool==='selpart'?wFlood(s,()=>true):wFlood(s,u=>M.tm[u]===M.tm[s]&&M.tp[u]===M.tp[s]);selSet(ts,!st.selSub);c+=ts.length}
+  selDraw();msg((st.selSub?'Odebráno ':'Vybráno ')+c.toLocaleString('cs')+' trojúhelníků',2500)}
+
+// ---- posun / otočení / měřítko / ohnutí / zúžení výběru (náhled naživo, „Použít“ potvrdí) ----
+const XP0={tx:0,ty:0,tz:0,rx:0,ry:0,rz:0,s:100,sx:100,sy:100,sz:100,bend:0,taper:0};
+const XP=Object.assign({bdir:'v',soft:0},XP0);
+let XS=null;
+function xsStart(){if(XS)return XS;if(!needModel())return null;const ts=selList();if(!ts.length){msg('Nejdřív vyber plochy (štětec, kus nebo materiál).');return null}
+  snap();const W=wids(),id=W.id,T=M.T,P=M.P,nv=P.length/3,inW=new Uint8Array(W.n);for(const t of ts)for(let j=0;j<3;j++)inW[id[T[t*3+j]]]=1;
+  // rozměry a střed výběru (při souměrné úpravě jen pravá strana z ≥ 0)
+  let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9],pn=[1e9,1e9,1e9],px=[-1e9,-1e9,-1e9],pos=0;
+  for(let v=0;v<nv;v++){if(!inW[id[v]])continue;for(let k=0;k<3;k++){const x=P[v*3+k];if(x<mn[k])mn[k]=x;if(x>mx[k])mx[k]=x}if(P[v*3+2]>=-.001){pos++;for(let k=0;k<3;k++){const x=P[v*3+k];if(x<pn[k])pn[k]=x;if(x>px[k])px[k]=x}}}
+  const sym=!!st.xsym;let lo=mn,hi=mx;if(sym){if(pos){lo=pn;hi=px}else{lo=[mn[0],mn[1],-mx[2]];hi=[mx[0],mx[1],-mn[2]]}}
+  const c=[(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2],h=[(hi[0]-lo[0])/2||.001,(hi[1]-lo[1])/2||.001,(hi[2]-lo[2])/2||.001];
+  // měkký okraj: okolí výběru se hýbe s ním, s plynulým útlumem do zadané vzdálenosti
+  const soft=XP.soft/100,vids=[],wt=[];let grid=null,cs=0;
+  if(soft>0){cs=soft/2;grid=new Map();const gk=(i,j,k)=>(i+4000)*64e6+(j+4000)*8000+(k+4000);for(let v=0;v<nv;v++){if(!inW[id[v]])continue;const i=Math.floor(P[v*3]/cs),j=Math.floor(P[v*3+1]/cs),k=Math.floor(P[v*3+2]/cs),q=gk(i,j,k);let a=grid.get(q);if(!a)grid.set(q,a=[]);if(a.length<64)a.push(v)}
+    grid.q=(x,y,z)=>{const i0=Math.floor(x/cs),j0=Math.floor(y/cs),k0=Math.floor(z/cs);let best=1e9;for(let i=i0-2;i<=i0+2;i++)for(let j=j0-2;j<=j0+2;j++)for(let k=k0-2;k<=k0+2;k++){const a=grid.get(gk(i,j,k));if(!a)continue;for(const v of a){const d=(P[v*3]-x)**2+(P[v*3+1]-y)**2+(P[v*3+2]-z)**2;if(d<best)best=d}}return Math.sqrt(best)}}
+  for(let v=0;v<nv;v++){if(inW[id[v]]){vids.push(v);wt.push(1);continue}if(!grid)continue;const x=P[v*3],y=P[v*3+1],z=P[v*3+2];if(x<mn[0]-soft||x>mx[0]+soft||y<mn[1]-soft||y>mx[1]+soft||z<mn[2]-soft||z>mx[2]+soft)continue;
+    const d=grid.q(x,y,z);if(d<soft){const u=d/soft;vids.push(v);wt.push(1-u*u*(3-2*u))}}
+  const base=new Float32Array(vids.length*3);vids.forEach((v,i)=>{base[i*3]=P[v*3];base[i*3+1]=P[v*3+1];base[i*3+2]=P[v*3+2]});
+  const A=h[0]>=h[1]&&h[0]>=h[2]?0:h[2]>=h[1]?2:1;   // hlavní osa (ohnutí, zúžení) = nejdelší rozměr výběru
+  XS={vids:Int32Array.from(vids),wt:Float32Array.from(wt),base,c,h,A,sym};selInfo();return XS}
+function xsF(X,x,y,z,o){const q=[x-X.c[0],y-X.c[1],z-X.c[2]],s=XP.s/100;q[0]*=s*XP.sx/100;q[1]*=s*XP.sy/100;q[2]*=s*XP.sz/100;
+  const A=X.A,hA=X.h[A]*s*[XP.sx,XP.sy,XP.sz][A]/100||.001,O=[0,1,2].filter(k=>k!==A);
+  if(XP.taper){const u=Math.max(-1,Math.min(1,q[A]/hA)),f=1-XP.taper/100*(u+1)/2;for(const k of O)q[k]*=f}
+  const th=XP.bend*Math.PI/180;if(Math.abs(th)>1e-4){const B=XP.bdir==='v'?(A===1?0:1):(A===0?2:A===2?0:2),R=2*hA/th,a=q[A],b=q[B],ph=a/R;q[A]=(R-b)*Math.sin(ph);q[B]=R-(R-b)*Math.cos(ph)}
+  const m=xsF.rot;if(m){const e=m.elements,x=q[0],y=q[1],z=q[2];q[0]=e[0]*x+e[4]*y+e[8]*z;q[1]=e[1]*x+e[5]*y+e[9]*z;q[2]=e[2]*x+e[6]*y+e[10]*z}
+  o[0]=X.c[0]+q[0]+XP.tx/100;o[1]=X.c[1]+q[1]+XP.ty/100;o[2]=X.c[2]+q[2]+XP.tz/100}
+function xsApply(){const X=xsStart();if(!X)return;const P=M.P,o=[0,0,0];xsF.rot=XP.rx||XP.ry||XP.rz?new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(XP.rx*Math.PI/180,XP.ry*Math.PI/180,XP.rz*Math.PI/180,'XYZ')):null;
+  for(let i=0;i<X.vids.length;i++){const v=X.vids[i],w=X.wt[i],x=X.base[i*3],y=X.base[i*3+1],z=X.base[i*3+2];
+    if(X.sym){if(z>.001)xsF(X,x,y,z,o);else if(z<-.001){xsF(X,x,y,-z,o);o[2]=-o[2]}else{xsF(X,x,y,z,o);o[2]=0}}else xsF(X,x,y,z,o);
+    P[v*3]=x+(o[0]-x)*w;P[v*3+1]=y+(o[1]-y)*w;P[v*3+2]=z+(o[2]-z)*w}
+  rebuildMesh(true);if(three.mesh)three.mesh.geometry.computeVertexNormals()}
+function xsReset(){Object.assign(XP,XP0);xsUI()}
+function xsEnd(){if(!XS)return;XS=null;xsReset();computeCen();adj=null;rebuildMesh()}
+function xsCancel(){if(!XS)return;const X=XS,P=M.P;for(let i=0;i<X.vids.length;i++){const v=X.vids[i];P[v*3]=X.base[i*3];P[v*3+1]=X.base[i*3+1];P[v*3+2]=X.base[i*3+2]}XS=null;U.stack.pop();xsReset();computeCen();rebuildMesh();syncUI()}
+const XF=[['edXtx','tx',' cm'],['edXty','ty',' cm'],['edXtz','tz',' cm'],['edXrx','rx','°'],['edXry','ry','°'],['edXrz','rz','°'],['edXs','s',' %'],['edXsx','sx',' %'],['edXsy','sy',' %'],['edXsz','sz',' %'],['edXb','bend','°'],['edXtp','taper',' %'],['edXsoft','soft',' cm']];
+function xsUI(){for(const[id,f,u]of XF){const e=$(id);if(!e)continue;e.value=XP[f];const o=$(id+'o');if(o)o.textContent=(Math.round(XP[f]*10)/10)+u}if($('edXbd'))$('edXbd').value=XP.bdir;selInfo()}
+// tažení výběru v náhledu (rovina obrazovky)
+function moveDrag(dx,dy){const X=xsStart();if(!X)return;const cam=three.cam,cv=$('edCv'),c=new THREE.Vector3(X.c[0]+XP.tx/100,X.c[1]+XP.ty/100,X.c[2]+XP.tz/100);
+  const k=2*cam.position.distanceTo(c)*Math.tan(cam.fov*Math.PI/360)/Math.max(1,cv.clientHeight)*100,R=new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld,0),Uv=new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld,1);
+  XP.tx+=(R.x*dx-Uv.x*dy)*k;XP.ty+=(R.y*dx-Uv.y*dy)*k;XP.tz+=(R.z*dx-Uv.z*dy)*k;xsApply();xsUI()}
+
+// ---- vytažení, kopie, oddělení, smazání výběru ----
+function faceN(t,o){const T=M.T,P=M.P,a=T[t*3]*3,b=T[t*3+1]*3,c=T[t*3+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],wx=P[c]-P[a],wy=P[c+1]-P[a+1],wz=P[c+2]-P[a+2];o[0]=uy*wz-uz*wy;o[1]=uz*wx-ux*wz;o[2]=ux*wy-uy*wx;return o}
+function selExtrude(){if(!needModel())return;xsEnd();const ts=selList();if(!ts.length)return msg('Nejdřív vyber plochy.');const d=(+$('edXe').value||0)/100;if(Math.abs(d)<.0005)return msg('Nastav, o kolik vytáhnout.');snap();
+  const W=wids(),id=W.id,WN=W.n,T=M.T,P=M.P,C=M.C,E=new Map(),sym=!!st.xsym,nP=[0,0,0],nN=[0,0,0],f=[0,0,0];
+  for(const t of ts){for(let i=0;i<3;i++){const a=id[T[t*3+i]],b=id[T[t*3+(i+1)%3]],k=a<b?a*WN+b:b*WN+a;E.set(k,(E.get(k)||0)+1)}faceN(t,f);const s=sym&&cen[t*3+2]<-.001?nN:nP;s[0]+=f[0];s[1]+=f[1];s[2]+=f[2]}
+  const nrm=a=>{const l=Math.hypot(a[0],a[1],a[2]);if(l>1e-12){a[0]/=l;a[1]/=l;a[2]/=l}return l>1e-12};const okP=nrm(nP),okN=nrm(nN);
+  if(!okP&&okN){nP[0]=nN[0];nP[1]=nN[1];nP[2]=-nN[2]}if(!okN){nN[0]=nP[0];nN[1]=nP[1];nN[2]=-nP[2]}if(!okP&&!okN)return msg('Výběr nemá žádnou plochu.');
+  const B=mbuild(),map=new Map(),nv=v=>{let q=map.get(v);if(q!==undefined)return q;const z=P[v*3+2];let dir=nP;if(sym){if(z<-.001)dir=nN;else if(z<=.001){const l=Math.hypot(nP[0],nP[1])||1;dir=[nP[0]/l,nP[1]/l,0]}}
+    q=B.v(P[v*3]+dir[0]*d,P[v*3+1]+dir[1]*d,P[v*3+2]+dir[2]*d,C[v*3],C[v*3+1],C[v*3+2]);map.set(v,q);return q};
+  let walls=0;for(const t of ts){const a=T[t*3],b=T[t*3+1],c=T[t*3+2],a2=nv(a),b2=nv(b),c2=nv(c);
+    for(const[x,y,x2,y2]of[[a,b,a2,b2],[b,c,b2,c2],[c,a,c2,a2]]){const wa=id[x],wb=id[y];if(E.get(wa<wb?wa*WN+wb:wb*WN+wa)!==1)continue;if(d>=0){B.add(x,y,y2,t);B.add(x,y2,x2,t)}else{B.add(x,y2,y,t);B.add(x,x2,y2,t)}walls+=2}
+    B.set(t,a2,b2,c2)}
+  const nt0=B.nt0;B.commit();for(let t=nt0;t<M.sel.length;t++)M.sel[t]=0;meshNew();msg('Vytaženo o '+Math.round(d*1000)/10+' cm (+'+walls+' trojúhelníků bočnic). Výběr zůstal na vytažené ploše.',5000)}
+function selDup(){if(!needModel())return;xsEnd();const ts=selList();if(!ts.length)return msg('Nejdřív vyber plochy.');snap();const T=M.T,P=M.P,C=M.C,B=mbuild(),map=new Map(),nv=v=>{let q=map.get(v);if(q===undefined){q=B.v(P[v*3],P[v*3+1],P[v*3+2],C[v*3],C[v*3+1],C[v*3+2]);map.set(v,q)}return q};
+  for(const t of ts)B.add(nv(T[t*3]),nv(T[t*3+1]),nv(T[t*3+2]),t);B.commit();for(const t of ts)M.sel[t]=0;meshNew();msg('Výběr zkopírován – kopie je vybraná, posuň ji posuvníky nebo tažením.',5000)}
+function selDetach(){if(!needModel())return;xsEnd();const ts=selList();if(!ts.length)return msg('Nejdřív vyber plochy.');snap();const T=M.T,P=M.P,C=M.C,n=M.del.length,used=new Uint8Array(P.length/3);
+  for(let t=0;t<n;t++)if(!M.del[t]&&!M.sel[t])for(let j=0;j<3;j++)used[T[t*3+j]]=1;const B=mbuild(),map=new Map();let k=0;
+  for(const t of ts){const v=[T[t*3],T[t*3+1],T[t*3+2]];let ch=false;for(let j=0;j<3;j++){if(!used[v[j]])continue;let q=map.get(v[j]);if(q===undefined){q=B.v(P[v[j]*3],P[v[j]*3+1],P[v[j]*3+2],C[v[j]*3],C[v[j]*3+1],C[v[j]*3+2]);map.set(v[j],q);k++}v[j]=q;ch=true}if(ch)B.set(t,v[0],v[1],v[2])}
+  B.commit();meshNew();msg(k?'Výběr oddělen od zbytku ('+k+' vrcholů zdvojeno) – teď ho jde posunout, aniž by táhl okolí.':'Výběr už je samostatný kus.',5000)}
+function selDel(){if(!needModel())return;xsEnd();const ts=selList();if(!ts.length)return msg('Nejdřív vyber plochy.');snap();for(const t of ts){M.del[t]=1;M.sel[t]=0}rebuildMesh();msg('Smazáno '+ts.length.toLocaleString('cs')+' trojúhelníků (Ctrl+Z vrátí).',4000)}
+
+// ---- řez nožem: body na povrchu, rovina řezu = úsečka + směr pohledu ----
+function knifeSeg(p0,p1,eye){const u=p1.clone().sub(p0),len=u.length();if(len<.004)return 0;u.divideScalar(len);
+  const mid=p0.clone().add(p1).multiplyScalar(.5),vd=mid.clone().sub(eye).normalize(),nm=new THREE.Vector3().crossVectors(u,vd);if(nm.length()<1e-6)return 0;nm.normalize();
+  const D=Math.min(.5,Math.max(.06,len*.3)),P=M.P,T=M.T,n=M.del.length,W=wids();
+  // kandidáti: trojúhelníky, které mohou zasahovat do okolí úsečky
+  const tris=[],R=len/2+D;for(let t=0;t<n;t++){if(M.del[t])continue;const cx=cen[t*3],cy=cen[t*3+1],cz=cen[t*3+2];let r=0;for(let j=0;j<3;j++){const v=T[t*3+j]*3;r=Math.max(r,(P[v]-cx)**2+(P[v+1]-cy)**2+(P[v+2]-cz)**2)}
+    const dd=(cx-mid.x)**2+(cy-mid.y)**2+(cz-mid.z)**2,lim=R+Math.sqrt(r);if(dd<lim*lim)tris.push(t)}
+  const fv=v=>(P[v*3]-p0.x)*nm.x+(P[v*3+1]-p0.y)*nm.y+(P[v*3+2]-p0.z)*nm.z;
+  const ok=(va,vb,s)=>{const qx=P[va*3]+(P[vb*3]-P[va*3])*s-p0.x,qy=P[va*3+1]+(P[vb*3+1]-P[va*3+1])*s-p0.y,qz=P[va*3+2]+(P[vb*3+2]-P[va*3+2])*s-p0.z,a=qx*u.x+qy*u.y+qz*u.z;if(a<-1e-5||a>len+1e-5)return false;
+    const ex=qx-u.x*a,ey=qy-u.y*a,ez=qz-u.z*a;return ex*ex+ey*ey+ez*ez<D*D};
+  const F=cutsFromField(W,tris,fv,ok);const r=F.cuts.size?applyCuts(W,F.cuts):{segs:[],ns:0};seamAdd(r.segs);seamAdd(F.on);return r.ns+F.on.length/2}
+const KN={pts:[],pl:null};
+function ptsDraw(){if(!three)return;if(three.kl){three.sc.remove(three.kl);three.kl.traverse(o=>{if(o.geometry)o.geometry.dispose()})}three.kl=null;
+  const draw=(pts,closed,col)=>{if(!pts.length)return;const g=new THREE.Group(),m=new THREE.LineBasicMaterial({color:col,depthTest:false,transparent:true}),sm=new THREE.MeshBasicMaterial({color:col,depthTest:false,transparent:true}),sg=new THREE.SphereGeometry(.012,8,6);
+    const arr=pts.map(p=>p.clone?p:new THREE.Vector3(...p));if(arr.length>1){const lg=new THREE.BufferGeometry().setFromPoints(closed?arr.concat([arr[0]]):arr);const l=new THREE.Line(lg,m);l.renderOrder=6;g.add(l)}
+    for(const p of arr){const s=new THREE.Mesh(sg,sm);s.position.copy(p);s.renderOrder=6;g.add(s)}three.sc.add(g);three.kl=g};
+  if(KN.pts.length)draw(KN.pts.map(k=>k.p),false,0xffe14a);else if(OL.pts.length)draw(OL.pts.map(p=>olW(p)),OL.pts.length>2,0x4ae0ff);kbtns()}
+function kbtns(){const k=KN.pts.length,o=OL.pts.length,d=(id,v)=>{const e=$(id);if(e)e.disabled=v};d('edKgo',k<2);d('edKbk',!k);d('edKno',!k);d('edOgo',o<3);d('edObk',!o);d('edOno',!o)}
+function knifeClick(e){const h=pick(e);if(!h)return msg('Klikni na povrch auta.',2000);const r=$('edCv').getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;
+  const L=KN.pts[KN.pts.length-1],F=KN.pts[0];if(L&&Math.hypot(L.sx-sx,L.sy-sy)<9&&KN.pts.length>=2)return ptsDone();
+  if(F&&KN.pts.length>=3&&Math.hypot(F.sx-sx,F.sy-sy)<12){KN.pts.push({p:F.p.clone(),eye:three.cam.position.clone(),sx:F.sx,sy:F.sy});return ptsDone()}   // klik na první bod = uzavřený řez
+  KN.pts.push({p:h.p.clone(),eye:three.cam.position.clone(),sx,sy});ptsDraw();hud()}
+// vložit bod řezu jako vrchol sítě (do trojúhelníku, na hranu, nebo použít blízký vrchol) – řez pak končí a navazuje přesně v kliknutých bodech
+function insertPoint(p){const T=M.T,P=M.P,C=M.C,o=[0,0,0];let best=-1,bd=4e-4,bq=null;for(const t of trisNear(p,.3)){cpTri(p.x,p.y,p.z,P,T[t*3]*3,T[t*3+1]*3,T[t*3+2]*3,o);const d=(o[0]-p.x)**2+(o[1]-p.y)**2+(o[2]-p.z)**2;if(d<bd){bd=d;best=t;bq=o.slice()}}
+  if(best<0)return -1;const v=[T[best*3],T[best*3+1],T[best*3+2]],X=i=>[P[i*3],P[i*3+1],P[i*3+2]],dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+  for(const i of v)if(dd(X(i),bq)<.002)return i;
+  const A=X(v[0]),Bv=X(v[1]),Cv=X(v[2]),cr=(a,b,c)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],wx=c[0]-a[0],wy=c[1]-a[1],wz=c[2]-a[2];return Math.hypot(uy*wz-uz*wy,uz*wx-ux*wz,ux*wy-uy*wx)},ar=cr(A,Bv,Cv)||1e-12;
+  const bc=[cr(bq,Bv,Cv)/ar,cr(A,bq,Cv)/ar,cr(A,Bv,bq)/ar];const mi=bc.indexOf(Math.min(...bc));
+  if(bc[mi]<.03){const a=v[(mi+1)%3],b=v[(mi+2)%3],t=Math.max(.01,Math.min(.99,dd(X(a),bq)/(dd(X(a),X(b))||1))),W=wids(),wa=W.id[a],wb=W.id[b];if(wa===wb)return a;const nv0=P.length/3;applyCuts(W,new Map([[wa<wb?wa*W.n+wb:wb*W.n+wa,{a:wa,t}]]));
+    let q=-1,qd=1e9;for(let i=nv0;i<M.P.length/3;i++){const d=(M.P[i*3]-bq[0])**2+(M.P[i*3+1]-bq[1])**2+(M.P[i*3+2]-bq[2])**2;if(d<qd){qd=d;q=i}}return q}
+  const B=mbuild(),c=k=>C[v[0]*3+k]*bc[0]+C[v[1]*3+k]*bc[1]+C[v[2]*3+k]*bc[2],q=B.v(bq[0],bq[1],bq[2],c(0),c(1),c(2));B.set(best,v[0],v[1],q);B.add(v[1],v[2],q,best);B.add(v[2],v[0],q,best);B.commit();return q}
+function knifeDo(){if(KN.pts.length<2||!needModel())return;xsEnd();snap();let n=0;const mir=st.ksym&&KN.pts.some(k=>Math.abs(k.p.z)>.02);
+  const lines=[KN.pts.map(k=>({p:k.p.clone(),eye:k.eye.clone()}))];if(mir)lines.push(KN.pts.map(k=>({p:new THREE.Vector3(k.p.x,k.p.y,-k.p.z),eye:new THREE.Vector3(k.eye.x,k.eye.y,-k.eye.z)})));
+  // nejdřív vložit všechny body, pak řezat mezi skutečnými polohami vložených vrcholů
+  for(const L of lines)for(const k of L){const q=insertPoint(k.p);if(q>=0)k.p.set(M.P[q*3],M.P[q*3+1],M.P[q*3+2])}
+  for(const L of lines)for(let i=1;i<L.length;i++)n+=knifeSeg(L[i-1].p,L[i].p,L[i-1].eye.clone().add(L[i].eye).multiplyScalar(.5));KN.pts=[];ptsDraw();meshNew();msg(n?'Řez hotový: rozděleno '+n.toLocaleString('cs')+' trojúhelníků'+(mir?' (souměrně na obou stranách)':'')+'. Teď natři materiál – kbelík se na řezu zastaví.':'Řez nic nerozdělil – klikni body přímo na povrch, přes plochy, které chceš rozdělit.',6000)}
+// jemné dělení: hrany delší než zadaná jemnost se rozpůlí (i u sousedů, aby nevznikly trhliny)
+function subdivTris(ts){const L=st.subLen/100,L2=L*L,W=wids(),id=W.id,WN=W.n,P=M.P,T=M.T,cuts=new Map();
+  for(const t of ts){if(M.del[t])continue;for(let i=0;i<3;i++){const a=T[t*3+i],b=T[t*3+(i+1)%3],l=(P[a*3]-P[b*3])**2+(P[a*3+1]-P[b*3+1])**2+(P[a*3+2]-P[b*3+2])**2;if(l<=L2)continue;const wa=id[a],wb=id[b];if(wa===wb)continue;const k=wa<wb?wa*WN+wb:wb*WN+wa;if(!cuts.has(k))cuts.set(k,{a:wa,t:.5})}}
+  if(!cuts.size)return 0;return applyCuts(W,cuts).add}
+function subdivAt(p){const ts=trisNear(p,st.radius);return subdivTris(ts)}
+function selSubdiv(){if(!needModel())return;xsEnd();let ts=selList();if(!ts.length)return msg('Nejdřív vyber plochy.');snap();let add=0;for(let r=0;r<5;r++){const a=subdivTris(ts);if(!a)break;add+=a;ts=selList();if(M.T.length/3>1.6e6)break}
+  meshNew();msg(add?'Výběr jemně rozdělen (+'+add.toLocaleString('cs')+' trojúhelníků).':'Všechny hrany výběru už jsou kratší než zadaná jemnost.',5000)}
+
+// ---- prolínání ploch: znaménková vzdálenost výběru k povrchu ostatních ploch ----
+function cpTri(px,py,pz,P,a,b,c,o){const ax=P[a],ay=P[a+1],az=P[a+2],abx=P[b]-ax,aby=P[b+1]-ay,abz=P[b+2]-az,acx=P[c]-ax,acy=P[c+1]-ay,acz=P[c+2]-az,apx=px-ax,apy=py-ay,apz=pz-az;
+  const d1=abx*apx+aby*apy+abz*apz,d2=acx*apx+acy*apy+acz*apz;let v,w;
+  if(d1<=0&&d2<=0){v=0;w=0}else{const bpx=px-P[b],bpy=py-P[b+1],bpz=pz-P[b+2],d3=abx*bpx+aby*bpy+abz*bpz,d4=acx*bpx+acy*bpy+acz*bpz;
+    if(d3>=0&&d4<=d3){v=1;w=0}else{const vc=d1*d4-d3*d2;if(vc<=0&&d1>=0&&d3<=0){v=d1/(d1-d3);w=0}else{const cpx=px-P[c],cpy=py-P[c+1],cpz=pz-P[c+2],d5=abx*cpx+aby*cpy+abz*cpz,d6=acx*cpx+acy*cpy+acz*cpz;
+      if(d6>=0&&d5<=d6){v=0;w=1}else{const vb=d5*d2-d1*d6;if(vb<=0&&d2>=0&&d6<=0){v=0;w=d2/(d2-d6)}else{const va=d3*d6-d5*d4;
+        if(va<=0&&d4-d3>=0&&d5-d6>=0){const k=(d4-d3)/((d4-d3)+(d5-d6));v=1-k;w=k}else{const dn=1/(va+vb+vc);v=vb*dn;w=vc*dn}}}}}}
+  o[0]=ax+abx*v+acx*w;o[1]=ay+aby*v+acy*w;o[2]=az+abz*v+acz*w}
+function sdSel(W,ts,R){const id=W.id,T=M.T,P=M.P,n=M.del.length,S=M.sel,flip=st.isoFlip?-1:1,vw=new Map();let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+  for(const t of ts)for(let j=0;j<3;j++){const v=T[t*3+j],w=id[v];if(!vw.has(w))vw.set(w,v);for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],P[v*3+k]-R);mx[k]=Math.max(mx[k],P[v*3+k]+R)}}
+  const cs=Math.max(R,.01),G=new Map(),gk=(i,j,k)=>(i+4000)*64e6+(j+4000)*8000+(k+4000);
+  for(let t=0;t<n;t++){if(M.del[t]||S[t])continue;let a0=[1e9,1e9,1e9],a1=[-1e9,-1e9,-1e9];for(let j=0;j<3;j++){const v=T[t*3+j]*3;for(let k=0;k<3;k++){a0[k]=Math.min(a0[k],P[v+k]);a1[k]=Math.max(a1[k],P[v+k])}}
+    if(a1[0]<mn[0]||a0[0]>mx[0]||a1[1]<mn[1]||a0[1]>mx[1]||a1[2]<mn[2]||a0[2]>mx[2])continue;
+    const i0=Math.floor(a0[0]/cs),i1=Math.floor(a1[0]/cs),j0=Math.floor(a0[1]/cs),j1=Math.floor(a1[1]/cs),k0=Math.floor(a0[2]/cs),k1=Math.floor(a1[2]/cs);if((i1-i0+1)*(j1-j0+1)*(k1-k0+1)>4096)continue;
+    for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)for(let k=k0;k<=k1;k++){const q=gk(i,j,k);let a=G.get(q);if(!a)G.set(q,a=[]);a.push(t)}}
+  const out=new Map(),stamp=new Int32Array(n).fill(-1),o=[0,0,0],f=[0,0,0];let si=0;
+  for(const[w,v]of vw){const px=P[v*3],py=P[v*3+1],pz=P[v*3+2],i0=Math.floor(px/cs),j0=Math.floor(py/cs),k0=Math.floor(pz/cs);let best=R*R,bq=null,an=[0,0,0];si++;
+    for(let i=i0-1;i<=i0+1;i++)for(let j=j0-1;j<=j0+1;j++)for(let k=k0-1;k<=k0+1;k++){const L=G.get(gk(i,j,k));if(!L)continue;for(const t of L){if(stamp[t]===si)continue;stamp[t]=si;cpTri(px,py,pz,P,T[t*3]*3,T[t*3+1]*3,T[t*3+2]*3,o);
+      const d=(px-o[0])**2+(py-o[1])**2+(pz-o[2])**2;faceN(t,f);const fl=Math.hypot(f[0],f[1],f[2])||1;
+      if(d<best-1e-10){best=d;bq=[o[0],o[1],o[2]];an=[f[0]/fl,f[1]/fl,f[2]/fl]}else if(bq&&Math.abs(d-best)<=1e-10){an[0]+=f[0]/fl;an[1]+=f[1]/fl;an[2]+=f[2]/fl}}}
+    if(!bq)continue;const l=Math.hypot(an[0],an[1],an[2])||1,nx=an[0]/l*flip,ny=an[1]/l*flip,nz=an[2]/l*flip,dist=Math.sqrt(best),sg=(px-bq[0])*nx+(py-bq[1])*ny+(pz-bq[2])*nz;
+    out.set(w,{d:dist<1e-7?0:sg>=0?dist:-dist,n:[nx,ny,nz]})}
+  return out}
+function isoPush(){if(!needModel())return;xsEnd();const ts=selList();if(!ts.length)return msg('Nejdřív vyber plochu, která prostupuje (třeba sklo).');snap();const gap=st.isoGap/1000,R=st.isoR/100,P=M.P;let moved=0;
+  for(let pass=0;pass<3;pass++){const W=wids(),sd=sdSel(W,ts,R),id=W.id,by=new Map();for(const t of ts)for(let j=0;j<3;j++){const v=M.T[t*3+j],w=id[v];let a=by.get(w);if(!a)by.set(w,a=new Set());a.add(v)}
+    let k=0;for(const[w,e]of sd){if(e.d>=gap-1e-5)continue;const m=gap-e.d;for(const v of by.get(w)){P[v*3]+=e.n[0]*m;P[v*3+1]+=e.n[1]*m;P[v*3+2]+=e.n[2]*m}k++}if(!pass)moved=k;if(!k)break;computeCen()}
+  computeCen();rebuildMesh();msg(moved?'Vysunuto '+moved.toLocaleString('cs')+' bodů nad povrch (mezera '+st.isoGap+' mm).':'Výběr nikde nezasahuje pod okolní povrch (do dosahu '+st.isoR+' cm).'+(st.isoFlip?'':' Když má model obrácené plochy, zkus „obrátit stranu“.'),6000)}
+function isoTrim(){if(!needModel())return;xsEnd();const ts=selList();if(!ts.length)return msg('Nejdřív vyber plochu, která prostupuje (třeba sklo).');snap();const R=st.isoR/100,W=wids(),sd=sdSel(W,ts,R),id=W.id;
+  const dv=v=>{const e=sd.get(id[v]);return e?e.d:R};let neg=0;for(const e of sd.values())if(e.d<0)neg++;if(!neg){U.stack.pop();return msg('Výběr nikde nezasahuje pod okolní povrch (do dosahu '+st.isoR+' cm).'+(st.isoFlip?'':' Když má model obrácené plochy, zkus „obrátit stranu“.'),6000)}
+  const F=cutsFromField(W,ts,v=>{const d=dv(v);return Math.abs(d)<1e-5?0:d},null),nv0=M.P.length/3;const r=F.cuts.size?applyCuts(W,F.cuts):{segs:[]};seamAdd(r.segs);
+  // smazat části výběru pod povrchem (nové body na řezu mají vzdálenost 0)
+  const T=M.T,n=M.del.length;let del=0;const dmap=new Map();for(const[w,e]of sd)dmap.set(w,e.d);
+  const d0=v=>{if(v>=nv0)return 0;if(F.zero[id[v]])return 0;const e=dmap.get(id[v]);return e==null?R:e};
+  for(let t=0;t<n;t++){if(M.del[t]||!M.sel[t])continue;const s=d0(T[t*3])+d0(T[t*3+1])+d0(T[t*3+2]);if(s<-1e-6){M.del[t]=1;M.sel[t]=0;del++}}
+  meshNew();msg(del?'Oříznuto: smazáno '+del.toLocaleString('cs')+' trojúhelníků výběru, které byly pod povrchem.':'Nic se nesmazalo.',6000)}
+
+// ---- vyhlazení se zachováním hran (bilaterální filtr normál + dorovnání bodů podle normál) ----
+function fpSmooth(ts,o){const W=o.local?null:wids(),T=M.T,P=M.P,n=M.del.length;let loc,nl=0;const LW=[];
+  // svařené body oblasti (u štětce jen místně podle polohy)
+  const lid=new Int32Array(ts.length*3);
+  if(W){loc=new Int32Array(W.n).fill(-1);ts.forEach((t,i)=>{for(let j=0;j<3;j++){const v=T[t*3+j],w=W.id[v];if(loc[w]<0){loc[w]=nl++;LW.push(v)}lid[i*3+j]=loc[w]}})}
+  else{const mp=new Map();ts.forEach((t,i)=>{for(let j=0;j<3;j++){const v=T[t*3+j],k=qk(P[v*3],P[v*3+1],P[v*3+2]);let q=mp.get(k);if(q===undefined){q=nl++;mp.set(k,q);LW.push(v)}lid[i*3+j]=q}})}
+  const nf=ts.length,X=new Float64Array(nl*3);for(let i=0;i<nl;i++){const v=LW[i];X[i*3]=P[v*3];X[i*3+1]=P[v*3+1];X[i*3+2]=P[v*3+2]}
+  const fixed=new Uint8Array(nl),wv=new Float32Array(nl).fill(1);
+  if(W){const inF=new Uint8Array(n);for(const t of ts)inF[t]=1;for(let t=0;t<n;t++){if(M.del[t]||inF[t])continue;for(let j=0;j<3;j++){const l=loc[W.id[T[t*3+j]]];if(l>=0)fixed[l]=1}}}
+  const EC=new Map();for(let f=0;f<nf;f++)for(let j=0;j<3;j++){const a=lid[f*3+j],b=lid[f*3+(j+1)%3];if(a===b)continue;const k=a<b?a*nl+b:b*nl+a;EC.set(k,(EC.get(k)||0)+1)}
+  for(const[k,c]of EC)if(c===1){fixed[Math.floor(k/nl)]=1;fixed[k%nl]=1}
+  if(o.wfn)for(let i=0;i<nl;i++){wv[i]=o.wfn(X[i*3],X[i*3+1],X[i*3+2]);if(wv[i]<=0)fixed[i]=1}
+  const cnt=new Int32Array(nl+1);for(let i=0;i<nf*3;i++)cnt[lid[i]+1]++;for(let i=0;i<nl;i++)cnt[i+1]+=cnt[i];const vf=new Int32Array(nf*3),fl=cnt.slice();for(let f=0;f<nf;f++)for(let j=0;j<3;j++)vf[fl[lid[f*3+j]]++]=f;
+  const N=new Float64Array(nf*3),N2=new Float64Array(nf*3),A=new Float64Array(nf),Cc=new Float64Array(nf*3),mat=o.mat?ts.map(t=>M.tm[t]):null;
+  const geom=normals=>{for(let f=0;f<nf;f++){const a=lid[f*3]*3,b=lid[f*3+1]*3,c=lid[f*3+2]*3;Cc[f*3]=(X[a]+X[b]+X[c])/3;Cc[f*3+1]=(X[a+1]+X[b+1]+X[c+1])/3;Cc[f*3+2]=(X[a+2]+X[b+2]+X[c+2])/3;if(!normals)continue;
+    const ux=X[b]-X[a],uy=X[b+1]-X[a+1],uz=X[b+2]-X[a+2],wx=X[c]-X[a],wy=X[c+1]-X[a+1],wz=X[c+2]-X[a+2],nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx,l=Math.hypot(nx,ny,nz);A[f]=l/2;if(l>1e-14){N[f*3]=nx/l;N[f*3+1]=ny/l;N[f*3+2]=nz/l}else{N[f*3]=N[f*3+1]=N[f*3+2]=0}}};
+  geom(true);const cT=o.cosT,iT=1/(1-cT),stamp=new Int32Array(nf).fill(-1);
+  for(let it=0;it<o.iN;it++){for(let f=0;f<nf;f++){let sx=N[f*3]*A[f],sy=N[f*3+1]*A[f],sz=N[f*3+2]*A[f];stamp[f]=it*nf+f;
+      for(let j=0;j<3;j++){const l=lid[f*3+j];for(let k=cnt[l];k<cnt[l+1];k++){const g=vf[k];if(stamp[g]===it*nf+f)continue;stamp[g]=it*nf+f;if(mat&&mat[g]!==mat[f])continue;
+        const d=N[f*3]*N[g*3]+N[f*3+1]*N[g*3+1]+N[f*3+2]*N[g*3+2];if(d<=cT)continue;const q=(d-cT)*iT,w=q*q*A[g];sx+=N[g*3]*w;sy+=N[g*3+1]*w;sz+=N[g*3+2]*w}}
+      const l=Math.hypot(sx,sy,sz);if(l>1e-14){N2[f*3]=sx/l;N2[f*3+1]=sy/l;N2[f*3+2]=sz/l}else{N2[f*3]=N[f*3];N2[f*3+1]=N[f*3+1];N2[f*3+2]=N[f*3+2]}}
+    N.set(N2)}
+  for(let it=0;it<o.iV;it++){geom(false);for(let i=0;i<nl;i++){if(fixed[i])continue;let dx=0,dy=0,dz=0,c=0;const x=X[i*3],y=X[i*3+1],z=X[i*3+2];
+      for(let k=cnt[i];k<cnt[i+1];k++){const f=vf[k],nx=N[f*3],ny=N[f*3+1],nz=N[f*3+2];if(!nx&&!ny&&!nz)continue;const p=nx*(Cc[f*3]-x)+ny*(Cc[f*3+1]-y)+nz*(Cc[f*3+2]-z);dx+=nx*p;dy+=ny*p;dz+=nz*p;c++}
+      if(c){const w=wv[i]/c;X[i*3]+=dx*w;X[i*3+1]+=dy*w;X[i*3+2]+=dz*w}}}
+  ts.forEach((t,i)=>{for(let j=0;j<3;j++){const v=T[t*3+j],l=lid[i*3+j];P[v*3]=X[l*3];P[v*3+1]=X[l*3+1];P[v*3+2]=X[l*3+2]}})}
+function fpOpts(){const s=st.fpStr/100;return{iN:1+Math.round(s*5),iV:4+Math.round(s*22),cosT:Math.cos(st.fpAng*Math.PI/180),mat:st.fpMat}}
+function fpBrush(p){const r=st.radius,r2=r*r,ts=trisNear(p,r*1.6);if(!ts.length)return;const o={iN:2,iV:3,cosT:Math.cos(st.fpAng*Math.PI/180),mat:st.fpMat,local:true,wfn:(x,y,z)=>{const d=(x-p.x)**2+(y-p.y)**2+(z-p.z)**2;return d>=r2?0:st.sstr*(1-d/r2)}};fpSmooth(ts,o)}
+function fpRun(all){if(!needModel())return;xsEnd();let ts;if(all){ts=[];for(let t=0;t<M.del.length;t++)if(!M.del[t]&&!M.tp[t])ts.push(t)}else{ts=selList();if(!ts.length)return msg('Nejdřív vyber plochy, nebo použij „Vyhladit celou karoserii“.')}
+  busy('Vyhlazuji '+ts.length.toLocaleString('cs')+' trojúhelníků…');setTimeout(()=>{try{snap();fpSmooth(ts,fpOpts());computeCen();rebuildMesh();msg('Vyhlazeno '+ts.length.toLocaleString('cs')+' trojúhelníků – ostré hrany nad '+st.fpAng+'° zůstaly. Ctrl+Z vrátí.',6000)}catch(e){console.error(e);msg('Vyhlazení selhalo: '+e.message)}busy('')},30)}
+
+// ---- nový tvar z obrysu: body v rovině (bok / shora / zepředu) → vytažený díl se zaoblením ----
+const OL={pl:'side',pts:[],val:0};
+function olPlane(pl){OL.pl=pl;OL.pts=[];const B=bbox();OL.val=pl==='side'?0:pl==='top'?(B?B.max[1]+.05:1.5):(B?B.max[0]+.05:2.5);camTo(pl==='side'?'side':pl==='top'?'top':'front');
+  document.querySelectorAll('[data-olp]').forEach(b=>b.classList.toggle('on',b.dataset.olp===pl));ptsDraw();hud()}
+const olW=p=>OL.pl==='side'?[p[0],p[1],OL.val]:OL.pl==='top'?[p[0],OL.val,p[1]]:[OL.val,p[1],p[0]];
+function rayPlane(e){const cv=$('edCv'),r=cv.getBoundingClientRect();rc.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},three.cam);const o=rc.ray.origin,d=rc.ray.direction,k=OL.pl==='side'?2:OL.pl==='top'?1:0;
+  if(Math.abs(d.getComponent(k))<1e-6)return null;const t=(OL.val-o.getComponent(k))/d.getComponent(k);if(t<0)return null;const p=o.clone().addScaledVector(d,t);return OL.pl==='side'?[p.x,p.y]:OL.pl==='top'?[p.x,p.z]:[p.z,p.y]}
+function olClick(e){const q=rayPlane(e);if(!q)return msg('Natoč pohled kolmo na rovinu kreslení (tlačítka Z boku / Shora / Zepředu).',3000);
+  if(OL.pts.length>=3){const a=olW(OL.pts[0]),b=olW(q);if(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<three.orb.dist*.012)return ptsDone()}OL.pts.push(q);ptsDraw();hud()}
+function olDone(){if(OL.pts.length<3)return msg('Obrys potřebuje aspoň 3 body.');const pts=OL.pts.map(p=>p.slice());let cu=0,cv=0,u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const p of pts){cu+=p[0];cv+=p[1];u0=Math.min(u0,p[0]);u1=Math.max(u1,p[0]);v0=Math.min(v0,p[1]);v1=Math.max(v1,p[1])}cu/=pts.length;cv/=pts.length;
+  // poloha: přichytit na povrch auta proti směru vytažení
+  let pos=OL.pl==='side'?0:OL.val-.05;if(three.mesh){const o=OL.pl==='side'?new THREE.Vector3(cu,cv,6):OL.pl==='top'?new THREE.Vector3(cu,8,cv):new THREE.Vector3(10,cv,cu),d=OL.pl==='side'?new THREE.Vector3(0,0,-1):OL.pl==='top'?new THREE.Vector3(0,-1,0):new THREE.Vector3(-1,0,0);
+    rc.set(o,d);const h=rc.intersectObject(three.mesh,false)[0];if(h)pos=OL.pl==='side'?h.point.z:OL.pl==='top'?h.point.y:h.point.x}
+  const mnd=Math.min(u1-u0,v1-v0);st.pp={kind:'outline',pl:OL.pl,pts,th:.04,pos,round:Math.min(.006,mnd*.2),smooth:!!$('edOlSm').checked,p:[0,0,0],cu,cv,mnd,yaw:0,pit:0,off:0,L:u1-u0,W:.04,H:v1-v0};
+  OL.pts=[];setTool('ppart');drawPP();fxSync();msg('Díl z obrysu je připravený – nastav tloušťku, polohu a zaoblení, pak „Vložit do modelu“.',6000)}
+// Catmull-Rom přes body (uzavřený obrys)
+function crClosed(pts,k){const n=pts.length,out=[];for(let i=0;i<n;i++){const p0=pts[(i-1+n)%n],p1=pts[i],p2=pts[(i+1)%n],p3=pts[(i+2)%n];for(let s=0;s<k;s++){const t=s/k,t2=t*t,t3=t2*t;
+  out.push([0,1].map(c=>.5*(2*p1[c]+(-p0[c]+p2[c])*t+(2*p0[c]-5*p1[c]+4*p2[c]-p3[c])*t2+(-p0[c]+3*p1[c]-3*p2[c]+p3[c])*t3)))}}return out}
+function olGeo(pp){let pts=pp.pts;if(pp.smooth&&pts.length>=3)pts=crClosed(pts,8);
+  const r=Math.max(0,Math.min(pp.round,pp.th/2-.0005,(pp.mnd||1)*.3)),dep=Math.max(.0005,pp.th-2*r);let g;
+  try{g=new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],p[1]))),{depth:dep,bevelEnabled:r>.0004,bevelThickness:r,bevelSize:r,bevelOffset:-r,bevelSegments:r>.0004?4:1,curveSegments:6,steps:1})}catch(e){return{P:[],T:[]}}
+  const pa=g.attributes.position,P=[],T=[],flip=pp.pl!=='side';for(let i=0;i<pa.count;i++){const u=pa.getX(i),v=pa.getY(i),w=pa.getZ(i)-dep/2;if(pp.pl==='side')P.push(u,v,pp.pos+w);else if(pp.pl==='top')P.push(u,pp.pos+w,v);else P.push(pp.pos+w,v,u)}
+  if(g.index){const I=g.index.array;for(let i=0;i<I.length;i+=3)flip?T.push(I[i],I[i+2],I[i+1]):T.push(I[i],I[i+1],I[i+2])}else for(let i=0;i<pa.count;i+=3)flip?T.push(i,i+2,i+1):T.push(i,i+1,i+2);
+  g.dispose();return weldCrease(P,T,35)}
+// spojit body na stejném místě, pokud plochy svírají menší úhel než deg (ostré hrany zůstanou ostré)
+function weldCrease(P,T,deg){const c=Math.cos(deg*Math.PI/180),nt=T.length/3,FN=new Float64Array(nt*3);
+  for(let t=0;t<nt;t++){const a=T[t*3]*3,b=T[t*3+1]*3,cc=T[t*3+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],wx=P[cc]-P[a],wy=P[cc+1]-P[a+1],wz=P[cc+2]-P[a+2],nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx,l=Math.hypot(nx,ny,nz)||1;FN[t*3]=nx/l;FN[t*3+1]=ny/l;FN[t*3+2]=nz/l}
+  const G=new Map(),P2=[],T2=new Array(T.length);
+  for(let t=0;t<nt;t++)for(let j=0;j<3;j++){const v=T[t*3+j],k=Math.round(P[v*3]*1e6)+','+Math.round(P[v*3+1]*1e6)+','+Math.round(P[v*3+2]*1e6);let L=G.get(k);if(!L)G.set(k,L=[]);let hit=-1;for(const e of L)if(FN[t*3]*e.n[0]+FN[t*3+1]*e.n[1]+FN[t*3+2]*e.n[2]>c){hit=e.i;break}
+    if(hit<0){hit=P2.length/3;P2.push(P[v*3],P[v*3+1],P[v*3+2]);L.push({i:hit,n:[FN[t*3],FN[t*3+1],FN[t*3+2]]})}T2[t*3+j]=hit}
+  return{P:P2,T:T2}}
+// zaoblený kvádr: x ∈ ±L/2, y ∈ 0..H, z ∈ ±W/2, hrany zaoblené poloměrem r
+function rboxGeo(L,W,H,r,A,sg){const h=[L/2,H/2,W/2];r=Math.max(0,Math.min(r,h[0]*.98,h[1]*.98,h[2]*.98));const K=r>1e-4?5:0;
+  const axl=(hh,n)=>{const o=[];for(let k=0;k<=K;k++)o.push(-hh+r-r*Math.cos((K?k/K:0)*Math.PI/2));for(let i=1;i<n;i++)o.push(-hh+r+(2*hh-2*r)*i/n);for(let k=K;k>=0;k--)o.push(hh-r+r*Math.cos((K?k/K:0)*Math.PI/2));return o.filter((x,i,a)=>!i||Math.abs(x-a[i-1])>1e-7)};
+  const LS=h.map((hh,c)=>axl(hh,c===(A||0)?Math.max(1,sg|0):1)),P=[],T=[];
+  for(let k=0;k<3;k++)for(const s of[-1,1]){let i=(k+1)%3,j=(k+2)%3;if(s<0){const q=i;i=j;j=q}const Li=LS[i],Lj=LS[j],base=P.length/3;
+    for(let b=0;b<Lj.length;b++)for(let a=0;a<Li.length;a++){const p=[0,0,0];p[k]=s*h[k];p[i]=Li[a];p[j]=Lj[b];
+      if(r>0){const q=p.map((x,c)=>Math.max(-h[c]+r,Math.min(h[c]-r,x))),d=[p[0]-q[0],p[1]-q[1],p[2]-q[2]],l=Math.hypot(d[0],d[1],d[2]);if(l>1e-9)for(let c=0;c<3;c++)p[c]=q[c]+d[c]/l*r}
+      P.push(p[0],p[1]+h[1],p[2])}
+    const nI=Li.length;for(let b=0;b+1<Lj.length;b++)for(let a=0;a+1<nI;a++){const v0=base+b*nI+a,v1=v0+1,v2=v1+nI,v3=v0+nI;T.push(v0,v1,v2,v0,v2,v3)}}
+  return{P,T}}
+function deformG(G,pp,A){const P=G.P,hA=Math.max(.001,(A===0?pp.L:pp.W)/2),O=A===0?2:0,H=Math.max(.001,pp.H),tp=(pp.taper||0)/100,sh=Math.tan((pp.shear||0)*Math.PI/180),th=(pp.bend||0)*Math.PI/180;
+  for(let i=0;i<P.length;i+=3){let a=P[i+A],y=P[i+1],o=P[i+O];const u=Math.max(-1,Math.min(1,a/hA));
+    if(tp){const f=1-tp*(u+1)/2;y*=f;o*=f}
+    if(sh)y+=y/H*a*sh;
+    if(Math.abs(th)>1e-4){const R=2*hA/th,ph=a/R;if(pp.bdir==='h'){const b=o;a=(R-b)*Math.sin(ph);o=R-(R-b)*Math.cos(ph)}else{const b=y;a=(R-b)*Math.sin(ph);y=R-(R-b)*Math.cos(ph)}}
+    P[i+A]=a;P[i+1]=y;P[i+O]=o}}
+function ppGeo(pp){if(pp.kind==='outline')return olGeo(pp);const def=!!(pp.bend||pp.taper||pp.shear),A=(pp.kind==='wing'||pp.kind==='box'||pp.kind==='plate')&&pp.W>pp.L?2:0;
+  const G=primGeo(pp.kind,pp.L,pp.W,pp.H,{r:pp.round||0,A,sg:def?24:1});if(def)deformG(G,pp,A);return weldCrease(G.P,G.T,35)}
+
+// ---- body nože a obrysu: hotovo / zpět / zrušit ----
+function ptsDone(){if(KN.pts.length)knifeDo();else if(OL.pts.length)olDone()}
+function ptsBack(){if(KN.pts.length)KN.pts.pop();else OL.pts.pop();ptsDraw();hud()}
+function ptsCancel(){KN.pts=[];OL.pts=[];ptsDraw();hud()}
+
+
+// ---- ovládání záložky Modelování a nových voleb dílů ----
+function modelUI(){
+  document.querySelectorAll('[data-ss]').forEach(b=>b.onclick=()=>{st.selSub=b.dataset.ss==='1';msync();hud()});
+  $('edSelSym').onchange=e=>{st.selSym=e.target.checked};
+  document.querySelectorAll('[data-so]').forEach(b=>b.onclick=()=>selOp(b.dataset.so));
+  const sm=$('edSelMat');for(const k of MN){const o=document.createElement('option');o.value=k;o.textContent=MNAME[k];sm.appendChild(o)}sm.value='glass';
+  const restartXS=()=>{if(!XS)return;const keep=Object.assign({},XP);xsCancel();Object.assign(XP,keep);xsApply();xsUI()};
+  for(const[id,f]of XF)$(id).oninput=e=>{const v=+e.target.value;XP[f]=v;if(f==='soft')restartXS();else xsApply();xsUI()};
+  $('edXbd').onchange=e=>{XP.bdir=e.target.value;if(XS)xsApply()};
+  $('edXsym').onchange=e=>{st.xsym=e.target.checked;restartXS()};
+  $('edXok').onclick=()=>{if(XS){xsEnd();msg('Úprava použita.',2500)}};$('edXno').onclick=xsCancel;
+  $('edXe').oninput=e=>{$('edXeo').textContent=e.target.value+' cm'};$('edXeo').textContent=$('edXe').value+' cm';$('edXeGo').onclick=selExtrude;
+  $('edSelDup').onclick=selDup;$('edSelDet').onclick=selDetach;$('edSelSub').onclick=selSubdiv;$('edSelDel').onclick=selDel;
+  $('edKgo').onclick=knifeDo;$('edKbk').onclick=()=>{KN.pts.pop();ptsDraw();hud()};$('edKno').onclick=()=>{KN.pts=[];ptsDraw();hud()};
+  $('edKsym').onchange=e=>{st.ksym=e.target.checked};$('edSubL').oninput=e=>{st.subLen=+e.target.value;msync()};$('edSeam').onchange=$('edSeam2').onchange=e=>{st.seamStop=e.target.checked;msync()};
+  $('edIsoG').oninput=e=>{st.isoGap=+e.target.value;msync()};$('edIsoR').oninput=e=>{st.isoR=+e.target.value;msync()};$('edIsoF').onchange=e=>{st.isoFlip=e.target.checked};
+  $('edIsoP').onclick=isoPush;$('edIsoT').onclick=isoTrim;
+  $('edFpSel').onclick=()=>fpRun(false);$('edFpAll').onclick=()=>fpRun(true);
+  $('edFpS').oninput=e=>{st.fpStr=+e.target.value;msync()};$('edFpA').oninput=e=>{st.fpAng=+e.target.value;msync()};$('edFpM').onchange=e=>{st.fpMat=e.target.checked};$('edFpK').onchange=e=>{st.fpKeep=e.target.checked;hud()};
+  // díly: vlastní obrys a úpravy tvaru
+  const ob=document.createElement('button');ob.dataset.prim='outline';ob.textContent='✏ Vlastní obrys';ob.onclick=()=>{if(st.pp){st.pp=null;drawPP()}setTool('outline');olPlane(OL.pl);fxSync()};$('edPrims').appendChild(ob);
+  document.querySelectorAll('[data-olp]').forEach(b=>b.onclick=()=>{if(st.tool!=='outline')setTool('outline');olPlane(b.dataset.olp)});
+  $('edOgo').onclick=olDone;$('edObk').onclick=()=>{OL.pts.pop();ptsDraw();hud()};$('edOno').onclick=()=>{OL.pts=[];ptsDraw();hud()};
+  for(const[id,f,sc]of[['edPR','round',.01],['edPBe','bend',1],['edPTa','taper',1],['edPSh','shear',1],['edOT','th',.01],['edOP','pos',.01],['edOR','round',.01]])$(id).oninput=e=>{if(!st.pp)return;st.pp[f]=+e.target.value*sc;drawPP();fxSync()};
+  $('edPBd').onchange=e=>{if(st.pp){st.pp.bdir=e.target.value;drawPP()}};$('edOSm').onchange=e=>{if(st.pp&&st.pp.kind==='outline'){st.pp.smooth=e.target.checked;drawPP()}};
+  msync()}
+function msync(){if(!$('edSubL'))return;document.querySelectorAll('[data-ss]').forEach(b=>b.classList.toggle('on',(b.dataset.ss==='1')===!!st.selSub));
+  for(const[id,v,u]of[['edSubL',st.subLen,' cm'],['edIsoG',st.isoGap,' mm'],['edIsoR',st.isoR,' cm'],['edFpS',st.fpStr,' %'],['edFpA',st.fpAng,'°']]){$(id).value=v;$(id+'o').textContent=v+u}
+  $('edSelSym').checked=st.selSym;$('edXsym').checked=st.xsym;$('edKsym').checked=st.ksym;$('edSeam').checked=$('edSeam2').checked=st.seamStop;$('edIsoF').checked=st.isoFlip;$('edFpM').checked=st.fpMat;$('edFpK').checked=st.fpKeep;
+  document.querySelectorAll('[data-olp]').forEach(b=>b.classList.toggle('on',b.dataset.olp===OL.pl));$('edOlDraw').classList.toggle('on',st.tool==='outline');
+  xsUI();kbtns()}
 ED._t={M,st,get three(){return three},exhPlace,exhAuto,flameTest,lpApply,ppPlace,ppAdd,surfBrush,fillHoles,cleanMesh,weld,gameCfg:()=>gameCfg(),tab:k=>tab(k),setTool:t=>setTool(t),openUrl:(...a)=>openUrl(...a),testDrive:()=>testDrive(),bbox:()=>bbox(),encode:()=>encode()};   // pro testy
+Object.assign(ED._t,{XP,KN,OL,wids,applyCuts,knifeSeg,knifeDo,subdivTris,selOp,selList,selSet,selArr,xsStart,xsApply,xsEnd,xsCancel,selExtrude,selDup,selDetach,selDel,isoPush,isoTrim,sdSel,fpSmooth,fpRun,olPlane,olDone,ppGeo,rboxGeo,primGeo,weldCrease,sFlood,mirrorMap,ptsDone,moveDrag,selClick,subdivAt,fpBrush,drawPP,get XS(){return XS},clickAt:e=>clickAt(e),strokeAt:e=>strokeAt(e)});
 // ---------------------------------------------------------------- jízdní nastavení
 const CFGF=[['mass','Hmotnost (kg)','n',600,4000,10],['power','Výkon (kW)','n',30,1200,5],['drive','Pohon','s',[['RWD','Zadní (RWD)'],['FWD','Přední (FWD)'],['AWD','4x4 (AWD)']]],['engine','Motor','s',[['front','Vpředu'],['mid','Uprostřed'],['rear','Vzadu']]],
   ['diff','Diferenciál','s',[['lsd','Samosvorný (LSD)'],['open','Otevřený'],['fixed','Pevný']]],['redline','Max. otáčky','n',3000,10000,100],['mu','Přilnavost pneu','n',.8,1.6,.01],['fs','Váha na přední nápravě','n',.3,.7,.01],['cdA','Odpor vzduchu (cdA)','n',.3,1.4,.01],

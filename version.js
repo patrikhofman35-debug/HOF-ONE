@@ -1,7 +1,17 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.39.0';
+window.HOF_VERSION = '1.40.0';
 window.HOF_CHANGES = [
+  { v: '1.40.0', at: '2026-12-29T14:00:00+01:00', items: [
+    ['web', 'Editor aut má novou záložku ✏ Modelování. Plochy jde vybrat štětcem, kliknutím celý souvislý kus nebo plochu jednoho materiálu, případně celý materiál. Výběr jde zvětšit, zmenšit, obrátit a doplnit na druhou stranu auta. Vybrané plochy svítí oranžově.'],
+    ['web', 'Výběr jde posouvat, otáčet, zvětšovat, ohnout a zúžit. Změnu vidíš hned, „Použít“ ji potvrdí. Posouvat jde i tažením v náhledu. Souměrně se druhá strana auta upraví zrcadlově. Měkký okraj táhne s sebou i okolí výběru, aby nevznikl schod.'],
+    ['web', 'Výběr jde vytáhnout ven nebo dovnitř (vzniknou boční stěny), zkopírovat, oddělit od zbytku modelu, smazat nebo jemně rozdělit.'],
+    ['web', 'Řez nožem: když jeden trojúhelník zasahuje do skla i do karoserie, klikej body na povrchu podél hrany a plochy se přesně rozdělí. Klik na první bod řez uzavře. Kbelík se pak na řezu zastaví, takže jde natřít přesně do hrany. Jemné dělení štětcem zmenší velké trojúhelníky, aby šly malovat přesněji.'],
+    ['web', 'Prolínání ploch: vybraná plocha (třeba sklo, které prostupuje karoserií) se jedním tlačítkem vysune nad okolní povrch s nastavitelnou mezerou. Nebo se z ní ořízne část, která je pod povrchem.'],
+    ['web', 'Vyhlazení se zachováním hran: štětcem, ve výběru nebo na celé karoserii. Hrbolatý povrch se vyhladí, ale ostré hrany (lemy, spáry, hrany světel) a hranice materiálů zůstanou ostré. Vyhlazovací štětec v záložce Díly a povrch už taky drží hrany.'],
+    ['web', 'Přidat díl: nový tvar z vlastního obrysu. Obrys nakreslíš z boku, shora nebo zepředu, editor z něj vytáhne díl s tloušťkou a zaoblenými hranami a přichytí ho na povrch auta. Obrys může být hladký.'],
+    ['web', 'Přidat díl: kvádr a deska mají zaoblení hran. Všechny díly jde ohnout (nahoru, dolů nebo do strany), zúžit a zkosit. Už vložené díly jde vybrat jako kus a upravit v záložce Modelování.'],
+  ] },
   { v: '1.39.0', at: '2026-12-29T13:30:00+01:00', items: [
     ['opravy', 'Rychlejší načítání Broumova: vyhledávání nejbližšího bodu na cestách prohledává jen oblast, kde cesty opravdu jsou. Stejné výsledky, výpočet je zhruba stokrát rychlejší.'],
     ['opravy', 'Méně sekání po startu jízdy. Shadery, textury a geometrie celé mapy se připraví ještě pod načítací obrazovkou, takže se nenačítají až za jízdy. Pouliční auta jsou postavená předem.'],
