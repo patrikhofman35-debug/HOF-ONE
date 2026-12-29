@@ -1,7 +1,12 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.37.0';
+window.HOF_VERSION = '1.38.0';
 window.HOF_CHANGES = [
+  { v: '1.38.0', at: '2026-12-29T13:00:00+01:00', items: [
+    ['nove', 'Kariéra začíná s autem Lev 508 Kombi. První závod je Okruh · Souboj s Grizzly: 3 kola proti Vlku Grizzly 4x4 řízenému počítačem. Vyhraješ, když dojedeš do cíle dřív než on, a teprve pak se odemkne město. Když Grizzly dojede první, závod se opakuje.'],
+    ['auta', 'Raijin V10 už není startovní auto, v autosalonu stojí 200 000 Kč. Kdo ho už má, má ho dál a úpravy pro něj stojí stejně jako dřív.'],
+    ['nove', 'Výchozí auto mimo kariéru (dokud si žádné nevybereš) je taky Lev 508 Kombi.'],
+  ] },
   { v: '1.37.0', at: '2026-12-29T12:30:00+01:00', items: [
     ['nove', 'Hlavní menu se otevře hned po spuštění. Auto se předem nenačítá, žádná mapa se nespouští a na pozadí nic neběží. Auto a mapa se načtou až po stisku Hrát, Město nebo Multiplayer, pod načítací obrazovkou s videem. Ta zmizí, až je mapa připravená.'],
     ['nove', 'Garáž, Autosalon a Dílna načtou auto do studia, až je poprvé otevřeš. Mapa se přitom nenačítá.'],

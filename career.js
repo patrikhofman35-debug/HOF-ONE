@@ -1,5 +1,5 @@
 // HOF-ONE – kariéra: peníze, vlastněná auta, úpravy, odemčené závody (jen přihlášení hráči; host hraje s lokálním profilem v prohlížeči)
-//   GET  /api/career            → { p }            profil (nový hráč dostane startovní: peníze + Raijin V10)
+//   GET  /api/career            → { p }            profil (nový hráč dostane startovní: peníze + auto podle career.json, teď Lev 508 Kombi)
 //   POST /api/career/buy  {car}         koupě auta (cena z career.json)
 //   POST /api/career/up   {car, part}   další stupeň úpravy (cena podle ceny auta; stupeň, který už jednou koupil, je zdarma – p.upm = nejvyšší koupený stupeň)
 //   POST /api/career/down {car, part}   o stupeň zpět (bez vrácení peněz, koupený stupeň zůstává a jde znovu zapnout zdarma)
@@ -14,9 +14,9 @@ module.exports = function (o) {
   let D = {}; try { D = JSON.parse(fs.readFileSync(path.join(o.root, 'career.json'), 'utf8')); } catch (e) { console.warn('career.json', e.message); }
   const EV = new Map((D.events || []).map(e => [e.id, e])), last = new Map();
   if (!o.db.career) o.db.career = Object.create(null);
-  const fresh = () => ({ money: (D.start && D.start.money) || 10000, cars: [(D.start && D.start.car) || 'Raijin V10'], cur: (D.start && D.start.car) || 'Raijin V10', up: {}, ev: {}, earned: 0, at: Date.now() });
+  const fresh = () => ({ money: (D.start && D.start.money) || 10000, cars: [(D.start && D.start.car) || 'Lev 508 Kombi'], cur: (D.start && D.start.car) || 'Lev 508 Kombi', up: {}, ev: {}, earned: 0, at: Date.now() });
   const prof = me => { let p = o.db.career[me]; if (!p) { p = o.db.career[me] = fresh(); o.save(); } return p; };
-  const upCost = (car, lvl) => Math.round(Math.max(D.upMin || 3000, ((D.cars && D.cars[car]) || D.upBase || 80000) * (D.upK || .06)) * lvl / 100) * 100;
+  const upCost = (car, lvl) => Math.round(Math.max(D.upMin || 3000, ((D.upPrice && D.upPrice[car]) || (D.cars && D.cars[car]) || D.upBase || 80000) * (D.upK || .06)) * lvl / 100) * 100;   // upPrice: cena úprav nezávislá na ceně auta (Raijin V10 – dřív startovní auto)
   const medalOf = (e, t, win) => {
     if (e.kind === 'win') return win ? 'g' : '';
     if (!(t > 0)) return '';

@@ -3,23 +3,23 @@
  "cur": "Kč",
  "start": {
   "money": 10000,
-  "car": "Raijin V10"
+  "car": "Lev 508 Kombi"
  },
  "cars": {
-  "Raijin V10": 0,
   "Bizon XJ 1989": 15000,
   "Tatran 603 Rally": 35000,
   "Vlk R5 Rally": 40000,
   "Strada R5 Rally": 45000,
   "Rallye Special RX": 55000,
-  "Bizon Baja 4x4": 60000,
   "Lev 508 Kombi": 55000,
+  "Bizon Baja 4x4": 60000,
   "Vlk Grizzly 4x4": 70000,
   "Ronin GT-X": 120000,
   "Falke RS Rally Special": 140000,
   "Ronin GT-X Rally": 150000,
   "Rosso V8": 160000,
   "Toro V8": 180000,
+  "Raijin V10": 200000,
   "Toro V8 Rally": 210000,
   "Raijin V10 Widebody": 220000,
   "Baja Trophy Truck 7600 k (3D model)": 400000,
@@ -35,18 +35,20 @@
   {
    "id": "okruh_1",
    "t": 1,
-   "n": "Okruh · Úvodní závod",
-   "d": "3 kola na asfaltovém okruhu. Počítá se nejlepší platné kolo.",
+   "n": "Okruh · Souboj s Grizzly",
+   "d": "3 kola na okruhu proti Vlku Grizzly 4x4. Vyhraješ, když dojedeš do cíle dřív než on.",
    "map": "okruh",
    "mode": "race",
-   "kind": "lap",
+   "kind": "win",
    "laps": 3,
-   "par": [
-    62,
-    70
-   ],
    "reward": 6000,
-   "req": []
+   "req": [],
+   "rival": {
+    "key": "grizzly",
+    "name": "Vlk Grizzly 4x4",
+    "short": "Grizzly",
+    "paint": 3107642
+   }
   },
   {
    "id": "mesto_drag",
@@ -571,5 +573,8 @@
     ]
    ]
   }
+ },
+ "upPrice": {
+  "Raijin V10": 80000
  }
 }

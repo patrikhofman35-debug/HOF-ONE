@@ -8470,7 +8470,10 @@ var RIV=(function(){
     if(bd>625){const g=T.nearest(c.x,c.z);if(g>=0){bj=g;bd=T.nd*T.nd}}
     if(pre.closed){const dj=bj-c.j;if(dj<-M/2){c.laps++;onLap(c)}else if(dj>M/2)c.laps--}
     c.j=bj;c.abs=(c.laps*M+bj)*pre.ds;const yw=T.yaw[bj];c.lat=-((c.x-T.x[bj])*Math.sin(yw)+(c.z-T.z[bj])*Math.cos(yw));return Math.sqrt(bd)}
-  function onLap(c){const now=c.t;if(c.laps>=1){const lt=now-c.lapT0;c.lastLap=lt;if(c.bestLap==null||lt<c.bestLap)c.bestLap=lt;c.lapN++}c.lapT0=now}
+  function onLap(c){const now=c.t;if(c.laps>=1){const lt=now-c.lapT0;c.lastLap=lt;if(c.bestLap==null||lt<c.bestLap)c.bestLap=lt;c.lapN++}c.lapT0=now;if(Q.lapCb)try{Q.lapCb(c.laps)}catch(e){console.warn('rival lap',e)}}
+  // závod kariéry proti určenému soupeři (např. Okruh · Souboj s Grizzly): jiné auto na mapě, soupeř je zapnutý i když ho hráč vypnul, kola hlásí kariéře
+  function setRival(map,sp,cb){if(!Q.ev0)Q.ev0={map,sp:SPEC[map],on:Q.on};SPEC[map]=sp;Q.on=true;Q.lapCb=cb||null;if(MAPID===map)mapChanged()}
+  function clearRival(){const o=Q.ev0;if(!o)return;Q.ev0=null;Q.lapCb=null;SPEC[o.map]=o.sp;Q.on=o.on;if(MAPID===o.map)mapChanged();else refresh()}
   // where the player is on the track (for passing / not running into him) – read once per physics step off the player's pseudo-car
   function plState(){const pl=SOFT.A.pl,pre=Q.pre;if(!pl||!pl.steps||!pre||Q.plT===SOFT.T)return;Q.plT=SOFT.T;
     const T=pre.T,M=pre.M,j=T.nearest(pl.x,pl.z);
@@ -8695,6 +8698,7 @@ var RIV=(function(){
   function extMk(car,sp,W){const c=mkDrv(car,sp);if(sp.gk)c.gk=sp.gk;c.W=W;car.S.world=W;derive(c);return c}
   function setChase(on){on=!!on;if(on===Q.chase)return;Q.chase=on;if(on){SPEC.trial=POOL[0];Q.on=true}else delete SPEC.trial;Q.chEnd=false;Q.world=null;Q.id=null;ensureMap()}
   return{Q,R:Q,TUNE,SPEC,DIFS,DR,ext:{mk:extMk,plan:extPlan,brain,locate,putBack,sync,derive,rline},setChase,get chase(){return Q.chase},get on(){return Q.on},get state(){return Q.c},isActive,mapChanged,newRun,step,render,mini,sync:()=>{ui();syncBtn()},cycle,cycleCar,POOL,DR,rollCar,prep,brain,locate,ensurePre,mkDrv,derive,refresh,useCar,placeGrid,placeAt,gridSpot,smaxAt,recover,
+    setRival,clearRival,aiLaps:()=>Q.c?Q.c.laps:0,
     setOn(v){Q.on=!!v;save();if(Q.on)ensureCar();refresh()},setDif(d){Q.dif=clamp(d|0,0,2);save();Q.pre=null;ensurePre()}}})();
 
 // ---- speedtest.js ----
@@ -13788,7 +13792,7 @@ var MENU=(function(){
   M.mapReady=function(){if(HUB.load)hubLeave();if(M.open)render()};
   M.boot=function(){if(!M.shown){M.shown=true;M.show()}else render()};   // hlavní menu hned po startu, bez auta a bez mapy
   M.setPend=function(id){if(id&&id!==MAPID&&MAPN[id]){RC.pmap=id;render()}};
-  M.bootIdx=function(){const n=hofRenameCar(MS.car),i=n?GAR.list.findIndex(v=>v.builtin&&v.name===n):-1;M.applyOnReady=true;return i>=0?i:0};
+  M.bootIdx=function(){const n=hofRenameCar(MS.car),i=n?GAR.list.findIndex(v=>v.builtin&&v.name===n):-1,d=GAR.list.findIndex(v=>v.builtin&&v.name==='Lev 508 Kombi');M.applyOnReady=true;return i>=0?i:d>=0?d:0};
   M.setAsPlayer=function(on){ADM.asPlayer=!!on;MS.asPlayer=!!on;msave();if(on&&M.preset<0){M.preset=0;MS.preset=0;msave();applyPreset(0,true)}applyRole();render()};
   // ---------------- hlavní menu = zavřená mapa ----------------
   // Z mapy se do hlavního menu nevstupuje jako do překryvu: jízda, závod, mise i session se ukončí, mapa se přestane simulovat
@@ -13924,7 +13928,7 @@ var CAREER=(function(){
     sync();render()}
   // ---- pravidla (stejná jako na serveru) ----
   const price=car=>S.D&&S.D.cars?S.D.cars[car]:null;
-  const upCost=(car,lvl)=>Math.round(Math.max(S.D.upMin||3000,(price(car)||S.D.upBase||80000)*(S.D.upK||.06))*lvl/100)*100;
+  const upCost=(car,lvl)=>Math.round(Math.max(S.D.upMin||3000,((S.D.upPrice&&S.D.upPrice[car])||price(car)||S.D.upBase||80000)*(S.D.upK||.06))*lvl/100)*100;
   const owns=car=>adm()||!!(S.P&&S.P.cars.includes(car));
   const evDef=id=>S.D&&S.D.events.find(e=>e.id===id);
   const unlocked=e=>adm()||(e.req||[]).every(r=>S.P&&S.P.ev[r]&&S.P.ev[r].m);
@@ -13978,20 +13982,24 @@ var CAREER=(function(){
   function launch(id){const e=evDef(id);if(!e||!unlocked(e))return;const v=GAR.list[GAR.cur];S.ev={id,e,laps:0,best:null,t0:performance.now(),car:v&&v.name};S.res=null;hub(false);panel(false);
     try{if(typeof RADIO!=='undefined')RADIO.prime()}catch(x){}
     if(e.mode==='msr'){const go=()=>{try{MSR.start(e.msr,true)}catch(x){console.warn(x)}};try{MENU.enter('mesto')}catch(x){}if(MAPID!=='mesto'){setMap('mesto',true);setTimeout(go,900)}else go();hudSet();return}
+    try{if(typeof RIV!=='undefined'&&RIV.clearRival)RIV.clearRival();if(e.rival&&typeof RIV!=='undefined'&&RIV.setRival)RIV.setRival(e.map,e.rival,onRivalLap)}catch(x){console.warn('rival',x)}
     const go=()=>{MENU.launch(e.map,e.mode==='derby'?'free':e.mode);hudSet()};
     if(window.MP&&MP.active&&MP.active()&&MP.quit)Promise.resolve(MP.quit(false,true)).catch(()=>{}).then(go);else go()}
-  function done(t,win,ok){const ev=S.ev;if(!ev)return;S.ev=null;hudSet();const e=ev.e;
+  function done(t,win,ok){const ev=S.ev;if(!ev)return;S.ev=null;hudSet();const e=ev.e;try{if(e.rival&&typeof RIV!=='undefined'&&RIV.clearRival)setTimeout(()=>RIV.clearRival(),4000)}catch(x){}
     if(ok===false){result({e,fail:true});return}
     if(adm()){const m=medalOf(e,t,win);result({e,t,m,gain:0,adm:true});return}
     (async()=>{let r=null;try{if(S.src==='srv'){const j=await api('/res',{ev:e.id,t:+(t||0).toFixed(3),win:!!win});S.P=j.p;r={gain:j.gain,m:j.m}}else r=locRes(e,t,win)}catch(x){toast(x.message||'Výsledek se nepodařilo uložit');r={gain:0,m:medalOf(e,t,win)}}
       result(Object.assign({e,t},r));render()})()}
   // háčky ze hry
-  function onLap(tt,valid){const ev=S.ev;if(!ev||ev.e.kind!=='lap'||MAPID!==ev.e.map)return;ev.laps++;if(valid&&(ev.best==null||tt<ev.best))ev.best=tt;hudSet();
+  // souboj se soupeřem: vyhrává, kdo dřív ujede všechna kola
+  function onRivalLap(n){const ev=S.ev;if(!ev||!ev.e.rival||MAPID!==ev.e.map||!(ev.e.laps>0))return;if(n>=ev.e.laps&&ev.laps<ev.e.laps){toast('🏁 '+ev.e.rival.short+' dojel do cíle první – souboj prohraný');done(0,false,false)}}
+  function onLap(tt,valid){const ev=S.ev;if(ev&&ev.e.rival&&MAPID===ev.e.map){ev.laps++;hudSet();if(ev.laps>=ev.e.laps){const ai=typeof RIV!=='undefined'&&RIV.aiLaps?RIV.aiLaps():0,win=ai<ev.e.laps;toast(win?'🏆 Porazil jsi '+ev.e.rival.short+'!':'🏁 '+ev.e.rival.short+' byl v cíli dřív');done(0,win,win?undefined:false)}return}
+    if(!ev||ev.e.kind!=='lap'||MAPID!==ev.e.map)return;ev.laps++;if(valid&&(ev.best==null||tt<ev.best))ev.best=tt;hudSet();
     if(ev.laps>=ev.e.laps){if(ev.best!=null)done(ev.best,false);else done(0,false,false)}}
   function onRun(tt,valid){const ev=S.ev;if(!ev||ev.e.kind!=='run'||MAPID!==ev.e.map)return;if(valid)done(tt,false);else done(0,false,false)}
   function onMsr(id,ok,t){const ev=S.ev;if(!ev||ev.e.mode!=='msr'||ev.e.msr!==id)return;if(ok)done(t,false);else done(0,false,false)}
   function onWin(kind,win){const ev=S.ev;if(!ev||ev.e.kind!=='win')return;const m=ev.e.mode;if((kind==='derby'&&m==='derby')||(kind==='chase'&&m==='chase'&&ev.e.map==='trial')||(kind==='escape'&&m==='chase'&&ev.e.map==='pursuit')||(kind===m))done(0,!!win,win?undefined:false)}
-  function abort(){if(S.ev){S.ev=null;hudSet();toast('Závod kariéry zrušen')}}
+  function abort(){if(S.ev){S.ev=null;hudSet();toast('Závod kariéry zrušen')}try{if(typeof RIV!=='undefined'&&RIV.clearRival)RIV.clearRival()}catch(e){}}
   const fmt=t=>{if(!(t>0))return'–';const m=Math.floor(t/60),s=t-m*60;return(m?m+':':'')+(m&&s<10?'0':'')+s.toFixed(2).replace('.',',')};
   // ---- UI ----
   function ui(){if(S.mk)return;S.mk=1;const st=document.createElement('style');st.textContent=
@@ -14055,10 +14063,10 @@ var CAREER=(function(){
       '<div class="md">'+(MED[r.m]||'🏁')+'</div>'+(r.t>0?'<div class="t">'+fmt(r.t)+'</div>':'<div class="t">Splněno</div>')+'<div>'+(r.m?MEDN[r.m]:'')+'</div><div class="g">'+(r.adm?'admin – bez odměny':r.gain>0?'+ '+money(r.gain):'bez odměny')+'</div>')+
       '<div class="bts"><button data-a="again">Znovu</button><button class="g2" data-a="town">Do města</button></div>'}
   function hudSet(){ui();const h=$('crHud'),ev=S.ev;if(!ev){h.style.display='none';return}const e=ev.e;h.style.display='block';
-    h.textContent='🏁 '+e.n+(e.kind==='lap'?' · kolo '+Math.min(e.laps,ev.laps+1)+'/'+e.laps+(ev.best?' · nejlepší '+fmt(ev.best):''):'')+(e.par&&e.kind!=='win'?' · 🥇 '+fmt(e.par[0]):'')}
+    h.textContent='🏁 '+e.n+(e.kind==='lap'||e.rival?' · kolo '+Math.min(e.laps,ev.laps+1)+'/'+e.laps+(ev.best?' · nejlepší '+fmt(ev.best):''):'')+(e.rival?' · porazit '+e.rival.short:'')+(e.par&&e.kind!=='win'?' · 🥇 '+fmt(e.par[0]):'')}
   // hlavní nabídka: peníze, garáž / autosalon / dílna, „Hrát“ → první závod nebo město
   function renderHome(){const m=$('hbMoney');if(m)m.textContent=adm()?'Admin · vše odemčené':S.P?money(S.P.money)+' · '+Object.values(S.P.ev||{}).filter(x=>x.m).length+' / '+((S.D&&S.D.events.length)||0)+' závodů':'';
-    const pt=$('mmPlayT'),ps=$('mmPlaySub');if(pt&&!adm()&&S.P){const first=!(S.P.ev.okruh_1&&S.P.ev.okruh_1.m);pt.textContent=first?'Hrát: první závod':'Hrát sám ve městě';if(ps){ps.textContent=first?'Okruh · Raijin V10 · pak tě čeká město':'Race Hub, dílna, srazy na střeše';ps.style.display=''}}}
+    const pt=$('mmPlayT'),ps=$('mmPlaySub');if(pt&&!adm()&&S.P){const first=!(S.P.ev.okruh_1&&S.P.ev.okruh_1.m);pt.textContent=first?'Hrát: první závod':'Hrát sám ve městě';if(ps){ps.textContent=first?'Okruh · '+S.D.start.car+(((evDef('okruh_1')||{}).rival)?' vs. '+evDef('okruh_1').rival.short:'')+' · pak tě čeká město':'Race Hub, dílna, srazy na střeše';ps.style.display=''}}}
   function play(){const first=!adm()&&S.P&&!(S.P.ev.okruh_1&&S.P.ev.okruh_1.m);if(first){const i=GAR.list.findIndex(x=>x.name===S.D.start.car);if(i>=0&&i!==GAR.cur)try{if(R)selectVehicle(i);else GAR.cur=i}catch(e){}launch('okruh_1');return true}
     try{MENU.launch('mesto','free')}catch(e){try{MENU.hide()}catch(x){}if(MAPID!=='mesto')setMap('mesto',true)}return true}
   // vjezd do budovy ve městě: Race Hub (výběr závodů) / Dílna – zastav v kruhu uvnitř
