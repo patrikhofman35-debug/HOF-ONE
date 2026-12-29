@@ -11,7 +11,7 @@
   const HT = { 5: 'Rodinný / bytový dům', 6: 'Veřejná budova', 7: 'Garáž / hala' }, HCOL = { 5: '#d8c6a6', 6: '#cfa3a0', 7: '#9aa2ac' };
   const CK = { road: 'roads', farm: 'farm', house: 'houses', obj: 'objs', mbr: 'mbr', park: 'park', fen: 'fen', ford: 'ford', wat: 'wat' };
   const KN = { road: 'Silnice', farm: 'Polní cesta', house: 'Dům', obj: 'Objekt', mbr: 'Most', park: 'Parkoviště', fen: 'Plot', ford: 'Brod', wat: 'Voda' };
-  const FARMN = { p: 'Polní cesta', o: 'Šotolinová cesta' }, FARMC = { p: '#9a7444', o: '#b8a27a' };
+  const FARMN = { p: 'Polní cesta', o: 'Šotolinová cesta', m: 'Bahenní cesta' }, FARMC = { p: '#9a7444', o: '#b8a27a', m: '#5b3d22' };
   const TMODE = [['up', '⬆ Zvednout'], ['down', '⬇ Snížit'], ['flat', '▬ Srovnat'], ['smooth', '≈ Vyhladit'], ['paint', '🎨 Povrch'], ['ford', '🟤 Brod']];
   const hexs = n => '#' + n.toString(16).padStart(6, '0');
   let dpr = 1, W = 0, H = 0;
@@ -36,7 +36,7 @@
 
   // ---------------------------------------------------------------- historie (zpět / znovu); terén a povrch jako rozdíly
   const clone = (col, a) => a == null ? null : col === 'roads' ? Object.assign({ cls: a.cls, sw: a.sw, z19: a.z19, S: a.S.map(p => p.slice()) }, a.bv ? { bv: JSON.parse(JSON.stringify(a.bv)) } : {})
-    : col === 'farm' ? Object.assign({ t: a.t, S: a.S.map(p => p.slice()) }, a.P0 ? { P0: a.P0 } : {}) : JSON.parse(JSON.stringify(a));
+    : col === 'farm' ? Object.assign({ t: a.t, S: a.S.map(p => p.slice()) }, a.P0 ? { P0: a.P0 } : {}, a.o ? { o: Object.assign({}, a.o) } : {}) : JSON.parse(JSON.stringify(a));
   function commit(ch) { if (!ch.length) return; S.hist.push(ch); if (S.hist.length > 80) S.hist.shift(); S.fut = []; setDirty(); if (S.m3) S.m3.changed(ch) }
   function applyCh(ch, dir) {
     const L = dir < 0 ? ch.slice().reverse() : ch;
@@ -123,7 +123,7 @@
   function selChanged(prev, p) { if (!S.ph) return; const same = prev && p && prev.k === p.k && prev.i === p.i; if (same) return;
     if (p) { if (S.sh === 'min') setSheet('mid'); const c = selCenter(p); if (c) ensureVisible(c[0], c[1]) } else setSheet('min') }
   function splitRoadAt(s) { const col = CK[s.k], E = S.E, r = E[col][s.i]; if (!r || s.v == null || s.v <= 0 || s.v >= r.S.length - 1) return; const a = r.S.slice(0, s.v + 1), b = r.S.slice(s.v), c = modBegin(col, s.i); r.S = a; delete r.P0; r._d = null; const ch = [modEnd(c)];
-    E[col].push(col === 'roads' ? Object.assign({ cls: r.cls, sw: r.sw, z19: r.z19, S: b }, r.bv ? { bv: JSON.parse(JSON.stringify(r.bv)) } : {}) : { t: r.t, S: b }); ch.push({ col, i: E[col].length - 1, op: 'add', after: clone(col, E[col][E[col].length - 1]) }); commit(ch); S.sel = { k: s.k, i: s.i }; panel(); draw(); toast((s.k === 'farm' ? 'Cesta' : 'Silnice') + ' rozdělená na dvě.') }
+    E[col].push(col === 'roads' ? Object.assign({ cls: r.cls, sw: r.sw, z19: r.z19, S: b }, r.bv ? { bv: JSON.parse(JSON.stringify(r.bv)) } : {}) : Object.assign({ t: r.t, S: b }, r.o ? { o: Object.assign({}, r.o) } : {})); ch.push({ col, i: E[col].length - 1, op: 'add', after: clone(col, E[col][E[col].length - 1]) }); commit(ch); S.sel = { k: s.k, i: s.i }; panel(); draw(); toast((s.k === 'farm' ? 'Cesta' : 'Silnice') + ' rozdělená na dvě.') }
   function dupSel() { const s = S.sel, E = S.E; if (!s) return;
     if (s.k === 'house' && E.houses[s.i]) { const b = E.houses[s.i], o = 8, i = addEnt('houses', MB.house(S.hs, movePts(b[9], o, o), { t: b[0], rt: b[1], floors: MB.floorsOf(b, S.hs), wc: b[5], rc: b[6], holes: (b[10] || []).map(h => movePts(h, o, o)), pre: b[11] })); S.sel = { k: 'house', i }; panel(); draw(); toast('Kopie domu je o 8 m vedle – přetáhni ji na místo.') }
     else if (s.k === 'obj' && E.objs[s.i]) { const q = E.objs[s.i].slice(); q[1] += 4; const i = addEnt('objs', q); S.sel = { k: 'obj', i }; panel(); draw() }
@@ -196,7 +196,7 @@
         ctx.fillStyle = '#f2d26b'; for (const l of lay.lamps) { ctx.beginPath(); ctx.arc(l[0], l[1], Math.max(.35, 2.5 * px), 0, 7); ctx.fill() } }
       if (k > 1.3) { ctx.fillStyle = '#e9eef5'; ctx.font = 'bold ' + Math.min(p[4] * .5, 22 * px) + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('P', p[0], p[1]) } });
     // polní cesty
-    if (L.roads) { ctx.setLineDash([6, 4]); E.farm.forEach((f, i) => { const P = dens(f); ctx.strokeStyle = isSel('farm', i) ? '#27e0d0' : FARMC[f.t] || FARMC.p; ctx.lineWidth = f.t === 'o' ? 4.8 : 4; polyPath(P); ctx.stroke() }); ctx.setLineDash([]) }
+    if (L.roads) { ctx.setLineDash([6, 4]); E.farm.forEach((f, i) => { const P = dens(f); ctx.strokeStyle = isSel('farm', i) ? '#27e0d0' : FARMC[f.t] || FARMC.p; ctx.lineWidth = 2 * MB.fhw(f); polyPath(P); ctx.stroke() }); ctx.setLineDash([]) }
     // chráněná místa (dům tvůrce, parkovací dům, Race Hub, Dílna, Autosalon, letiště)
     if (L.sites) { ctx.strokeStyle = 'rgba(39,224,208,.7)'; ctx.lineWidth = 1.5 * px; ctx.setLineDash([8 * px, 6 * px]);
       const Hm = D.home; if (Hm) { const w = (u, v) => [Hm.ox + Hm.dx * u + Hm.nx * v, Hm.oz + Hm.dz * u + Hm.nz * v]; polyPath([w(-27.5, -.5), w(27.5, -.5), w(27.5, 48.5), w(-27.5, 48.5)], true); ctx.stroke() }
@@ -251,7 +251,7 @@
     if (so && sel.k === 'mbr') { hnd(so[0], so[1]); hnd(so[2], so[3]) }
     // rozkreslené
     const dr = S.draw;
-    if (dr && dr.k === 'road' && dr.P.length) { const fm = typeof S.rcls === 'string', C = fm ? { col: FARMC[S.rcls], hw: S.rcls === 'o' ? 2.4 : 2 } : MB.CLS[S.rcls], P = dr.P.concat(S.mouse ? [S.snap ? [S.snap[0], S.snap[1]] : S.mouse] : []); ctx.globalAlpha = .75; ctx.strokeStyle = C.col; ctx.lineWidth = 2 * C.hw; polyPath(P); ctx.stroke(); ctx.globalAlpha = 1; P.forEach(p => hnd(p[0], p[1])) }
+    if (dr && dr.k === 'road' && dr.P.length) { const fm = typeof S.rcls === 'string', C = fm ? { col: FARMC[S.rcls], hw: MB.fhw({ t: S.rcls }) } : MB.CLS[S.rcls], P = dr.P.concat(S.mouse ? [S.snap ? [S.snap[0], S.snap[1]] : S.mouse] : []); ctx.globalAlpha = .75; ctx.strokeStyle = C.col; ctx.lineWidth = 2 * C.hw; polyPath(P); ctx.stroke(); ctx.globalAlpha = 1; P.forEach(p => hnd(p[0], p[1])) }
     if (dr && dr.k === 'fen' && dr.P.length) { const P = dr.P.concat(S.mouse ? [S.snap ? [S.snap[0], S.snap[1]] : S.mouse] : []); ctx.strokeStyle = (MB.FEN[S.fst] || MB.FEN[0]).col; ctx.lineWidth = Math.max(.5, 3 * px); polyPath(P); ctx.stroke(); P.forEach(p => hnd(p[0], p[1])) }
     if (dr && dr.k === 'wat' && dr.P.length) { const P = dr.P.concat(S.mouse ? [S.snap ? [S.snap[0], S.snap[1]] : S.mouse] : []); ctx.globalAlpha = .75; ctx.strokeStyle = (MB.WAT[dr.t] || MB.WAT.r).col; ctx.lineWidth = Math.max(2 * wNew(), 2 * px); polyPath(P); ctx.stroke(); ctx.globalAlpha = 1; dr.P.forEach(p => hnd(p[0], p[1])) }
     if (dr && dr.k === 'wpoly' && dr.P.length) { const P = dr.P.concat(S.mouse ? [S.mouse] : []); ctx.fillStyle = 'rgba(63,134,201,.55)'; ctx.strokeStyle = '#27e0d0'; ctx.lineWidth = 2 * px; polyPath(P, true); ctx.fill(); ctx.stroke(); dr.P.forEach((p, q) => hnd(p[0], p[1], q === 0 && dr.P.length >= 3)) }
@@ -282,7 +282,7 @@
     for (let i = E.mbr.length - 1; i >= 0; i--) { const b = E.mbr[i]; if (segD(x, z, b[0], b[1], b[2], b[3])[0] < Math.max(5, 6 * px)) return { k: 'mbr', i } }
     if (S.lay.fence) for (let i = E.fen.length - 1; i >= 0; i--) { const P = E.fen[i][2]; for (let q = 0; q + 3 < P.length; q += 2)if (segD(x, z, P[q], P[q + 1], P[q + 2], P[q + 3])[0] < Math.max(1.2, 7 * px)) return { k: 'fen', i } }
     if (S.lay.roads) { let best = null; E.roads.forEach((r, i) => { const P = dens(r), hw = Math.max(MB.rhw(r), 5 * px); for (let j = 0; j < P.length - 1; j++) { const d = segD(x, z, P[j][0], P[j][1], P[j + 1][0], P[j + 1][1])[0]; if (d < hw && (!best || d < best[0])) best = [d, i] } }); if (best) return { k: 'road', i: best[1] };
-      E.farm.forEach((r, i) => { const P = dens(r), hw = Math.max(r.t === 'o' ? 2.4 : 2, 5 * px); for (let j = 0; j < P.length - 1; j++) { const d = segD(x, z, P[j][0], P[j][1], P[j + 1][0], P[j + 1][1])[0]; if (d < hw && (!best || d < best[0])) best = [d, i] } }); if (best) return { k: 'farm', i: best[1] } }
+      E.farm.forEach((r, i) => { const P = dens(r), hw = Math.max(MB.fhw(r), 5 * px); for (let j = 0; j < P.length - 1; j++) { const d = segD(x, z, P[j][0], P[j][1], P[j + 1][0], P[j + 1][1])[0]; if (d < hw && (!best || d < best[0])) best = [d, i] } }); if (best) return { k: 'farm', i: best[1] } }
     for (let i = E.ford.length - 1; i >= 0; i--) if (MB.fordE(E.ford[i], x, z) < 1.3) return { k: 'ford', i };
     if (S.lay.park) for (let i = E.park.length - 1; i >= 0; i--) { const p = E.park[i], l = MB.parkL(p, x, z); if (Math.abs(l[0]) < p[3] / 2 && Math.abs(l[1]) < p[4] / 2) return { k: 'park', i } }
     if (S.lay.river) for (let i = E.wat.length - 1; i >= 0; i--) { const w = E.wat[i]; if (w.t === 'l') { if (w.S && w.S.length >= 3 && MB.inPoly(x, z, w.S.flat())) return { k: 'wat', i }; continue }
@@ -309,7 +309,7 @@
     return best }
   // nejbližší silnice / cesta: směr a šířka (zarovnání domů, parkovišť a brodů)
   function nearRoad(x, z, R, onlyFarm) { let best = null;
-    for (const col of onlyFarm ? ['farm', 'roads'] : ['roads', 'farm']) { S.E[col].forEach(r => { const P = dens(r), hw = col === 'roads' ? MB.rhw(r) + (r.sw ? MB.rsw(r) : 0) : (r.t === 'o' ? 2.4 : 2); for (let j = 0; j < P.length - 1; j++) { const s = segD(x, z, P[j][0], P[j][1], P[j + 1][0], P[j + 1][1]); if (s[0] < R && (!best || s[0] < best.d)) { const L = Math.hypot(P[j + 1][0] - P[j][0], P[j + 1][1] - P[j][1]) || 1; best = { d: s[0], px: s[2], pz: s[3], tx: (P[j + 1][0] - P[j][0]) / L, tz: (P[j + 1][1] - P[j][1]) / L, hw, col } } } }); if (onlyFarm && best) break }
+    for (const col of onlyFarm ? ['farm', 'roads'] : ['roads', 'farm']) { S.E[col].forEach(r => { const P = dens(r), hw = col === 'roads' ? MB.rhw(r) + (r.sw ? MB.rsw(r) : 0) : MB.fhw(r); for (let j = 0; j < P.length - 1; j++) { const s = segD(x, z, P[j][0], P[j][1], P[j + 1][0], P[j + 1][1]); if (s[0] < R && (!best || s[0] < best.d)) { const L = Math.hypot(P[j + 1][0] - P[j][0], P[j + 1][1] - P[j][1]) || 1; best = { d: s[0], px: s[2], pz: s[3], tx: (P[j + 1][0] - P[j][0]) / L, tz: (P[j + 1][1] - P[j][1]) / L, hw, col } } } }); if (onlyFarm && best) break }
     return best }
   function placeAlong(x, z, half) { const nr = nearRoad(x, z, 45); if (!nr) return { x, z, a: 0 }; const a = Math.atan2(nr.tz, nr.tx), nx = -nr.tz, nz = nr.tx, o = (x - nr.px) * nx + (z - nr.pz) * nz, side = o < 0 ? -1 : 1, need = nr.hw + 2.5 + half;
     if (Math.abs(o) >= need) return { x, z, a }; return { x: nr.px + nx * side * need, z: nr.pz + nz * side * need, a } }
@@ -511,7 +511,7 @@
   //  · existující cesta leží celá pod novou (třeba silnice po mostě) → nová ji nahradí,
   //  · jinak se souběžný úsek z nové cesty vystřihne a konce se přichytí na osu té cesty → napojí se v křižovatce.
   // Silnice se kvůli polní cestě nestříhá (polní cestu celou pod sebou jen nahradí); polní cesta se stříhá i o silnice.
-  const lineHw = (col, r) => col === 'roads' ? MB.rhw(r) : (r.t === 'o' ? 2.4 : 2);
+  const lineHw = (col, r) => col === 'roads' ? MB.rhw(r) : MB.fhw(r);
   function lineMerge(P, col, hwN) {
     const E = S.E, sP = [0]; for (let i = 1; i < P.length; i++)sP.push(sP[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
     const L = sP[sP.length - 1], out = { pieces: [], del: [], cut: 0 }; if (L < 1) { out.pieces.push(P); return out }
@@ -557,7 +557,7 @@
     return { idx, msg: m.join(' '), mg } }
   function finishRoad() { const P = S.draw.P; S.draw = null; if (P.length < 2 || MB.len(P) < 4) { toast('Cesta musí mít aspoň 4 m.'); draw(); return }
     const fm = typeof S.rcls === 'string', col = fm ? 'farm' : 'roads', k = fm ? 'farm' : 'road', mk = Q => fm ? { t: S.rcls, S: Q } : { cls: S.rcls, sw: S.rsw && S.rcls < 3, z19: false, S: Q };
-    const ch = [], r = lineAdd(P, col, mk, fm ? (S.rcls === 'o' ? 2.4 : 2) : (MB.CLS[S.rcls] || MB.CLS[2]).hw, ch);
+    const ch = [], r = lineAdd(P, col, mk, fm ? MB.fhw({ t: S.rcls }) : (MB.CLS[S.rcls] || MB.CLS[2]).hw, ch);
     if (!r.idx.length) { S.sel = null; panel(); draw(); toast('Celá vede po existující cestě – nic nového se nepřidalo.', 4000); return }
     commit(ch); S.sel = { k, i: r.idx[0] }; panel(); if (S.ph) { setSheet('mid'); const c = selCenter(S.sel); if (c) ensureVisible(c[0], c[1]) } draw();
     toast((fm ? FARMN[S.rcls] + ' přidána' + (r.idx.length > 1 ? ' (' + r.idx.length + ' kusy)' : '') + '.' : 'Silnice přidána' + (r.idx.length > 1 ? ' (' + r.idx.length + ' kusy)' : '') + '. Konce přichycené na jinou silnici tvoří křižovatku.') + (r.msg ? ' ' + r.msg : ''), r.msg ? 6500 : 2600) }
@@ -643,7 +643,15 @@
       if (s.v != null && s.v > 0 && s.v < r.S.length - 1) P.append(btn('✂ Rozdělit silnici v bodě', () => splitRoadAt(s)));
       P.append(btn('🗑 Smazat silnici', () => delSel())); return }
     if (o && s.k === 'farm') { const r = o;
-      P.append(h('h2', '🌾 ' + (FARMN[r.t] || 'Polní cesta')), row('Druh', seg([['p', 'Polní (hlína)'], ['o', 'Šotolina']], r.t, v => chg('farm', s.i, r => { r.t = v }))), row('Šířka', r.t === 'o' ? '4,8 m' : '4 m'), row('Délka', MB.len(dens(r)).toFixed(0) + ' m'), row('Body', String(r.S.length)));
+      const fo = MB.fo(r), so = (k, v) => { r.o = Object.assign({}, r.o, { [k]: v }); const q = MB.foSave(r.t, r.o); if (q) r.o = q; else delete r.o; delete r._d };
+      const pc = v => Math.round(v * 100) + ' %', fm = v => v.toFixed(1).replace('.', ',') + ' m';
+      P.append(h('h2', (r.t === 'm' ? '🟤 ' : '🌾 ') + (FARMN[r.t] || 'Polní cesta')), row('Druh', seg([['p', 'Polní'], ['o', 'Šotolina'], ['m', 'Bahenní']], r.t, v => chg('farm', s.i, r => { const w = r.o && r.o.w; r.t = v; if (r.o) { const q = MB.foSave(v, w != null ? { w } : null); if (q) r.o = q; else delete r.o } }))));
+      P.append(rng('Šířka', 2.5, 8, .1, () => fo.w, v => so('w', v), fm, 'farm', s.i));
+      if (r.t !== 'm') P.append(chk('Tráva uprostřed', fo.g, v => chg('farm', s.i, () => so('g', v ? 1 : 0))));
+      if (r.t === 'm') P.append(row('Hloubka bláta', seg([[1, 'Mělké'], [2, 'Střední'], [3, 'Hluboké']], fo.d, v => chg('farm', s.i, () => so('d', v)))),
+        h('div', ['', 'Mělké – projede každé auto, jen to hází bláto.', 'Střední – osobák se brodí pomalu, z místa se může zahrabat.', 'Hluboké – slabší auto zapadne, chce to terénní auto s náhonem 4×4.'][fo.d], 'hint'));
+      P.append(rng('Vyjeté koleje', 0, 1, .05, () => fo.r, v => so('r', v), pc, 'farm', s.i), rng('Hrboly a výmoly', 0, 1, .05, () => fo.b, v => so('b', v), pc, 'farm', s.i), rng('Louže', 0, 1, .05, () => fo.l, v => so('l', v), pc, 'farm', s.i));
+      P.append(row('Délka', MB.len(dens(r)).toFixed(0) + ' m'), row('Body', String(r.S.length)));
       P.append(h('div', hx('Body táhni myší, kruhový bod mezi nimi přidá nový, <kbd>Delete</kbd> smaže vybraný bod. Bahenní brod přidáš nástrojem ⛰ Terén → Brod.', 'Body táhni prstem, tažením kruhového bodu přidáš nový. Bahenní brod přidáš nástrojem ⛰ Terén → 🟤 Brod.'), 'hint'));
       if (s.v != null && s.v > 0 && s.v < r.S.length - 1) P.append(btn('✂ Rozdělit cestu v bodě', () => splitRoadAt(s)));
       P.append(btn('🗑 Smazat cestu', () => delSel())); return }
@@ -731,10 +739,10 @@
       P.append(h('div', 'Kaluž s měkkým blátem a kalnou vodou. Polní cesta se v brodu přeruší, auto tu zapadá a cáká. Táhni brod pro přesun, kruhový úchyt ho otočí.', 'hint'), (S.m3 ? '' : btn('🧊 Upravit ve 3D', () => open3D(selCenter(s)))), btn('🗑 Smazat brod', () => delSel())); return }
     // nástroje
     const t = S.tool;
-    if (t === 'road') { P.append(h('h2', '🛣 Nová silnice / cesta'), row('Druh', seg([[1, '1. třída'], [2, 'Vedlejší'], [3, 'Ulička'], ['p', 'Polní cesta'], ['o', 'Šotolina']], S.rcls, v => { S.rcls = v; panel() })));
+    if (t === 'road') { P.append(h('h2', '🛣 Nová silnice / cesta'), row('Druh', seg([[1, '1. třída'], [2, 'Vedlejší'], [3, 'Ulička'], ['p', 'Polní cesta'], ['o', 'Šotolina'], ['m', 'Bahenní cesta']], S.rcls, v => { S.rcls = v; panel() })));
       if (typeof S.rcls === 'number') { const cb = h('input'); cb.type = 'checkbox'; cb.checked = S.rsw && S.rcls < 3; cb.disabled = S.rcls === 3; cb.onchange = () => { S.rsw = cb.checked }; P.append(row('Chodníky', cb)) }
       P.append(h('div', hx('Klikáním přidávej body, dvojklik nebo <kbd>Enter</kbd> cestu dokončí, <kbd>Esc</kbd> zruší. Body se přichytí na osu nebo konec jiné silnice (tyrkysový kroužek) a vznikne křižovatka. Křižovatka vznikne i tam, kde cesta jinou silnici přejde (pod vyvýšeným mostem ne). Úsek nakreslený po existující cestě (třeba po mostě) se nezdvojí, nová cesta se na ni napojí. Rohy se samy zaoblí. Přes řeku vznikne most sám.', 'Ťukáním přidávej body, dole ✓ Hotovo cestu dokončí, ↶ Bod vrátí poslední bod, ✕ zruší. Body se přichytí na osu nebo konec jiné silnice (tyrkysový kroužek) a vznikne křižovatka, stejně jako tam, kde cesta jinou silnici přejde. Úsek po existující cestě (třeba po mostě) se nezdvojí, nová cesta se na ni napojí. Rohy se samy zaoblí, přes řeku vznikne most sám. Mapu posouváš tažením jedním prstem, přibližuješ dvěma.'), 'hint'));
-      P.append(h('h3', 'Druhy'), h('div', [1, 2, 3].map(k => `<div class="row"><i style="display:inline-block;width:28px;height:10px;border-radius:3px;background:${MB.CLS[k].col}"></i> ${MB.CLS[k].name} – ${(2 * MB.CLS[k].hw).toFixed(1)} m${MB.CLS[k].sw ? ', chodníky ' + MB.CLS[k].sw + ' m' : ''}</div>`).join('') + `<div class="row"><i style="display:inline-block;width:28px;height:10px;border-radius:3px;background:${FARMC.p}"></i> Polní cesta (hlína) – 4 m</div><div class="row"><i style="display:inline-block;width:28px;height:10px;border-radius:3px;background:${FARMC.o}"></i> Šotolinová cesta – 4,8 m</div>`, 'hint')); return }
+      P.append(h('h3', 'Druhy'), h('div', [1, 2, 3].map(k => `<div class="row"><i style="display:inline-block;width:28px;height:10px;border-radius:3px;background:${MB.CLS[k].col}"></i> ${MB.CLS[k].name} – ${(2 * MB.CLS[k].hw).toFixed(1)} m${MB.CLS[k].sw ? ', chodníky ' + MB.CLS[k].sw + ' m' : ''}</div>`).join('') + `<div class="row"><i style="display:inline-block;width:28px;height:10px;border-radius:3px;background:${FARMC.p}"></i> Polní cesta (hlína) – 4 m</div><div class="row"><i style="display:inline-block;width:28px;height:10px;border-radius:3px;background:${FARMC.o}"></i> Šotolinová cesta – 4,8 m</div><div class="row"><i style="display:inline-block;width:28px;height:10px;border-radius:3px;background:${FARMC.m}"></i> Bahenní cesta – 5 m, hloubka bláta mělké / střední / hluboké</div><div class="row" style="color:var(--mu)">Šířku, vyjeté koleje, trávu uprostřed, hrboly, louže a hloubku bláta nastavíš u každé cesty zvlášť po kliknutí na ni.</div>`, 'hint')); return }
     if (t === 'bridge') { P.append(h('h2', '🌉 Most'), h('div', (S.ph ? 'Ťukni' : 'Klikni') + ' na začátek mostu a pak na konec – nejlépe na osu silnice (přichytí se). Když po ose mostu ještě nevede silnice, doplní se. Když most přechází jinou silnici, udělá se z něj nadjezd (paluba 6,5 m nad terénem, náběhy z obou stran). Výšku, náběhy a styl pak upravíš v panelu mostu.<br><br>Přes řeku Stěnavu vznikají mosty samy.', 'hint')); return }
     if (t === 'house') { P.append(h('h2', '🏠 Nový dům'));
       const g = h('div', null, 'pal'); for (const k in MB.PRE) { const q = MB.PRE[k], b = h('button', `${q.ic} ${q.n}<small style="display:block;color:var(--mu);font-size:11.5px">${q.L} × ${q.W} m · ${q.d}</small>`); if (S.hmode === k) b.className = 'on'; b.onclick = () => { S.hmode = k; S.draw = null; panel() }; g.appendChild(b) }

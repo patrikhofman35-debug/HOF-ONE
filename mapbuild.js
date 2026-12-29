@@ -11,6 +11,39 @@
     3: { hw: 2.0, sw: 0, name: 'Městská ulička', col: '#b9b4aa' }
   };
   // bulvár / kruhový objezd: silnice s vlastní šířkou (bv {hw, sw, med, he, se, t0, t1, rb}) – med = polovina středního pásu, he/se = šířka na koncích, t0/t1 = délka náběhu na začátku/konci, rb = okruh kruhového objezdu (bez osy)
+  // polní, šotolinové a bahenní cesty: výchozí nastavení (w = šířka m, g = tráva uprostřed, r = koleje, b = hrboly a výmoly, l = louže, d = hloubka bláta 1–3);
+  // e.o = nastavení konkrétní cesty z editoru (chybějící hodnota = výchozí). Tvar povrchu (MB.farmProf) sdílí hra, editor i 3D náhled.
+  MB.FARM = {
+    p: { n: 'Polní cesta', col: '#9a7444', w: 4, g: 1, r: .5, b: .4, l: .3, d: 0, code: 1 },
+    o: { n: 'Šotolinová cesta', col: '#b8a27a', w: 4.8, g: 0, r: .25, b: .3, l: .1, d: 0, code: 2 },
+    m: { n: 'Bahenní cesta', col: '#5b3d22', w: 5, g: 0, r: .6, b: .3, l: .5, d: 2, code: 4 }
+  };
+  MB.MUDD = [0, .22, .45, .75];   // hloubka bláta: mělké, střední, hluboké (jako bahenní trasa – slabší auto zapadne)
+  MB.ftype = t => MB.FARM[t] ? t : 'p';
+  MB.fo = e => { const t = MB.ftype(e && e.t), d = MB.FARM[t], o = (e && e.o) || {}, nm = (v, a, b, def) => { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : def };
+    return { t, w: nm(o.w, 2.5, 8, d.w), g: o.g == null ? d.g : o.g ? 1 : 0, r: nm(o.r, 0, 1, d.r), b: nm(o.b, 0, 1, d.b), l: nm(o.l, 0, 1, d.l), d: t === 'm' ? Math.round(nm(o.d, 1, 3, d.d)) : 0 } };
+  MB.fhw = e => MB.fo(e).w / 2;
+  // jen hodnoty, které se liší od výchozích (do uložených dat)
+  MB.foSave = (t, o) => { const d = MB.FARM[MB.ftype(t)], r = {}; if (!o) return null; for (const k of ['w', 'g', 'r', 'b', 'l', 'd']) if (o[k] != null && Math.abs(+o[k] - d[k]) > 1e-3) r[k] = Math.round(+o[k] * 100) / 100; return Object.keys(r).length ? r : null };
+  // hodnotový šum 0..1 (stejný v editoru i ve hře)
+  { const hh = (i, j) => { let n = (i * 374761393 + j * 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296 };
+    MB.vn = (x, z) => { const i = Math.floor(x), j = Math.floor(z), fx = x - i, fz = z - j, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz); return hh(i, j) * (1 - u) * (1 - v) + hh(i + 1, j) * u * (1 - v) + hh(i, j + 1) * (1 - u) * v + hh(i + 1, j + 1) * u * v } }
+  // tvar povrchu cesty v bodě: o = MB.fo(…), n = vzdálenost od osy (se znaménkem), x, z = poloha, fl = rovina (0 = svah, 1 = rovina – louže jen na rovině)
+  // out.dh = posun povrchu (m, záporný = níž), out.md = hloubka bláta (jako RM ve hře), out.wl = hladina louže pod základní úrovní cesty (m; −1 = bez louže), out.ef = 1 na cestě, 0 za okrajem, out.rut = koleje 0..1
+  MB.farmProf = (o, n, x, z, fl, out) => { out = out || {};
+    const hw = o.w / 2, an = n < 0 ? -n : n, sm = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t) }, ef = 1 - sm((an - hw + .3) / .6);
+    if (ef <= 0) { out.dh = 0; out.md = 0; out.wl = -1; out.ef = 0; out.rut = 0; return out }
+    const tc = Math.min(.82, hw * .38), rq = (an - tc) / .3, rut = Math.exp(-rq * rq), rk = o.t === 'o' ? .04 : o.t === 'm' ? .09 : .07;
+    let dh = -o.r * rk * rut;
+    if (o.g) { const q = n / .42; dh += .028 * (.4 + o.r) * Math.exp(-q * q) }   // pruh uprostřed (s trávou) je o pár cm výš než koleje
+    dh += o.b * (.05 * (MB.vn(x * .33, z * .33) - .5) + .022 * (MB.vn(x * 1.05 + 17, z * 1.05 + 3) - .5));   // vlny a hrboly
+    const ph = MB.vn(x * .45 + 31, z * .45 + 11), th = .96 - .09 * o.b - .05 * o.l;   // výmoly: řídké jámy, nejvíc v kolejích
+    if (ph > th && an < hw - .3) dh -= sm((ph - th) / .035) * (.05 + .05 * o.b) * (.55 + .45 * rut);
+    dh *= ef;
+    let md = 0; if (o.t === 'm') md = (MB.MUDD[o.d] || MB.MUDD[2]) * (.72 + .56 * MB.vn(x * .19 + 5, z * .19 + 9)) * sm((hw + .25 - an) / 1.1) + .22 * o.r * rut * ef;
+    const pz = MB.vn(x * .085 + 3, z * .085 + 71), pth = 1 - .5 * o.l;
+    out.wl = fl > .2 && o.l > 0 && pz > pth && an < hw - .1 ? (o.t === 'm' ? .03 : .012) + .02 * (1 - sm((pz - pth) / .1)) : -1;
+    out.dh = dh; out.md = md; out.ef = ef; out.rut = rut; return out };
   MB.rhw = r => (r && r.bv && r.bv.hw) || (MB.CLS[r.cls] || MB.CLS[2]).hw;
   MB.rsw = r => (r && r.bv && r.bv.sw != null) ? r.bv.sw : (MB.CLS[r.cls] || MB.CLS[2]).sw;
   // objekty, které jde v editoru přidat (typ → název, kolize [polovina šířky, polovina hloubky, výška] nebo null)
@@ -300,7 +333,8 @@
   MB.toEdit = function (D) {
     const E = { roads: [], houses: D.b, objs: [], mbr: (D.mbr || []).map(MB.mbrN), farm: [], park: (D.park || []).map(p => p.slice(0, 7)), fen: D.fen ? D.fen.map(f => [f[0], f[1], f[2].slice()]) : MB.defFen(D), ford: (D.ford || []).map(f => f.slice(0, 6)), pnt: MB.pntDecode(D) };
     for (const f of D.farm || []) { const P = []; for (let i = 0; i < f[1].length; i += 3)P.push([f[1][i], f[1][i + 1]]); if (P.length < 2) continue;
-      if (f[2] && f[2].length >= 4) { const S = []; for (let i = 0; i < f[2].length; i += 2)S.push([f[2][i], f[2][i + 1]]); E.farm.push({ t: f[0], S }) } else E.farm.push({ t: f[0], S: MB.dp(P, .3), P0: P }) }
+      const fo = f[3] && typeof f[3] === 'object' ? { o: Object.assign({}, f[3]) } : {};   // nastavení cesty z editoru (šířka, tráva, koleje, hrboly, louže, bláto)
+      if (f[2] && f[2].length >= 4) { const S = []; for (let i = 0; i < f[2].length; i += 2)S.push([f[2][i], f[2][i + 1]]); E.farm.push(Object.assign({ t: f[0], S }, fo)) } else E.farm.push(Object.assign({ t: f[0], S: MB.dp(P, .3), P0: P }, fo)) }
     for (const r of D.roads) {
       const P = []; for (let i = 0; i < r[3].length; i += 3)P.push([r[3][i], r[3][i + 1]]);
       let S; if (r[8] && r[8].length >= 4) { S = []; for (let i = 0; i < r[8].length; i += 2)S.push([r[8][i], r[8][i + 1]]) } else S = MB.dp(P, .3);
@@ -403,11 +437,11 @@
     }
     log('osy a šířky', R.length);
     // 2) polňačky (z editoru; neupravené si drží původní hustou osu) a cesty v zahradě
-    const F = []; (E.farm || []).forEach((e, fi) => { if (!e.S || e.S.length < 2) return; const P = e.P0 ? e.P0.map(p => [p[0], p[1]]) : MB.densify(e.S, 2); if (P.length < 2 || !inA(P)) return; F.push({ fi, t: e.t === 'o' ? 'o' : 'p', P, e }) });
+    const F = []; (E.farm || []).forEach((e, fi) => { if (!e.S || e.S.length < 2) return; const P = e.P0 ? e.P0.map(p => [p[0], p[1]]) : MB.densify(e.S, 2); if (P.length < 2 || !inA(P)) return; F.push({ fi, t: MB.ftype(e.t), P, e }) });
     const G = []; (D.garden || []).forEach((g, gi) => { const P = []; for (let i = 0; i < g.length; i += 2)P.push([g[i], g[i + 1]]); if (P.length >= 2 && inA(P)) G.push({ gi, t: 'g', P }) });
     // 3) výškový profil: blízko terénu, hladký podél, stejné výšky tam, kde se plochy překrývají
     const items = R.map(r => ({ P: r.P, lam: 2401, hw: i => r.HW[i] + (r.SW[i] > .3 ? r.SW[i] : 0), dw: i => r.HW[i], road: r }))
-      .concat(F.map(f => ({ P: f.P, lam: 150, hw: () => f.t === 'p' ? 2.2 : 2.5, dw: () => f.t === 'p' ? 2 : 2.4, farm: f })), G.map(g => ({ P: g.P, lam: 600, hw: () => 1.7, gar: g })));
+      .concat(F.map(f => { const hw = MB.fhw(f.e); return { P: f.P, lam: 150, hw: () => hw + .2, dw: () => hw, farm: f } }), G.map(g => ({ P: g.P, lam: 600, hw: () => 1.7, gar: g })));
     const off = []; let N = 0; for (const it of items) { off.push(N); N += it.P.length }
     const RVS = MB.watRivers(D, E), RVP = [], RVW = [], RVL = []; for (const r of RVS) r.P.forEach((p, i) => { RVP.push(p[0], p[1]); RVW.push(r.hw[i]); RVL.push(r.lv[i]) }); const nRV = RVP.length >> 1;
     const rvIdx = new Map(); for (let k = 0; k < nRV; k++) { const kk = Math.floor(RVP[2 * k] / 20) * 4096 + Math.floor(RVP[2 * k + 1] / 20); let l = rvIdx.get(kk); if (!l) rvIdx.set(kk, l = []); l.push(k) }
@@ -493,7 +527,7 @@
     D.roads = R.map((r, ri) => { const o = off[ri], tri = []; r.P.forEach((p, i) => tri.push(Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, Math.round(Y[o + i] * 100) / 100));
       const hasSW = r.SW.some(v => v > .3);
       const out = [2 * MB.rhw(r.e), r.cls === 1 ? 1 : 0, hasSW ? 1 : 0, tri, r.e.z19 ? 2 : 0, r.HW.map(v => Math.round(v * 100) / 100), r.SW.map(v => Math.round(v * 100) / 100), r.cls, r.e.S.flat().map(v => Math.round(v * 10) / 10)]; if (r.e.bv) out.push(JSON.parse(JSON.stringify(r.e.bv))); return out });
-    D.farm = c.F.map((f, k) => { const o = off[R.length + k], tri = []; f.P.forEach((p, i) => tri.push(Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, Math.round(Y[o + i] * 100) / 100)); const out = [f.t, tri]; if (!f.e.P0) out.push(f.e.S.flat().map(v => Math.round(v * 10) / 10)); return out });
+    D.farm = c.F.map((f, k) => { const o = off[R.length + k], tri = []; f.P.forEach((p, i) => tri.push(Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, Math.round(Y[o + i] * 100) / 100)); const out = [f.t, tri]; if (!f.e.P0) out.push(f.e.S.flat().map(v => Math.round(v * 10) / 10)); const so = MB.foSave(f.t, f.e.o); if (so) { if (out.length < 3) out.push(null); out.push(so) } return out });
     if (c.G.length) { const gy = []; c.G.forEach((g, k) => { const o = off[R.length + c.F.length + k]; gy[g.gi] = g.P.map((p, i) => Math.round(Y[o + i] * 100) / 100) }); D.gardenY = gy }
     D.bridges = c.BRr.concat(c.BRm); D.mbr = (E.mbr || []).map(b => MB.mbrN(b).map(v => v == null ? null : Math.round(v * 10) / 10));
     // 6) objekty (stromy z mapy jsou teď objekty), parkoviště, ploty, brody, namalovaný povrch

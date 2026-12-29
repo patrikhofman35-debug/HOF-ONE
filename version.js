@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.41.0';
+window.HOF_VERSION = '1.42.0';
 window.HOF_CHANGES = [
+  { v: '1.42.0', at: '2026-12-29T15:45:00+01:00', items: [
+    ['trate', 'Polní a šotolinové cesty v Broumově mají vyjeté koleje, trávu uprostřed a roztřepené okraje, které přechází do trávy. Na šotolině jsou kamínky a v dolících louže.'],
+    ['trate', 'Na polních cestách to víc drncá. Jsou tu hrboly a výmoly a kola si sama najdou koleje. Za autem se práší.'],
+    ['trate', 'Nový druh cesty: bahenní cesta. Kola v ní vyjíždí koleje a hrnou před sebou bláto jako na rally. Jsou tu louže s kalnou vodou, mokré lesklé bláto a vyschlé popraskané okraje. V hlubokém blátě slabší auto zapadne.'],
+    ['web', 'Editor mapy umí bahenní cesty. U každé cesty nastavíš šířku, hloubku vyjetých kolejí, hrboly a výmoly a louže. U polní a šotolinové cesty zapneš nebo vypneš trávu uprostřed. U bahenní cesty zvolíš hloubku bláta: mělké, střední nebo hluboké.'],
+  ] },
   { v: '1.41.0', at: '2026-12-29T15:00:00+01:00', items: [
     ['nove', 'Dílna → ◎ Disky má novou nabídku Model disků. Disk si vyzkoušíš na autě (klik = náhled), koupíš a pak přepínáš mezi koupenými zdarma. Disk patří jen autu, na které ho koupíš. Barva disků z Dílny jde použít i na nový disk, tmavé šrouby a střed zůstanou tmavé.'],
     ['nove', 'Disk z obchodu má stejnou velikost jako původní disk auta. Pneumatiku k němu dělá hra podle typu pneumatik z nastavení (silniční, šotolinové, terénní, trial, slick), takže terénní gumy jdou i s novým diskem.'],

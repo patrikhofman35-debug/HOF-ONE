@@ -209,12 +209,12 @@
     const quad = (a, b, c2, d, co) => { for (const q of [a, b, c2, a, c2, d]) { A.p.push(q[0], q[1], q[2]); A.c.push(co[0], co[1], co[2]) } };
     const ribbon = (P, Y, w0, w1, dy, co) => { for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, ya = Y[i] - y0 + dy, yb = Y[i + 1] - y0 + dy, f = v => typeof v === 'function', wa0 = f(w0) ? w0(i) : w0, wb0 = f(w0) ? w0(i + 1) : w0, wa1 = f(w1) ? w1(i) : w1, wb1 = f(w1) ? w1(i + 1) : w1;
       quad([a[0] + nx * wa0 - cx, ya, a[1] + nz * wa0 - cz], [a[0] + nx * wa1 - cx, ya, a[1] + nz * wa1 - cz], [b[0] + nx * wb1 - cx, yb, b[1] + nz * wb1 - cz], [b[0] + nx * wb0 - cx, yb, b[1] + nz * wb0 - cz], co) } };
-    const C1 = lin(0x434448), C3 = lin(0x66625b), CSW = lin(0xa8a59c), CFp = lin(0x8a6a45), CFo = lin(0xa08c68), CL = lin(0xe9e7de);
+    const C1 = lin(0x434448), C3 = lin(0x66625b), CSW = lin(0xa8a59c), CFp = lin(0x8a6a45), CFo = lin(0xa08c68), CFm = lin(0x4f3520), CL = lin(0xe9e7de);
     pv.items.forEach((it, ii) => { const o = pv.off[ii], P = it.P; if (!P.some(p => V.inR(p[0], p[1], 20))) return; const Y = P.map((p, i) => pv.Y[o + i]);
       if (it.road) { const r = it.road; ribbon(P, Y, i => -r.HW[i], i => r.HW[i], .07, r.cls === 3 ? C3 : C1);
         if (r.SW.some(v => v > .3)) { ribbon(P, Y, i => r.HW[i], i => r.HW[i] + r.SW[i], .2, CSW); ribbon(P, Y, i => -r.HW[i] - r.SW[i], i => -r.HW[i], .2, CSW) }
         if (r.cls < 3) { let s = 0; for (let i = 0; i < P.length - 1; i++) { const l = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); if ((s / 3 | 0) % 2 === 0) ribbon([P[i], P[i + 1]], [Y[i], Y[i + 1]], -.08, .08, .085, CL); s += l } } }
-      else if (it.farm) { const w = it.farm.t === 'o' ? 2.4 : 2, Pr = [], Yr = []; const flush = () => { if (Pr.length > 1) ribbon(Pr, Yr, -w, w, .05, it.farm.t === 'o' ? CFo : CFp); Pr.length = Yr.length = 0 };
+      else if (it.farm) { const w = MB.fhw(it.farm.e || it.farm), Pr = [], Yr = []; const flush = () => { if (Pr.length > 1) ribbon(Pr, Yr, -w, w, .05, it.farm.t === 'o' ? CFo : it.farm.t === 'm' ? CFm : CFp); Pr.length = Yr.length = 0 };
         P.forEach((p, i) => { if (E.ford.some(f => MB.fordE(f, p[0], p[1]) < 1.05)) flush(); else { Pr.push(p); Yr.push(Y[i]) } }); flush() }
       else ribbon(P, Y, -1.6, 1.6, .05, CFp) });
     if (A.p.length) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(A.p, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(A.c, 3)); geo.computeVertexNormals();
@@ -361,7 +361,7 @@
     if (want) { if (!(V.hid && want.k === V.hid.k && want.i === V.hid.i)) { unhide(); hide(want) } } else if (V.hid && !V.need) unhide();
     const pend = !want && V.hid && V.need && sel && (sel.k === V.hid.k) && sel.i === V.hid.i;   // puštěno, vrstva se teprve přestaví: duch zůstává
     if (so) { const k = sel.k;
-      if (k === 'road' || k === 'farm') { const P = S.api.dens(so), hw = k === 'road' ? MB.rhw(so) + (so.sw ? MB.rsw(so) : 0) : so.t === 'o' ? 2.4 : 2; ribbonHL(P, hw); drape(P, .4, T.line); for (let j = 0; j < so.S.length - 1; j++)spr(T.ci, (so.S[j][0] + so.S[j + 1][0]) / 2, (so.S[j][1] + so.S[j + 1][1]) / 2, null, .8); so.S.forEach((p, j) => spr(sel.v === j ? T.sqOn : T.sq, p[0], p[1])) }
+      if (k === 'road' || k === 'farm') { const P = S.api.dens(so), hw = k === 'road' ? MB.rhw(so) + (so.sw ? MB.rsw(so) : 0) : MB.fhw(so); ribbonHL(P, hw); drape(P, .4, T.line); for (let j = 0; j < so.S.length - 1; j++)spr(T.ci, (so.S[j][0] + so.S[j + 1][0]) / 2, (so.S[j][1] + so.S[j + 1][1]) / 2, null, .8); so.S.forEach((p, j) => spr(sel.v === j ? T.sqOn : T.sq, p[0], p[1])) }
       if (k === 'house') { houseGhost(so, ghost || pend); const P = pairs(so[9]); for (let q = 0; q < P.length; q++) { const a = P[q], b = P[(q + 1) % P.length]; spr(T.ci, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, null, .8) } P.forEach((p, q) => spr(sel.v === q ? T.sqOn : T.sq, p[0], p[1])); rotH(spr, line, P3);
         const m = hInfo(sel.i); if (m && !ghost) { const HH = hHandles(sel.i), pp = HH.map(q => proj(q.x, q.y, q.z)), close = HH.length > 1 && pp[0] && pp[1] && Math.hypot(pp[0][0] - pp[1][0], pp[0][1] - pp[1][1]) < (S.ph ? 150 : 120);
           const fm = v => v.toFixed(1).replace('.', ','), lw = 'zdi ' + fm(m.wh) + ' m', lr = m.pitch.toFixed(0) + '° · ' + fm(m.rise) + ' m';

@@ -4566,8 +4566,10 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
   let NET=null,NETP=null;if(window.RNET&&D.rprof){try{NET=RNET.prep(ROADS);NETP=RNET.geom(NET,{alt:()=>0,noMesh:1});ROADS=NET.roads.map(p=>Object.assign(p,{w:2*(p.bv&&p.bv.hw?p.bv.hw:RNET.CLS[p.cls]?RNET.CLS[p.cls].hw:p.HW[0]),sw:p.SW.some(v=>v>.3)}))}catch(e){console.warn('silniční síť',e);NET=NETP=null}}
   for(const r of ROADS)for(let i=0;i<r.P.length-1;i++){const s2=(r.SW[i]+r.SW[i+1])/2;addSeg(r.P[i][0],r.P[i][1],r.P[i+1][0],r.P[i+1][1],Math.max(r.HW[i],r.HW[i+1])+(s2>.3?s2:.35),0,r)}
   if(NETP)for(const f of NETP.feat)addSeg(f[0],f[1],f[2],f[3],f[4],0,'jct');
-  const FARM=D.farm.map(f=>{const P=[],Yp=[];for(let i=0;i<f[1].length;i+=3){P.push([f[1][i],f[1][i+1]]);Yp.push(f[1][i+2]-Y0)}return{t:f[0],P,Y:D.rprof?Yp:null}});
-  for(const f of FARM)for(let i=0;i<f.P.length-1;i++)addSeg(f.P[i][0],f.P[i][1],f.P[i+1][0],f.P[i+1][1],f.t==='p'?2.2:2.5,f.t==='p'?1:2,f);
+  // polní (p), šotolinové (o) a bahenní (m) cesty; o = nastavení z editoru mapy (šířka, tráva uprostřed, koleje, hrboly, louže, hloubka bláta – MAPB.fo)
+  const FARM=D.farm.map(f=>{const P=[],Yp=[];for(let i=0;i<f[1].length;i+=3){P.push([f[1][i],f[1][i+1]]);Yp.push(f[1][i+2]-Y0)}const o=window.MAPB&&MAPB.fo?MAPB.fo({t:f[0],o:f[3]}):{t:f[0]==='o'?'o':'p',w:f[0]==='o'?4.8:4,g:0,r:0,b:0,l:0,d:0};
+    return{t:o.t,P,Y:D.rprof?Yp:null,o,hw:o.w/2}});
+  for(const f of FARM)for(let i=0;i<f.P.length-1;i++)addSeg(f.P[i][0],f.P[i][1],f.P[i+1][0],f.P[i+1][1],f.hw+.2,f.t==='o'?2:f.t==='m'?4:1,f);
   const GDN=(D.garden||[]).map(P=>{const o=[];for(let i=0;i<P.length;i+=2)o.push([P[i],P[i+1]]);return o});for(const P of GDN)for(let i=0;i<P.length-1;i++)addSeg(P[i][0],P[i][1],P[i+1][0],P[i+1][1],1.7,1,'garden');
   if(KL&&KL.segs)try{for(const q of KL.segs())addSeg(q[0],q[1],q[2],q[3],q[4],0,'klaster')}catch(e){console.warn('klášter – povrch',e)}
   const TRL=D.tracks.trial.map(p=>[p[0],p[1],p[2]-Y0]),MUDP=D.tracks.mud.map(p=>[p[0],p[1],p[2]-Y0]);
@@ -4603,7 +4605,7 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
       let a=0,b=0,sum=0;for(let i=0;i<n;i++){while(b<n&&s[b]-s[i]<=win){sum+=h[b];b++}while(s[i]-s[a]>win){sum-=h[a];a++}o[i]=sum/(b-a)}return o};
     for(const r of ROADS)if(!r.Y)r.Y=profY(r.P,12);for(const f of FARM)if(!f.Y)f.Y=profY(f.P,10);
     const LIN=[];for(const r of ROADS)LIN.push({P:r.P,Y:r.Y,R0:r.P.map((p,i)=>r.HW[i]+(r.SW[i]>.3?r.SW[i]:0)),sh:4.2,bl:6});
-    for(const f of FARM)LIN.push({P:f.P,Y:f.Y,R0:f.P.map(()=>f.t==='p'?2.2:2.5),sh:3,bl:4,fd:1});GDN.forEach((P,k)=>LIN.push({P,Y:D.gardenY&&D.gardenY[k]&&D.gardenY[k].length===P.length?D.gardenY[k].map(v=>v-Y0):profY(P,8),R0:P.map(()=>1.7),sh:1.5,bl:3,fd:1}));
+    for(const f of FARM)LIN.push({P:f.P,Y:f.Y,R0:f.P.map(()=>f.hw+.2),sh:3,bl:4,fd:1});GDN.forEach((P,k)=>LIN.push({P,Y:D.gardenY&&D.gardenY[k]&&D.gardenY[k].length===P.length?D.gardenY[k].map(v=>v-Y0):profY(P,8),R0:P.map(()=>1.7),sh:1.5,bl:3,fd:1}));
     // průjezd klášterem: vjezd, nádvoří, průjezdy branami, přehlídková terasa (vodorovně napříč jako silnice)
     if(KL&&KL.lins)try{const ry=(x,z)=>{let b=null;for(const r of ROADS)for(let i=0;i<r.P.length;i++){const d=Math.hypot(r.P[i][0]-x,r.P[i][1]-z);if(!b||d<b[0])b=[d,r.Y[i]]}return b&&b[0]<12?b[1]:null};for(const l of KL.lins(KY0,ry))LIN.push(l)}catch(e){console.warn('klášter – plochy',e)}
     // příjezd k domu tvůrce: plynulá rampa z chodníku na úroveň pozemku (16 m široký vjezd do garáže) a pěšina k brance
@@ -4864,16 +4866,40 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
   const CS=10,hash=new Map(),key=(a,b)=>a*8192+b;
   boxes.forEach((b,idx)=>{const r=Math.max(b.hx,b.hz)+1.5,xa3=Math.floor((b.cx-r)/CS),xb3=Math.floor((b.cx+r)/CS),za3=Math.floor((b.cz-r)/CS),zb3=Math.floor((b.cz+r)/CS);
     for(let a=xa3;a<=xb3;a++)for(let c=za3;c<=zb3;c++){const k=key(a+4096,c+4096);let l=hash.get(k);if(!l)hash.set(k,l=[]);l.push(idx)}});
+  // ---- 8b) polní a bahenní cesty: koleje, hrboly, výmoly, louže a bláto podle MAPB.farmProf (stejný tvar kreslí brmDecor a 3D náhled editoru) ----
+  // FQS = úseky cest, FQH = prostorová mřížka 8 m, FQF = uzly rastru do vzdálenosti hw + RC od osy (rychlé vyřazení v ground)
+  const FQC=8,FQH=new Map(),FQF=new Uint8Array(NN),FQS=[],FPR=window.MAPB&&MAPB.farmProf?MAPB.farmProf:null,FPO={},FQO={n:0,t:0};
+  if(FPR)for(const f of FARM)for(let i=0;i<f.P.length-1;i++){const a=f.P[i],b=f.P[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<.05)continue;
+    const sl=f.Y?Math.abs(f.Y[i+1]-f.Y[i])/L:0,mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,sq={ax:a[0],az:a[1],ux:dx/L,uz:dz/L,L,f,fl:(FORD.length&&inFord(mx,mz,1.3))||deckW(mx,mz)>0?0:1-sm((sl-.03)/.04)};   // louže jen na rovině, ne v brodu ani na mostě
+    FQS.push(sq);const r=f.hw+1;
+    for(let cx=Math.floor((Math.min(a[0],b[0])-r)/FQC);cx<=Math.floor((Math.max(a[0],b[0])+r)/FQC);cx++)for(let cz=Math.floor((Math.min(a[1],b[1])-r)/FQC);cz<=Math.floor((Math.max(a[1],b[1])+r)/FQC);cz++){const kk=lk(cx+4096,cz+4096);let l=FQH.get(kk);if(!l)FQH.set(kk,l=[]);l.push(sq)}
+    const rr=f.hw+RC*1.5,ia=Math.max(0,Math.floor((Math.min(a[0],b[0])-rr-x0)/RC)),ib=Math.min(NX,Math.ceil((Math.max(a[0],b[0])+rr-x0)/RC)),ja=Math.max(0,Math.floor((Math.min(a[1],b[1])-rr-z0)/RC)),jb=Math.min(NZ,Math.ceil((Math.max(a[1],b[1])+rr-z0)/RC));
+    for(let jj=ja;jj<=jb;jj++)for(let ii=ia;ii<=ib;ii++){const px=x0+ii*RC-a[0],pz=z0+jj*RC-a[1];let t=px*sq.ux+pz*sq.uz;t=t<0?0:t>L?L:t;if(Math.hypot(px-sq.ux*t,pz-sq.uz*t)<rr)FQF[jj*NW+ii]=1}}
+  // nejbližší úsek cesty (FQO.n = vzdálenost od osy se znaménkem, FQO.t = poloha podél úseku)
+  const fq=(x,z)=>{if(!FQS.length)return null;const k=nodeAt(x,z);if(k<0||!FQF[k])return null;const l=FQH.get(lk(Math.floor(x/FQC)+4096,Math.floor(z/FQC)+4096));if(!l)return null;let best=null,bd=1e9,bn=0;
+    for(const q of l){const dx=x-q.ax,dz=z-q.az;let t=dx*q.ux+dz*q.uz;t=t<0?0:t>q.L?q.L:t;const px=dx-q.ux*t,pz=dz-q.uz*t,d=px*px+pz*pz;if(d<bd){bd=d;best=q;bn=q.ux*dz-q.uz*dx}}
+    if(!best||bd>(best.f.hw+.7)*(best.f.hw+.7))return null;FQO.n=bn;return best};
+  const farmAt=(x,z)=>{const q=fq(x,z);if(!q)return null;FPR(q.f.o,FQO.n,x,z,q.fl,FPO);if(FPO.ef<=0)return null;FPO.q=q;return FPO};
+  const farmDH=(x,z)=>{const p=farmAt(x,z);return p?p.dh-DMUD*p.md:0};   // posun povrchu cesty (m): koleje, hrboly, výmoly a propad do bláta
+  // dynamické koleje a valy bláta (jako na rally): kola je vyhrabou v blátě, v hlíně a šotolině zůstanou stopy
+  const RF=rutField(),RFG={h:0,gx:0,gz:0};
   // ---- 9) voda a povrchy ----
   const softAt=(x,z)=>lerpR(RM,x,z),bedAt=(x,z)=>lerpR(RBd,x,z);
-  const waterAt=(x,z)=>{const k=nodeAt(x,z);if(k>=0&&WLV[k]>-1e3&&deckW(x,z)<.5){const d=WLV[k]-hRaw(x,z);if(d>0)return d}const b=bedAt(x,z);if(b<=0)return 0;const e=b+DMUD*softAt(x,z)-WL;return e>0?e:0};
+  const waterAt=(x,z)=>{const k=nodeAt(x,z);if(k>=0&&WLV[k]>-1e3&&deckW(x,z)<.5){const d=WLV[k]-hRaw(x,z);if(d>0)return d}const b=bedAt(x,z);
+    if(b<=0){if(k>=0&&FQF[k]){const p=farmAt(x,z);if(p&&p.wl>0){const e=-p.dh-p.wl+RF.digAt(x,z);return e>0?e:0}}return 0}   // louže v kolejích a dolících cesty
+    const e=b+DMUD*softAt(x,z)-WL;return e>0?e:0};
+  // bláto: rastr (bahenní trasa, brody, namalované bláto) nebo bahenní cesta; vyhrabané koryto a valy bláto prohloubí
+  const mudBase=(x,z)=>{let d=softAt(x,z);const k=nodeAt(x,z);if(k>=0&&FQF[k]){const p=farmAt(x,z);if(p&&p.md>d)d=p.md}return d};
+  const mudTot=(x,z)=>{const d=mudBase(x,z);return d>.02?d+RF.digAt(x,z)*6+RF.trAt(x,z)*2+RF.heapAt(x,z)*3:0};
   const W={id:'mesto',gx:0,gz:0,boxes,track:T,sm,rampsOn:false,setRamps(){},bog:null,pit:null,hill:true,mesto:true,brm:true,Y0,
     surface(x,z){if(deckW(x,z)>.5)return SB[0]*.97;const wd=waterAt(x,z);if(wd>.03)return SB[5]-.04*Math.min(1,wd/.4);const k=nodeAt(x,z);if(k<0)return SB[3]*.8;
-      if(RK[k]===0&&RM[k]>.08){const dep=softAt(x,z);if(dep>.08)return .62-.3*sm(dep)-(dep>1?.04:0)}const f=featAt(x,z);if(f)return SB[f.code];
+      if(RK[k]===0&&RM[k]>.08){const dep=softAt(x,z);if(dep>.08)return .62-.3*sm(dep)-(dep>1?.04:0)-.1*Math.min(1,RF.digAt(x,z)/.2)}
+      if(FQF[k]){const p=farmAt(x,z);if(p){if(p.md>.08)return .62-.3*sm(p.md)-(p.md>1?.04:0)-.1*Math.min(1,RF.digAt(x,z)/.2);const c=p.q.f.t==='o'?2:1,tr=Math.min(1,RF.trAt(x,z)/RF.TRMAX);return SB[c]*(1+(c===2?.12:.07)*tr)}}   // vyjetá stopa drží o trochu líp
+      const f=featAt(x,z);if(f)return SB[f.code];
       if(RD[k]<HALF+3)return SB[RS[k]]*(1-.2*sm((RD[k]-HALF-.6)/1.6));return SB[RS[k]]},
-    surfCode(x,z){if(deckW(x,z)>.5)return 0;if(waterAt(x,z)>.03)return 5;const k=nodeAt(x,z);if(k<0)return 3;if(RM[k]>.08&&RK[k]===0)return 4;const f=featAt(x,z);if(f)return f.code;return RS[k]},
-    mud(x,z){const d=softAt(x,z);return d>.02?d:0},bogDepth:softAt,nearBog(){return false},pathDist(){return 1e9},snowAt(){return 0},
-    dig(){},digAt(){return 0},track_(){},trAt(){return 0},clearDig(){},
+    surfCode(x,z){if(deckW(x,z)>.5)return 0;if(waterAt(x,z)>.03)return 5;const k=nodeAt(x,z);if(k<0)return 3;if(RM[k]>.08&&RK[k]===0)return 4;if(FQF[k]){const p=farmAt(x,z);if(p)return p.md>.08?4:p.q.f.t==='o'?2:1}const f=featAt(x,z);if(f)return f.code;return RS[k]},
+    mud:mudTot,bogDepth:mudBase,nearBog(){return false},pathDist(){return 1e9},snowAt(){return 0},
+    DTL:RF.DTL,dig:RF.dig,digAt:RF.digAt,track_:RF.track_,trAt:RF.trAt,heap:RF.heap,heapAt:RF.heapAt,bmNode:RF.bmNode,healDig:dt=>RF.heal(dt),clearDig(){RF.clear()},
     water:waterAt,bed:bedAt,WL,WY:-1e4,
     ground(x,z,y){if(y==null&&this.spY!=null)y=this.spY;const gs=y!=null?gSurf(x,z,y):null;if(gs!=null&&gs>GY+.05){this.gx=GSL;this.gz=0;return gs}
       const u=(x-x0)/RC,v=(z-z0)/RC;let h,gx,gz;
@@ -4885,6 +4911,8 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
       {const f=shF(x,z);if(f!=null){h=f;gx=gz=0}}
       h=rgAt(x,z,h);const rm=RGG.m;if(rm>0){gx+=(RGG.gx-gx)*rm;gz+=(RGG.gz-gz)*rm}
       h+=mqH(x,z);
+      if(FPR&&u>=0&&v>=0&&u<NX&&v<NZ&&FQF[(v|0)*NW+(u|0)]){const d0=farmDH(x,z);if(d0!==0){const e=.12,d1=farmDH(x+e,z),d2=farmDH(x,z+e);h+=d0;gx+=(d1-d0)/e;gz+=(d2-d0)/e}}   // koleje, hrboly, výmoly, bláto
+      if(RF.DTL.size){RF.ground(x,z,mudBase(x,z)>.02,RFG);h+=RFG.h;gx+=RFG.gx;gz+=RFG.gz}   // vyjeté koleje a valy
       const dk=deckAt(x,z);if(dk&&dk.y>h-.2&&(y==null?!(rm>.3&&dk.y-h>2.2):y>dk.y-1.6)){const w=deckMix(dk,rm);h+=(dk.y-h)*w;gx*=1-w;gz*=1-w}
       this.gx=gx;this.gz=gz;return h},
     cell(x,z){return hash.get(key(Math.floor(x/CS)+4096,Math.floor(z/CS)+4096))}};
@@ -4898,9 +4926,10 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
     const fixPoly=(P,lift)=>{const pf=[];let xa=1e9,xb=-1e9,za=1e9,zb=-1e9;for(const p of P){pf.push(p[0],p[1]);xa=Math.min(xa,p[0]);xb=Math.max(xb,p[0]);za=Math.min(za,p[1]);zb=Math.max(zb,p[1])}
       for(let z=za;z<=zb;z+=1.2)for(let x=xa;x<=xb;x+=1.2){if(!pip(x,z,pf))continue;const u=(x-x0)/RC,v=(z-z0)/RC;if(u<0||v<0||u>=NX||v>=NZ||deckW(x,z)>0)continue;const i2=u|0,j2=v|0,k=j2*NW+i2,ry=hGround(x,z)+lift,my=meshY(k,u-i2,v-j2);if(my>ry-.03){const e=my-ry+.06;for(const q of[k,k+1,k+NW,k+NW+1])HLW[q]=Math.min(4,HLW[q]+e)}}};
     for(let it=0;it<4;it++){for(const r of ROADS)fixLine(r.P,i=>Math.max(r.HW[i],r.HW[i+1])+(Math.max(r.SW[i],r.SW[i+1])>0?Math.max(r.SW[i],r.SW[i+1]):0),.012);if(NETP)for(const q of NETP.patches)fixPoly(q.poly,.012);
-      for(const f of FARM)fixLine(f.P,()=>f.t==='p'?2:2.4,.03);fixLine(TRL,()=>3.2,.04);for(const P of GDN)fixLine(P,()=>1.6,.035)}}
+      for(const f of FARM)fixLine(f.P,()=>f.hw,.03);fixLine(TRL,()=>3.2,.04);for(const P of GDN)fixLine(P,()=>1.6,.035)}}
   W.raster={x0,z0,NX,NZ,NW,RC,H,RS,RD,RI,stones:[],RM,RK,RB:RBd,LAKE,COL,HL:HLW};
   W.surfName=c=>['asfalt','šotolina','štěrk','tráva','bahno','voda','skála','sníh','led'][c]||'';
+  W.farmAt=(x,z)=>FPR?farmAt(x,z):null;W.farmQ=(x,z)=>{const q=FPR?fq(x,z):null;return q?{q,n:FQO.n}:null};W.farmDH=(x,z)=>FPR?farmDH(x,z):0;W.farmVis=(x,z)=>{const p=FPR?farmAt(x,z):null;return p?p.dh:0};W.FQS=FQS;W.RF=RF;W.DMUD=DMUD;
   W.alt=hGround;W.altD=(x,z,dir)=>dir?hGroundD(x,z,dir[0],dir[1]):hGround(x,z);W.deckPar=(x,z,dir)=>{const d=deckAt(x,z);return!!d&&deckPar(d,dir[0],dir[1])};W.hRaw=hRaw;W.rasterH=()=>({H,x0,z0,RC,NW,NX,NZ});W.OBJS=W_OBJS;W.rgAt=(x,z)=>{const h=rgAt(x,z,hRaw(x,z));return RGG.m>0?h:null};W.LIN=W_LIN;W.RG=RG;W.deckAt=deckAt;W.deckW=deckW;W.featAt=featAt;W.rivNear=rivNear;
   W.plane=(x,z)=>h6(Math.max(x0,Math.min(x0+NX*RC,x)),Math.max(z0,Math.min(z0+NZ*RC,z)));W.ySnow=1e9;W.yRock0=1e4;W.yRock1=1e4;W.snowF=9;W.lakeE=()=>9;W.LE=[];W.sectors=T.sectors;W.pads=[];
   W.STR=[];W.town={bl:[],lamps:[],fount:null};W.PCSPOTS=PCSP;W.GA=GA;W.ELV=ELV;W.drv=DRV;W.D=D;W.ROADS=ROADS;W.NET=NET;W.APR=W_APR;W.FENCE=W_FENCE;W.GTREES=W_GTREES;W.PARK=PARK.map(q=>q.p);W.FORD=FORD.map(q=>q.f);W.inFord=inFord;W.parkY=(p,x,z)=>p[7]-Y0+p[8]*(x-p[0])+p[9]*(z-p[1]);W.FARM=FARM;W.BRG=BRG;W.TRL=TRL;W.MUDP=MUDP;W.GDN=GDN;W.MQ=MQ;W.mqIn=mqIn;W.PH=PH;W.RAISE=RAISE;W.PARKED=PARKED;W.rIn=rIn;W.RVP=RVP;W.RVW=RVW;W.RVL=RVL;W.RIVS=RIVS;W.PK=[PK[0],PK[1],PKy];W.AIR=AIR;W.HOME=HM;W.pip=pip;
@@ -4953,7 +4982,7 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
   W.drawMini=function(g,s,ox,oz){const X=x=>x*s+ox,Z=z=>z*s+oz,Tt=D.tex;g.globalAlpha=.9;g.drawImage(D.imgEl,X(Tt.x0),Z(Tt.z0),(Tt.x1-Tt.x0)*s,(Tt.z1-Tt.z0)*s);g.globalAlpha=1;
     g.fillStyle='rgba(30,40,34,.25)';g.fillRect(X(Tt.x0),Z(Tt.z0),(Tt.x1-Tt.x0)*s,(Tt.z1-Tt.z0)*s);
     g.lineCap='round';g.lineJoin='round';
-    for(const f of FARM){g.strokeStyle=f.t==='p'?'#c7b089':'#8a6c4c';g.lineWidth=Math.max(1,3.6*s);g.beginPath();f.P.forEach((p,i)=>g[i?'lineTo':'moveTo'](X(p[0]),Z(p[1])));g.stroke()}
+    for(const f of FARM){g.strokeStyle=f.t==='m'?'#4a3019':f.t==='o'?'#8a6c4c':'#c7b089';g.lineWidth=Math.max(1,(f.hw?f.hw*.9:3.6)*s);g.beginPath();f.P.forEach((p,i)=>g[i?'lineTo':'moveTo'](X(p[0]),Z(p[1])));g.stroke()}
     g.strokeStyle='#5ea4cf';for(const [ra,rb] of RIVS)for(let i=ra;i<rb-1;i++){g.lineWidth=Math.max(1.5,RVW[i]*2*s);g.beginPath();g.moveTo(X(RVP[i][0]),Z(RVP[i][1]));g.lineTo(X(RVP[i+1][0]),Z(RVP[i+1][1]));g.stroke()}
     g.fillStyle='rgba(205,150,120,.95)';for(const b of BLD){const P=b[9];g.beginPath();for(let i=0;i<P.length;i+=2)g[i?'lineTo':'moveTo'](X(P[i]),Z(P[i+1]));g.closePath();g.fill()}
     if(KL&&KL.mini)try{KL.mini(g,X,Z,s)}catch(e){}
@@ -4969,6 +4998,100 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
     g.strokeStyle='#ffd23a';g.lineWidth=1.6;const d=W.drag,px=-d.uz,pz=d.ux;g.beginPath();g.moveTo(X(d.sx-px*6),Z(d.sz-pz*6));g.lineTo(X(d.sx+px*6),Z(d.sz+pz*6));g.moveTo(X(d.x1-px*6),Z(d.z1-pz*6));g.lineTo(X(d.x1+px*6),Z(d.z1+pz*6));g.stroke()};
   return W}
 // ---- broumovscene.js: vzhled Broumova – domy s okny a taškami, silnice s chodníky, polňačky, trial, bahno, Stěnava s tekoucí vodou, mosty, náměstí, klášter se zahradou, letiště ----
+// ---- polní, šotolinové a bahenní cesty v Broumově (vzhled): pás s vyjetými kolejemi, trávou uprostřed a roztřepenými okraji, výška podle MAPB.farmProf
+// (stejné koleje, hrboly a výmoly jako ve fyzice), louže s vodou v kolejích a dolících, kamínky; textura napříč cestou má pevné body (okraj, kolej, střed), takže sedí na každou šířku
+function brmFarmDecor(G,W,MOB){const FARM=W.FARM||[];if(!FARM.length||!window.MAPB||!MAPB.farmProf)return false;
+  const alt=W.alt,fdh=W.farmVis,TW=MOB?64:128,TH=MOB?256:512,PER=12,STEP=MOB?2:1,CH=MOB?50:100,PI2=Math.PI*2;
+  const sm=t=>{t=t<0?0:t>1?1:t;return t*t*(3-2*t)},cl=v=>v<0?0:v>255?255:v;
+  // periodický šum podél (y) – dlaždice textury navazuje bez švu
+  const hh=(i,j)=>{let n=(i*374761393+j*668265263)|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296};
+  const pv=(x,y,py)=>{const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),j0=((j%py)+py)%py,j1=(j0+1)%py;return hh(i,j0)*(1-u)*(1-v)+hh(i+1,j0)*u*(1-v)+hh(i,j1)*(1-u)*v+hh(i+1,j1)*u*v};
+  const fbm=(x,y,py)=>.5*pv(x,y,py)+.3*pv(x*2.1+5,y*2,py*2)+.2*pv(x*4.3+9,y*4,py*4);
+  // napříč: u 0 = vnější okraj trávy, .1 = okraj cesty, .22–.44 = kolej, .5 = střed (zrcadlově)
+  const UK=[0,.1,.22,.33,.44,.5,.56,.67,.78,.9,1];
+  function paint(t,g){const cm=document.createElement('canvas'),cr=document.createElement('canvas');cm.width=cr.width=TW;cm.height=cr.height=TH;
+    const xm=cm.getContext('2d'),xr=cr.getContext('2d'),im=xm.createImageData(TW,TH),ir=xr.createImageData(TW,TH),A=im.data,R=ir.data,PY=PER;
+    for(let py=0;py<TH;py++)for(let px=0;px<TW;px++){const u=(px+.5)/TW,v=(py+.5)/TH*PER,o=(py*TW+px)*4,au=u<.5?u:1-u;   // au 0..0,5 od okraje ke středu
+      const n1=fbm(u*9,v*1.6,Math.round(PER*1.6)),n2=pv(u*40,v*12,PER*12),n3=pv(u*90+3,v*30,PER*30),tr=sm((au-.2)/.05)*(1-sm((au-.44)/.05)),ctr=sm((au-.43)/.04);
+      let r,gg,b,a=255,ro=242;
+      if(t==='m'){const wet=.6+.4*tr;r=80-28*tr+18*n1+8*n2;gg=61-22*tr+14*n1+6*n2;b=42-16*tr+9*n1+4*n2;ro=200-95*tr*(.7+.3*n2)+25*ctr;
+        const sh=sm((.2-au)/.08)*(1-sm((.06-au)/.04));   // zasychající okraj: světlejší krusta s prasklinami
+        if(sh>0){const c1=1-Math.abs(2*pv(u*26,v*6,PER*6)-1),cr2=sm((c1-.88)/.08);const q=.7*sh;r=r*(1-q)+(118+18*n2)*q;gg=gg*(1-q)+(98+14*n2)*q;b=b*(1-q)+(72+10*n2)*q;const cd=1-.45*cr2*sh;r*=cd;gg*=cd;b*=cd;ro=ro*(1-sh)+225*sh}
+        if(ctr>0){const q=ctr*.6;r+=10*q;gg+=8*q;b+=5*q}void wet}
+      else if(t==='o'){const pb=n3>.62?1:n3<.25?-1:0;r=150+20*(n1-.5)+14*pb-14*tr;gg=140+18*(n1-.5)+12*pb-14*tr;b=124+14*(n1-.5)+10*pb-12*tr;ro=230-30*tr}
+      else{const dust=sm((n1-.55)/.2);r=124+26*dust+14*(n2-.5)-10*tr;gg=100+22*dust+10*(n2-.5)-11*tr;b=70+18*dust+8*(n2-.5)-9*tr;
+        if(tr>0){const st=pv(u*60,v*1.2,Math.round(PER*1.2));r-=8*tr*st;gg-=7*tr*st;b-=6*tr*st}   // otisky pneumatik podél koleje
+        if(n3>.86&&tr<.5){const q=sm((n3-.86)/.06)*.7;r=r*(1-q)+128*q;gg=gg*(1-q)+117*q;b=b*(1-q)+98*q}}   // kamínek
+      // tráva: na krajích vždycky, uprostřed jen s trávou (g), jinak řídké chomáče
+      const gr=Math.max(1-sm((au-.08)/.07),g&&t!=='m'?ctr:ctr*.12,(1-tr)*sm((.17-au)/.05)*.5),gm=sm((pv(u*34+11,v*9,PER*9)+.35*n2-.62+.6*gr)/.18)*gr;
+      // tráva se vyřízne (alphaTest) a prosvítá terén pod cestou – má přesně barvu okolního pole; na přechodu hlína tmavne do olivové
+      if(gm>0){const gl=pv(u*70+7,v*24,PER*24),q=Math.min(1,gm*1.6);r=r*(1-q*.55)+(112+20*gl)*q*.55;gg=gg*(1-q*.55)+(116+22*gl)*q*.55;b=b*(1-q*.55)+(62+10*gl)*q*.55;ro=ro*(1-q)+235*q;a=255*(1-gm)}
+      if(au<.1){a=Math.min(a,255*Math.min(1,sm((au-.015)/.085)*(.62+.9*(pv(u*22,v*3.2,Math.round(PER*3.2))-.35))))}   // roztřepený okraj
+      A[o]=cl(r);A[o+1]=cl(gg);A[o+2]=cl(b);A[o+3]=cl(a);R[o]=R[o+1]=R[o+2]=cl(ro);R[o+3]=255}
+    xm.putImageData(im,0,0);xr.putImageData(ir,0,0);
+    const T=c=>{const tx=new THREE.CanvasTexture(c);tx.wrapS=THREE.ClampToEdgeWrapping;tx.wrapT=THREE.RepeatWrapping;tx.anisotropy=Math.min(8,rd.capabilities.getMaxAnisotropy());return tx};
+    const map=T(cm);map.encoding=THREE.sRGBEncoding;return{map,rough:T(cr)}}
+  const VAR={},matOf=(t,g)=>{const k=t+(t!=='m'&&g?1:0);if(VAR[k])return VAR[k];const p=paint(t,t!=='m'&&g);
+    const m=new THREE.MeshStandardMaterial({map:p.map,roughnessMap:p.rough,roughness:1,metalness:0,bumpMap:p.map,bumpScale:t==='m'?.3:t==='o'?.7:.35,vertexColors:true,alphaTest:.5,envMapIntensity:t==='m'?.32:.45,
+      polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,side:THREE.DoubleSide});return VAR[k]={m,bk:{}}};
+  // úsek osy bez brodů (brod si kreslí vlastní bláto a vodu)
+  const runsOf=f=>{const out=[];let cur=[];for(const p of f.P){if(W.FORD&&W.FORD.length&&W.inFord(p[0],p[1],1.05)){if(cur.length>1)out.push(cur);cur=[]}else cur.push(p)}if(cur.length>1)out.push(cur);return out};
+  const resample=(P,st)=>{const o=[[P[0][0],P[0][1]]];for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/st));for(let k=1;k<=n;k++)o.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}return o};
+  const PUD={p:[],c:[],i:[],n:0},PUDM={p:[],c:[],i:[],n:0},ST=[];let fi=0;
+  for(const f of FARM){fi++;const o=f.o||{t:f.t,w:4},hw=o.w/2,tc=Math.min(.82,hw*.38),B=matOf(o.t,o.g),lift=o.t==='m'?.02:.025;
+    const LO=[hw+.5,hw-.1,tc+.42,tc,Math.max(.1,tc-.42),0];   // napříč: vzdálenosti pevných bodů od osy
+    for(const run of runsOf(f)){const Q=resample(run,STEP),m=Q.length;if(m<2)continue;const SS=[0];for(let i=1;i<m;i++)SS.push(SS[i-1]+Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]));
+      // po kusech (~100 m) do buněk 300 m – každá buňka je vlastní mesh, takže se mimo záběr nekreslí
+      for(let i0=0;i0<m-1;i0+=CH){const i1=Math.min(m-1,i0+CH),md=Q[(i0+i1)>>1],key=Math.floor(md[0]/300)+','+Math.floor(md[1]/300),Bk=B.bk[key]||(B.bk[key]={p:[],u:[],c:[],i:[],n:0}),base=Bk.n;
+        for(let i=i0;i<=i1;i++){const a=Q[Math.max(0,i-1)],c=Q[Math.min(m-1,i+1)];let tx=c[0]-a[0],tz=c[1]-a[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;const nx=-tz,nz=tx;
+          const j0=.18*(MAPB.vn(Q[i][0]*.7+fi,Q[i][1]*.7)-.5),j1=.18*(MAPB.vn(Q[i][0]*.7+40+fi,Q[i][1]*.7+9)-.5),bri=.9+.2*MAPB.vn(Q[i][0]*.03+fi*3,Q[i][1]*.03);
+          for(let k=0;k<11;k++){const sg=k<5?-1:k>5?1:0,lo=k<=5?LO[k]:LO[10-k],ll=(k===0?lo+j0:k===10?lo+j1:lo)*(sg||0),x=Q[i][0]+nx*ll,z=Q[i][1]+nz*ll,y=alt(x,z)+(k===0||k===10?0:fdh(x,z))+lift;
+            Bk.p.push(x,y,z);Bk.u.push(UK[k],SS[i]/PER);const cb=k===0||k===10?bri*.97:bri;Bk.c.push(cb,cb,cb);Bk.n++}}
+        for(let i=0;i<i1-i0;i++){const r0=base+i*11,r1=r0+11;for(let k=0;k<10;k++)Bk.i.push(r0+k,r1+k,r0+k+1,r0+k+1,r1+k,r1+k+1)}}
+      // louže: kde fyzika najde vodu v kolejích a dolících – hladina (vodorovná napříč) nad propadlým povrchem
+      if(o.l>0){const PU=o.t==='m'?PUDM:PUD,a0=tc+.4,LL=o.g&&o.t!=='m'?[-a0,-tc,-tc+.38,tc-.38,tc,a0]:[-a0,-tc*.5,0,tc*.5,a0];let cur=null;const NL=LL.length,flush=()=>{if(cur&&cur.length>1){const b0=PU.n;for(const r of cur)for(const v of r){PU.p.push(v[0],v[1],v[2]);PU.c.push(1,1,1);PU.n++}for(let q=0;q<cur.length-1;q++){const r0=b0+q*NL,r1=r0+NL;for(let k=0;k<NL-1;k++){if(NL===6&&k===2)continue;PU.i.push(r0+k,r1+k,r0+k+1,r0+k+1,r1+k,r1+k+1)}}}cur=null};
+        for(let i=0;i<m;i++){const a=Q[Math.max(0,i-1)],c=Q[Math.min(m-1,i+1)];let tx=c[0]-a[0],tz=c[1]-a[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;const nx=-tz,nz=tx;let wet=false,wl=-1;
+          for(const ll of[-tc,-tc*.4,0,tc*.4,tc]){const x=Q[i][0]+nx*ll,z=Q[i][1]+nz*ll,p=W.farmAt(x,z);if(p&&p.wl>0){wl=p.wl;if(W.water(x,z)>.004)wet=true}}
+          if(wet||(cur&&wl>0)){if(!cur)cur=[];const row=[];for(const ll of LL){const x=Q[i][0]+nx*ll,z=Q[i][1]+nz*ll;row.push([x,alt(x,z)-wl+lift-.004,z])}cur.push(row);if(!wet&&cur.length>3){flush()}}else flush()}flush()}
+      // kamínky (šotolina hustě, polní cesta řídce u krajů)
+      const dens=o.t==='o'?(MOB?.5:1.1):o.t==='p'?(MOB?.1:.25):0;if(dens>0)for(let i=0;i<m-1;i++){const nn=Math.floor(dens*STEP+MAPB.vn(Q[i][0]*1.7,Q[i][1]*1.7));for(let q=0;q<nn;q++){const t2=Math.random(),a=Q[i],c=Q[i+1],tx=c[0]-a[0],tz=c[1]-a[1],l=Math.hypot(tx,tz)||1,nx=-tz/l,nz=tx/l;
+          const side=Math.random()<.5?-1:1,ll=o.t==='o'?(Math.random()-.5)*2*(hw-.4):side*(tc+.3+Math.random()*Math.max(.1,hw-tc-.8)),x=a[0]+tx*t2+nx*ll,z=a[1]+tz*t2+nz*ll;ST.push([x,alt(x,z)+fdh(x,z)+lift,z,.03+Math.random()*(o.t==='o'?.05:.08)])}}}}
+  const mk=(A,mt,cast)=>{if(!A.n)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(A.p,3));if(A.u)g.setAttribute('uv',new THREE.Float32BufferAttribute(A.u,2));if(A.c)g.setAttribute('color',new THREE.Float32BufferAttribute(A.c,3));
+    g.setIndex(A.n>65000?new THREE.Uint32BufferAttribute(A.i,1):new THREE.Uint16BufferAttribute(A.i,1));g.computeVertexNormals();const me=new THREE.Mesh(g,mt);me.receiveShadow=true;me.castShadow=!!cast;G.add(me);return me};
+  for(const k in VAR)for(const c in VAR[k].bk)mk(VAR[k].bk[c],VAR[k].m);
+  const pw=c=>new THREE.MeshStandardMaterial({color:c,roughness:.3,metalness:0,envMapIntensity:.3,transparent:true,opacity:.9,depthWrite:false,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+  mk(PUD,pw(0x4d4536));mk(PUDM,pw(0x3a2c1f));
+  if(ST.length){const g=new THREE.DodecahedronGeometry(1,0);g.scale(1,.55,1);const im=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:0x6e675c,roughness:1,metalness:0,envMapIntensity:.15}),ST.length),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color();
+    ST.forEach((s,i)=>{e.set(Math.random()*3,Math.random()*6.28,Math.random()*3);q.setFromEuler(e);m4.compose(new THREE.Vector3(s[0],s[1]+s[3]*.2,s[2]),q,new THREE.Vector3(s[3],s[3],s[3]*1.2));im.setMatrixAt(i,m4);const v=.5+.4*Math.random();c.setRGB(v,v*.96,v*.9);im.setColorAt(i,c)});
+    im.receiveShadow=true;G.add(im)}
+  return true}
+// ---- vyjeté koleje a valy bláta v Broumově (vzhled): dlaždice 16 m položené na povrch (terén + tvar cesty), textura z pole fyziky jako na rally; valy jako skutečná geometrie ----
+function brmRutDecor(G,W,MOB){const RF=W.RF;if(!RF)return;const DN=RF.DN,DIGMAX=RF.DIGMAX,TRMAX=RF.TRMAX,RUN=MOB?64:128,vis=(x,z)=>W.alt(x,z)+W.farmVis(x,z);
+  const rutM=new THREE.MeshStandardMaterial({transparent:true,roughness:.42,metalness:0,depthWrite:false,bumpScale:MOB?1.6:2.4,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6});
+  const RUT_L=[.55,.62],RCOL={4:[38,26,16],1:[104,80,56],2:[120,113,100],3:[66,52,32],0:[70,70,72],6:[96,92,88]};
+  const bl=(A,u,v)=>{u=u<0?0:u>DN-1.001?DN-1.001:u;v=v<0?0:v>DN-1.001?DN-1.001:v;const i=u|0,j=v|0,fu=u-i,fv=v-j,k=j*DN+i;return A[k]*(1-fu)*(1-fv)+A[k+1]*fu*(1-fv)+A[k+DN]*(1-fu)*fv+A[k+DN+1]*fu*fv};
+  const HB=new Float32Array(RUN*RUN),QB=new Float32Array(RUN*RUN),GV=MOB?16:32;
+  // valy: jen znatelné (tenká vrstva by ležela na cestě jako šedá plocha), matné bláto bez odlesku oblohy, základ těsně pod povrchem
+  const HT=.02,HM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.82,metalness:0,envMapIntensity:.3,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),vbase=(x,z)=>vis(x,z)-.035;
+  W.rutUpdate=function(){let n=0;RF.DTL.forEach(t=>{if(!t.dirty)return;if(n++>(MOB?3:5))return;t.dirty=0;
+      if(!t.mesh){const c=document.createElement('canvas');c.width=c.height=RUN;const c2=document.createElement('canvas');c2.width=c2.height=RUN;const tex=new THREE.CanvasTexture(c),bt=new THREE.CanvasTexture(c2);tex.wrapS=tex.wrapT=bt.wrapS=bt.wrapT=THREE.ClampToEdgeWrapping;tex.encoding=THREE.sRGBEncoding;
+        const mm=rutM.clone();mm.map=tex;mm.bumpMap=bt;const g=new THREE.PlaneGeometry(16,16,GV,GV);g.rotateX(-Math.PI/2);const pa=g.attributes.position,ox=(t.tx+.5)*16,oz=(t.tz+.5)*16;
+        for(let i=0;i<pa.count;i++){const x=pa.getX(i)+ox,z=pa.getZ(i)+oz;pa.setXYZ(i,x,vis(x,z)+.03,z)}g.computeVertexNormals();const me=new THREE.Mesh(g,mm);me.frustumCulled=false;G.add(me);t.mesh=me;t.cv=c;t.ctx=c.getContext('2d');t.im=t.ctx.createImageData(RUN,RUN);t.cv2=c2;t.ctx2=c2.getContext('2d');t.im2=t.ctx2.createImageData(RUN,RUN)}
+      const D=t.im.data,D2=t.im2.data,sc=DN/RUN,ox=t.tx*16,oz=t.tz*16,px=16/RUN;
+      for(let j=0;j<RUN;j++)for(let i=0;i<RUN;i++){const u=(i+.5)*sc-.5,v=(j+.5)*sc-.5,a=bl(t.a,u,v),r=bl(t.tr,u,v),k=j*RUN+i;HB[k]=a+.5*r;QB[k]=Math.min(1,Math.pow(a/DIGMAX,.6)+Math.pow(r/TRMAX,.8)*.5)}
+      for(let j=0;j<RUN;j++)for(let i=0;i<RUN;i++){const k=j*RUN+i,q=QB[k],o=k*4;
+        if(q<.004){D[o+3]=0;D2[o]=D2[o+1]=D2[o+2]=255;D2[o+3]=255;continue}
+        const hx=HB[j*RUN+Math.min(RUN-1,i+1)]-HB[j*RUN+Math.max(0,i-1)],hz=HB[Math.min(RUN-1,j+1)*RUN+i]-HB[Math.max(0,j-1)*RUN+i],li=Math.max(-.5,Math.min(.5,(hx*RUT_L[0]+hz*RUT_L[1])*(RUN/16)*5)),sh=.82+.9*li;
+        const cd=W.surfCode(ox+(i+.5)*px,oz+(j+.5)*px),cc=RCOL[cd]||RCOL[3],wet=cd===4||cd===5?1:.45,sp=li>.3?(li-.3)*70*wet:0,ss=q*q*(3-2*q);
+        D[o]=Math.max(0,Math.min(255,cc[0]*sh+sp));D[o+1]=Math.max(0,Math.min(255,cc[1]*sh+sp));D[o+2]=Math.max(0,Math.min(255,cc[2]*sh+sp*.9));D[o+3]=ss*(cd===4||cd===5?228:cd===2?150:185);
+        const hv=255*(1-Math.min(1,HB[k]/.2)*.8);D2[o]=D2[o+1]=D2[o+2]=hv;D2[o+3]=255}
+      t.ctx.putImageData(t.im,0,0);t.ctx2.putImageData(t.im2,0,0);t.mesh.material.map.needsUpdate=true;t.mesh.material.bumpMap.needsUpdate=true});
+    let n2=0;RF.DTL.forEach(t=>{if(!t.hd)return;if(n2++>(MOB?3:5))return;t.hd=0;
+      try{if(!t.hm){let any=false;for(let i=0;i<t.bm.length;i++)if(t.bm[i]>HT){any=true;break}if(!any)return;t.hm=heapMesh(G,33,33,t.tx*16,t.tz*16,.5,vbase);t.hm.mesh.material=HM}
+        t.hm.update((i,j)=>{const v=RF.bmNode(t.tx*32+i,t.tz*32+j)-HT;return v>0?v*1.15:0})}catch(e){if(!window._hme2){window._hme2=1;console.warn('valy bláta',e)}}})};
+  let MS=null,msT=0;try{MS=moundSet(G,vis)}catch(e){console.warn('valy před koly',e)}
+  W.heapFX=function(S,dt){msT+=dt;if(MS)MS.update(S,msT)};
+  const cd0=W.clearDig;W.clearDig=function(){if(MS)MS.hide();RF.DTL.forEach(t=>{if(t.hm){t.hm.dispose();t.hm=null}if(t.mesh){G.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.map.dispose();t.mesh.material.bumpMap.dispose();t.mesh.material.dispose();t.mesh=null}});RF.DTL.clear();if(cd0)cd0.call(W)}}
 function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
   const C=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c};
   const TX=(c,lin)=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,rd.capabilities.getMaxAnisotropy());if(!lin)t.encoding=THREE.sRGBEncoding;return t};
@@ -5097,8 +5220,10 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
       if(r.sw&&SW.some(v=>v>.3)){strip(BS,P,i=>2*(HW[i]+SW[i]),.012,4);if(SW[0]>.3)disk(BS,P[0],HW[0]+SW[0],.011);if(SW[SW.length-1]>.3)disk(BS,P[P.length-1],HW[HW.length-1]+SW[SW.length-1],.011)}}
     const mk=(A,map,f)=>{const m=mesh(A,new THREE.MeshStandardMaterial(PO(f,{map,roughness:.92})));return m};mk(BM,ASPH(1),-4);mk(BL,ASPH(0),-4);{const m=mesh(BC,new THREE.MeshStandardMaterial(PO(-4,{map:GCOB,roughness:.9})));if(m)m.geometry.attributes.uv.array.forEach((v,i,a)=>{a[i]=v*(i%2?2.5:1.25)})}mk(BS,PAV,-2)}
   {const DIRT=X.dtT||ASPH(0),GRV=X.grT||DIRT,ROCK=X.rkT||GRV,CLAY=X.clT||DIRT,BP=RIB(),BO=RIB(),BT=RIB(),BMu=RIB();
-    for(const f of W.FARM){const B=f.t==='p'?BP:BO,w=f.t==='p'?4:4.8,runs=[];if(W.FORD&&W.FORD.length){let cur=[];for(const p of f.P){if(W.inFord(p[0],p[1],1.05)){if(cur.length)runs.push(cur);cur=[]}else cur.push(p)}if(cur.length)runs.push(cur)}else runs.push(f.P);
+    let fdOk=false;try{fdOk=brmFarmDecor(G,W,MOB)}catch(e){console.warn('polní cesty',e)}   // nové pásy s kolejemi, trávou, loužemi a kamínky
+    if(!fdOk)for(const f of W.FARM){const B=f.t==='o'?BO:BP,w=f.hw?f.hw*2:f.t==='p'?4:4.8,runs=[];if(W.FORD&&W.FORD.length){let cur=[];for(const p of f.P){if(W.inFord(p[0],p[1],1.05)){if(cur.length)runs.push(cur);cur=[]}else cur.push(p)}if(cur.length)runs.push(cur)}else runs.push(f.P);
       for(const P of runs){if(P.length<2)continue;strip(B,P,w,.03,10,2);disk(B,P[0],w/2,.028);disk(B,P[P.length-1],w/2,.028)}}
+    try{brmRutDecor(G,W,MOB)}catch(e){console.warn('koleje',e)}
     ribbon(BT,W.TRL.map(p=>[p[0],p[1],p[2]]),6.4,.04,10);ribbon(BMu,W.MUDP.map(p=>[p[0],p[1]]),10,.02,10,true);
     const mk=(A,map,bs,f)=>mesh(A,new THREE.MeshStandardMaterial(PO(f,{map,bumpMap:map,bumpScale:bs,roughness:1})));mk(BP,DIRT,.8,-3);mk(BO,GRV,1.4,-3);mk(BT,ROCK,2,-3);mk(BMu,CLAY,1.2,-3)}
   // ---------- náměstí a dlážděné plochy ----------
@@ -7101,9 +7226,40 @@ var _heapMat=null,_moundMat=null;
 function heapMaterial(){if(!_heapMat)_heapMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:0,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-8});return _heapMat}
 function moundMaterial(){if(!_moundMat)_moundMat=new THREE.MeshStandardMaterial({color:0x2e2216,roughness:.45,metalness:0,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6});return _moundMat}
 // a grid of nx*nz nodes (x0 + i*cell, z0 + j*cell); update(get) re-reads the heights, get(i,j) -> metres of heap
-function heapMesh(parent,nx,nz,x0,z0,cell){
-  const NV=nx*nz,pos=new Float32Array(NV*3),nor=new Float32Array(NV*3),col=new Float32Array(NV*3),H=new Float32Array(NV),idx=new Uint16Array((nx-1)*(nz-1)*6);
-  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=(j*nx+i)*3;pos[k]=x0+i*cell;pos[k+1]=HEAP_Y;pos[k+2]=z0+j*cell;nor[k+1]=1}
+// ---- vyjeté koleje a valy bláta pro mapy s terénem (Broumov): 16m dlaždice s buňkou 0,5 m, alokované až při prvním dotyku (stejná pravidla jako na rally) ----
+// a = koryto vyhrabané koly (bláto), tr = stopa kola (hlína / šotolina), bm = vytlačený val bláta
+function rutField(){
+  const TS=16,DN=32,DTL=new Map(),DIGMAX=.2,TRMAX=.06,BMMAX=.2,SLM=new Float32Array(DN*DN),ST=new Float64Array(4);
+  const mk=(tx,tz)=>({tx,tz,a:new Float32Array(DN*DN),tr:new Float32Array(DN*DN),bm:new Float32Array(DN*DN),dirty:1,hd:1,mesh:null,hm:null});
+  const nv=(f,gi,gj)=>{const t=DTL.get((gi>>5)*8192+(gj>>5));return t?t[f][(gj&31)*DN+(gi&31)]:0};
+  const stn=(f,gi,gj,o)=>{const i=gi&31,j=gj&31;if(i<31&&j<31){const t=DTL.get((gi>>5)*8192+(gj>>5));if(!t){o[0]=o[1]=o[2]=o[3]=0;return}const a=t[f],k=j*DN+i;o[0]=a[k];o[1]=a[k+1];o[2]=a[k+DN];o[3]=a[k+DN+1];return}
+    o[0]=nv(f,gi,gj);o[1]=nv(f,gi+1,gj);o[2]=nv(f,gi,gj+1);o[3]=nv(f,gi+1,gj+1)};
+  const dget=(x,z,f)=>{if(!DTL.size)return 0;const sx=x*2,sz=z*2,gi=Math.floor(sx),gj=Math.floor(sz),fu=sx-gi,fv=sz-gj;stn(f,gi,gj,ST);return ST[0]*(1-fu)*(1-fv)+ST[1]*fu*(1-fv)+ST[2]*(1-fu)*fv+ST[3]*fu*fv};
+  const GK=[];{let sw=0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const w=Math.exp(-(i*i+j*j)/(2*1.1*1.1));GK.push([i,j,w]);sw+=w}for(const q of GK)q[2]/=sw}
+  const GKP=GK.reduce((m,q)=>Math.max(m,q[2]),0);
+  const addN=(f,gi,gj,v,mx)=>{const tx=gi>>5,tz=gj>>5,k=tx*8192+tz;let t=DTL.get(k);if(!t){t=mk(tx,tz);DTL.set(k,t)}const a=t[f],q=(gj&31)*DN+(gi&31);a[q]=Math.min(mx,a[q]+v);if(f==='bm')t.hd=1;else t.dirty=1};
+  const dadd=(x,z,amt,f,mx)=>{const gu=x*2,gv=z*2;
+    if(f==='a'){const ci=Math.round(gu-.5),cj=Math.round(gv-.5);for(const[di,dj,w]of GK)addN('a',ci+di,cj+dj,amt*w*6.2,mx);return}
+    const gi=Math.floor(gu),gj=Math.floor(gv),fu=gu-gi,fv=gv-gj;addN(f,gi,gj,amt*(1-fu)*(1-fv)*2.2,mx);addN(f,gi+1,gj,amt*fu*(1-fv)*2.2,mx);addN(f,gi,gj+1,amt*(1-fu)*fv*2.2,mx);addN(f,gi+1,gj+1,amt*fu*fv*2.2,mx)};
+  const heap=(x,z,h)=>{const ci=Math.round(x*2-.5),cj=Math.round(z*2-.5),k=h/GKP;if(h>=0){for(const[di,dj,w]of GK)addN('bm',ci+di,cj+dj,k*w,BMMAX);return}
+    for(const[di,dj,w]of GK){const gi=ci+di,gj=cj+dj,t=DTL.get((gi>>5)*8192+(gj>>5));if(t){const q=(gj&31)*DN+(gi&31);t.bm[q]=Math.max(0,t.bm[q]+k*w);t.hd=1}}};
+  const F={DTL,DN,DIGMAX,TRMAX,dig:(x,z,amt)=>dadd(x,z,amt,'a',DIGMAX),digAt:(x,z)=>dget(x,z,'a'),track_:(x,z,amt)=>dadd(x,z,amt,'tr',TRMAX),trAt:(x,z)=>dget(x,z,'tr'),heap,heapAt:(x,z)=>dget(x,z,'bm'),bmNode:(gi,gj)=>nv('bm',gi,gj),
+    clear(){DTL.forEach(t=>{t.a.fill(0);t.tr.fill(0);t.bm.fill(0);t.dirty=1;t.hd=1})},
+    heal(dt){F.t=(F.t||0)+dt;if(F.t<1)return;const t=F.t;F.t=0;const d=.0012*t,d2=.0003*t,sl=Math.min(.5,.2*t),db=.0015*t,sb=Math.min(.6,.35*t);DTL.forEach(tl=>{const a=tl.a,b=tl.tr,hm=tl.bm;let any=0;
+      {let anyH=0;for(let i=0;i<hm.length;i++){if(hm[i]>0){hm[i]=hm[i]>db?hm[i]-db:0;anyH=1}}
+       if(anyH){const c=SLM;c.set(hm);for(let j=1;j<DN-1;j++)for(let i=1;i<DN-1;i++){const k=j*DN+i,m=(c[k-1]+c[k+1]+c[k-DN]+c[k+DN])*.25;if(c[k]>m)hm[k]+=(m-c[k])*sb}tl.hd=1}}
+      for(let i=0;i<a.length;i++){if(a[i]>0){a[i]=a[i]>d?a[i]-d:0;any=1}if(b[i]>0){b[i]=b[i]>d2?b[i]-d2:0;any=1}}
+      if(any){const c=SLM;c.set(a);for(let j=1;j<DN-1;j++)for(let i=1;i<DN-1;i++){const k=j*DN+i,m=(c[k-1]+c[k+1]+c[k-DN]+c[k+DN])*.25;if(m!==c[k]||c[k]>0)a[k]+=(m-c[k])*sl}tl.dirty=1}})},
+    // příspěvek k výšce země a jejímu sklonu (G = {h, gx, gz}): koryta dolů, valy trochu nahoru, stopy v hlíně / šotolině jen mimo bláto
+    ground(x,z,mudy,G){G.h=0;G.gx=0;G.gz=0;if(!DTL.size)return G;const sx=x*2,sz=z*2,gi=Math.floor(sx),gj=Math.floor(sz),f2=sx-gi,g2=sz-gj;
+      stn('a',gi,gj,ST);let a=ST[0],b=ST[1],c=ST[2],d=ST[3];G.h-=a*(1-f2)*(1-g2)+b*f2*(1-g2)+c*(1-f2)*g2+d*f2*g2;G.gx-=((b-a)*(1-g2)+(d-c)*g2)/.5;G.gz-=((c-a)*(1-f2)+(d-b)*f2)/.5;
+      stn('bm',gi,gj,ST);a=ST[0];b=ST[1];c=ST[2];d=ST[3];const HK=.3;G.h+=HK*(a*(1-f2)*(1-g2)+b*f2*(1-g2)+c*(1-f2)*g2+d*f2*g2);G.gx+=HK*((b-a)*(1-g2)+(d-c)*g2)/.5;G.gz+=HK*((c-a)*(1-f2)+(d-b)*f2)/.5;
+      if(!mudy){stn('tr',gi,gj,ST);a=ST[0];b=ST[1];c=ST[2];d=ST[3];const K=.5;G.h-=K*(a*(1-f2)*(1-g2)+b*f2*(1-g2)+c*(1-f2)*g2+d*f2*g2);G.gx-=K*((b-a)*(1-g2)+(d-c)*g2)/.5;G.gz-=K*((c-a)*(1-f2)+(d-b)*f2)/.5}
+      return G}};
+  return F}
+function heapMesh(parent,nx,nz,x0,z0,cell,base){
+  const NV=nx*nz,pos=new Float32Array(NV*3),nor=new Float32Array(NV*3),col=new Float32Array(NV*3),H=new Float32Array(NV),idx=new Uint16Array((nx-1)*(nz-1)*6),B=new Float32Array(NV).fill(HEAP_Y);   // base(x,z) = výška terénu pod valem (mapy s terénem)
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=(j*nx+i)*3;pos[k]=x0+i*cell;if(base)B[j*nx+i]=base(x0+i*cell,z0+j*cell);pos[k+1]=B[j*nx+i];pos[k+2]=z0+j*cell;nor[k+1]=1}
   const g=new THREE.BufferGeometry(),pa=new THREE.BufferAttribute(pos,3),na=new THREE.BufferAttribute(nor,3),ca=new THREE.BufferAttribute(col,3),ia=new THREE.BufferAttribute(idx,1);
   pa.setUsage(THREE.DynamicDrawUsage);na.setUsage(THREE.DynamicDrawUsage);ca.setUsage(THREE.DynamicDrawUsage);ia.setUsage(THREE.DynamicDrawUsage);
   g.setAttribute('position',pa);g.setAttribute('normal',na);g.setAttribute('color',ca);g.setIndex(ia);g.setDrawRange(0,0);
@@ -7112,21 +7268,21 @@ function heapMesh(parent,nx,nz,x0,z0,cell){
     for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const h=Math.max(0,get(i,j))*HEAP_VIS;H[j*nx+i]=h;if(h>mx)mx=h}
     let n=0;
     for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*nx+i,h=H[k],hl=H[j*nx+(i>0?i-1:i)],hr=H[j*nx+(i<nx-1?i+1:i)],hd=H[(j>0?j-1:j)*nx+i],hu=H[(j<nz-1?j+1:j)*nx+i],p=k*3;
-      pos[p+1]=HEAP_Y+h;let ax=-(hr-hl)/(2*cell),az=-(hu-hd)/(2*cell);const l=Math.sqrt(ax*ax+1+az*az);nor[p]=ax/l;nor[p+1]=1/l;nor[p+2]=az/l;
+      pos[p+1]=B[k]+h;let ax=-(hr-hl)/(2*cell),az=-(hu-hd)/(2*cell);const l=Math.sqrt(ax*ax+1+az*az);nor[p]=ax/l;nor[p+1]=1/l;nor[p+2]=az/l;
       const t=Math.min(1,h/.22),b=.62+.7*t;col[p]=.2*b;col[p+1]=.145*b;col[p+2]=.09*b;
       if(i<nx-1&&j<nz-1&&Math.max(h,H[k+1],H[k+nx],H[k+nx+1])>.006){idx[n++]=k;idx[n++]=k+nx;idx[n++]=k+1;idx[n++]=k+1;idx[n++]=k+nx;idx[n++]=k+nx+1}}
     g.setDrawRange(0,n);ia.needsUpdate=pa.needsUpdate=na.needsUpdate=ca.needsUpdate=true;o.any=n>0;mesh.visible=n>0;return mx},
    dispose(){parent.remove(mesh);g.dispose()}};
   return o}
 // 7 mounds: 4 tyres + 3 at the bumper; heights/positions are written by the sim (S.hpt = [x,z,h]*7)
-function moundSet(parent){
+function moundSet(parent,base){
   const geo=new THREE.SphereGeometry(1,14,7,0,Math.PI*2,0,Math.PI/2),ms=[];
   for(let k=0;k<7;k++){const m=new THREE.Mesh(geo,moundMaterial());m.visible=false;m.frustumCulled=false;parent.add(m);ms.push(m)}
   return{ms,update(S,t){const T=S.hpt,C=S.ctrl;if(!T||!C){for(const m of ms)m.visible=false;return}
     const yaw=Math.atan2(-C.fz,C.fx)+(C.vfwd<0?Math.PI:0);
     for(let k=0;k<7;k++){const m=ms[k],h=T[k*3+2],vh=h*(k<4?3.6:3.2);
       if(h<.006){m.visible=false;continue}
-      const wob=1+.1*Math.sin(t*11+k*1.7);m.visible=true;m.position.set(T[k*3],HEAP_Y-.01,T[k*3+1]);m.rotation.y=yaw;
+      const wob=1+.1*Math.sin(t*11+k*1.7);m.visible=true;m.position.set(T[k*3],(base?base(T[k*3],T[k*3+1]):HEAP_Y)-.01,T[k*3+1]);m.rotation.y=yaw;
       if(k<4)m.scale.set(.5,vh*wob,.62);else m.scale.set(.55,vh*wob,.8)}},
    hide(){for(const m of ms)m.visible=false},
    dispose(){for(const m of ms)parent.remove(m);geo.dispose()}}}
