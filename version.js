@@ -1,7 +1,11 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.35.0';
+window.HOF_VERSION = '1.36.0';
 window.HOF_CHANGES = [
+  { v: '1.36.0', at: '2026-12-29T11:00:00+01:00', items: [
+    ['web', 'Nová načítací obrazovka: na pozadí běží ve smyčce krátké video se záběry ze hry. Je v něm Mírové náměstí, náraz do zaparkovaného auta, havárie C-17, vzlet SR-71 s přídavným spalováním a noční průjezd městem. Logo a ukazatel načítání jsou dole přes video.'],
+    ['web', 'Telefon stáhne menší verzi videa (asi 1 MB, počítač asi 2 MB) a po načtení se video zastaví. Při úsporném režimu dat nebo omezeném pohybu v systému zůstane místo videa statický obrázek.'],
+  ] },
   { v: '1.35.0', at: '2026-12-26T01:30:00+01:00', items: [
     ['web', 'Editor mapy: kde nakreslená silnice přejde jinou silnici, vznikne ve hře křižovatka se zaoblenými rohy. Dřív vznikala, jen když tam jedna z nich končila. Platí to i pro silnice nakreslené dřív. Křížení s vyvýšeným mostem (nadjezd) křižovatku nedělá.'],
     ['web', 'Editor mapy: úsek nové cesty nakreslený po existující cestě se nezdvojí. Když existující cesta leží celá pod novou (třeba silnice po mostě), nová ji nahradí. Jinak se souběžný úsek vystřihne a nová cesta se na existující napojí křižovatkou. Po dokončení editor napíše, kolik křižovatek vznikne a co se sloučilo. Zpět vrátí všechno najednou.'],

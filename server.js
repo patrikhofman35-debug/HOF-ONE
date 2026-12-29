@@ -40,13 +40,18 @@ process.on('SIGINT', () => { flushNow(); process.exit(0); });
 process.on('SIGTERM', () => { flushNow(); process.exit(0); });
 
 // ------------------------------------------------------------ pomocné
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.bin': 'application/octet-stream' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.mp4': 'video/mp4', '.webm': 'video/webm', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.bin': 'application/octet-stream' };
 const gzCache = new Map();
 function sendFile(req, res, file) {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); res.end('404'); return; }
     const ext = path.extname(file).toLowerCase(), type = MIME[ext] || 'application/octet-stream';
-    const h = { 'content-type': type, 'cache-control': /\/models\/|\/lib\//.test(file.replace(/\\/g, '/')) ? 'public, max-age=86400' : 'no-cache' };
+    const fw = file.replace(/\\/g, '/'), h = { 'content-type': type, 'cache-control': /\/media\//.test(fw) ? 'public, max-age=604800, immutable' : /\/models\/|\/lib\//.test(fw) ? 'public, max-age=86400' : 'no-cache' };
+    // video (načítací obrazovka): rozsahy bajtů – Safari bez nich video nepřehraje
+    if (/^video\//.test(type)) { h['accept-ranges'] = 'bytes'; const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+      if (m && (m[1] || m[2])) { let a = m[1] ? +m[1] : Math.max(0, st.size - +m[2]), b = m[1] && m[2] ? Math.min(+m[2], st.size - 1) : st.size - 1;
+        if (a >= st.size || a > b) { res.writeHead(416, { 'content-range': 'bytes */' + st.size }); res.end(); return; }
+        h['content-range'] = 'bytes ' + a + '-' + b + '/' + st.size; h['content-length'] = b - a + 1; res.writeHead(206, h); fs.createReadStream(file, { start: a, end: b }).pipe(res); return; } }
     const gz = /gzip/.test(req.headers['accept-encoding'] || '') && /\.(html|js|txt|json|css|svg)$/.test(ext) && st.size > 1024;
     if (!gz) { h['content-length'] = st.size; res.writeHead(200, h); fs.createReadStream(file).pipe(res); return; }
     const key = file + ':' + st.mtimeMs;
