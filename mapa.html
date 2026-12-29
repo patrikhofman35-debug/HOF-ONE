@@ -9,6 +9,7 @@
 :root{--bg:#14171c;--pan:#1c2027;--pan2:#252a33;--tx:#e8ebef;--mu:#9aa3ad;--ac:#27e0d0;--ac2:#f2b632;--bad:#ff5a4f;--bd:#323844}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--tx);font:14px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
 button,select,input{font:inherit;color:inherit}
+input[type=text]{background:#14171b;border:1px solid #3a3f46;border-radius:7px;padding:5px 8px;width:100%;min-width:0;box-sizing:border-box;color:#e8eaed}input[type=text]:focus{outline:none;border-color:#27e0d0}
 #top{position:fixed;left:0;right:0;top:0;height:48px;display:flex;align-items:center;gap:6px;padding:0 10px;background:var(--pan);border-bottom:1px solid var(--bd);z-index:5}
 #top h1{font-size:15px;margin:0 10px 0 0;white-space:nowrap}#top h1 b{color:var(--ac)}
 .btn{background:var(--pan2);border:1px solid var(--bd);border-radius:8px;padding:6px 11px;cursor:pointer;white-space:nowrap}
@@ -116,6 +117,7 @@ body.ph.land #fab{bottom:12px;left:calc(30px + 50%)}body.ph.land #toast{top:auto
   <button class="tl" data-t="house" title="Nový dům (H)">🏠<span>H</span></button>
   <button class="tl" data-t="obj" title="Objekt (O)">🌳<span>O</span></button>
   <button class="tl" data-t="park" title="Parkoviště (P)">🅿<span>P</span></button>
+  <button class="tl" data-t="bld" title="Stavby: garáže, přístřešky, garážový dům, supermarket, čerpací stanice (G)">🏗<span>G</span></button>
   <button class="tl" data-t="fence" title="Plot (F)">🚧<span>F</span></button>
   <button class="tl" data-t="ter" title="Terén: štětec, povrch, brody (T)">⛰<span>T</span></button>
   <button class="tl" data-t="wat" title="Voda: řeky, potoky, rybníky (W)">💧<span>W</span></button>
@@ -129,6 +131,7 @@ body.ph.land #fab{bottom:12px;left:calc(30px + 50%)}body.ph.land #toast{top:auto
 <div id="fab"></div>
 <div id="toast"></div>
 <div id="busy">⏳ <span id="busyT" style="margin-left:8px">Počítám…</span></div>
+<script src="stavby.js"></script>
 <script src="mapbuild.js"></script>
 <script src="mapeditor.js"></script>
 </body>

@@ -204,7 +204,7 @@
     if (a != null && rt === 2) rh = Math.max(.2, Math.tan(a * Math.PI / 180) * ins);
     const wh = o.wh != null ? Math.max(2, Math.min(60, o.wh)) : MB.wallH(fl);
     const out = [o.t || 5, rt, Math.round((mn - 1.5) * 10) / 10, Math.round((gm + wh) * 10) / 10, Math.round(rh * 10) / 10, o.wc != null ? o.wc : MB.WALLC[0], o.rc != null ? o.rc : MB.ROOFC[0], Math.round(ins * 100) / 100, mr.box, P.map(v => Math.round(v * 10) / 10), o.holes || []];
-    if (o.pre || rf) out.push(o.pre || null); if (rf) { out.push(rf); if (a != null && rt !== 2) { const g = MB.roofTris(out, 0); if (g) out[4] = Math.round(g.rise * 10) / 10 } }
+    if (o.pre || rf || o.x) out.push(o.pre || null); if (rf || o.x) { out.push(rf || null); if (rf && a != null && rt !== 2) { const g = MB.roofTris(out, 0); if (g) out[4] = Math.round(g.rise * 10) / 10 } } if (o.x) out.push(o.x);
     return out;
   };
   // výška zdí domu nad průměrným terénem pod ním
@@ -331,7 +331,7 @@
     if (E && E.wat) return E.wat.filter(w => w.t !== 'l').map(w => { const dn = MB.watDense(w); if (!dn.lv) { const hs = MB.terrain(D), T = MB.WAT[w.t] || MB.WAT.r; dn.lv = dn.P.map(p => hs(p[0], p[1]) + (w.d || T.d) - .2) } return Object.assign(dn, { t: w.t, n: w.n }) }).filter(r => r.P.length > 1);
     const L = D.rivers || (D.river ? [D.river] : []); return L.map(r => { const P = []; for (let i = 0; i < r.p.length; i += 2)P.push([r.p[i], r.p[i + 1]]); return { t: r.t || 'r', P, hw: r.hw, lv: r.lv } }) };
   MB.toEdit = function (D) {
-    const E = { roads: [], houses: D.b, objs: [], mbr: (D.mbr || []).map(MB.mbrN), farm: [], park: (D.park || []).map(p => p.slice(0, 7)), fen: D.fen ? D.fen.map(f => [f[0], f[1], f[2].slice()]) : MB.defFen(D), ford: (D.ford || []).map(f => f.slice(0, 6)), pnt: MB.pntDecode(D) };
+    const E = { roads: [], houses: D.b, objs: [], mbr: (D.mbr || []).map(MB.mbrN), farm: [], park: (D.park || []).map(p => p.slice(0, 7)), fen: D.fen ? D.fen.map(f => [f[0], f[1], f[2].slice()]) : MB.defFen(D), ford: (D.ford || []).map(f => f.slice(0, 6)), pnt: MB.pntDecode(D), bld: (D.bld || []).map(b => b.slice(0, 6).concat([Object.assign({}, b[6] || {})])) };
     for (const f of D.farm || []) { const P = []; for (let i = 0; i < f[1].length; i += 3)P.push([f[1][i], f[1][i + 1]]); if (P.length < 2) continue;
       const fo = f[3] && typeof f[3] === 'object' ? { o: Object.assign({}, f[3]) } : {};   // nastavení cesty z editoru (šířka, tráva, koleje, hrboly, louže, bláto)
       if (f[2] && f[2].length >= 4) { const S = []; for (let i = 0; i < f[2].length; i += 2)S.push([f[2][i], f[2][i + 1]]); E.farm.push(Object.assign({ t: f[0], S }, fo)) } else E.farm.push(Object.assign({ t: f[0], S: MB.dp(P, .3), P0: P }, fo)) }
@@ -515,7 +515,16 @@
       R.forEach((r, ri) => { const o = off[ri]; r.P.forEach((q, i) => { const [u, v] = MB.parkL(p, q[0], q[1]), d = Math.hypot(Math.max(0, Math.abs(u) - p[3] / 2), Math.max(0, Math.abs(v) - p[4] / 2)) - r.HW[i] - (r.SW[i] > .3 ? r.SW[i] : 0); if (d < bd) { bd = d; by = Y[o + i] - (y0 + gx * (q[0] - p[0]) + gz * (q[1] - p[1])) } }) });
       if (bd < 10 && Math.abs(by) < 1.5) y0 += by;   // u silnice ve stejné úrovni srovnat; silnice na náspu (výš / níž o víc než 1,5 m) parkoviště nezvedá
       return p.concat([Math.round(y0 * 100) / 100, Math.round(gx * 1e4) / 1e4, Math.round(gz * 1e4) / 1e4]) });
-    return { hs, R, F, G, items, off, Y, OWN, RMP, conflicts, BRr: keep, BRm, BRmI, noRoad, PK, so, MBR };
+    // 7) stavby z editoru (stavby.js): podlaha vodorovně = průměr terénu pod stavbou a před ní, u silnice v její výšce
+    const SB = (E.bld || []).map(b0 => { if (!b0 || !b0[5]) return null; const b = b0.slice(0, 7); if (root.STAVBY) root.STAVBY.fit(b); const pd = root.STAVBY ? root.STAVBY.pad(b) : [-b[3] / 2, b[3] / 2, -b[4] / 2, b[4] / 2];
+      let n = 0, sy = 0; for (let u = pd[0]; u <= pd[1] + 1e-6; u += Math.max(2, (pd[1] - pd[0]) / 10))for (let v = pd[2]; v <= pd[3] + 1e-6; v += Math.max(2, (pd[3] - pd[2]) / 10)) { const [x, z] = MB.parkW(b, u, v); sy += hs(x, z); n++ }
+      let y0 = sy / Math.max(1, n), bd = 10, by = 0;
+      // výška silnice proti vjezdu (bod uprostřed vjezdu na kraji předprostoru, kolmý průmět na úsek silnice)
+      const ue = b[5] === 'shop' ? -b[3] / 2 + 6.3 : 0, [ex, ez] = MB.parkW(b, ue, pd[2]);
+      R.forEach((r, ri) => { const o = off[ri], P = r.P; for (let i = 0; i + 1 < P.length; i++) { const ax = P[i][0], az = P[i][1], dx = P[i + 1][0] - ax, dz = P[i + 1][1] - az, l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((ex - ax) * dx + (ez - az) * dz) / l2));
+        const d = Math.hypot(ax + dx * t - ex, az + dz * t - ez) - (r.HW[i] + (r.HW[i + 1] - r.HW[i]) * t) - (r.SW[i] > .3 ? r.SW[i] : 0); if (d < bd) { bd = d; by = Y[o + i] + (Y[o + i + 1] - Y[o + i]) * t - y0 } } });
+      if (bd < 10 && Math.abs(by) < 5) y0 += by; return b.concat([Math.round(y0 * 100) / 100]) });
+    return { hs, R, F, G, items, off, Y, OWN, RMP, conflicts, BRr: keep, BRm, BRmI, noRoad, PK, SB, so, MBR };
   }
 
   // D = herní JSON (změní se na místě), E = data editoru {roads, houses, objs, mbr, farm, park, fen, ford, pnt}
@@ -533,6 +542,7 @@
     // 6) objekty (stromy z mapy jsou teď objekty), parkoviště, ploty, brody, namalovaný povrch
     D.obj = E.objs.map(o => [o[0], Math.round(o[1] * 10) / 10, Math.round(o[2] * 10) / 10, Math.round((o[3] || 0) * 100) / 100, Math.round((o[4] || 1) * 100) / 100]); D.t = [];
     D.park = c.PK.filter(Boolean).map(p => p.map((v, i) => i === 2 ? Math.round(v * 1e4) / 1e4 : i < 7 ? (typeof v === 'number' ? Math.round(v * 10) / 10 : v) : v));
+    D.bld = c.SB.filter(Boolean).map(b => b.map((v, i) => i === 2 ? Math.round(v * 1e4) / 1e4 : i < 5 || i === 7 ? Math.round(v * 100) / 100 : v));
     D.fen = (E.fen || []).filter(f => f[2] && f[2].length >= 4).map(f => [f[0] | 0, Math.round((f[1] || MB.FEN[f[0] | 0].h) * 100) / 100, f[2].map(v => Math.round(v * 10) / 10)]);
     D.ford = (E.ford || []).map(f => f.map((v, i) => i === 2 ? Math.round(v * 1e4) / 1e4 : Math.round(v * 100) / 100));
     D.pnt = MB.pntEncode(E.pnt);

@@ -1,7 +1,14 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.42.0';
+window.HOF_VERSION = '1.43.0';
 window.HOF_CHANGES = [
+  { v: '1.43.0', at: '2026-12-29T19:40:00+01:00', items: [
+    ['web', 'Editor mapy má nový nástroj 🏗 Stavby (klávesa G). Stavíš garáže, řadové garáže, přístřešky na sloupech, garážové domy, supermarkety se vjezdem a čerpací stanice. Terén pod stavbou a před ní se srovná do roviny.'],
+    ['nove', 'Do garáže zajedeš autem. Vrata se sama vyrolují, když přijedeš, a zavřou se, když odjedeš. Garáž je pro 1 až 3 auta, se sedlovou nebo plochou střechou a s barvou zdí a vrat podle sebe. Řadové garáže mají 2 až 12 boxů a každý box může mít vrata jiné barvy.'],
+    ['nove', 'Garážový dům má 2 až 6 pater. Patra spojují rampy a na střeše se dá taky parkovat. Supermarket má vlastní nápis i barvu a dá se do něj vjet jako do Penny a Lidlu. Čerpací stanice má stříšku, stojany, obchod a ceník u silnice.'],
+    ['web', 'Domy v editoru mají novou část Fasáda a přízemí. Dům může mít výlohu, nebo rovnou malý obchod s nápisem a markýzou, a vjezd do garáže pro 1 nebo 2 auta. Vybereš styl oken (klasická, moderní, pásová), balkony a vchod se stříškou. Do garáže v domě se dá zajet autem.'],
+    ['opravy', 'Do dveří Penny a Lidlu se najíždí plynule. Auto už u vjezdu nenadskočí na schodu.'],
+  ] },
   { v: '1.42.0', at: '2026-12-29T15:45:00+01:00', items: [
     ['trate', 'Polní a šotolinové cesty v Broumově mají vyjeté koleje, trávu uprostřed a roztřepené okraje, které přechází do trávy. Na šotolině jsou kamínky a v dolících louže.'],
     ['trate', 'Na polních cestách to víc drncá. Jsou tu hrboly a výmoly a kola si sama najdou koleje. Za autem se práší.'],

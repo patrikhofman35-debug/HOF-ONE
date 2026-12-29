@@ -655,6 +655,7 @@ console.warn=function(){ow.apply(console,arguments);try{var t=Array.prototype.sl
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/FXAAShader.js"></script><script>if(!(window.THREE&&THREE.FXAAShader))document.write('<script src="lib/FXAAShader.js"><\/script>')</script>
 <script src="version.js"></script>
 <script src="roadnet.js"></script>
+<script src="stavby.js"></script>
 <script src="mapbuild.js"></script>
 <script src="airshow.js"></script>
 <script src="signs.js"></script>
@@ -4536,7 +4537,8 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
   const Y0=380,HALF=4,DS=2,RC=4,SB=[1,.8,.68,.62,.5,.5,.88,.38,.16],PI=Math.PI;
   // Broumovský klášter jako vlastní model (klaster.js): dosavadní domy kláštera z mapy se nekreslí ani nekolidují
   const KL=window.KLASTER||null;if(KL)try{KL.filter(D)}catch(e){console.warn('klášter',e)}
-  const SH=window.SHOPS||null;if(SH)try{SH.prep(D)}catch(e){console.warn('obchody',e)}   // Penny a Lidl (shops.js): budovy se vjezdem podle D.shops
+  let STB=null;if(window.STAVBY&&D.bld&&D.bld.length)try{STB=STAVBY.prep(D.bld,380)}catch(e){console.warn('stavby',e)}   // stavby z editoru mapy (stavby.js): garáže, přístřešky, garážové domy, supermarkety, čerpací stanice
+  const SH=window.SHOPS||null;if(SH)try{SH.prep(STB&&STB.shops.length?{shops:(D.shops||[]).concat(STB.shops)}:D)}catch(e){console.warn('obchody',e)}   // Penny a Lidl (shops.js): budovy se vjezdem podle D.shops (+ supermarkety z editoru)
   const KY0=Y0-(D.klDy||0);   // klášter má pevné nadmořské výšky (klaster.js); D.klDy = posun na skutečný terén (DMR 5G)
   const sm=t=>{t=t<0?0:t>1?1:t;return t*t*(3-2*t)};
   const hs=(a,b)=>{let h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
@@ -4554,6 +4556,9 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
   const nodeAt=(x,z)=>{const i=Math.round((x-x0)/RC),j=Math.round((z-z0)/RC);return i<0||j<0||i>NX||j>NZ?-1:j*NW+i};
   const lerpR=(A,x,z)=>{const u=(x-x0)/RC,v=(z-z0)/RC;if(u<0||v<0||u>=NX||v>=NZ)return 0;const i=u|0,j=v|0,fu=u-i,fv=v-j,k=j*NW+i;return A[k]*(1-fu)*(1-fv)+A[k+1]*fu*(1-fv)+A[k+NW]*(1-fu)*fv+A[k+NW+1]*fu*fv};
   const shF=(x,z)=>{const q=SH&&SH.list.length?SH.inside(x,z):null;return q?q.y-Y0+.12:null};   // podlaha obchodu (shops.js) místo terénu
+  // nájezd do dveří obchodu: venku před dveřmi terén plynule nahoru k podlaze (+12 cm), aby kola nenarazila na schod
+  const SHD=SH&&SH.list?SH.list.map(q=>{const E=q.E[q.door[0]],ux=(E.b[0]-E.a[0])/E.L,uz=(E.b[1]-E.a[1])/E.L;let cx=0,cz=0;q.P.forEach(p=>{cx+=p[0]/q.P.length;cz+=p[1]/q.P.length});let nx=-uz,nz=ux;if((E.a[0]-cx)*nx+(E.a[1]-cz)*nz<0){nx=-nx;nz=-nz}return{ax:E.a[0],az:E.a[1],ux,uz,nx,nz,t0:q.door[1]-.6,t1:q.door[2]+.6,y:q.y-Y0+.12}}):[];
+  const shR=(x,z)=>{for(const d of SHD){const dx=x-d.ax,dz=z-d.az,o=dx*d.nx+dz*d.nz;if(o<0||o>2.4)continue;const t=dx*d.ux+dz*d.uz;if(t<d.t0||t>d.t1)continue;return d.y-o*.05}return null};
   const hRaw=(x,z)=>{const f=shF(x,z);if(f!=null)return f;const u=(x-x0)/RC,v=(z-z0)/RC;if(u<0||v<0||u>=NX||v>=NZ)return h6(x,z);return lerpR(H,x,z)};
   // ---- 2) liniové prvky (silnice, polňačky, offroad, trial, bahno) v prostorové mřížce: povrch a „Na silnici“ ----
   const LC=16,LH=new Map(),lk=(a,b)=>a*8192+b,SEGS=[];
@@ -4565,6 +4570,7 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
   // silniční síť: konce napojené do uzlů, průběžné silnice v uzlech rozdělené, plochy křižovatek se zaoblenými rohy (roadnet.js)
   let NET=null,NETP=null;if(window.RNET&&D.rprof){try{NET=RNET.prep(ROADS);NETP=RNET.geom(NET,{alt:()=>0,noMesh:1});ROADS=NET.roads.map(p=>Object.assign(p,{w:2*(p.bv&&p.bv.hw?p.bv.hw:RNET.CLS[p.cls]?RNET.CLS[p.cls].hw:p.HW[0]),sw:p.SW.some(v=>v>.3)}))}catch(e){console.warn('silniční síť',e);NET=NETP=null}}
   for(const r of ROADS)for(let i=0;i<r.P.length-1;i++){const s2=(r.SW[i]+r.SW[i+1])/2;addSeg(r.P[i][0],r.P[i][1],r.P[i+1][0],r.P[i+1][1],Math.max(r.HW[i],r.HW[i+1])+(s2>.3?s2:.35),0,r)}
+  if(STB&&STB.fitRoad)try{STB.fitRoad((x,z)=>{let b=1e9;const i0=Math.floor(x/LC),j0=Math.floor(z/LC);for(let a=i0-1;a<=i0+1;a++)for(let c=j0-1;c<=j0+1;c++){const l=LH.get(lk(a+4096,c+4096));if(l)for(const q of l)if(q.code===0){const d=segQ(x,z,q)[0]-q.hw;if(d<b)b=d}}return b})}catch(e){console.warn('stavby – silnice',e)}   // předprostor staveb až k silnici
   if(NETP)for(const f of NETP.feat)addSeg(f[0],f[1],f[2],f[3],f[4],0,'jct');
   // polní (p), šotolinové (o) a bahenní (m) cesty; o = nastavení z editoru mapy (šířka, tráva uprostřed, koleje, hrboly, louže, hloubka bláta – MAPB.fo)
   const FARM=D.farm.map(f=>{const P=[],Yp=[];for(let i=0;i<f[1].length;i+=3){P.push([f[1][i],f[1][i+1]]);Yp.push(f[1][i+2]-Y0)}const o=window.MAPB&&MAPB.fo?MAPB.fo({t:f[0],o:f[3]}):{t:f[0]==='o'?'o':'p',w:f[0]==='o'?4.8:4,g:0,r:0,b:0,l:0,d:0};
@@ -4651,6 +4657,10 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
     for(const q of PARK){const p=q.p,ia=Math.max(0,Math.floor((p[0]-q.r-x0)/RC)),ib=Math.min(NX,Math.ceil((p[0]+q.r-x0)/RC)),ja=Math.max(0,Math.floor((p[1]-q.r-z0)/RC)),jb=Math.min(NZ,Math.ceil((p[1]+q.r-z0)/RC));
       for(let jj=ja;jj<=jb;jj++)for(let ii=ia;ii<=ib;ii++){const k=jj*NW+ii,x=x0+ii*RC,z=z0+jj*RC,l=parkL(p,x,z),dd=Math.hypot(Math.max(0,Math.abs(l[0])-p[3]/2),Math.max(0,Math.abs(l[1])-p[4]/2));if(dd>8)continue;
         if(dd>0&&WM[k]>.5)continue;if(PROT[k]&&SH&&SH.inside(x,z,4))continue;const w=dd<=2?1:1-sm((dd-2)/6);H[k]+=(q.y(x,z)-H[k])*w;if(dd<=.6){RS[k]=0;LAKE[k]=0}}}
+    // stavby z editoru: terén pod stavbou a před ní přesně ve výšce podlahy, do 8 m plynule dorovnaný; povrch asfalt
+    if(STB)for(const it of STB.items){const pd=it.pad,r=it.r+22,ia=Math.max(0,Math.floor((it.x-r-x0)/RC)),ib=Math.min(NX,Math.ceil((it.x+r-x0)/RC)),ja=Math.max(0,Math.floor((it.z-r-z0)/RC)),jb=Math.min(NZ,Math.ceil((it.z+r-z0)/RC));
+      for(let jj=ja;jj<=jb;jj++)for(let ii=ia;ii<=ib;ii++){const k=jj*NW+ii,x=x0+ii*RC,z=z0+jj*RC,l=STB.loc(it,x,z),dd=Math.hypot(Math.max(0,l[0]<pd[0]?pd[0]-l[0]:l[0]-pd[1]),Math.max(0,l[1]<pd[2]?pd[2]-l[1]:l[1]-pd[3]));const sp=Math.min(20,Math.max(6,Math.abs(H[k]-it.y)*4));if(dd>2+sp)continue;   // větší výškový rozdíl = delší a mírnější svah
+        if(dd>0&&WM[k]>.5)continue;const w=dd<=2?1:1-sm((dd-2)/sp);H[k]+=(it.y+(it.k==='shop'?.12:0)-H[k])*w;if(dd<=2)RM[k]=0;if(dd<=.6){RS[k]=0;LAKE[k]=0}}}
     if(SH&&SH.list)for(const q of SH.list){const yf=q.y-Y0;for(let jj=Math.max(0,Math.floor((q.bb[1]-z0)/RC));jj<=Math.min(NZ,Math.ceil((q.bb[3]-z0)/RC));jj++)for(let ii=Math.max(0,Math.floor((q.bb[0]-x0)/RC));ii<=Math.min(NX,Math.ceil((q.bb[2]-x0)/RC));ii++){const x=x0+ii*RC,z=z0+jj*RC;if(SH.inside(x,z)&&!SH.nearDoor(x,z,6.5)){const k=jj*NW+ii;H[k]=Math.min(H[k],yf-.3);RS[k]=0;LAKE[k]=0}}}   // terén pod podlahou obchodu schovaný
     for(const[kk,T]of RG){T.co=T.ow=null;const tx=Math.floor(kk/1024)-512,tz=kk%1024-512;for(let lz=0;lz<RGN;lz++)for(let lx=0;lx<RGN;lx++){const q=lz*RGN+lx,w=T.m[q];if(w>0){T.h[q]/=w;T.m[q]=Math.min(1,w)}else{T.h[q]=lerpR(H,tx*RGT+lx,tz*RGT+lz);T.m[q]=0}}}
     HLW=new Float32Array(NN);for(let k=0;k<NN;k++)if(WM[k]>.97)HLW[k]=.06}
@@ -4735,8 +4745,14 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
   // ---- 8) kvádry (kolize) ----
   const boxes=[],BOX=(cx,cy,cz,hx,hy,hz,yaw)=>{yaw=yaw||0;const b={cx,cy,cz,hx,hy,hz,yaw,c:Math.cos(yaw),s:Math.sin(yaw)};boxes.push(b);return b};
   // budovy: stěny po hranách půdorysu (i dvory), 1 m silné
-  const BLD=D.b;for(const b of BLD){let yb=b[2]-Y0;const yt=b[3]-Y0;{const P=b[9];for(let i=0;i<P.length;i+=2)yb=Math.min(yb,hRaw(P[i],P[i+1])-.5)}const cy=(yb+yt)/2,hy=(yt-yb)/2+.3;for(const P of[b[9],...(b[10]||[])]){const n=P.length/2;for(let i=0;i<n;i++){const ax=P[i*2],az=P[i*2+1],bx=P[(i+1)%n*2],bz=P[(i+1)%n*2+1],L=Math.hypot(bx-ax,bz-az);if(L<.3)continue;
+  // doplňky domů z editoru (stavby.js): stěna k silnici, výloha, vjezd do domu (otvor, garáž uvnitř, vrata)
+  const HXW=STB||(window.STAVBY?{items:[],doors:[],hl:new Map(),update(){},floor(){return null},inPad(){return false}}:null),roadD=(x,z)=>{let b=1e18;for(const r of ROADS)for(let i=0;i<r.P.length;i+=2){const d=(r.P[i][0]-x)**2+(r.P[i][1]-z)**2;if(d<b)b=d}return b};
+  if(HXW)for(const b of D.b){const x=STAVBY.hx(b);if(!STAVBY.hxAny(x))continue;try{const lay=STAVBY.houseLay(b,roadD);if(lay){if(lay.gd){const t=(lay.gd[0]+lay.gd[1])/2;lay.gm=hRaw(lay.ax+lay.ux*t+lay.nx*1.5,lay.az+lay.uz*t+lay.nz*1.5)}HXW.hl.set(b,lay)}}catch(e){}}   // podlaha garáže v domě = terén před vraty
+  const BLD=D.b;for(const b of BLD){let yb=b[2]-Y0;const yt=b[3]-Y0;let gs=0,gn=0;{const P=b[9];for(let i=0;i<P.length;i+=2){const g=hRaw(P[i],P[i+1]);yb=Math.min(yb,g-.5);gs+=g;gn++}}const cy=(yb+yt)/2,hy=(yt-yb)/2+.3,lay=HXW&&HXW.hl.get(b);for(const P of[b[9],...(b[10]||[])]){const n=P.length/2;for(let i=0;i<n;i++){const ax=P[i*2],az=P[i*2+1],bx=P[(i+1)%n*2],bz=P[(i+1)%n*2+1],L=Math.hypot(bx-ax,bz-az);if(L<.3)continue;
+      if(lay&&P===b[9]&&i===lay.e&&lay.gd){const gm=lay.gm!=null?lay.gm:gs/gn;STAVBY.houseCol(lay,BOX,Math.min(yb,gm-.5),yt,gm,HXW);continue}
       BOX((ax+bx)/2,cy,(az+bz)/2,L/2+.35,hy,.5,-Math.atan2(bz-az,bx-ax))}}}
+  // garáž v domě: podlaha vodorovně a před vraty plynulý nájezd (6 m) – ve hře bez schodu
+  const DRW=[];if(HXW)for(const l of HXW.hl.values())if(l.door){const d=l.door;DRW.push({x:d.x,z:d.z,ux:d.ux,uz:d.uz,nx:d.nx,nz:d.nz,hw:d.w/2+.5,dep:d.dep||l.dep||5,y:d.y})}
   // budovy s vjezdem (Race Hub, Dílna, Autosalon): stěny, vrata do ulice (u otočených staveb na jihu)
   const DRV=D.drv.map(b=>{const o=Object.assign({},b);o.lot=Object.assign({},b.lot);o.y0=b.y-Y0;
     o.zone=o.pod?{x0:o.d0+1,x1:o.d1-1,z0:o.flip?o.z1-12:o.z0+4,z1:o.flip?o.z1-4:o.z0+12}:{x0:o.d0,x1:o.d1,z0:o.z0+4,z1:o.z1-4};
@@ -4744,6 +4760,7 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
   for(const b of DRV){const Hh=b.h,t=.3,y=b.y0,dz=b.flip?b.z1:b.z0,bz=b.flip?b.z0:b.z1;BOX((b.x0+b.x1)/2,y+Hh/2,bz,(b.x1-b.x0)/2,Hh/2,t);BOX(b.x0,y+Hh/2,(b.z0+b.z1)/2,t,Hh/2,(b.z1-b.z0)/2);BOX(b.x1,y+Hh/2,(b.z0+b.z1)/2,t,Hh/2,(b.z1-b.z0)/2);
     BOX((b.x0+b.d0)/2,y+Hh/2,dz,(b.d0-b.x0)/2,Hh/2,t);BOX((b.d1+b.x1)/2,y+Hh/2,dz,(b.x1-b.d1)/2,Hh/2,t);BOX((b.d0+b.d1)/2,y+Hh-.8,dz,(b.d1-b.d0)/2,.8,t);
     if(b.pod)for(const q of b.pod)BOX(q[0],y+.8,q[1],2.7,.8,2.7,0)}
+  if(STB)try{STB.colliders(BOX)}catch(e){console.warn('stavby – kolize',e)}
   // parkovací dům
   {const X=a=>GA.x+a,Z=b=>GA.z+b,FH=GA.FH,TOP=GA.N*FH+1.1;
     for(const a of[10,22,34,46])for(const b of[14,24])BOX(X(a),GY+GA.N*FH/2,Z(b),.3,GA.N*FH/2,.3,0);
@@ -4804,12 +4821,16 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
     const bNear=(x,z,R,cb)=>{const a=Math.floor((x-R)/24),c=Math.floor((x+R)/24),d=Math.floor((z-R)/24),e=Math.floor((z+R)/24),seen=new Set();for(let u=a;u<=c;u++)for(let v=d;v<=e;v++){const l=BG.get(u*100000+v);if(l)for(const i of l){if(seen.has(i))continue;seen.add(i);cb(BI[i])}}};
     const inB=(x,z,m)=>{let hit=false;bNear(x,z,m+2,b=>{if(hit)return;if(pip(x,z,b.P)||segD(x,z,b.P)<m)hit=true});return hit};
     let gs=97531;const gr=()=>(gs=(gs*16807)%2147483647)/2147483647,FP=new Map();
+    // bod (x, z) před průčelím domu s doplňky (stavby.js): mimo zeď, v šířce stěny (+m) nebo v okolí bodu (px, pz) do vzdálenosti r podél stěny
+    const inFront=(l,x,z,m,px,pz,r)=>{const o=(x-l.ax)*l.nx+(z-l.az)*l.nz;if(o<-.5)return false;if(px!=null)return Math.abs((x-px)*l.ux+(z-pz)*l.uz)<r;const t=(x-l.ax)*l.ux+(z-l.az)*l.uz;return t>-m&&t<l.L+m};
     for(const r of ROADS){if(r.cls===1&&r.main)continue;const P=r.P,n=P.length;if(n<2)continue;const S=[0];for(let i=1;i<n;i++)S.push(S[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));const L=S[n-1];if(L<26)continue;
       let i=0;for(let s0=11;s0<L-11;s0+=2.4){while(i<n-2&&S[i+1]<s0)i++;const t=(s0-S[i])/((S[i+1]-S[i])||1),x=P[i][0]+(P[i+1][0]-P[i][0])*t,z=P[i][1]+(P[i+1][1]-P[i][1])*t;let tx=P[i+1][0]-P[i][0],tz=P[i+1][1]-P[i][1];const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;
         const hw=r.HW[i]+(r.SW[i]>.3?r.SW[i]:0);
         for(const sg of[-1,1]){const nx=-tz*sg,nz=tx*sg,o=hw+.75,fx=x+nx*o,fz=z+nz*o;if(OT(fx,fz)||nearFeat(fx,fz,.35)||inB(fx,fz,1.2)||inPark(fx,fz,.6))continue;
           let best=null,bd=1e9;bNear(fx,fz,26,b=>{if(!b.fam)return;const vx=b.cx-fx,vz=b.cz-fz;if(vx*nx+vz*nz<2)return;const d=segD(fx,fz,b.P);if(d>2.2&&d<20&&d<bd){bd=d;best=b}});if(!best)continue;
           let pl=FP.get(best.i);if(!pl){pl={st:(best.i*7919)%4,gap:null};FP.set(best.i,pl)}
+          // dům s výlohou nebo obchodem: bez plotu do ulice; dům s garáží: vjezd proti vratům (stavby.js)
+          const hl=HXW&&HXW.hl.get(D.b[best.i]);if(hl&&hl.sf&&inFront(hl,fx,fz,3))continue;if(hl&&hl.door){if(inFront(hl,fx,fz,0,hl.door.x,hl.door.z,hl.door.w/2+1.6))continue;pl.gap=-1e9}
           // vjezd: mezera 3,6 m u místa nejblíž domu (jednou na pozemek)
           if(pl.gap==null){const vx=best.cx-fx,vz=best.cz-fz;if(Math.abs(vx*tx+vz*tz)<3){pl.gap=s0;continue}}else if(Math.abs(s0-pl.gap)<2)continue;
           FENCE.push([fx,fz,Math.atan2(-tz,tx),pl.st,best.i])}}}
@@ -4823,7 +4844,7 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
         const y=hGround(x,z);boxes.push({cx:x,cy:y+h/2,cz:z,hx:len/2,hy:h/2,hz:st===2?.38:.12,yaw,c:Math.cos(yaw),s:Math.sin(yaw)});FENCE.push([x,z,yaw,st,-1,y,len,h])}}}catch(e){console.warn('ploty z editoru',e)}
     // stromy na zahradách rodinných domů (ovocné / listnaté), mimo silnice, domy a ploty
     const TG=[];for(const b of BI){if(!b.fam)continue;const nT=1+((b.i*31)%3);for(let k=0;k<nT*4&&TG.filter(t=>t[2]===b.i).length<nT;k++){const a=gr()*6.283,d=b.r+3+gr()*9,x=b.cx+Math.cos(a)*d,z=b.cz+Math.sin(a)*d;
-        if(nearFeat(x,z,3.2)||inB(x,z,2.6)||TG.some(t=>Math.hypot(t[0]-x,t[1]-z)<5)||deckW(x,z)>0||offGround(x,z,2))continue;if(FENCE.some(f=>Math.abs(f[0]-x)<3&&Math.abs(f[1]-z)<3))continue;TG.push([x,z,b.i])}}
+        if(nearFeat(x,z,3.2)||inB(x,z,2.6)||TG.some(t=>Math.hypot(t[0]-x,t[1]-z)<5)||deckW(x,z)>0||offGround(x,z,2))continue;if(FENCE.some(f=>Math.abs(f[0]-x)<3&&Math.abs(f[1]-z)<3))continue;{const hl=HXW&&HXW.hl.get(D.b[b.i]);if(hl&&(hl.door||hl.sf)&&inFront(hl,x,z,3))continue}TG.push([x,z,b.i])}}
     for(const t of TG){const sz=.62+gr()*.4;T.trees.push([t[0],t[1],sz,0,gr()<.8?1:2]);boxes.push({cx:t[0],cy:hRaw(t[0],t[1])+2.7,cz:t[1],hx:.28*sz,hy:3,hz:.28*sz,yaw:0,c:1,s:0})}
     W_FENCE=FENCE;W_GTREES=TG.length}
   // ---- příjezd k letišti (bulvár bv, kruhový objezd bv.rb z mapy): stromy a lampy ve středním pásu, stromořadí, brána s nápisem, pomník na ostrůvku, předprostor terminálu s vlajkami, vrátnice u vjezdu na plochu; kolize ----
@@ -4889,30 +4910,32 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
     if(b<=0){if(k>=0&&FQF[k]){const p=farmAt(x,z);if(p&&p.wl>0){const e=-p.dh-p.wl+RF.digAt(x,z);return e>0?e:0}}return 0}   // louže v kolejích a dolících cesty
     const e=b+DMUD*softAt(x,z)-WL;return e>0?e:0};
   // bláto: rastr (bahenní trasa, brody, namalované bláto) nebo bahenní cesta; vyhrabané koryto a valy bláto prohloubí
-  const mudBase=(x,z)=>{let d=softAt(x,z);const k=nodeAt(x,z);if(k>=0&&FQF[k]){const p=farmAt(x,z);if(p&&p.md>d)d=p.md}return d};
+  const mudBase=(x,z)=>{if(STB&&STB.inPad(x,z))return 0;let d=softAt(x,z);const k=nodeAt(x,z);if(k>=0&&FQF[k]){const p=farmAt(x,z);if(p&&p.md>d)d=p.md}return d};
   const mudTot=(x,z)=>{const d=mudBase(x,z);return d>.02?d+RF.digAt(x,z)*6+RF.trAt(x,z)*2+RF.heapAt(x,z)*3:0};
   const W={id:'mesto',gx:0,gz:0,boxes,track:T,sm,rampsOn:false,setRamps(){},bog:null,pit:null,hill:true,mesto:true,brm:true,Y0,
-    surface(x,z){if(deckW(x,z)>.5)return SB[0]*.97;const wd=waterAt(x,z);if(wd>.03)return SB[5]-.04*Math.min(1,wd/.4);const k=nodeAt(x,z);if(k<0)return SB[3]*.8;
+    surface(x,z){if(deckW(x,z)>.5)return SB[0]*.97;if(STB&&STB.inPad(x,z))return SB[0];const wd=waterAt(x,z);if(wd>.03)return SB[5]-.04*Math.min(1,wd/.4);const k=nodeAt(x,z);if(k<0)return SB[3]*.8;
       if(RK[k]===0&&RM[k]>.08){const dep=softAt(x,z);if(dep>.08)return .62-.3*sm(dep)-(dep>1?.04:0)-.1*Math.min(1,RF.digAt(x,z)/.2)}
       if(FQF[k]){const p=farmAt(x,z);if(p){if(p.md>.08)return .62-.3*sm(p.md)-(p.md>1?.04:0)-.1*Math.min(1,RF.digAt(x,z)/.2);const c=p.q.f.t==='o'?2:1,tr=Math.min(1,RF.trAt(x,z)/RF.TRMAX);return SB[c]*(1+(c===2?.12:.07)*tr)}}   // vyjetá stopa drží o trochu líp
       const f=featAt(x,z);if(f)return SB[f.code];
       if(RD[k]<HALF+3)return SB[RS[k]]*(1-.2*sm((RD[k]-HALF-.6)/1.6));return SB[RS[k]]},
-    surfCode(x,z){if(deckW(x,z)>.5)return 0;if(waterAt(x,z)>.03)return 5;const k=nodeAt(x,z);if(k<0)return 3;if(RM[k]>.08&&RK[k]===0)return 4;if(FQF[k]){const p=farmAt(x,z);if(p)return p.md>.08?4:p.q.f.t==='o'?2:1}const f=featAt(x,z);if(f)return f.code;return RS[k]},
+    surfCode(x,z){if(deckW(x,z)>.5)return 0;if(STB&&STB.inPad(x,z))return 0;if(waterAt(x,z)>.03)return 5;const k=nodeAt(x,z);if(k<0)return 3;if(RM[k]>.08&&RK[k]===0)return 4;if(FQF[k]){const p=farmAt(x,z);if(p)return p.md>.08?4:p.q.f.t==='o'?2:1}const f=featAt(x,z);if(f)return f.code;return RS[k]},
     mud:mudTot,bogDepth:mudBase,nearBog(){return false},pathDist(){return 1e9},snowAt(){return 0},
     DTL:RF.DTL,dig:RF.dig,digAt:RF.digAt,track_:RF.track_,trAt:RF.trAt,heap:RF.heap,heapAt:RF.heapAt,bmNode:RF.bmNode,healDig:dt=>RF.heal(dt),clearDig(){RF.clear()},
     water:waterAt,bed:bedAt,WL,WY:-1e4,
     ground(x,z,y){if(y==null&&this.spY!=null)y=this.spY;const gs=y!=null?gSurf(x,z,y):null;if(gs!=null&&gs>GY+.05){this.gx=GSL;this.gz=0;return gs}
+      if(STB){const f=STB.floor(x,z,y);if(f){this.gx=f.gx;this.gz=f.gz;return f.h}}   // podlahy staveb (garážový dům: patra a rampy)
       const u=(x-x0)/RC,v=(z-z0)/RC;let h,gx,gz;
       if(u<0||v<0||u>=NX||v>=NZ){h=h6(x,z);gx=gz=0}
       else{const i=u|0,j=v|0,fu=u-i,fv=v-j,k=j*NW+i,a=H[k],b=H[k+1],c=H[k+NW],d=H[k+NW+1];
         h=a*(1-fu)*(1-fv)+b*fu*(1-fv)+c*(1-fu)*fv+d*fu*fv;gx=((b-a)*(1-fv)+(d-c)*fv)/RC;gz=((c-a)*(1-fu)+(d-b)*fu)/RC;
         const r0=RBd[k],r1=RBd[k+1],r2=RBd[k+NW],r3=RBd[k+NW+1];if(r0>0||r1>0||r2>0||r3>0){h-=r0*(1-fu)*(1-fv)+r1*fu*(1-fv)+r2*(1-fu)*fv+r3*fu*fv;gx-=((r1-r0)*(1-fv)+(r3-r2)*fv)/RC;gz-=((r2-r0)*(1-fu)+(r3-r1)*fu)/RC}
         const m0=RM[k],m1=RM[k+1],m2=RM[k+NW],m3=RM[k+NW+1];if(m0>0||m1>0||m2>0||m3>0){h-=DMUD*(m0*(1-fu)*(1-fv)+m1*fu*(1-fv)+m2*(1-fu)*fv+m3*fu*fv);gx-=DMUD*((m1-m0)*(1-fv)+(m3-m2)*fv)/RC;gz-=DMUD*((m2-m0)*(1-fu)+(m3-m1)*fu)/RC}}
-      {const f=shF(x,z);if(f!=null){h=f;gx=gz=0}}
+      const sf=shF(x,z),pad=sf!=null||(STB&&STB.inPad(x,z));if(sf!=null){h=sf;gx=gz=0}else if(SHD.length){const r=shR(x,z);if(r!=null&&r>h){h=r;gx=gz=0}}
+      if(DRW.length&&!pad)for(const d of DRW){const dx=x-d.x,dz=z-d.z;if(dx*dx+dz*dz>100)continue;const o=dx*d.nx+dz*d.nz,t=Math.abs(dx*d.ux+dz*d.uz);if(o<-d.dep||o>6||t>d.hw+1)continue;const k=(t<=d.hw?1:1-(t-d.hw))*(o<=0?1:1-sm(o/6));if(k>0){h+=(d.y-h)*k;gx*=1-k;gz*=1-k}}   // podlaha obchodu / stavby: bez kolejí a bláta
       h=rgAt(x,z,h);const rm=RGG.m;if(rm>0){gx+=(RGG.gx-gx)*rm;gz+=(RGG.gz-gz)*rm}
       h+=mqH(x,z);
-      if(FPR&&u>=0&&v>=0&&u<NX&&v<NZ&&FQF[(v|0)*NW+(u|0)]){const d0=farmDH(x,z);if(d0!==0){const e=.12,d1=farmDH(x+e,z),d2=farmDH(x,z+e);h+=d0;gx+=(d1-d0)/e;gz+=(d2-d0)/e}}   // koleje, hrboly, výmoly, bláto
-      if(RF.DTL.size){RF.ground(x,z,mudBase(x,z)>.02,RFG);h+=RFG.h;gx+=RFG.gx;gz+=RFG.gz}   // vyjeté koleje a valy
+      if(!pad&&FPR&&u>=0&&v>=0&&u<NX&&v<NZ&&FQF[(v|0)*NW+(u|0)]){const d0=farmDH(x,z);if(d0!==0){const e=.12,d1=farmDH(x+e,z),d2=farmDH(x,z+e);h+=d0;gx+=(d1-d0)/e;gz+=(d2-d0)/e}}   // koleje, hrboly, výmoly, bláto
+      if(!pad&&RF.DTL.size){RF.ground(x,z,mudBase(x,z)>.02,RFG);h+=RFG.h;gx+=RFG.gx;gz+=RFG.gz}   // vyjeté koleje a valy
       const dk=deckAt(x,z);if(dk&&dk.y>h-.2&&(y==null?!(rm>.3&&dk.y-h>2.2):y>dk.y-1.6)){const w=deckMix(dk,rm);h+=(dk.y-h)*w;gx*=1-w;gz*=1-w}
       this.gx=gx;this.gz=gz;return h},
     cell(x,z){return hash.get(key(Math.floor(x/CS)+4096,Math.floor(z/CS)+4096))}};
@@ -4929,7 +4952,7 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
       for(const f of FARM)fixLine(f.P,()=>f.hw,.03);fixLine(TRL,()=>3.2,.04);for(const P of GDN)fixLine(P,()=>1.6,.035)}}
   W.raster={x0,z0,NX,NZ,NW,RC,H,RS,RD,RI,stones:[],RM,RK,RB:RBd,LAKE,COL,HL:HLW};
   W.surfName=c=>['asfalt','šotolina','štěrk','tráva','bahno','voda','skála','sníh','led'][c]||'';
-  W.farmAt=(x,z)=>FPR?farmAt(x,z):null;W.farmQ=(x,z)=>{const q=FPR?fq(x,z):null;return q?{q,n:FQO.n}:null};W.farmDH=(x,z)=>FPR?farmDH(x,z):0;W.farmVis=(x,z)=>{const p=FPR?farmAt(x,z):null;return p?p.dh:0};W.FQS=FQS;W.RF=RF;W.DMUD=DMUD;
+  W.STV=HXW;W.farmAt=(x,z)=>FPR?farmAt(x,z):null;W.farmQ=(x,z)=>{const q=FPR?fq(x,z):null;return q?{q,n:FQO.n}:null};W.farmDH=(x,z)=>FPR?farmDH(x,z):0;W.farmVis=(x,z)=>{const p=FPR?farmAt(x,z):null;return p?p.dh:0};W.FQS=FQS;W.RF=RF;W.DMUD=DMUD;
   W.alt=hGround;W.altD=(x,z,dir)=>dir?hGroundD(x,z,dir[0],dir[1]):hGround(x,z);W.deckPar=(x,z,dir)=>{const d=deckAt(x,z);return!!d&&deckPar(d,dir[0],dir[1])};W.hRaw=hRaw;W.rasterH=()=>({H,x0,z0,RC,NW,NX,NZ});W.OBJS=W_OBJS;W.rgAt=(x,z)=>{const h=rgAt(x,z,hRaw(x,z));return RGG.m>0?h:null};W.LIN=W_LIN;W.RG=RG;W.deckAt=deckAt;W.deckW=deckW;W.featAt=featAt;W.rivNear=rivNear;
   W.plane=(x,z)=>h6(Math.max(x0,Math.min(x0+NX*RC,x)),Math.max(z0,Math.min(z0+NZ*RC,z)));W.ySnow=1e9;W.yRock0=1e4;W.yRock1=1e4;W.snowF=9;W.lakeE=()=>9;W.LE=[];W.sectors=T.sectors;W.pads=[];
   W.STR=[];W.town={bl:[],lamps:[],fount:null};W.PCSPOTS=PCSP;W.GA=GA;W.ELV=ELV;W.drv=DRV;W.D=D;W.ROADS=ROADS;W.NET=NET;W.APR=W_APR;W.FENCE=W_FENCE;W.GTREES=W_GTREES;W.PARK=PARK.map(q=>q.p);W.FORD=FORD.map(q=>q.f);W.inFord=inFord;W.parkY=(p,x,z)=>p[7]-Y0+p[8]*(x-p[0])+p[9]*(z-p[1]);W.FARM=FARM;W.BRG=BRG;W.TRL=TRL;W.MUDP=MUDP;W.GDN=GDN;W.MQ=MQ;W.mqIn=mqIn;W.PH=PH;W.RAISE=RAISE;W.PARKED=PARKED;W.rIn=rIn;W.RVP=RVP;W.RVW=RVW;W.RVL=RVL;W.RIVS=RIVS;W.PK=[PK[0],PK[1],PKy];W.AIR=AIR;W.HOME=HM;W.pip=pip;
@@ -4982,6 +5005,7 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
   W.drawMini=function(g,s,ox,oz){const X=x=>x*s+ox,Z=z=>z*s+oz,Tt=D.tex;g.globalAlpha=.9;g.drawImage(D.imgEl,X(Tt.x0),Z(Tt.z0),(Tt.x1-Tt.x0)*s,(Tt.z1-Tt.z0)*s);g.globalAlpha=1;
     g.fillStyle='rgba(30,40,34,.25)';g.fillRect(X(Tt.x0),Z(Tt.z0),(Tt.x1-Tt.x0)*s,(Tt.z1-Tt.z0)*s);
     g.lineCap='round';g.lineJoin='round';
+    if(HXW&&HXW.items&&HXW.items.length&&window.STAVBY)try{STAVBY.mini(g,HXW,X,Z,s)}catch(e){}
     for(const f of FARM){g.strokeStyle=f.t==='m'?'#4a3019':f.t==='o'?'#8a6c4c':'#c7b089';g.lineWidth=Math.max(1,(f.hw?f.hw*.9:3.6)*s);g.beginPath();f.P.forEach((p,i)=>g[i?'lineTo':'moveTo'](X(p[0]),Z(p[1])));g.stroke()}
     g.strokeStyle='#5ea4cf';for(const [ra,rb] of RIVS)for(let i=ra;i<rb-1;i++){g.lineWidth=Math.max(1.5,RVW[i]*2*s);g.beginPath();g.moveTo(X(RVP[i][0]),Z(RVP[i][1]));g.lineTo(X(RVP[i+1][0]),Z(RVP[i+1][1]));g.stroke()}
     g.fillStyle='rgba(205,150,120,.95)';for(const b of BLD){const P=b[9];g.beginPath();for(let i=0;i<P.length;i+=2)g[i?'lineTo':'moveTo'](X(P[i]),Z(P[i+1]));g.closePath();g.fill()}
@@ -5100,17 +5124,22 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
   const mesh=(A,mt,cast)=>{if(!A.p.length)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(A.p,3));if(A.u)g.setAttribute('uv',new THREE.Float32BufferAttribute(A.u,2));if(A.c)g.setAttribute('color',new THREE.Float32BufferAttribute(A.c,3));g.computeVertexNormals();
     const m=new THREE.Mesh(g,mt);m.receiveShadow=true;m.castShadow=!!cast;G.add(m);return m};
   // ---------- textury budov (atlas oken jako ve hře, rozsvícená okna v noci, tašky) ----------
-  const fac=lit=>C(1024,1024,(c,w,h)=>{const bw=w/4,bh=h/4;let sd=lit?99:7;const rr=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};
+  // atlas oken: st 0 klasická (s křížem), 1 moderní velká, 2 pásová (okna v souvislém pásu)
+  const fac=(lit,st)=>C(1024,1024,(c,w,h)=>{const bw=w/4,bh=h/4;let sd=lit?99:7;const rr=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};st=st|0;
     if(!lit){c.fillStyle='#f4f1ea';c.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const v=225+rr()*30|0;c.fillStyle='rgba('+v+','+v+','+(v-6)+',.35)';c.fillRect(rr()*w,rr()*h,2,2)}}else{c.fillStyle='#000';c.fillRect(0,0,w,h)}
-    for(let j=0;j<4;j++)for(let i=0;i<4;i++){const x=i*bw+bw*.3,y=j*bh+bh*.2,ww=bw*.4,hh=bh*.52,on=rr()<.38;
-      if(!lit){c.fillStyle='#d9d5cb';c.fillRect(x-7,y-7,ww+14,hh+14);c.fillStyle='#b9b4a8';c.fillRect(x-10,y+hh+4,ww+20,8);const g=c.createLinearGradient(x,y,x+ww,y+hh);g.addColorStop(0,'#3a4652');g.addColorStop(.5,'#26303a');g.addColorStop(1,'#46535e');c.fillStyle=g;c.fillRect(x,y,ww,hh);
+    if(st===2&&!lit){for(let j=0;j<4;j++){c.fillStyle='#2b2e32';c.fillRect(0,j*bh+bh*.25,w,bh*.48)}}
+    for(let j=0;j<4;j++)for(let i=0;i<4;i++){const x=st===1?i*bw+bw*.12:st===2?i*bw:i*bw+bw*.3,y=st===1?j*bh+bh*.15:st===2?j*bh+bh*.28:j*bh+bh*.2,ww=st===1?bw*.76:st===2?bw:bw*.4,hh=st===1?bh*.64:st===2?bh*.42:bh*.52,on=rr()<.38;
+      if(st&&!lit){const g=c.createLinearGradient(x,y,x+ww,y+hh);g.addColorStop(0,'#5a6f80');g.addColorStop(.5,'#34424e');g.addColorStop(1,'#6a7f8e');c.fillStyle=g;c.fillRect(x+(st===2?3:0),y,ww-(st===2?6:0),hh);c.fillStyle='#2b2e32';
+        if(st===1){c.fillRect(x-5,y-5,ww+10,5);c.fillRect(x-5,y+hh,ww+10,7);c.fillRect(x-5,y,5,hh);c.fillRect(x+ww,y,5,hh);c.fillRect(x+ww*.62,y,4,hh)}else{c.fillRect(x+ww/2-2,y,4,hh)}c.fillStyle='rgba(255,255,255,.1)';c.fillRect(x+6,y+5,ww*.3,hh*.35)}
+      else if(st&&lit){if(on){const g=c.createRadialGradient(x+ww/2,y+hh/2,4,x+ww/2,y+hh/2,ww*.7);g.addColorStop(0,'#ffe2a8');g.addColorStop(1,'#c88a40');c.fillStyle=g;c.fillRect(x+(st===2?3:0),y,ww-(st===2?6:0),hh);c.fillStyle='#000';if(st===1)c.fillRect(x+ww*.62,y,4,hh);else c.fillRect(x+ww/2-2,y,4,hh)}}
+      else if(!lit){c.fillStyle='#d9d5cb';c.fillRect(x-7,y-7,ww+14,hh+14);c.fillStyle='#b9b4a8';c.fillRect(x-10,y+hh+4,ww+20,8);const g=c.createLinearGradient(x,y,x+ww,y+hh);g.addColorStop(0,'#3a4652');g.addColorStop(.5,'#26303a');g.addColorStop(1,'#46535e');c.fillStyle=g;c.fillRect(x,y,ww,hh);
         c.fillStyle='#e8e4da';c.fillRect(x+ww/2-3,y,6,hh);c.fillRect(x,y+hh*.38,ww,5);c.fillStyle='rgba(255,255,255,.08)';c.fillRect(x+4,y+4,ww*.35,hh*.3)}
       else if(on){const g=c.createRadialGradient(x+ww/2,y+hh/2,4,x+ww/2,y+hh/2,ww*.8);g.addColorStop(0,'#ffe2a8');g.addColorStop(1,'#c88a40');c.fillStyle=g;c.fillRect(x,y,ww,hh);c.fillStyle='#000';c.fillRect(x+ww/2-3,y,6,hh);c.fillRect(x,y+hh*.38,ww,5)}}});
-  const FAC=TX(fac(false)),FACL=TX(fac(true));
+  const FAC=TX(fac(false)),FACL=TX(fac(true));let FACX=null;   // atlasy moderních a pásových oken až když je dům potřebuje
   const ROOFT=TX(C(256,256,(c,w,h)=>{c.fillStyle='#fff';c.fillRect(0,0,w,h);let sd=3;const rr=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};for(let r=0;r<8;r++){const y=r*h/8;c.fillStyle='rgba(0,0,0,.22)';c.fillRect(0,y+h/8-5,w,5);for(let k=0;k<8;k++){const x=(k+(r&1?.5:0))*w/8;c.fillStyle='rgba(0,0,0,.12)';c.fillRect(x,y,3,h/8);c.fillStyle='rgba(255,255,255,'+(rr()*.12)+')';c.fillRect(x+3,y,w/8-3,h/8-5)}}}));
   const wallMat=new THREE.MeshStandardMaterial({map:FAC,vertexColors:true,roughness:.92,side:THREE.DoubleSide,emissive:0xffd29a,emissiveMap:FACL,emissiveIntensity:0,envMapIntensity:.6});
   // ---------- budovy z mapy ----------
-  {const WL={p:[],u:[],c:[]},RF={p:[],u:[],c:[]},FL={p:[],c:[]},DT={p:[],c:[]},col=new THREE.Color(),hc=h=>{col.setHex(h).convertSRGBToLinear();return[col.r,col.g,col.b]};
+  {const WL={p:[],u:[],c:[]},WLS=[WL,{p:[],u:[],c:[]},{p:[],u:[],c:[]}],HXL=[],RF={p:[],u:[],c:[]},FL={p:[],c:[]},DT={p:[],c:[]},col=new THREE.Color(),hc=h=>{col.setHex(h).convertSRGBToLinear();return[col.r,col.g,col.b]};
     const put=(A,ps,us,c)=>{for(let k=0;k<ps.length;k++){A.p.push(ps[k][0],ps[k][1],ps[k][2]);if(A.u)A.u.push(us?us[k][0]:0,us?us[k][1]:0);A.c.push(c[0],c[1],c[2])}};
     const quad=(A,a,b,c2,d,uv,c)=>put(A,[a,b,c2,a,c2,d],uv&&[uv[0],uv[1],uv[2],uv[0],uv[2],uv[3]],c);
     const boxD=(A,cx,cz,ux,uz,w,d,y0,y1,c)=>{const vx=-uz,vz=ux,P=(a,b,y)=>[cx+ux*a*w/2+vx*b*d/2,y,cz+uz*a*w/2+vz*b*d/2],K=[[-1,-1],[1,-1],[1,1],[-1,1]];
@@ -5134,9 +5163,13 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
       let gs=0,gn=0,bx=0,bz=0;for(let i=0;i<p.length;i+=2){const g=hR(p[i],p[i+1]);gs+=g;gn++;bx+=p[i];bz+=p[i+1];if(g-.5<y0)y0=g-.5}bx/=gn;bz/=gn;const gm=gs/gn;let onSq=false;if(W.MQ||W.RAISE)for(let i=0;i<p.length&&!onSq;i+=2){if(W.MQ&&W.mqIn(p[i],p[i+1])>-17)onSq=true;else if(W.RAISE&&W.RAISE[1]&&W.rIn(W.RAISE[1],p[i],p[i+1])>-13)onSq=true}
       if(onSq){const fl=3+(hh>>4)%2;y1=Math.max(y1,gm+fl*3.4+.6);TOWN.push([bx,bz,y1,b])}
       const yf=Math.min(y1-2.4,gm+.65),Wc=onSq?hc(SQPAL[(hh>>2)%SQPAL.length]):hc(wc),Rc=onSq?hc([0xa4442e,0x8f3b2a,0xb5553f,0x6e4a3a][(hh>>3)%4]):hc(rc),hall=t===7,per=hall?8:3;
+      const HX=window.STAVBY?STAVBY.hx(b):null,lay=W.STV&&W.STV.hl?W.STV.hl.get(b):null,WLx=WLS[HX&&HX.w>0&&HX.w<3?HX.w:0];if(lay)HXL.push({b,lay,gm:lay.gm!=null?lay.gm:gm,y1});
       for(const r of rings){const n=r.length/2;for(let i=0;i<n;i++){const x0=r[i*2],z0=r[i*2+1],x1=r[(i+1)%n*2],z1=r[(i+1)%n*2+1],L=Math.hypot(x1-x0,z1-z0);if(L<.25)continue;
         const nb=Math.max(1,Math.round(L/per)),nf=hall?1:(y1-yf)/3.1,u0=(hh>>(i%5))%4,v0=(hh>>3)%4;
-        quad(WL,[x0,yf,z0],[x1,yf,z1],[x1,y1,z1],[x0,y1,z0],[[u0/4,v0/4],[(u0+nb)/4,v0/4],[(u0+nb)/4,(v0+nf)/4],[u0/4,(v0+nf)/4]],Wc);quad(DT,[x0,y0,z0],[x1,y0,z1],[x1,yf,z1],[x0,yf,z0],null,PLc)}}
+        if(lay&&r===rings[0]&&i===lay.e){const Hh=STAVBY.houseHoles(lay,gm),pt=t=>[x0+(x1-x0)*t/L,z0+(z1-z0)*t/L],uv=(t,yy)=>[(u0+nb*t/L)/4,(v0+nf*(yy-yf)/(y1-yf))/4];   // stěna s výlohou / vjezdem / vchodem: otvory
+          for(const[t0,t1,ya,yb]of STAVBY.wallCut(L,yf,y1,Hh)){const A=pt(t0),B2=pt(t1);quad(WLx,[A[0],ya,A[1]],[B2[0],ya,B2[1]],[B2[0],yb,B2[1]],[A[0],yb,A[1]],[uv(t0,ya),uv(t1,ya),uv(t1,yb),uv(t0,yb)],Wc)}
+          for(const[t0,t1,ya,yb]of STAVBY.wallCut(L,y0,yf,Hh)){const A=pt(t0),B2=pt(t1);quad(DT,[A[0],ya,A[1]],[B2[0],ya,B2[1]],[B2[0],yb,B2[1]],[A[0],yb,A[1]],null,PLc)}continue}
+        quad(WLx,[x0,yf,z0],[x1,yf,z1],[x1,y1,z1],[x0,y1,z0],[[u0/4,v0/4],[(u0+nb)/4,v0/4],[(u0+nb)/4,(v0+nf)/4],[u0/4,(v0+nf)/4]],Wc);quad(DT,[x0,y0,z0],[x1,y0,z1],[x1,yf,z1],[x0,yf,z0],null,PLc)}}
       let sh;try{sh=new THREE.Shape(shp(rings[0]));for(const h of rings.slice(1))sh.holes.push(new THREE.Path(shp(h)))}catch(e){continue}
       if(rt===0||(rt===2&&!(rh>0))){try{const g=new THREE.ShapeGeometry(sh).toNonIndexed();g.rotateX(-PI/2);g.translate(0,y1,0);const a=g.attributes.position;for(let i=0;i<a.count;i++){FL.p.push(a.getX(i),a.getY(i),a.getZ(i));FL.c.push(Rc[0]*.9,Rc[1]*.9,Rc[2]*.9)}}catch(e){}}
       else if(rt===2){try{const g=new THREE.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:true,bevelThickness:rh,bevelSize:ins,bevelOffset:-ins,bevelSegments:1});g.rotateX(-PI/2);g.translate(0,y1-.05,0);const n=g.index?g.toNonIndexed():g,a=n.attributes.position;
@@ -5146,6 +5179,8 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
           if(rt===1&&t===5&&((hh%3)===0||b[11]==='dom'||b[11]==='dvg'))boxD(DT,F.O[0]+F.ux*F.L*.22+F.vx*F.Wd*.12,F.O[1]+F.uz*F.L*.22+F.vz*F.Wd*.12,F.ux,F.uz,.7,.7,y1+G.rise*.4,yr+.9,BRc)}}
       if(b[11])try{preX(b,box,y1,gm,Wc)}catch(e){}}
     mesh(WL,wallMat,true);mesh(RF,new THREE.MeshStandardMaterial({map:ROOFT,vertexColors:true,roughness:.78,side:THREE.DoubleSide}),true);
+    for(const st of[1,2])if(WLS[st].p.length){if(!FACX)FACX={};const m=wallMat.clone();m.map=TX(fac(false,st));m.emissiveMap=TX(fac(true,st));FACX[st]=m;(W.WMATS||(W.WMATS=[])).push(m);mesh(WLS[st],m,true)}   // moderní a pásová okna (rozsvícení v noci jako u ostatních domů)
+    if(HXL.length&&window.STAVBY)try{STAVBY.houseDecor(THREE,G,HXL,{MOB})}catch(e){console.warn('doplňky domů',e)}
     // stará radnice v severozápadním rohu Mírového náměstí: věž s hodinami a červenou střechou (podle panoramatu)
     if(W.MQ&&TOWN.length){const Q=W.MQ,tx=-482.7,tz=-155;let best=null;for(const q of TOWN){const P2=q[3][9];let d=1e9;for(let i=0;i<P2.length;i+=2)d=Math.min(d,Math.hypot(P2[i]-tx,P2[i+1]-tz));if(!best||d<best[0])best=[d,q]}
       if(best&&best[0]<25){const [bx,bz,yt2,b]=best[1],P=b[9],mx=(Q[2]+Q[4])/2,mz=(Q[3]+Q[5])/2;let fx=bx,fz=bz,bd=1e9;for(let i=0;i<P.length;i+=2){const d=Math.hypot(P[i]-mx,P[i+1]-mz);if(d<bd){bd=d;fx=P[i];fz=P[i+1]}}
@@ -5224,6 +5259,7 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
     if(!fdOk)for(const f of W.FARM){const B=f.t==='o'?BO:BP,w=f.hw?f.hw*2:f.t==='p'?4:4.8,runs=[];if(W.FORD&&W.FORD.length){let cur=[];for(const p of f.P){if(W.inFord(p[0],p[1],1.05)){if(cur.length)runs.push(cur);cur=[]}else cur.push(p)}if(cur.length)runs.push(cur)}else runs.push(f.P);
       for(const P of runs){if(P.length<2)continue;strip(B,P,w,.03,10,2);disk(B,P[0],w/2,.028);disk(B,P[P.length-1],w/2,.028)}}
     try{brmRutDecor(G,W,MOB)}catch(e){console.warn('koleje',e)}
+    if(W.STV&&W.STV.items&&W.STV.items.length&&window.STAVBY)try{STAVBY.decor(THREE,G,W.STV,{MOB})}catch(e){console.warn('stavby – vzhled',e)}   // garáže, přístřešky, garážové domy, čerpací stanice (supermarkety staví shops.js)
     ribbon(BT,W.TRL.map(p=>[p[0],p[1],p[2]]),6.4,.04,10);ribbon(BMu,W.MUDP.map(p=>[p[0],p[1]]),10,.02,10,true);
     const mk=(A,map,bs,f)=>mesh(A,new THREE.MeshStandardMaterial(PO(f,{map,bumpMap:map,bumpScale:bs,roughness:1})));mk(BP,DIRT,.8,-3);mk(BO,GRV,1.4,-3);mk(BT,ROCK,2,-3);mk(BMu,CLAY,1.2,-3)}
   // ---------- náměstí a dlážděné plochy ----------
@@ -5658,7 +5694,7 @@ function brmDecor(S){const {G,W,T,MOB}=S,D=W.D,Y0=W.Y0,X=S.tex||{},PI=Math.PI;
   }catch(e){console.warn('příjezd k letišti – vzhled',e)}
   // ---------- noc a animace (tekoucí voda, rozsvícená okna a lampy) ----------
   const a0=W.anim;let lt=performance.now();W.anim=function(dt){if(a0)a0(dt);const now=performance.now(),d=Math.min(.1,(now-lt)/1000);lt=now;for(const[t,v]of FLOW)t.offset.y-=d*v;
-    let el=30;try{el=TODS[tod].el}catch(e){}const nl=Math.max(0,Math.min(1,(5-el)/12));wallMat.emissiveIntensity=nl*1.3;lhM.emissiveIntensity=nl*3;lhM0.emissiveIntensity=nl*3;if(W.homeIn)W.homeIn.emissiveIntensity=nl*1.1;if(W.lampGlass)W.lampGlass.emissiveIntensity=nl*3}}
+    let el=30;try{el=TODS[tod].el}catch(e){}const nl=Math.max(0,Math.min(1,(5-el)/12));wallMat.emissiveIntensity=nl*1.3;if(W.WMATS)for(const m of W.WMATS)m.emissiveIntensity=nl*1.3;lhM.emissiveIntensity=nl*3;lhM0.emissiveIntensity=nl*3;if(W.homeIn)W.homeIn.emissiveIntensity=nl*1.1;if(W.lampGlass)W.lampGlass.emissiveIntensity=nl*3}}
 // ---- mestoscene.js: vzhled mapy Město – domy, ulice, náměstí s kašnou, parkovací dům s výtahem, most, řeka, potok, bahnobrod, čtvrtka, lampy ----
 // průjezd: dům přes uličku s klenutým průjezdem – omítka s okny, valená klenba uvnitř, kamenný oblouk, sedlová střecha
 function pjDecor(G,W){const J=W.pj;if(!J)return;const tex=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
@@ -12572,7 +12608,7 @@ function loop(now){requestAnimationFrame(loop);if(window.ED&&ED.open){last=now;r
       if(nA&&simMs>hi*(nA>2?1.6:1.9)&&S.nsub<=14&&SOFT.nsub<=mN){if(++slowAI>=6){slowAI=0;try{SOFT.slow()}catch(e){}}}else slowAI=0}
     const imp=S.maxImpact;S.maxImpact=0;
     if(st){let cx=0,cz=0;for(const w of S.wheels){cx+=S.P[w.i*3];cz+=S.P[w.i*3+2]}const sdt=st/60;lapUpdate(sdt,cx/4,cz/4);modeUpdate(sdt,S,cx/4,cz/4);try{propsUpdate(sdt,S)}catch(e){if(!window._pe){window._pe=1;console.warn('props',e)}}if(typeof SPT!=='undefined'&&SPT.on)SPT.step(sdt,cx/4,cz/4,inp);if(PL)PL.sim(dt,cx/4,cz/4);if(DBY.on)DBY.step(sdt,cx/4,cz/4,S);if(typeof RIV!=='undefined')RIV.step(sdt,cx/4,cz/4,S);if(typeof HELI!=='undefined'&&HELI.on){try{HELI.step(sdt,cx/4,cz/4,S)}catch(e){if(!window._hle){window._hle=1;console.warn('heli',e)}}}effects(dt,imp);if(S.P[1]<-30)resetCar()}
-    exhaustFX(dt);try{svcUpdate(dt,S)}catch(e){if(!window._sve){window._sve=1;console.warn('svc',e);try{svcClear()}catch(_){}}}applyPose(R,acc*60);if(window.PCARS)try{PCARS.frame(dt,acc*60)}catch(e){if(!window._pcf){window._pcf=1;console.warn('PCARS',e)}}if(DBY.on)DBY.render(dt,acc*60);if(typeof RIV!=='undefined')RIV.render(dt,acc*60);if(typeof HELI!=='undefined')HELI.render(dt,acc*60);if(WORLD.heapFX){try{WORLD.heapFX(S,dt)}catch(e){if(!window._hfe){window._hfe=1;console.warn('heapFX',e)}}}SMOKE.update(dt);FIRE.update(dt);fxTick(dt);WX.tick(dt);DUST.update(dt);CLOD.update(dt);updateCamera(dt);updateLights(TODS[tod].night);hud(dt,TODS[tod].night)}
+    exhaustFX(dt);try{svcUpdate(dt,S)}catch(e){if(!window._sve){window._sve=1;console.warn('svc',e);try{svcClear()}catch(_){}}}applyPose(R,acc*60);if(window.PCARS)try{PCARS.frame(dt,acc*60)}catch(e){if(!window._pcf){window._pcf=1;console.warn('PCARS',e)}}if(DBY.on)DBY.render(dt,acc*60);if(typeof RIV!=='undefined')RIV.render(dt,acc*60);if(typeof HELI!=='undefined')HELI.render(dt,acc*60);if(WORLD.heapFX){try{WORLD.heapFX(S,dt)}catch(e){if(!window._hfe){window._hfe=1;console.warn('heapFX',e)}}}if(WORLD.STV&&WORLD.STV.doors&&WORLD.STV.doors.length)try{const ps=[];{let x=0,z=0;for(const w of S.wheels){x+=S.P[w.i*3];z+=S.P[w.i*3+2]}ps.push([x/S.wheels.length,z/S.wheels.length])}if(window.RMP&&RMP.cars)for(const c of RMP.cars.values())if(c.shown&&c.T)ps.push([c.T[0],c.T[2]]);WORLD.STV.update(dt,ps)}catch(e){if(!window._stve){window._stve=1;console.warn('vrata',e)}}SMOKE.update(dt);FIRE.update(dt);fxTick(dt);WX.tick(dt);DUST.update(dt);CLOD.update(dt);updateCamera(dt);updateLights(TODS[tod].night);hud(dt,TODS[tod].night)}
   else if(R){EXL.intensity=0;if(showroom){const S=R.sim;acc+=dt;let st=0;while(acc>=1/60&&st<2){simStep(S,1/60,{hand:true,t:0,steer:0});acc-=1/60;st++}if(acc>1/60)acc=0;applyPose(R,acc*60);SMOKE.update(dt);FIRE.update(dt);DUST.update(dt);CLOD.update(dt)}updateCamera(dt)}  // workshop open: the car idles on the handbrake so suspension / tyre changes show
 
   if(PL)PL.frame(dt,now);if(window.RMP&&R)RMP.frame(dt,now);try{if(typeof COOP!=='undefined'&&COOP.on)COOP.tick(dt)}catch(e){if(!window._coe){window._coe=1;console.warn('coop',e)}}try{OPPSND.tick(dt)}catch(e){if(!window._ose){window._ose=1;console.warn('oppsnd',e)}}if(FX.ok){FX.grade.uniforms.time.value=(now*.001)%10;FX.comp.render()}else rd.render(sc,cam)

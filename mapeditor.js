@@ -6,11 +6,11 @@
   const S = { D: null, E: null, hs: null, img: null, key: '', dirty: false, src: '', v: { cx: -300, cz: -50, k: .35 }, tool: 'sel', sel: null, hist: [], fut: [], conf: [], ci: -1, ever: 0, bver: -1,
     rcls: 2, rsw: true, otype: 'lamp', osize: 1, hmode: 'dom', hfl: 2, hrt: 2, draw: null, drag: null, snap: null, mouse: null,
     fst: 1, fh: null, pmode: 0, plamp: true, wt: 'r', wW: null, wD: null, tmode: 'up', brR: 14, brK: .5, pval: 2, stroke: null, noRoad: [],
-    lay: { bg: 1, houses: 1, roads: 1, objs: 1, trees: 1, river: 1, labels: 1, sites: 1, park: 1, fence: 1, relief: 0, paint: 1 }, ph: false, sh: 'min', tp: false };
+    lay: { bg: 1, houses: 1, roads: 1, objs: 1, trees: 1, river: 1, labels: 1, sites: 1, park: 1, bld: 1, fence: 1, relief: 0, paint: 1 }, ph: false, sh: 'min', tp: false };
   const OBJI = { tree: '🌳', pine: '🌲', bush: '🌿', lamp: '💡', bench: '🪑', bin: '🗑', stop: '🚏', sign: '🚫', hydrant: '🧯', cone: '🔶', barrier: '🚧', car: '🚗', container: '📦', statue: '🗿' };
   const HT = { 5: 'Rodinný / bytový dům', 6: 'Veřejná budova', 7: 'Garáž / hala' }, HCOL = { 5: '#d8c6a6', 6: '#cfa3a0', 7: '#9aa2ac' };
-  const CK = { road: 'roads', farm: 'farm', house: 'houses', obj: 'objs', mbr: 'mbr', park: 'park', fen: 'fen', ford: 'ford', wat: 'wat' };
-  const KN = { road: 'Silnice', farm: 'Polní cesta', house: 'Dům', obj: 'Objekt', mbr: 'Most', park: 'Parkoviště', fen: 'Plot', ford: 'Brod', wat: 'Voda' };
+  const CK = { road: 'roads', farm: 'farm', house: 'houses', obj: 'objs', mbr: 'mbr', park: 'park', bld: 'bld', fen: 'fen', ford: 'ford', wat: 'wat' };
+  const KN = { road: 'Silnice', farm: 'Polní cesta', house: 'Dům', obj: 'Objekt', mbr: 'Most', park: 'Parkoviště', bld: 'Stavba', fen: 'Plot', ford: 'Brod', wat: 'Voda' };
   const FARMN = { p: 'Polní cesta', o: 'Šotolinová cesta', m: 'Bahenní cesta' }, FARMC = { p: '#9a7444', o: '#b8a27a', m: '#5b3d22' };
   const TMODE = [['up', '⬆ Zvednout'], ['down', '⬇ Snížit'], ['flat', '▬ Srovnat'], ['smooth', '≈ Vyhladit'], ['paint', '🎨 Povrch'], ['ford', '🟤 Brod']];
   const hexs = n => '#' + n.toString(16).padStart(6, '0');
@@ -81,7 +81,7 @@
     const E = S.E; if (!E) return;
     $('st').textContent = 'Zdroj: ' + S.src + (S.dirty ? ' · neuložené změny' : ' · uloženo') + (S.D && S.D.savedAt ? ' · ' + new Date(S.D.savedAt).toLocaleString('cs-CZ') : '');
     const c = [1, 2, 3].map(k => E.roads.filter(r => r.cls === k).length);
-    $('bcnt').innerHTML = `silnice <b>${E.roads.length}</b> (1. tř. ${c[0]} · vedlejší ${c[1]} · uličky ${c[2]}) · polní cesty <b>${E.farm.length}</b> · domy <b>${E.houses.length}</b> · objekty <b>${E.objs.length}</b> · mosty ručně <b>${E.mbr.length}</b> · parkoviště <b>${E.park.length}</b> · ploty <b>${E.fen.length}</b> · brody <b>${E.ford.length}</b> · voda <b>${(E.wat || []).length}</b>`;
+    $('bcnt').innerHTML = `silnice <b>${E.roads.length}</b> (1. tř. ${c[0]} · vedlejší ${c[1]} · uličky ${c[2]}) · polní cesty <b>${E.farm.length}</b> · domy <b>${E.houses.length}</b> · objekty <b>${E.objs.length}</b> · mosty ručně <b>${E.mbr.length}</b> · parkoviště <b>${E.park.length}</b> · stavby <b>${(E.bld || []).length}</b> · ploty <b>${E.fen.length}</b> · brody <b>${E.ford.length}</b> · voda <b>${(E.wat || []).length}</b>`;
     $('bcf').innerHTML = S.conf.length ? `<a id="cfA">⚠ zúžení u domů: ${S.conf.length}</a>` : '';
     const a = $('cfA'); if (a) a.onclick = cfNext;
     const cc = $('cfChip'); cc.classList.toggle('on', S.conf.length > 0); cc.textContent = '⚠ ' + S.conf.length;
@@ -110,7 +110,7 @@
   function selCenter(s) { const E = S.E, o = ent(s); if (!o) return null;
     if (isLine(s.k)) { const P = dens(o); return P[P.length >> 1] }
     if (s.k === 'house') return cent(o[9]);
-    if (s.k === 'obj' || s.k === 'park' || s.k === 'ford') return s.k === 'obj' ? [o[1], o[2]] : [o[0], o[1]];
+    if (s.k === 'obj' || s.k === 'park' || s.k === 'ford' || s.k === 'bld') return s.k === 'obj' ? [o[1], o[2]] : [o[0], o[1]];
     if (s.k === 'fen') return cent(o[2]);
     if (s.k === 'mbr') return [(o[0] + o[2]) / 2, (o[1] + o[3]) / 2];
     if (s.k === 'wat') { if (o.t === 'l') return cent(o.S.flat()); const P = wd(o).P; return P[P.length >> 1] } return null }
@@ -125,8 +125,9 @@
   function splitRoadAt(s) { const col = CK[s.k], E = S.E, r = E[col][s.i]; if (!r || s.v == null || s.v <= 0 || s.v >= r.S.length - 1) return; const a = r.S.slice(0, s.v + 1), b = r.S.slice(s.v), c = modBegin(col, s.i); r.S = a; delete r.P0; r._d = null; const ch = [modEnd(c)];
     E[col].push(col === 'roads' ? Object.assign({ cls: r.cls, sw: r.sw, z19: r.z19, S: b }, r.bv ? { bv: JSON.parse(JSON.stringify(r.bv)) } : {}) : Object.assign({ t: r.t, S: b }, r.o ? { o: Object.assign({}, r.o) } : {})); ch.push({ col, i: E[col].length - 1, op: 'add', after: clone(col, E[col][E[col].length - 1]) }); commit(ch); S.sel = { k: s.k, i: s.i }; panel(); draw(); toast((s.k === 'farm' ? 'Cesta' : 'Silnice') + ' rozdělená na dvě.') }
   function dupSel() { const s = S.sel, E = S.E; if (!s) return;
-    if (s.k === 'house' && E.houses[s.i]) { const b = E.houses[s.i], o = 8, i = addEnt('houses', MB.house(S.hs, movePts(b[9], o, o), { t: b[0], rt: b[1], floors: MB.floorsOf(b, S.hs), wc: b[5], rc: b[6], holes: (b[10] || []).map(h => movePts(h, o, o)), pre: b[11] })); S.sel = { k: 'house', i }; panel(); draw(); toast('Kopie domu je o 8 m vedle – přetáhni ji na místo.') }
+    if (s.k === 'house' && E.houses[s.i]) { const b = E.houses[s.i], o = 8, i = addEnt('houses', MB.house(S.hs, movePts(b[9], o, o), { t: b[0], rt: b[1], wh: MB.wallOf(b, S.hs), wc: b[5], rc: b[6], holes: (b[10] || []).map(h => movePts(h, o, o)), pre: b[11], rf: b[12] || null, x: b[13] ? JSON.parse(JSON.stringify(b[13])) : null })); S.sel = { k: 'house', i }; panel(); draw(); toast('Kopie domu je o 8 m vedle – přetáhni ji na místo.') }
     else if (s.k === 'obj' && E.objs[s.i]) { const q = E.objs[s.i].slice(); q[1] += 4; const i = addEnt('objs', q); S.sel = { k: 'obj', i }; panel(); draw() }
+    else if (s.k === 'bld' && E.bld[s.i]) { const q = JSON.parse(JSON.stringify(E.bld[s.i])), n = [Math.cos(q[2]), Math.sin(q[2])], d = q[3] + 2; q[0] += n[0] * d; q[1] += n[1] * d; const i = addEnt('bld', q); S.sel = { k: 'bld', i }; panel(); draw(); toast('Kopie stavby je hned vedle.') }
     else if (s.k === 'park' && E.park[s.i]) { const q = E.park[s.i].slice(), n = [-Math.sin(q[2]), Math.cos(q[2])], d = q[4] + 4; q[0] += n[0] * d; q[1] += n[1] * d; const i = addEnt('park', q); S.sel = { k: 'park', i }; panel(); draw(); toast('Kopie parkoviště je hned vedle.') } }
   function fabUpd() { const f = $('fab'); if (!S.ph || !S.E) { f.classList.remove('on'); f._sig = ''; return }
     const d = S.draw, s = S.sel, E = S.E, L = [], o = ent(s);
@@ -138,7 +139,7 @@
     else if (o && isLine(s.k) && s.v != null) { const n = o.S.length; L.push(['🗑 Bod', delSel, 'bad', n <= 2]); if (s.v > 0 && s.v < n - 1) L.push(['✂ Rozdělit', () => splitRoadAt(s)]); L.push(['✕', () => { s.v = null; panel(); draw() }]) }
     else if (o && s.k === 'house' && s.v != null) L.push(['🗑 Roh', delSel, 'bad', o[9].length <= 6], ['✕', () => { s.v = null; draw() }]);
     else if (o && s.k === 'fen' && s.v != null) L.push(['🗑 Bod', delSel, 'bad', o[2].length <= 4], ['✕', () => { s.v = null; draw() }]);
-    else if (o) { L.push(['🗑 Smazat', delSel, 'bad']); if (s.k === 'house' || s.k === 'obj' || s.k === 'park') L.push(['⧉ Kopie', dupSel]); if (!S.m3 && (s.k === 'mbr' || s.k === 'park' || s.k === 'house')) L.push(['🧊 3D', () => open3D(selCenter(s))]); L.push(['✕', () => { const prev = S.sel; S.sel = null; panel(); selChanged(prev, null); draw() }]) }
+    else if (o) { L.push(['🗑 Smazat', delSel, 'bad']); if (s.k === 'house' || s.k === 'obj' || s.k === 'park' || s.k === 'bld') L.push(['⧉ Kopie', dupSel]); if (!S.m3 && (s.k === 'mbr' || s.k === 'park' || s.k === 'house' || s.k === 'bld')) L.push(['🧊 3D', () => open3D(selCenter(s))]); L.push(['✕', () => { const prev = S.sel; S.sel = null; panel(); selChanged(prev, null); draw() }]) }
     const sig = L.map(b => b[0] + (b[3] ? '0' : '1')).join('|'); f.classList.toggle('on', L.length > 0); if (sig === f._sig) return; f._sig = sig; f.innerHTML = '';
     for (const [t, fn, c, dis] of L) { const b = document.createElement('button'); b.textContent = t; if (c) b.className = c; b.disabled = !!dis; b.onclick = e => { e.stopPropagation(); fn(); f._sig = ''; fabUpd() }; f.appendChild(b) } }
   const hx = (desk, ph) => S.ph ? ph : desk;
@@ -197,6 +198,8 @@
       if (k > 1.3) { ctx.fillStyle = '#e9eef5'; ctx.font = 'bold ' + Math.min(p[4] * .5, 22 * px) + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('P', p[0], p[1]) } });
     // polní cesty
     if (L.roads) { ctx.setLineDash([6, 4]); E.farm.forEach((f, i) => { const P = dens(f); ctx.strokeStyle = isSel('farm', i) ? '#27e0d0' : FARMC[f.t] || FARMC.p; ctx.lineWidth = 2 * MB.fhw(f); polyPath(P); ctx.stroke() }); ctx.setLineDash([]) }
+    // stavby (stavby.js)
+    if (L.bld && window.STAVBY) (E.bld || []).forEach((b, i) => { const r = Math.hypot(b[3], b[4]) / 2 + 8; if (!vis(b[0] - r, b[1] - r, b[0] + r, b[1] + r)) return; try { STAVBY.draw2d(ctx, b, px, isSel('bld', i)) } catch (e) { } });
     // chráněná místa (dům tvůrce, parkovací dům, Race Hub, Dílna, Autosalon, letiště)
     if (L.sites) { ctx.strokeStyle = 'rgba(39,224,208,.7)'; ctx.lineWidth = 1.5 * px; ctx.setLineDash([8 * px, 6 * px]);
       const Hm = D.home; if (Hm) { const w = (u, v) => [Hm.ox + Hm.dx * u + Hm.nx * v, Hm.oz + Hm.dz * u + Hm.nz * v]; polyPath([w(-27.5, -.5), w(27.5, -.5), w(27.5, 48.5), w(-27.5, 48.5)], true); ctx.stroke() }
@@ -241,13 +244,14 @@
     const rotH = () => { const rh = rotHandle(); if (rh) { ctx.strokeStyle = '#27e0d0'; ctx.lineWidth = 1.5 * px; ctx.beginPath(); ctx.moveTo(rh[2], rh[3]); ctx.lineTo(rh[0], rh[1]); ctx.stroke(); hnd(rh[0], rh[1], false, true) } };
     if (so && isLine(sel.k)) { const P = so.S; for (let j = 0; j < P.length - 1; j++)hnd((P[j][0] + P[j + 1][0]) / 2, (P[j][1] + P[j + 1][1]) / 2, false, true); P.forEach((p, j) => hnd(p[0], p[1], sel.v === j)) }
     if (so && sel.k === 'house') { const P = so[9]; ctx.strokeStyle = '#27e0d0'; ctx.lineWidth = 2.5 * px; flatPath(P, true); ctx.stroke();
+      if (window.STAVBY && STAVBY.hxAny(STAVBY.hx(so))) { const lay = hxLay(so); if (lay) { ctx.strokeStyle = '#f2b632'; ctx.lineWidth = 4 * px; ctx.beginPath(); ctx.moveTo(lay.ax + lay.nx * .8, lay.az + lay.nz * .8); ctx.lineTo(lay.bx + lay.nx * .8, lay.bz + lay.nz * .8); ctx.stroke() } }
       const G = MB.roofTris(so, 0); if (G) { const F = G.F, at = (u, v) => [F.O[0] + F.ux * u + F.vx * v, F.O[1] + F.uz * u + F.vz * v]; ctx.strokeStyle = hexs(so[6]); ctx.lineWidth = 2 * px; ctx.setLineDash([5 * px, 3 * px]); ctx.beginPath();
         if (so[1] === 1) { const a = at(-F.L / 2, 0), b = at(F.L / 2, 0); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]) } else if (so[1] === 4) { const c = at(0, 0); for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = at(u * F.L / 2, v * F.Wd / 2); ctx.moveTo(c[0], c[1]); ctx.lineTo(q[0], q[1]) } } else { const f = (so[12] && so[12].f) ? -1 : 1, a = at(-F.L / 2, f * F.Wd / 2), b = at(F.L / 2, f * F.Wd / 2), m = at(0, 0), t = at(0, f * F.Wd * .4); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.moveTo(m[0], m[1]); ctx.lineTo(t[0], t[1]) }
         ctx.stroke(); ctx.setLineDash([]) }
       for (let q = 0; q < P.length; q += 2) { const r = (q + 2) % P.length; hnd((P[q] + P[r]) / 2, (P[q + 1] + P[r + 1]) / 2, false, true) } for (let q = 0; q < P.length; q += 2)hnd(P[q], P[q + 1], sel.v === q >> 1); rotH() }
     if (so && sel.k === 'fen') { const P = so[2]; for (let q = 0; q + 3 < P.length; q += 2)hnd((P[q] + P[q + 2]) / 2, (P[q + 1] + P[q + 3]) / 2, false, true); for (let q = 0; q < P.length; q += 2)hnd(P[q], P[q + 1], sel.v === q >> 1) }
     if (so && sel.k === 'wat') { const P = so.S, nn = so.t === 'l' ? P.length : P.length - 1; for (let j = 0; j < nn; j++) { const q = P[(j + 1) % P.length]; hnd((P[j][0] + q[0]) / 2, (P[j][1] + q[1]) / 2, false, true) } P.forEach((p, j) => hnd(p[0], p[1], sel.v === j)) }
-    if (so && (sel.k === 'obj' || sel.k === 'park' || sel.k === 'ford')) rotH();
+    if (so && (sel.k === 'obj' || sel.k === 'park' || sel.k === 'ford' || sel.k === 'bld')) rotH();
     if (so && sel.k === 'mbr') { hnd(so[0], so[1]); hnd(so[2], so[3]) }
     // rozkreslené
     const dr = S.draw;
@@ -271,7 +275,7 @@
     const s = S.sel, px = mpp(), o = ent(s); if (!o) return null;
     if (s.k === 'house') { const c = cent(o[9]); let mz = 1e9; for (let q = 1; q < o[9].length; q += 2)mz = Math.min(mz, o[9][q]); return [c[0], mz - (S.ph ? 40 : 26) * px, c[0], c[1]] }
     if (s.k === 'obj') { if (o[0] === 'tree' || o[0] === 'pine' || o[0] === 'bush') return null; const a = o[3] || 0, r = Math.max(2.2, (S.ph ? 48 : 34) * px); return [o[1] + Math.cos(a) * r, o[2] - Math.sin(a) * r, o[1], o[2]] }
-    if (s.k === 'park' || s.k === 'ford') { const a = o[2], r = o[3] / 2 + (S.ph ? 40 : 26) * px; return [o[0] + Math.cos(a) * r, o[1] + Math.sin(a) * r, o[0], o[1]] }
+    if (s.k === 'park' || s.k === 'ford' || s.k === 'bld') { const a = o[2], r = o[3] / 2 + (S.ph ? 40 : 26) * px; return [o[0] + Math.cos(a) * r, o[1] + Math.sin(a) * r, o[0], o[1]] }
     return null;
   }
 
@@ -284,6 +288,7 @@
     if (S.lay.roads) { let best = null; E.roads.forEach((r, i) => { const P = dens(r), hw = Math.max(MB.rhw(r), 5 * px); for (let j = 0; j < P.length - 1; j++) { const d = segD(x, z, P[j][0], P[j][1], P[j + 1][0], P[j + 1][1])[0]; if (d < hw && (!best || d < best[0])) best = [d, i] } }); if (best) return { k: 'road', i: best[1] };
       E.farm.forEach((r, i) => { const P = dens(r), hw = Math.max(MB.fhw(r), 5 * px); for (let j = 0; j < P.length - 1; j++) { const d = segD(x, z, P[j][0], P[j][1], P[j + 1][0], P[j + 1][1])[0]; if (d < hw && (!best || d < best[0])) best = [d, i] } }); if (best) return { k: 'farm', i: best[1] } }
     for (let i = E.ford.length - 1; i >= 0; i--) if (MB.fordE(E.ford[i], x, z) < 1.3) return { k: 'ford', i };
+    if (S.lay.bld && E.bld) for (let i = E.bld.length - 1; i >= 0; i--) { const b = E.bld[i], l = MB.parkL(b, x, z); if (Math.abs(l[0]) < b[3] / 2 + 1 && Math.abs(l[1]) < b[4] / 2 + 1) return { k: 'bld', i } }
     if (S.lay.park) for (let i = E.park.length - 1; i >= 0; i--) { const p = E.park[i], l = MB.parkL(p, x, z); if (Math.abs(l[0]) < p[3] / 2 && Math.abs(l[1]) < p[4] / 2) return { k: 'park', i } }
     if (S.lay.river) for (let i = E.wat.length - 1; i >= 0; i--) { const w = E.wat[i]; if (w.t === 'l') { if (w.S && w.S.length >= 3 && MB.inPoly(x, z, w.S.flat())) return { k: 'wat', i }; continue }
       const dn = wd(w), P = dn.P; for (let j = 0; j < P.length - 1; j++) if (segD(x, z, P[j][0], P[j][1], P[j + 1][0], P[j + 1][1])[0] < Math.max(dn.hw[j], 5 * px)) return { k: 'wat', i } }
@@ -311,6 +316,9 @@
   function nearRoad(x, z, R, onlyFarm) { let best = null;
     for (const col of onlyFarm ? ['farm', 'roads'] : ['roads', 'farm']) { S.E[col].forEach(r => { const P = dens(r), hw = col === 'roads' ? MB.rhw(r) + (r.sw ? MB.rsw(r) : 0) : MB.fhw(r); for (let j = 0; j < P.length - 1; j++) { const s = segD(x, z, P[j][0], P[j][1], P[j + 1][0], P[j + 1][1]); if (s[0] < R && (!best || s[0] < best.d)) { const L = Math.hypot(P[j + 1][0] - P[j][0], P[j + 1][1] - P[j][1]) || 1; best = { d: s[0], px: s[2], pz: s[3], tx: (P[j + 1][0] - P[j][0]) / L, tz: (P[j + 1][1] - P[j][1]) / L, hw, col } } } }); if (onlyFarm && best) break }
     return best }
+  // rozložení doplňků domu (stěna k silnici) – výpočet podle silnic je pomalejší, výsledek se pamatuje do změny domu
+  const HXC = new WeakMap(), hxLay = b => { if (!window.STAVBY || !STAVBY.hx(b)) return null; const key = b[9].join(',') + '|' + JSON.stringify(b[13]); const c = HXC.get(b); if (c && c.k === key) return c.v;
+    const v = STAVBY.houseLay(b, (x, z) => { const nr = nearRoad(x, z, 120); return nr ? nr.d : 1e9 }); HXC.set(b, { k: key, v }); return v };
   function placeAlong(x, z, half) { const nr = nearRoad(x, z, 45); if (!nr) return { x, z, a: 0 }; const a = Math.atan2(nr.tz, nr.tx), nx = -nr.tz, nz = nr.tx, o = (x - nr.px) * nx + (z - nr.pz) * nz, side = o < 0 ? -1 : 1, need = nr.hw + 2.5 + half;
     if (Math.abs(o) >= need) return { x, z, a }; return { x: nr.px + nx * side * need, z: nr.pz + nz * side * need, a } }
 
@@ -318,7 +326,7 @@
   // dům znovu z půdorysu a vlastností; výška zdí zůstává (o.wh nebo o.floors ji změní), střecha si drží sklon a hřeben (o.rf)
   function houseRebuild(i, o) {
     const b = S.E.houses[i], wh = o.wh != null ? o.wh : o.floors != null ? MB.wallH(o.floors) : MB.wallOf(b, o.hs || S.hs);
-    S.E.houses[i] = MB.house(S.hs, o.P || b[9], { t: o.t != null ? o.t : b[0], rt: o.rt != null ? o.rt : b[1], wh, wc: o.wc != null ? o.wc : b[5], rc: o.rc != null ? o.rc : b[6], holes: o.holes || b[10], pre: o.pre !== undefined ? o.pre : b[11], rf: o.rf !== undefined ? o.rf : b[12] });
+    S.E.houses[i] = MB.house(S.hs, o.P || b[9], { t: o.t != null ? o.t : b[0], rt: o.rt != null ? o.rt : b[1], wh, wc: o.wc != null ? o.wc : b[5], rc: o.rc != null ? o.rc : b[6], holes: o.holes || b[10], pre: o.pre !== undefined ? o.pre : b[11], rf: o.rf !== undefined ? o.rf : b[12], x: o.x !== undefined ? o.x : b[13] });
   }
   const houseSet = (i, o) => { houseRebuild(i, o); draw() };   // živá změna bez zápisu do historie (3D úchyty)
   const movePts = (P, dx, dz) => P.map((v, q) => q & 1 ? v + dz : v + dx);
@@ -381,7 +389,7 @@
       if (so && sel.k === 'fen') { const P = so[2];
         for (let q = 0; q < P.length; q += 2)if (near(P[q], P[q + 1])) { if (e.altKey && P.length > 4) { const c = modBegin('fen', sel.i); P.splice(q, 2); commit([modEnd(c)]); draw(); return } sel.v = q >> 1; S.drag = Object.assign(at, { k: 'fv', c: modBegin('fen', sel.i), q }); panel(); draw(); return }
         for (let q = 0; q + 3 < P.length; q += 2)if (near((P[q] + P[q + 2]) / 2, (P[q + 1] + P[q + 3]) / 2)) { const c = modBegin('fen', sel.i); P.splice(q + 2, 0, (P[q] + P[q + 2]) / 2, (P[q + 1] + P[q + 3]) / 2); sel.v = (q >> 1) + 1; S.drag = Object.assign(at, { k: 'fv', c, q: q + 2, ins: true }); draw(); return } }
-      if (so && /house|obj|park|ford/.test(sel.k)) { const rh = rotHandle(); if (rh && near(rh[0], rh[1])) { const col = CK[sel.k];
+      if (so && /house|obj|park|ford|bld/.test(sel.k)) { const rh = rotHandle(); if (rh && near(rh[0], rh[1])) { const col = CK[sel.k];
         S.drag = Object.assign(at, { k: 'rot', c: modBegin(col, sel.i), a0: Math.atan2(z - rh[3], x - rh[2]), cen: [rh[2], rh[3]], P0: sel.k === 'house' ? so[9].slice() : null, H0: sel.k === 'house' ? (so[10] || []).map(h => h.slice()) : null, y0: sel.k === 'obj' ? (so[3] || 0) : sel.k === 'house' ? 0 : so[2] }); return } }
       if (so && sel.k === 'house') { const P = so[9]; for (let q = 0; q < P.length; q += 2)if (near(P[q], P[q + 1])) { if (e.altKey && P.length > 6) { const c = modBegin('houses', sel.i); const NP = P.slice(); NP.splice(q, 2); houseRebuild(sel.i, { P: NP }); commit([modEnd(c)]); draw(); return } sel.v = q >> 1; S.drag = Object.assign(at, { k: 'hv', c: modBegin('houses', sel.i), q }); panel(); draw(); return }
         for (let q = 0; q < P.length; q += 2) { const r = (q + 2) % P.length; if (near((P[q] + P[r]) / 2, (P[q + 1] + P[r + 1]) / 2)) { const c = modBegin('houses', sel.i); P.splice(q + 2, 0, (P[q] + P[r]) / 2, (P[q + 1] + P[r + 1]) / 2); sel.v = (q >> 1) + 1; S.drag = Object.assign(at, { k: 'hv', c, q: q + 2, ins: true }); draw(); return } } }
@@ -393,10 +401,10 @@
       const prev = S.sel, p = selPick(x, z, ox, oy);
       // dotyk: nový výběr až po ťuknutí; tažení mimo vybraný prvek posouvá mapu (ať se při posouvání nic omylem nepřesune)
       const lake = p && p.k === 'wat' && E.wat[p.i] && E.wat[p.i].t === 'l', again = p && prev && p.k === prev.k && p.i === prev.i;
-      if (S.tp && !(again && (/house|obj|park|ford/.test(p.k) || lake))) { S.drag = { k: 'pan', sx: ox, sz: oy, cx: S.v.cx, cz: S.v.cz, go: true, mx: 0, tap: { x, z, ox, oy, t0: Date.now(), sel: 1 } }; return }
+      if (S.tp && !(again && (/house|obj|park|ford|bld/.test(p.k) || lake))) { S.drag = { k: 'pan', sx: ox, sz: oy, cx: S.v.cx, cz: S.v.cz, go: true, mx: 0, tap: { x, z, ox, oy, t0: Date.now(), sel: 1 } }; return }
       S.sel = p; panel(); selChanged(prev, p);
       if (p && p.k === 'obj') S.drag = Object.assign(at, { k: 'om', c: modBegin('objs', p.i), x, z, o0: E.objs[p.i].slice() });
-      else if (p && (p.k === 'park' || p.k === 'ford')) { const o = ent(p); S.drag = Object.assign(at, { k: 'pm', c: modBegin(CK[p.k], p.i), x, z, o0: o.slice() }) }
+      else if (p && (p.k === 'park' || p.k === 'ford' || p.k === 'bld')) { const o = ent(p); S.drag = Object.assign(at, { k: 'pm', c: modBegin(CK[p.k], p.i), x, z, o0: o.slice() }) }
       else if (lake && again) S.drag = Object.assign(at, { k: 'wm', c: modBegin('wat', p.i), x, z, S0: E.wat[p.i].S.map(q => q.slice()) });
       else if (p && p.k === 'house') S.drag = Object.assign(at, { k: 'hm', c: modBegin('houses', p.i), x, z, P0: E.houses[p.i][9].slice(), H0: (E.houses[p.i][10] || []).map(h => h.slice()), moved: false });
       else if (!p) S.drag = { k: 'pan', sx: ox, sz: oy, cx: S.v.cx, cz: S.v.cz, go: true };
@@ -433,6 +441,10 @@
       const Lp = S.draw.P[S.draw.P.length - 1]; if (!Lp || Math.hypot(Lp[0] - p[0], Lp[1] - p[1]) > 1) S.draw.P.push(p); S.snap = S.tp ? sp : S.snap; if (S.draw.P.length === 2 && !pl || S.draw.P.length === 3 && pl) panel(); draw(); return }
     if (t === 'obj') { const yaw = 0, i = addEnt('objs', [S.otype, x, z, yaw, S.osize]); S.sel = { k: 'obj', i }; panel(); draw(); return }
     if (t === 'park') { const L = 32, Wd = 22, q = placeAlong(x, z, Wd / 2), i = addEnt('park', [Math.round(q.x * 10) / 10, Math.round(q.z * 10) / 10, Math.round(q.a * 1e4) / 1e4, L, Wd, S.pmode, S.plamp ? 1 : 0]); S.sel = { k: 'park', i }; panel(); if (S.ph) setSheet('mid'); draw(); toast('🅿 Parkoviště přidáno. Velikost a stání nastavíš v panelu, táhnutím ho posuneš.'); return }
+    if (t === 'bld' && window.STAVBY) { const k = S.bk || 'gar', b = STAVBY.def(k); const q = placeAlong(x, z, b[4] / 2 + (k === 'shop' || k === 'ga' ? 6 : k === 'fuel' ? 0 : 5)); let a = q.a; const nr = nearRoad(q.x, q.z, 60);
+      if (nr) { const l = MB.parkL([q.x, q.z, a], nr.px, nr.pz); if (l[1] > 0) a += Math.PI }   // přední strana (v < 0) k silnici
+      b[0] = Math.round(q.x * 10) / 10; b[1] = Math.round(q.z * 10) / 10; b[2] = Math.round(Math.atan2(Math.sin(a), Math.cos(a)) * 1e4) / 1e4; const i = addEnt('bld', b); S.sel = { k: 'bld', i }; panel(); if (S.ph) setSheet('mid'); draw();
+      toast(STAVBY.K[k].ic + ' ' + STAVBY.K[k].n + ' postavená, vjezdem k silnici. Táhni ji na místo, kruhový úchyt ji otočí.'); return }
     if (t === 'ter' && S.tmode === 'ford') { const nr = nearRoad(x, z, 12, true), a = nr ? Math.atan2(nr.tz, nr.tx) : 0; if (nr && nr.col === 'farm') { x = nr.px; z = nr.pz }   // (na polní cestě: brod přímo na ní)
       const i = addEnt('ford', [Math.round(x * 10) / 10, Math.round(z * 10) / 10, Math.round(a * 1e4) / 1e4, 18, 9, .6]); S.sel = { k: 'ford', i }; panel(); if (S.ph) setSheet('mid'); draw(); toast('🟤 Brod přidán' + (nr && nr.d < 6 ? ' na cestě' : '') + '. Rozměry a hloubku nastavíš v panelu.'); return }
   }
@@ -596,7 +608,7 @@
     if (k === 'delete' || k === 'backspace') { e.preventDefault(); delSel(); return }
     if (k === '3' && !e.ctrlKey && !e.metaKey) { set3D(); return }
     if (S.tool === 'ter' && (k === '[' || k === ']')) { S.brR = Math.max(4, Math.min(60, S.brR + (k === ']' ? 2 : -2))); panel(); draw(); return }
-    const tm = { v: 'sel', r: 'road', b: 'bridge', h: 'house', o: 'obj', p: 'park', f: 'fence', t: 'ter', w: 'wat' }; if (tm[k] && !e.ctrlKey && !e.metaKey) setTool(tm[k]);
+    const tm = { v: 'sel', r: 'road', b: 'bridge', h: 'house', o: 'obj', p: 'park', g: 'bld', f: 'fence', t: 'ter', w: 'wat' }; if (tm[k] && !e.ctrlKey && !e.metaKey) setTool(tm[k]);
   });
   window.addEventListener('keyup', e => { if (e.key === ' ') { S.space = false; cv.style.cursor = 'crosshair' } });
 
@@ -677,6 +689,18 @@
         if (rf.a != null) P.append(btn('Sklon podle velikosti domu', () => { const q = Object.assign({}, rf); delete q.a; ch({ rf: q }) })) }
       P.append(row('Fasáda', swatch(MB.WALLC, b[5], v => ch({ wc: v }))), row('Barva', swatch(MB.ROOFC, b[6], v => ch({ rc: v }))));
       P.append(row('Celkem', `${m1(wh)} zdi + ${m1(rise)} střecha = <b>${m1(wh + rise)}</b>`));
+      // fasáda a přízemí (stavby.js): okna, balkony, vchod, výloha s nápisem, obchod, vjezd do domu
+      if (window.STAVBY) { const X = b[13] && typeof b[13] === 'object' ? b[13] : {}, setX = f => { const nx = Object.assign({}, X); f(nx); for (const k of Object.keys(nx)) if (nx[k] === 0 || nx[k] === '' || nx[k] == null) delete nx[k]; ch({ x: Object.keys(nx).length ? nx : null }) };
+        const lay = hxLay(b), SCN = STAVBY.SC.map(c => parseInt(c.slice(1), 16));
+        P.append(h('h3', 'Fasáda a přízemí'), row('Okna', seg(STAVBY.WIN.map((n, k) => [k, n]), X.w || 0, v => setX(x => { x.w = v }))), chk('Balkony', X.bal, v => setX(x => { x.bal = v ? 1 : 0 })), chk('Vchod se stříškou', X.en, v => setX(x => { x.en = v ? 1 : 0 })));
+        P.append(row('Výloha', seg([[0, 'Bez'], [1, 'Výloha'], [2, 'Obchod']], X.sf || 0, v => setX(x => { x.sf = v }))));
+        if (X.sf) { const inp = h('input'); inp.type = 'text'; inp.maxLength = 22; inp.value = X.st || ''; inp.placeholder = X.sf === 2 ? 'OBCHOD' : 'VÝLOHA'; inp.onchange = () => setX(x => { x.st = inp.value.trim() }); P.append(row('Nápis', inp), row('Barva', swatch(SCN, SCN[X.sc || 0], v => setX(x => { x.sc = SCN.indexOf(v) })))) }
+        P.append(row('Vjezd do domu', seg([[0, 'Bez'], [1, '1 auto'], [2, '2 auta']], X.gd || 0, v => setX(x => { x.gd = v }))));
+        if (X.gd) P.append(row('Vrata', swatch(STAVBY.DC, STAVBY.DC[X.dc || 0], v => setX(x => { x.dc = STAVBY.DC.indexOf(v) }))));
+        if (lay && lay.why) P.append(h('div', '⚠ ' + lay.why, 'hint'));
+        if (STAVBY.hxAny(X)) { const n = b[9].length >> 1, e0 = lay ? lay.e : 0; P.append(row('Stěna', `${e0 + 1}. z ${n}${Number.isInteger(X.e) && X.e >= 0 ? '' : ' (k silnici)'}`), btn('↻ Výloha a vjezd na další stěnu', () => setX(x => { x.e = (e0 + 1) % n })));
+          P.append(h('div', 'Výloha, vchod a vjezd jsou na stěně označené oranžovou čarou. Do vjezdu se ve hře dá vjet, vrata se otevřou, když přijedeš.', 'hint')) } }
+
       // tvar a natočení
       P.append(h('h3', 'Tvar a natočení'));
       const sh = h('div', null, 'seg'); for (const [k, t] of [['rect', '▭ Obdélník'], ['L', 'L'], ['T', 'T'], ['U', 'U']]) { const bb = h('button', t); bb.onclick = () => { const q = { P: MB.shapePts(b[8], k), holes: [] }; if (k !== 'rect' && (rt === 1 || rt === 3 || rt === 4)) q.rt = 2; ch(q); if (q.rt === 2) toast('Tvar ' + k + ': střecha je valbová, sedlová, pultová a stanová jdou jen na obdélník.', 3500) }; sh.appendChild(bb) } P.append(row('Půdorys', sh));
@@ -701,6 +725,22 @@
       P.append(h('h3', 'Profil'), bridgeProfile(b), h('div', hh > 0 ? 'Paluba vede vodorovně ve zvolené výšce nad nejvyšším terénem pod mostem, náběhy (oranžově) plynule klesají po silnici na terén. Silnice pod mostem napříč zůstane dole a pilíře se jí vyhnou.' : 'Silnice vede po mostě rovně z jednoho konce na druhý (přes údolí, potok). Pro nadjezd nad jinou silnicí nastav výšku paluby.', 'hint'));
       if (S.noRoad.includes(s.i)) P.append(h('div', '⚠ Po tomhle mostě při posledním uložení nevedla žádná silnice. Konce mostu přetáhni na osu silnice.', 'hint warnt'));
       P.append(h('div', S.m3 ? (S.ph ? 'Ve 3D táhni prstem oranžový úchyt ↕ nad mostem (výška paluby), ◆ na koncích náběhů (jejich délka) a čtverce na koncích mostu.' : 'Ve 3D táhni oranžový úchyt ↕ nad mostem nahoru a dolů (výška paluby), ◆ na koncích náběhů (jejich délka) a čtverce na koncích mostu (přichytí se na silnici).') : hx('Konce mostu jdou táhnout (přichytí se na silnici). Ve 🧊 3D jde táhnout i výška paluby a náběhy.', 'Konce mostu táhni prstem (přichytí se na silnici). Ve 🧊 3D jde táhnout i výška paluby a náběhy.'), 'hint'), S.m3 ? '' : btn('🧊 Upravit ve 3D', () => open3D(selCenter(s))), btn('🗑 Smazat most', () => delSel())); return }
+    if (o && s.k === 'bld' && window.STAVBY) { const b = o, k = b[5], K = STAVBY.K[k] || { n: k, ic: '', d: '' }, q = STAVBY.opt(k, b[6]), SCN = STAVBY.SC.map(c => parseInt(c.slice(1), 16));
+      const cb = f => chg('bld', s.i, b => { b[6] = Object.assign({}, b[6] || {}); f(b[6]); STAVBY.fit(b) });
+      P.append(h('h2', K.ic + ' ' + K.n), h('div', K.d, 'hint'));
+      if (k === 'gar' || k === 'rgar' || k === 'carp') P.append(row(k === 'rgar' ? 'Garáží' : 'Aut', seg((k === 'gar' ? [1, 2, 3] : k === 'carp' ? [1, 2, 3, 4] : [2, 3, 4, 5, 6, 8, 10, 12]).map(n => [n, String(n)]), q.n, v => cb(o => { o.n = v }))));
+      if (k === 'gar') P.append(row('Střecha', seg([[0, 'Plochá'], [1, 'Sedlová']], q.r, v => cb(o => { o.r = v }))), row('Zdi', swatch(STAVBY.WC, STAVBY.WC[q.wc], v => cb(o => { o.wc = STAVBY.WC.indexOf(v) }))));
+      if (k === 'gar' || k === 'rgar') P.append(row('Vrata', swatch(STAVBY.DC, STAVBY.DC[q.dc], v => cb(o => { o.dc = STAVBY.DC.indexOf(v) }))));
+      if (k === 'rgar') P.append(chk('Každá vrata jinou barvou', q.mix, v => cb(o => { o.mix = v ? 1 : 0 })));
+      if (k === 'carp') P.append(row('Střecha', seg([[0, 'Plochá'], [1, 'Pultová']], q.r, v => cb(o => { o.r = v }))), row('Materiál', seg(STAVBY.CM.map((n, i) => [i, n]), q.m, v => cb(o => { o.m = v }))));
+      if (k === 'ga') P.append(row('Patra', seg([2, 3, 4, 5, 6].map(n => [n, String(n)]), q.f, v => cb(o => { o.f = v }))), h('div', 'Počet pater nad přízemím. Nejvyšší patro je otevřená střecha.', 'hint'));
+      if (k === 'ga' || k === 'shop') { const mn = k === 'ga' ? [48, 96, 24, 48] : [30, 70, 18, 36]; P.append(rng('Délka', mn[0], mn[1], 1, () => b[3], v => { b[3] = v; STAVBY.fit(b) }, v => v + ' m', 'bld', s.i), rng('Šířka', mn[2], mn[3], 1, () => b[4], v => { b[4] = v; STAVBY.fit(b) }, v => v + ' m', 'bld', s.i)) }
+      if (k === 'fuel') P.append(row('Stojany', seg([[1, '2'], [2, '4'], [3, '6']], q.n, v => cb(o => { o.n = v }))));
+      if (k === 'shop' || k === 'fuel' || k === 'ga') { const inp = h('input'); inp.type = 'text'; inp.maxLength = k === 'fuel' ? 14 : 18; inp.value = q.nm; inp.onchange = () => cb(o => { o.nm = inp.value.trim() }); P.append(row('Nápis', inp)) }
+      if (k === 'shop' || k === 'fuel') P.append(row('Barva', swatch(SCN, SCN[q.sc], v => cb(o => { o.sc = SCN.indexOf(v) }))));
+      P.append(rng('Otočení', -180, 180, 1, () => Math.round(b[2] * 180 / Math.PI), v => { b[2] = v * Math.PI / 180 }, v => v + '°', 'bld', s.i), row('Rozměry', b[3].toFixed(1).replace('.', ',') + ' × ' + b[4].toFixed(1).replace('.', ',') + ' m'));
+      P.append(h('div', hx('Táhni stavbu pro přesun, kruhový úchyt ji otočí. Tyrkysová čárka ukazuje vjezd (přední stranu). Ve hře je terén pod stavbou a před ní srovnaný do roviny.', 'Stavbu táhni prstem, kruhový úchyt ji otočí. Tyrkysová čárka ukazuje vjezd. Ve hře je terén pod stavbou srovnaný do roviny.'), 'hint'));
+      P.append(btn('⧉ Kopie stavby', () => dupSel()), btn('🗑 Smazat stavbu', () => delSel())); return }
     if (o && s.k === 'park') { const p = o, lay = MB.parkLay(p);
       P.append(h('h2', '🅿 Parkoviště'), row('Stání', seg(MB.PARKM.map((n, k) => [k, n.replace(' stání', '')]), p[5] || 0, v => chg('park', s.i, p => { p[5] = v }))));
       P.append(rng('Délka', 8, 140, 1, () => p[3], v => p[3] = v, v => v + ' m', 'park', s.i), rng('Šířka', 6, 70, 1, () => p[4], v => p[4] = v, v => v + ' m', 'park', s.i), rng('Otočení', -180, 180, 1, () => Math.round(p[2] * 180 / Math.PI), v => p[2] = v * Math.PI / 180, v => v + '°', 'park', s.i));
@@ -751,6 +791,9 @@
       P.append(h('div', MB.PRE[S.hmode] ? (S.ph ? 'Ťukni' : 'Klikni') + ' do mapy a dům se postaví – natočený podle nejbližší silnice a odsazený od ní. Pak ho táhni na místo, kruhový úchyt ho otočí.' : S.hmode === 'rect' ? hx('Natáhni obdélník tažením. Pak ho nástrojem Výběr otočíš a upravíš.', 'Natáhni obdélník tažením prstu (mapu tu posouváš dvěma prsty). Pak ho nástrojem Výběr otočíš a upravíš.') : hx('Klikáním přidávej rohy, dvojklik nebo <kbd>Enter</kbd> dům uzavře.', 'Ťukáním přidávej rohy, dole ✓ Hotovo dům uzavře.'), 'hint')); return }
     if (t === 'obj') { P.append(h('h2', '🌳 Objekty')); const g = h('div', null, 'pal'); for (const k in MB.OBJ) { const b = h('button', OBJI[k] + ' ' + MB.OBJ[k].n); if (k === S.otype) b.className = 'on'; b.onclick = () => { S.otype = k; panel() }; g.appendChild(b) } P.append(g);
       P.append(rng('Velikost', 50, 200, 1, () => S.osize * 100, v => S.osize = v / 100, v => v + ' %'), h('div', (S.ph ? 'Ťukni' : 'Klikni') + ' do mapy a objekt se postaví. Stromy na silnici hra vynechá. Otočení nastavíš po výběru.', 'hint')); return }
+    if (t === 'bld' && window.STAVBY) { P.append(h('h2', '🏗 Nová stavba')); const g = h('div', null, 'pal');
+      for (const k of STAVBY.ORDER) { const K = STAVBY.K[k], b = h('button', `${K.ic} ${K.n}<small style="display:block;color:var(--mu);font-size:11.5px">${K.d}</small>`); if ((S.bk || 'gar') === k) b.className = 'on'; b.onclick = () => { S.bk = k; panel() }; g.appendChild(b) }
+      P.append(g, h('div', (S.ph ? 'Ťukni' : 'Klikni') + ' do mapy vedle silnice: stavba se natočí vjezdem k silnici. Počet aut, patra, nápis, barvy a otočení pak upravíš v panelu. Ve hře je terén pod stavbou srovnaný do roviny a do garáží, garážového domu i supermarketu se dá vjet autem.', 'hint')); return }
     if (t === 'park') { P.append(h('h2', '🅿 Nové parkoviště'), row('Stání', seg(MB.PARKM.map((n, k) => [k, n.replace(' stání', '')]), S.pmode, v => { S.pmode = v; panel() })), chk('Lampy', S.plamp, v => { S.plamp = v }));
       P.append(h('div', (S.ph ? 'Ťukni' : 'Klikni') + ' do mapy vedle silnice: parkoviště 32 × 22 m se natočí podle silnice. Velikost, stání a otočení pak upravíš v panelu. Ve hře je asfaltové s bílými čarami, terén pod ním se srovná do roviny.', 'hint')); return }
     if (t === 'fence') { P.append(h('h2', '🚧 Nový plot'));
@@ -816,7 +859,7 @@
       $('fRes').innerHTML = R.map(l => `<button data-i="${L.indexOf(l)}">${esc(l[0])}<small>${l[2]}</small></button>`).join('') || '<div class="hint" style="padding:10px 0">Nic nenalezeno.</div>';
       $('fRes').querySelectorAll('button').forEach(b => b.onclick = () => go(L[+b.dataset.i])) };
     $('fIn').oninput = show; $('fIn').onkeydown = e => { if (e.key === 'Enter') { const b = $('fRes').querySelector('button'); if (b) b.click() } }; $('fClose').onclick = () => modal(null); show(); if (!S.ph) setTimeout(() => $('fIn').focus(), 50) }
-  const LAYN = [['bg', 'Podklad (barvy terénu)'], ['relief', 'Reliéf terénu (stínování)'], ['paint', 'Namalovaný povrch'], ['roads', 'Silnice a polní cesty'], ['houses', 'Domy'], ['park', 'Parkoviště'], ['fence', 'Ploty'], ['objs', 'Objekty'], ['trees', 'Stromy'], ['river', 'Voda (řeky, potoky, rybníky)'], ['labels', 'Popisky'], ['sites', 'Herní místa (nezastavovat)']];
+  const LAYN = [['bg', 'Podklad (barvy terénu)'], ['relief', 'Reliéf terénu (stínování)'], ['paint', 'Namalovaný povrch'], ['roads', 'Silnice a polní cesty'], ['houses', 'Domy'], ['park', 'Parkoviště'], ['bld', 'Stavby (garáže, obchody, …)'], ['fence', 'Ploty'], ['objs', 'Objekty'], ['trees', 'Stromy'], ['river', 'Voda (řeky, potoky, rybníky)'], ['labels', 'Popisky'], ['sites', 'Herní místa (nezastavovat)']];
   function layersDlg() { modal(`<h2>🗂 Vrstvy mapy</h2><div class="lay" id="lyL"></div><div style="text-align:right;margin-top:10px"><button class="btn" id="lyC">Hotovo</button></div>`);
     const box = $('lyL'); for (const [k, n] of LAYN) { const l = h('label'), c = h('input'); c.type = 'checkbox'; c.checked = !!S.lay[k]; c.onchange = () => { S.lay[k] = c.checked ? 1 : 0; draw() }; l.append(c, document.createTextNode(n)); box.appendChild(l) } $('lyC').onclick = () => { modal(null); panel() } }
   function helpDlg() { modal(`<h2>❓ Ovládání na telefonu</h2><div class="hint" style="font-size:14px;line-height:1.55">
@@ -881,7 +924,7 @@
   $('bTry').onclick = drive; $('bPub').onclick = pubAsk; $('bVer').onclick = verDlg; $('bFind').onclick = findPlace; $('bMore').onclick = menu; $('cfChip').onclick = cfNext; $('b3d').onclick = () => set3D();
   $('bFit').onclick = fitAll;
   document.querySelectorAll('.tl[data-t]').forEach(b => b.onclick = () => setTool(b.dataset.t));
-  { const N = { sel: 'Výběr', road: 'Silnice', bridge: 'Most', house: 'Dům', obj: 'Objekt', park: 'Parking', fence: 'Plot', ter: 'Terén', wat: 'Voda' }; document.querySelectorAll('.tl[data-t]').forEach(b => { const s = document.createElement('small'); s.textContent = N[b.dataset.t]; b.appendChild(s) }); const f = document.createElement('small'); f.textContent = 'Celá'; $('bFit').appendChild(f) }
+  { const N = { sel: 'Výběr', road: 'Silnice', bridge: 'Most', house: 'Dům', obj: 'Objekt', park: 'Parking', bld: 'Stavby', fence: 'Plot', ter: 'Terén', wat: 'Voda' }; document.querySelectorAll('.tl[data-t]').forEach(b => { const s = document.createElement('small'); s.textContent = N[b.dataset.t]; b.appendChild(s) }); const f = document.createElement('small'); f.textContent = 'Celá'; $('bFit').appendChild(f) }
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', () => setTimeout(resize, 250));
   window.addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = '' } });

@@ -116,7 +116,7 @@
       for (const c of s.cols) { const p = s.W(c[0], c[1]), h = s.h(c[1]); add(new THREE.CylinderGeometry(.18, .18, h, 10), mFrame, p[0], yf + h / 2, p[1]) }
       // ---- nápis na fasádě (jen název obchodu obyčejným písmem)
       for (const [e, t, w] of s.sign) { const E = s.E[e]; if (!E) continue; const ux = (E.b[0] - E.a[0]) / E.L, uz = (E.b[1] - E.a[1]) / E.L, nx = -uz * sg, nz = ux * sg, p = edgePt(s, e, t), h = s.h(mid(s, E, t)), hh = Math.min(1.6, w / 4.5);
-        const nt = tex(1024, 256, (c, W2, H2) => { c.fillStyle = '#f7f7f4'; c.fillRect(0, 0, W2, H2); c.fillStyle = '#c9ccce'; c.fillRect(0, H2 - 14, W2, 14); c.fillStyle = s.id === 'penny' ? '#c8102e' : '#0b3c8c'; c.font = '900 170px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s.n, W2 / 2, H2 / 2 + 4) });
+        const nt = tex(1024, 256, (c, W2, H2) => { c.fillStyle = '#f7f7f4'; c.fillRect(0, 0, W2, H2); c.fillStyle = '#c9ccce'; c.fillRect(0, H2 - 14, W2, 14); c.fillStyle = s.col || (s.id === 'penny' ? '#c8102e' : '#0b3c8c'); c.font = '900 170px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s.n, W2 / 2, H2 / 2 + 4) });
         const pl = add(new THREE.PlaneGeometry(w, hh), new THREE.MeshBasicMaterial({ map: nt, toneMapped: false }), p[0] + nx * .22, yf + h - hh / 2 - .25, p[1] + nz * .22, 0, false); pl.lookAt(p[0] + nx * 5, yf + h - hh / 2 - .25, p[1] + nz * 5) }
       // ---- přístřešek s vozíky
       if (s.corral) { const k = s.corral, c = s.W(k[0], k[1]); const g = new THREE.Group(); g.position.set(c[0], yf, c[1]); g.rotation.y = s.yaw + (k[2] || 0); out.add(g);
@@ -146,6 +146,6 @@
   };
   // minimapa: půdorysy obchodů a nápis
   S.mini = (g, X, Z, s) => { for (const sh of S.list) { g.fillStyle = 'rgba(205,200,190,.98)'; g.beginPath(); sh.P.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](X(p[0]), Z(p[1]))); g.closePath(); g.fill();
-      g.strokeStyle = sh.id === 'penny' ? '#c8102e' : '#0b3c8c'; g.lineWidth = Math.max(1, s * 1.2); g.stroke() } };
+      g.strokeStyle = sh.col || (sh.id === 'penny' ? '#c8102e' : '#0b3c8c'); g.lineWidth = Math.max(1, s * 1.2); g.stroke() } };
   if (typeof module !== 'undefined' && module.exports) module.exports = S; else root.SHOPS = S;
 })(typeof window !== 'undefined' ? window : globalThis);

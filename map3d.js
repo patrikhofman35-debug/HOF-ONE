@@ -157,7 +157,7 @@
   function imgData(img) { if (IMG && IMG.src === img.src) return IMG; const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const g = c.getContext('2d'); g.drawImage(img, 0, 0); IMG = { src: img.src, w: c.width, h: c.height, d: g.getImageData(0, 0, c.width, c.height).data }; return IMG }
   function disposeO(o) { o.traverse(q => { if (q.geometry) q.geometry.dispose(); if (q.material) { const L = Array.isArray(q.material) ? q.material : [q.material]; for (const m of L) { if (m._keep) continue; if (m.map && !m.map._keep) m.map.dispose(); m.dispose() } } }) }
   function layer(k) { const o = V.G[k]; if (o) { V.sc.remove(o); disposeO(o) } V.pk = V.pk.filter(m => m.userData.ly !== k); if (V.hid && LYK[V.hid.k] === k) V.hid = null; const g = new THREE.Group(); g.userData.ly = k; V.G[k] = g; V.sc.add(g); return g }
-  const LYK = { house: 'house', obj: 'veg', park: 'park', ford: 'ford' };
+  const LYK = { house: 'house', obj: 'veg', park: 'park', bld: 'bld', ford: 'ford' };
   const pkAdd = (m, ly, e) => { m.userData.ly = ly; if (typeof e === 'function') m.userData.ent = e; else m.userData.e = e; V.pk.push(m) };
   // výpočet výšek cest v okolí a pomocné indexy
   function compute() { const S = V.S, D = S.D, E = S.E, R = V.R, cx = V.c[0], cz = V.c[1];
@@ -173,13 +173,14 @@
     V.segQ = (x, z, s) => { const dx = s.bx - s.ax, dz = s.bz - s.az, L2 = dx * dx + dz * dz || 1e-9; let t = ((x - s.ax) * dx + (z - s.az) * dz) / L2; const ov = t < 0 ? -t : t > 1 ? t - 1 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t; return [Math.hypot(s.ax + dx * t - x, s.az + dz * t - z), t, ov * Math.sqrt(L2)] };
     V.nearSeg = (x, z) => SH.get(sk(Math.floor(x / CS) + 32768, Math.floor(z / CS) + 32768)) || [];
     V.onRoad = (x, z, m) => { for (const s of V.nearSeg(x, z)) if (!s.br && V.segQ(x, z, s)[0] < s.hw + (m || 0)) return true; return false };
-    V.PKi = pv.PK.map((p, i) => p ? [p, i] : null).filter(Boolean);
+    V.PKi = pv.PK.map((p, i) => p ? [p, i] : null).filter(Boolean); V.SBi = (pv.SB || []).map((b, i) => b ? [b, i] : null).filter(Boolean);
   }
   // --- terén: mřížka 3 m (telefon 4 m), dorovnaný k cestám, parkoviště v rovině, brody propadlé; barvy z podkladu a namalovaného povrchu; okolí hrubší mřížkou
   function terV(x, z, out) { const S = V.S, E = S.E, D = S.D; let h = V.hs(x, z), aw = 0, at = 0, wm = 0;
     for (const s of V.nearSeg(x, z)) { if (s.br) continue; const [d, t, ov] = V.segQ(x, z, s), R0 = s.hw + (s.farm ? 1.5 : 3), w = (d <= R0 ? 1 : 1 - sm((d - R0) / 5)) * (ov <= 0 ? 1 : 1 - sm(ov / (R0 + 1))); if (w <= 0) continue; at += w * (s.ay + (s.by - s.ay) * t); aw += w; if (w > wm) wm = w }
     if (aw > 0) h = h * (1 - wm) + at / aw * wm;
     for (const [p] of V.PKi) { const l = MB.parkL(p, x, z), dd = Math.hypot(Math.max(0, Math.abs(l[0]) - p[3] / 2), Math.max(0, Math.abs(l[1]) - p[4] / 2)); if (dd > 8) continue; const w = dd <= 2 ? 1 : 1 - sm((dd - 2) / 6); h += (p[7] + p[8] * (x - p[0]) + p[9] * (z - p[1]) - h) * w }
+    if (V.SBi && window.STAVBY) for (const [b] of V.SBi) { const pd = STAVBY.pad(b), l = MB.parkL(b, x, z), dd = Math.hypot(Math.max(0, l[0] < pd[0] ? pd[0] - l[0] : l[0] - pd[1]), Math.max(0, l[1] < pd[2] ? pd[2] - l[1] : l[1] - pd[3])); const sp = Math.min(20, Math.max(6, Math.abs(h - b[7]) * 4)); if (dd > 2 + sp) continue; const w = dd <= 2 ? 1 : 1 - sm((dd - 2) / sp); h += (b[7] + (b[5] === 'shop' ? .12 : 0) - h) * w }
     let [r, g, b] = baseC(x, z); const G = E.pnt; if (G) { const gi = Math.round((x - G.x0) / G.c), gj = Math.round((z - G.z0) / G.c), q = gi >= 0 && gj >= 0 && gi < G.nw && gj < G.nh ? G.a[gj * G.nw + gi] : 0; if (q && V.PCOL[q]) [r, g, b] = V.PCOL[q] }
     for (const f of E.ford) { const e = MB.fordE(f, x, z); if (e > 1.8) continue; const rim = sm((1.8 - e) / .8); h -= f[5] * sm((1 - e) / .55) + .1 * rim; r = r * (1 - .7 * rim) + .063 * rim; g = g * (1 - .7 * rim) + .042 * rim; b = b * (1 - .7 * rim) + .021 * rim }
     out[0] = h; out[1] = r * .92; out[2] = g * .92; out[3] = b * .92; return out }
@@ -234,6 +235,11 @@
     E.ford.forEach((f, fi) => { if (!V.inR(f[0], f[1], 40)) return; const geo = new THREE.CircleGeometry(1, 36), a = geo.attributes.position, ca = Math.cos(f[2]), sa = Math.sin(f[2]);
       for (let i = 0; i < a.count; i++) { const u = a.getX(i) * f[3] / 2 * .86, v = a.getY(i) * f[4] / 2 * .86, x = f[0] + u * ca - v * sa, z = f[1] + u * sa + v * ca; a.setXYZ(i, x - cx, V.hs(x, z) - V.y0 - .05, z - cz) }
       geo.computeVertexNormals(); const m = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: 0x5e4d36, shininess: 60, transparent: true, opacity: .85, side: THREE.DoubleSide })); g.add(m); pkAdd(m, 'ford', { k: 'ford', i: fi }); V.fM[fi] = [m] }) }
+  // --- stavby z editoru (stavby.js): stejný vzhled jako ve hře, supermarket jako jednoduchá budova
+  function bBld() { const g = layer('bld'), cx = V.c[0], cz = V.c[1], y0 = V.y0; V.bM = []; if (!window.STAVBY || !V.SBi) return;
+    for (const [b, bi] of V.SBi) { if (!V.inR(b[0], b[1], 60)) continue; const sub = new THREE.Group(); sub.position.set(-cx, -y0, -cz); g.add(sub);
+      try { const W = STAVBY.prep([b], 0); W.colliders(() => ({ cy: 0 })); STAVBY.decor(THREE, sub, W, { MOB: V.mob, preview: true }) } catch (e) { console.warn('stavba 3D', e) }
+      const L2 = []; sub.traverse(m => { if (m.isMesh) { pkAdd(m, 'bld', { k: 'bld', i: bi }); L2.push(m) } }); V.bM[bi] = L2 } }
   // --- parkoviště (textura se stáními) a lampy
   function bPark() { const g = layer('park'), cx = V.c[0], cz = V.c[1], y0 = V.y0; V.pM = [];
     for (const [p, pi] of V.PKi) { if (!V.inR(p[0], p[1], 40)) continue; const L = p[3], Wd = p[4], ppm = Math.min(8, 900 / Math.max(L, Wd)), cvs = document.createElement('canvas'); cvs.width = Math.ceil(L * ppm); cvs.height = Math.ceil(Wd * ppm); const g2 = cvs.getContext('2d');
@@ -319,11 +325,11 @@
   function sunUpd() { const R = V.R, s = V.sun, sh = s.shadow.camera; s.position.set(-R * .6, R * 1.1, -R * .4); s.target.position.set(0, 0, 0); s.target.updateMatrixWorld(); sh.left = sh.bottom = -R; sh.right = sh.top = R; sh.near = 10; sh.far = R * 4; sh.updateProjectionMatrix(); V.sc.fog.near = R * 1.25; V.sc.fog.far = R * 3.2 }
 
   // ---------------------------------------------------------------- přestavba
-  const ALL = ['pv', 'ter', 'rib', 'wat', 'ford', 'park', 'br', 'house', 'fen', 'veg'];
+  const ALL = ['pv', 'ter', 'rib', 'wat', 'ford', 'park', 'bld', 'br', 'house', 'fen', 'veg'];
   function buildNow(set) { const S = V.S; if (!S || !S.E) return; const t0 = performance.now();
     const tm = V.tm = {}, run = (k, f) => { if (!set.has(k)) return; const t = performance.now(); f(); tm[k] = Math.round(performance.now() - t) };
     run('pv', compute); run('ter', bTer); if (set.has('pnt') && !set.has('ter')) terLive([V.c[0] - V.R, V.c[1] - V.R, V.c[0] + V.R, V.c[1] + V.R], true);
-    run('rib', bRib); run('wat', bWater); run('ford', bFord); run('park', bPark); run('br', bBr); run('house', bHouse); run('fen', bFen); run('veg', bVeg);
+    run('rib', bRib); run('wat', bWater); run('ford', bFord); run('park', bPark); run('bld', bBld); run('br', bBr); run('house', bHouse); run('fen', bFen); run('veg', bVeg);
     V.ms = Math.round(performance.now() - t0); req() }
   function rebuild(set, center) { if (!V.need) V.need = new Set(); for (const k of set) V.need.add(k); if (center) V.nc = center; clearTimeout(V.rt);
     V.rt = setTimeout(() => { if (!V.need || !V.on) return; chip(V.nc ? '⏳ Stavím okolí…' : '⏳ Stavím 3D…');
@@ -371,6 +377,7 @@
         const nn = cl ? P.length : P.length - 1; for (let j = 0; j < nn; j++) { const q = P[(j + 1) % P.length]; spr(T.ci, (P[j][0] + q[0]) / 2, (P[j][1] + q[1]) / 2, null, .8) } P.forEach((p, j) => spr(sel.v === j ? T.sqOn : T.sq, p[0], p[1])) }
       if (k === 'fen') { const P = pairs(so[2]), hh = so[1] || MB.FEN[so[0] | 0].h; drape(P, .3, T.line); drape(P, hh, T.line); for (let q = 0; q < P.length - 1; q++)spr(T.ci, (P[q][0] + P[q + 1][0]) / 2, (P[q][1] + P[q + 1][1]) / 2, null, .8); P.forEach((p, q) => spr(sel.v === q ? T.sqOn : T.sq, p[0], p[1])) }
       if (k === 'obj') { const r = so[0] === 'tree' || so[0] === 'pine' ? 2.6 * (so[4] || 1) : Math.max(1, ((MB.OBJ[so[0]] && MB.OBJ[so[0]].col) || [.6, .6])[0] * (so[4] || 1) + .6); circ(so[1], so[2], r, T.line); if (ghost || pend) objGhost(so, P3); rotH(spr, line, P3) }
+      if (k === 'bld' && window.STAVBY) { drape(STAVBY.corners(so), .4, T.line, true); drape(STAVBY.corners(so, STAVBY.pad(so)), .2, T.line, true); rotH(spr, line, P3) }
       if (k === 'park') { const K = MB.parkCorners(so); drape(K, .35, T.line, true); if (ghost) for (const q of MB.parkLay(so).lines) drape([[q[0], q[1]], [q[2], q[3]]], .3, T.line); rotH(spr, line, P3) }
       if (k === 'ford') { const P = []; for (let a = 0; a < 48; a++) { const t = a / 48 * 2 * PI, u = Math.cos(t) * so[3] / 2, v = Math.sin(t) * so[4] / 2, ca = Math.cos(so[2]), sa = Math.sin(so[2]); P.push([so[0] + u * ca - v * sa, so[1] + u * sa + v * ca]) } drape(P, .3, T.line, true); rotH(spr, line, P3) }
       if (k === 'mbr') { const m = mbrInfo(sel.i); if (m) { const b = m.b; line([P3(b[0], b[1], m.ya + .4), P3(b[2], b[3], m.yb + .4)], T.lineO); spr(T.sq, b[0], b[1], bry(sel.i, 0) || null); spr(T.sq, b[2], b[3], bry(sel.i, 2) || null);
@@ -401,7 +408,7 @@
       const tx = new THREE.CanvasTexture(c); tx._keep = true; m = new THREE.SpriteMaterial({ map: tx, depthTest: false, depthWrite: false, sizeAttenuation: false, transparent: true }); m._keep = true; TXC.set(t, m); if (TXC.size > 60) { const [k0, m0] = TXC.entries().next().value; m0.map.dispose(); m0.dispose(); TXC.delete(k0) } }
     const s = new THREE.Sprite(m), H = V.cv.clientHeight || 600, k = (V.S.ph ? 30 : 22) * 2 * TF / H; s.position.set(x - V.c[0], yw - V.y0, z - V.c[1]); s.scale.set(k * m.map.image.width / 64, k, 1); s.renderOrder = 13; V.ov.add(s) }
   // schování původního prvku během tažení
-  function hide(w) { const L = w.k === 'house' ? null : w.k === 'obj' ? V.oM && V.oM[w.i] : w.k === 'park' ? V.pM && V.pM[w.i] : w.k === 'ford' ? V.fM && V.fM[w.i] : null;
+  function hide(w) { const L = w.k === 'house' ? null : w.k === 'obj' ? V.oM && V.oM[w.i] : w.k === 'park' ? V.pM && V.pM[w.i] : w.k === 'bld' ? V.bM && V.bM[w.i] : w.k === 'ford' ? V.fM && V.fM[w.i] : null;
     if (w.k === 'house' && V.hR) { const sv = []; for (const Acc of [V.hR.W, V.hR.R]) { if (!Acc.geo) continue; const k = Acc.id.indexOf(w.i); if (k < 0) continue; const s0 = Acc.st[k], s1 = k + 1 < Acc.st.length ? Acc.st[k + 1] : Acc.geo.attributes.position.count, a = Acc.geo.attributes.position; const ys = new Float32Array(s1 - s0); for (let v = s0; v < s1; v++) { ys[v - s0] = a.getY(v); a.setY(v, -9999) } a.needsUpdate = true; sv.push([a, s0, ys]) } V.hid = { k: w.k, i: w.i, sv }; return }
     if (w.k === 'obj' && V.tI && V.tI[w.i]) { const sv = []; for (const [im, ii] of V.tI[w.i]) { const m4 = new THREE.Matrix4(); im.getMatrixAt(ii, m4); sv.push([im, ii, m4.clone()]); m4.makeScale(0, 0, 0); im.setMatrixAt(ii, m4); im.instanceMatrix.needsUpdate = true } V.hid = { k: w.k, i: w.i, im: sv }; return }
     if (L) { L.forEach(m => m.visible = false); V.hid = { k: w.k, i: w.i, L } } }
