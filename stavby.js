@@ -19,8 +19,10 @@
     carp: { n: 'Přístřešek', ic: '⛱', d: 'Otevřený přístřešek na sloupech pro 1–4 auta.' },
     ga: { n: 'Garážový dům', ic: '🅿', d: 'Patra spojená rampami, parkování i na střeše. Vjezd uprostřed průčelí.' },
     shop: { n: 'Supermarket', ic: '🛒', d: 'Obchod se vjezdem jako Penny a Lidl: regály, pokladny, vitríny, vlastní nápis.' },
-    fuel: { n: 'Čerpací stanice', ic: '⛽', d: 'Stříška se stojany, obchod a cenový sloup.' } };
-  ST.ORDER = ['gar', 'rgar', 'carp', 'ga', 'shop', 'fuel'];
+    fuel: { n: 'Čerpací stanice', ic: '⛽', d: 'Stříška se stojany, obchod a cenový sloup.' },
+    heli: { n: 'Heliport', ic: '🚁', d: 'Plocha s H a světly pro vrtulník – na zemi, nebo na střeše budovy. Může na něm stát vrtulník.' } };
+  ST.ORDER = ['gar', 'rgar', 'carp', 'ga', 'shop', 'fuel', 'heli'];
+  ST.HK = ['Žádný', 'HOF-ONE', 'Medicopter', 'Mi-28'];   // vrtulník na heliportu
   ST.SC = ['#c8102e', '#0b3c8c', '#1f7a3a', '#e8a300', '#6d2f8f', '#e05a1a', '#1d1d1f', '#0a8a8a'];   // barvy nápisů
   ST.DC = [0xe9e6df, 0x8a8f94, 0x5b6770, 0x7a4a2a, 0x2f4a3a, 0x9a2a22, 0x2a3f6a, 0x3a3a3c];          // barvy vrat
   ST.WC = [0xd9d5cc, 0xe8d9b5, 0xf5f1e8, 0xbfb6a8, 0xc9b79a, 0x9aa0a6];                              // barvy zdí
@@ -34,17 +36,20 @@
     if (k === 'ga') return { f: cl(o.f, 2, 6, 3) | 0, nm: s(o.nm, 'PARKOVÁNÍ') };
     if (k === 'shop') return { nm: s(o.nm, 'SUPERMARKET'), sc: cl(o.sc, 0, ST.SC.length - 1, 1) | 0 };
     if (k === 'fuel') return { n: cl(o.n, 1, 3, 2) | 0, nm: s(o.nm, 'TANKOVNA', 14), sc: cl(o.sc, 0, ST.SC.length - 1, 2) | 0 };
+    if (k === 'heli') { const q = { st: o.st ? 1 : 0, f: cl(o.f, 1, 8, 3) | 0, hk: cl(o.hk, 0, 3, 0) | 0 }; if (typeof o.base === 'string') q.base = o.base; return q }
     return {} };
   // rozměry podle voleb (garáže a přístřešky podle počtu aut, stanice podle stojanů); mění b na místě
   ST.fit = b => { const k = b[5], q = ST.opt(k, b[6]);
     if (k === 'gar') { b[3] = q.n * 3.1 + .5; b[4] = 6.8 } else if (k === 'rgar') { b[3] = q.n * 3 + .3; b[4] = 6.4 } else if (k === 'carp') { b[3] = q.n * 3 + .4; b[4] = 5.8 }
     else if (k === 'ga') { b[3] = cl(b[3], 48, 96, 64); b[4] = cl(b[4], 24, 48, 34) } else if (k === 'shop') { b[3] = cl(b[3], 30, 70, 40); b[4] = cl(b[4], 18, 36, 22) }
     else if (k === 'fuel') { b[3] = q.n * 8 + 14; b[4] = 26 }
+    else if (k === 'heli') { b[3] = q.st ? cl(b[3], 20, 34, 24) : cl(b[3], 12, 30, 22); b[4] = b[3] }
     b[3] = Math.round(b[3] * 10) / 10; b[4] = Math.round(b[4] * 10) / 10; return b };
-  ST.def = k => { const o = {}; return ST.fit([0, 0, 0, k === 'ga' ? 64 : k === 'shop' ? 40 : 0, k === 'ga' ? 34 : k === 'shop' ? 22 : 0, k, o]) };
+  ST.def = k => { const o = {}; return ST.fit([0, 0, 0, k === 'ga' ? 64 : k === 'shop' ? 40 : k === 'heli' ? 22 : 0, k === 'ga' ? 34 : k === 'shop' ? 22 : k === 'heli' ? 22 : 0, k, o]) };
+  ST.heliTop = (b, y) => { const q = ST.opt('heli', b[6]); return q.st ? y + q.f * 3.4 + .6 : y };   // výška plochy heliportu (na střeše: patra × 3,4 m)
   // plocha srovnaná do roviny (místní obdélník [u0, u1, v0, v1]): půdorys + dvorek / příjezd před vraty
   ST.pad = b => { const k = b[5], h = b[3] / 2, w = b[4] / 2;
-    if (k === 'fuel') return [-h, h, -w, w]; if (k === 'carp') return [-h - 1, h + 1, -w - 3, w + .8];
+    if (k === 'fuel') return [-h, h, -w, w]; if (k === 'carp') return [-h - 1, h + 1, -w - 3, w + .8]; if (k === 'heli') return ST.opt(k, b[6]).st ? [-h, h, -w, w] : [-h - 1, h + 1, -w - 1, w + 1];
     if (k === 'ga') return [-h - 1.5, h + 1.5, -w - 6, w + 1.5]; if (k === 'shop') return [-h - 1.5, h + 1.5, -w - 6.5, w + 1.5];
     return [-h - 1, h + 1, -w - 6, w + .8] };
   ST.W = (b, u, v) => { const c = Math.cos(b[2]), s = Math.sin(b[2]); return [b[0] + u * c - v * s, b[1] + u * s + v * c] };
@@ -110,7 +115,7 @@
     const W = { items: [], shops: [], doors: [], hl: new Map(), Y0 };
     (list || []).forEach((b0, i) => { if (!b0 || !ST.K[b0[5]] || !(b0[7] > -1e4)) return; const b = ST.fit(b0.slice(0, 8)); b[6] = Object.assign({}, b0[6] || {}); const k = b[5];
       const it = { i, b, k, o: ST.opt(k, b[6]), x: b[0], z: b[1], c: Math.cos(b[2]), s: Math.sin(b[2]), L: b[3], Wd: b[4], y: b0[7] - Y0, pad: ST.pad(b) };
-      it.r = Math.hypot(Math.max(-it.pad[0], it.pad[1]), Math.max(-it.pad[2], it.pad[3])) + 1; if (k === 'shop') W.shops.push(ST.shopDef(b, i)); W.items.push(it) });
+      it.r = Math.hypot(Math.max(-it.pad[0], it.pad[1]), Math.max(-it.pad[2], it.pad[3])) + 1; if (k === 'heli') it.top = ST.heliTop(b, it.y); if (k === 'shop') W.shops.push(ST.shopDef(b, i)); W.items.push(it) });
     const H = new Map(), C = 32, key = (a, c) => (a + 4096) * 8192 + c + 4096;
     for (const it of W.items) for (let a = Math.floor((it.x - it.r - 9) / C); a <= Math.floor((it.x + it.r + 9) / C); a++)for (let c = Math.floor((it.z - it.r - 9) / C); c <= Math.floor((it.z + it.r + 9) / C); c++) { const kk = key(a, c); let l = H.get(kk); if (!l) H.set(kk, l = []); l.push(it) }
     const loc = (it, x, z) => { const dx = x - it.x, dz = z - it.z; return [dx * it.c + dz * it.s, -dx * it.s + dz * it.c] };
@@ -121,6 +126,7 @@
     // podlaha uvnitř stavby (v garážovém domě podle výšky auta y: patra a rampy); null = mimo
     W.floor = (x, z, y) => { const it = W.at(x, z, 0); if (!it || it.k === 'shop') return null; const q = loc(it, x, z), h = it.L / 2, w = it.Wd / 2;
       if (it.k !== 'fuel' && (q[0] < -h - .3 || q[0] > h + .3 || q[1] < -w - .3 || q[1] > w + .3)) return null;
+      if (it.k === 'heli') return fl(it.top > it.y + .1 && y != null && y >= it.top - 1.6 ? it.top : it.y, 0, 0);   // heliport na střeše: plocha jen pro to, co je nahoře
       if (it.k !== 'ga' || y == null) return fl(it.y, 0, 0);
       const a = q[0] + h, bb = q[1] + w, N = it.o.f, yy = y + .9 - it.y; let best = 0, sl = 0;
       if (bb > it.Wd - LANE && a >= R0 && a <= R1) { const t = (a - R0) / (R1 - R0); for (let k = 0; k < N; k++) { const v = (k + t) * FH; if (v <= yy && v >= best) { best = v; sl = FH / (R1 - R0) } } }
@@ -128,7 +134,7 @@
       return fl(it.y + best, sl * it.c, sl * it.s) };
     W.inPad = (x, z) => !!W.at(x, z, 0);
     // předprostor až k silnici: edgeD(x, z) = vzdálenost od kraje silnice (chodníku); mezera do 8 m se vyasfaltuje a srovná
-    W.fitRoad = edgeD => { for (const it of W.items) { const ue = it.k === 'shop' ? -it.L / 2 + 6.3 : 0, v = it.pad[2], x = it.x + ue * it.c - v * it.s, z = it.z + ue * it.s + v * it.c, g = edgeD(x, z);
+    W.fitRoad = edgeD => { for (const it of W.items) { if (it.k === 'heli') continue; const ue = it.k === 'shop' ? -it.L / 2 + 6.3 : 0, v = it.pad[2], x = it.x + ue * it.c - v * it.s, z = it.z + ue * it.s + v * it.c, g = edgeD(x, z);
       if (g > .05 && g < 8) { it.pad = it.pad.slice(); it.pad[2] = v - g - .4; it.r = Math.hypot(Math.max(-it.pad[0], it.pad[1]), Math.max(-it.pad[2], it.pad[3])) + 1 } } };
     W.colliders = BOX => { let n = 0;
       for (const it of W.items) { const y = it.y, h2 = it.L / 2, w2 = it.Wd / 2, yaw = -Math.atan2(it.s, it.c), o = it.o;
@@ -146,6 +152,8 @@
           A(R0, R1, Wd - LANE - .15, Wd - LANE + .15, y, y + TOP); A(R1, R1 + 1, Wd - LANE + .35, Wd - .35, y, y + 2.9); A(0, L, Wd, Wd + .3, y, y + TOP);
           for (let k = 0; k <= N; k++) { const yk = y + k * FH, hp = k ? 1.1 : .9; A(-.3, 0, 0, Wd, yk, yk + hp); A(L, L + .3, 0, Wd, yk, yk + hp);
             if (k) A(0, L, -.3, 0, yk, yk + hp); else { A(0, L / 2 - 5, -.3, 0, yk, yk + hp); A(L / 2 + 5, L, -.3, 0, yk, yk + hp) } } }
+        else if (it.k === 'heli') { if (o.st) { const tp = it.top; bx(-h2, h2, -w2, -w2 + .3, y, tp); bx(-h2, h2, w2 - .3, w2, y, tp); bx(-h2, -h2 + .3, -w2, w2, y, tp); bx(h2 - .3, h2, -w2, w2, y, tp); bx(h2 - 4.2, h2 - .6, w2 - 4.2, w2 - .6, tp, tp + 2.7) }
+          else bx(h2 + .6, h2 + .8, -w2 - .8, -w2 - .6, y, y + 4.2) }
         else if (it.k === 'fuel') { const vc = -w2 + 9, ni = o.n;
           for (let i = 0; i < ni; i++) { const u = (i - (ni - 1) / 2) * 8; bx(u - 2.6, u + 2.6, vc - .6, vc + .6, y, y + .22); for (const e of [-1.2, 1.2]) bx(u + e - .35, u + e + .35, vc - .4, vc + .4, y, y + 1.9); for (const e of [-2.3, 2.3]) bx(u + e - .18, u + e + .18, vc - .18, vc + .18, y, y + 5.3) }
           bx(-7, 7, w2 - 9, w2 - 1, y, y + 3.8); bx(h2 - 2.8, h2 - 1.2, -w2 + 1, -w2 + 1.4, y, y + 6.5) } }
@@ -286,6 +294,23 @@
         { const tp = B.W(h2 - 2, -w2 + 1.2); add(new THREE.BoxGeometry(1.6, 6.5, .4), MA.white, tp[0], y + 3.25, tp[1], yaw); const sg = add(new THREE.BoxGeometry(1.5, 1.1, .42), MA.sign(o.nm, cl2, '#ffffff', 1.5, 1.1), tp[0], y + 5.7, tp[1], yaw, false);
           const pr = K.cv(256, 320, (g, w, h) => { g.fillStyle = '#16181b'; g.fillRect(0, 0, w, h); g.font = '700 30px Arial'; g.fillStyle = '#ddd'; const L2 = [['Natural 95', '38,90'], ['Natural 98', '42,50'], ['Diesel', '36,40'], ['LPG', '18,90']]; L2.forEach((r, i) => { g.textAlign = 'left'; g.fillStyle = '#e8e8e8'; g.fillText(r[0], 14, 52 + i * 74); g.textAlign = 'right'; g.fillStyle = '#ffb800'; g.font = '700 38px monospace'; g.fillText(r[1], w - 14, 52 + i * 74); g.font = '700 30px Arial' }) }), pt = K.tx(pr);
           add(new THREE.BoxGeometry(1.5, 3.4, .42), new THREE.MeshStandardMaterial({ map: pt, emissive: 0xffffff, emissiveMap: pt, emissiveIntensity: .5, roughness: .5 }), tp[0], y + 3.3, tp[1], yaw, false) } }
+      else if (it.k === 'heli') { const roof = !!o.st, tp = roof ? it.top : y, L = it.L, cc = hc(0xc9c6bf), R0 = L * .36, T = L * .34;
+        if (roof) { const N = o.f, wc = hc(0xe4e1da), gc = hc(0xffffff); B.box('conc', -h2, h2, -w2, w2, y, tp - .02, wc, 3);
+          for (let k = 0; k < N; k++) { const y0 = y + k * 3.4 + 1.0; for (const [a, bb] of [[-h2 - .03, -h2 + .02], [h2 - .02, h2 + .03]]) B.box('dark', a, bb, -w2 + 1.2, w2 - 1.2, y0, y0 + 1.6, WH, 2); for (const [a, bb] of [[-w2 - .03, -w2 + .02], [w2 - .02, w2 + .03]]) B.box('dark', -h2 + 1.2, h2 - 1.2, a, bb, y0, y0 + 1.6, WH, 2) }
+          B.box('conc', -h2 - .1, h2 + .1, -w2 - .1, w2 + .1, tp - .35, tp, hc(0xb5b2ab), 3);
+          for (let a = -h2; a <= h2 + .01; a += L / 8) for (const v of [-w2, w2]) B.box('metal', a - .03, a + .03, v - .03, v + .03, tp, tp + 1.0, WH, 1);
+          for (let v = -w2; v <= w2 + .01; v += L / 8) for (const a of [-h2, h2]) B.box('metal', a - .03, a + .03, v - .03, v + .03, tp, tp + 1.0, WH, 1);
+          for (const v of [-w2, w2]) B.box('metal', -h2, h2, v - .03, v + .03, tp + .97, tp + 1.03, WH, 1); for (const a of [-h2, h2]) B.box('metal', a - .03, a + .03, -w2, w2, tp + .97, tp + 1.03, WH, 1);
+          B.box('conc', h2 - 4.2, h2 - .6, w2 - 4.2, w2 - .6, tp, tp + 2.7, wc, 2); B.box('dark', h2 - 2.9, h2 - 1.9, w2 - 4.23, w2 - 4.19, tp, tp + 2.1, WH, 1);
+          for (const [a, v] of [[-h2, -w2], [h2, -w2], [-h2, w2], [h2, w2]]) { const q = B.W(a, v); add(new THREE.SphereGeometry(.14, 8, 6), MA.red || (MA.red = new THREE.MeshBasicMaterial({ color: 0xff2010, toneMapped: false })), q[0], tp + 1.15, q[1], 0, false) } }
+        else B.flat('conc', -h2, h2, -w2, w2, y + .04, cc, 3);
+        // plocha: tmavý čtverec, bílý okraj, žlutý kruh, bílé H (čitelné ve směru u)
+        B.flat('asph', -T, T, -T, T, tp + .055, WH); for (const [a0, a1, b0, b1] of [[-T, T, -T, -T + .35], [-T, T, T - .35, T], [-T, -T + .35, -T, T], [T - .35, T, -T, T]]) B.flat('line', a0, a1, b0, b1, tp + .065, WH);
+        { const rg = new THREE.RingGeometry(R0 * .82, R0 * .82 + .45, 48); rg.rotateX(-PI / 2); const m = add(rg, MA.ring || (MA.ring = new THREE.MeshStandardMaterial({ color: 0xf2c200, roughness: .7, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })), it.x, tp + .07, it.z, 0, false); m.receiveShadow = true }
+        { const hh = R0 * .62, hw = R0 * .4, sw = Math.max(.5, L * .045); B.flat('line', -hh, hh, -hw - sw / 2, -hw + sw / 2, tp + .075, WH); B.flat('line', -hh, hh, hw - sw / 2, hw + sw / 2, tp + .075, WH); B.flat('line', -sw / 2, sw / 2, -hw, hw, tp + .075, WH) }
+        { const gm = MA.green || (MA.green = new THREE.MeshBasicMaterial({ color: 0x3dff6a, toneMapped: false })), n = Math.max(3, Math.round(T * 2 / 3)); for (let i = 0; i <= n; i++) { const a = -T + 2 * T * i / n; for (const [u, v] of [[a, -T - .3], [a, T + .3], [-T - .3, a], [T + .3, a]]) { const q = B.W(u, v); add(new THREE.CylinderGeometry(.09, .11, .14, 8), gm, q[0], tp + .1, q[1], 0, false) } } }
+        if (!roof) { const q = B.W(h2 + .7, -w2 - .7); add(new THREE.CylinderGeometry(.06, .08, 4.2, 8), MA.metal, q[0], y + 2.1, q[1], 0); const sc = K.cv(64, 16, (g, w, h) => { for (let i = 0; i < 5; i++) { g.fillStyle = i & 1 ? '#f4f4f0' : '#ff5a1a'; g.fillRect(i * w / 5, 0, w / 5, h) } });
+          const sk = new THREE.Mesh(new THREE.CylinderGeometry(.18, .38, 2.2, 12, 1, true), new THREE.MeshStandardMaterial({ map: K.tx(sc), roughness: .9, side: THREE.DoubleSide })); sk.rotation.z = PI / 2 - .25; sk.rotation.y = yaw + .8; sk.position.set(q[0] + Math.cos(-yaw - .8) * 1.05, y + 3.9, q[1] + Math.sin(-yaw - .8) * 1.05); sk.castShadow = true; out.add(sk) } }
       else if (it.k === 'shop') { ap('asph', pd[0], pd[1], pd[2], -w2 - 4.6, .15); ap('pav', -h2 - .3, h2 + .3, -w2 - 4.6, -w2, .17);   // předprostor ve výšce podlahy obchodu (+12 cm)
         if (!root.SHOPS) { const cc = hc(0xc9ccce), col = ST.SC[o.sc]; B.box('conc', -h2, h2, -w2, w2, y, y + 6.2, cc, 4); B.box('roof', -h2 - .3, h2 + .3, -w2 - 4.5, w2 + .3, y + 6.2, y + 6.7, WH);   // náhled v editoru (hra staví obchod v shops.js)
           for (let a = -h2 + 12; a <= h2 - 1.5; a += 6.8) B.box('white', a - .18, a + .18, -w2 - 4.3, -w2 - 3.9, y, y + 6.2, WH);
@@ -333,18 +358,22 @@
     const poly = (pts, fill, stroke, lw) => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill() } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || px; ctx.stroke() } };
     const rect = (u0, u1, v0, v1, fill, stroke, lw) => poly([P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)], fill, stroke, lw);
     const pd = ST.pad(b); rect(pd[0], pd[1], pd[2], pd[3], 'rgba(70,71,75,.55)');
-    const FC = { gar: '#b9b1a4', rgar: '#a9aab0', carp: 'rgba(150,120,80,.55)', ga: '#9aa3ad', shop: '#c8cbd0', fuel: 'rgba(80,82,86,.7)' };
+    const FC = { gar: '#b9b1a4', rgar: '#a9aab0', carp: 'rgba(150,120,80,.55)', ga: '#9aa3ad', shop: '#c8cbd0', fuel: 'rgba(80,82,86,.7)', heli: 'rgba(170,168,160,.85)' };
     rect(-h, h, -w, w, FC[k], sel ? '#27e0d0' : '#1d1f22', (sel ? 2.5 : 1) * px);
     const dl = (u0, u1, v, c) => { const a = P(u0, v), c2 = P(u1, v); ctx.strokeStyle = c; ctx.lineWidth = Math.max(.25, 2.5 * px); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c2[0], c2[1]); ctx.stroke() };
     if (k === 'gar' || k === 'rgar') { const rg = k === 'rgar', Pt = rg ? 3 : 3.1, dw = rg ? 2.4 : 2.6, off = rg ? .15 : .25; for (let i = 0; i < o.n; i++) { const c = -h + off + Pt * (i + .5); dl(c - dw / 2, c + dw / 2, -w, '#f2b632'); if (rg && i) { const a = P(-h + off + Pt * i, -w), c2 = P(-h + off + Pt * i, w); ctx.strokeStyle = '#555'; ctx.lineWidth = px; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c2[0], c2[1]); ctx.stroke() } } }
     else if (k === 'carp') { for (const [u, v] of [[-h, -w], [h, -w], [-h, w], [h, w]]) rect(u - .15 * Math.sign(u), u, v - .15 * Math.sign(v), v, '#333') }
     else if (k === 'ga') { rect(R0 - h, R1 - h, w - LANE, w, 'rgba(40,40,44,.35)'); dl(-5, 5, -w, '#f2b632'); for (let a = R0 + 2; a < R1; a += 4) { const p1 = P(a - h, w - LANE), p2 = P(a - h, w); ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = px; ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke() } }
     else if (k === 'shop') { rect(-h, h, -w - 4.5, -w, 'rgba(120,124,130,.45)'); dl(-h + 3, -h + 9.6, -w, '#f2b632') }
+    else if (k === 'heli') { const T = L * .34; rect(-T, T, -T, T, '#4a4d52', '#f2f1ea', 1.2 * px); ctx.strokeStyle = '#f2c200'; ctx.lineWidth = Math.max(.3, 2 * px); const c = P(0, 0); ctx.beginPath(); ctx.arc(c[0], c[1], L * .36 * .82 * (px > 0 ? 1 : 1), 0, 7); ctx.stroke();
+      const hh = L * .36 * .62, hw = L * .36 * .4, sw = Math.max(.5, L * .045); rect(-hh, hh, -hw - sw / 2, -hw + sw / 2, '#f2f1ea'); rect(-hh, hh, hw - sw / 2, hw + sw / 2, '#f2f1ea'); rect(-sw / 2, sw / 2, -hw, hw, '#f2f1ea');
+      if (o.st) { ctx.setLineDash([4 * px, 3 * px]); rect(-h, h, -w, w, null, '#1d1f22', 1.5 * px); ctx.setLineDash([]) } }
     else if (k === 'fuel') { const vc = -w + 9, cw = o.n * 8 + 4; rect(-cw / 2, cw / 2, vc - 5.6, vc + 5.6, 'rgba(240,240,236,.75)', ST.SC[o.sc], 1.5 * px); for (let i = 0; i < o.n; i++) { const u = (i - (o.n - 1) / 2) * 8; rect(u - 2.6, u + 2.6, vc - .6, vc + .6, '#888') } rect(-7, 7, w - 9, w - 1, '#e8e6e0', '#555', px) }
     // šipka k přední straně a název
     const c0 = P(0, -w + 1.2), c1 = P(0, -w - 2.2); ctx.strokeStyle = '#27e0d0'; ctx.lineWidth = Math.max(.3, 1.6 * px); ctx.beginPath(); ctx.moveTo(c0[0], c0[1]); ctx.lineTo(c1[0], c1[1]); ctx.stroke();
     if (1 / px > 1.2) { const c = P(0, 0), c2 = P(1, 0); let ra = Math.atan2(c2[1] - c[1], c2[0] - c[0]); if (ra > Math.PI / 2) ra -= Math.PI; else if (ra < -Math.PI / 2) ra += Math.PI; ctx.save(); ctx.translate(c[0], c[1]); ctx.rotate(ra); ctx.fillStyle = '#111'; ctx.font = `${Math.min(3.2, W * .18)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ST.K[k].ic + ' ' + (o.nm || ST.K[k].n), 0, 0); ctx.restore() } };
-  ST.mini = function (g, W, X, Z, s) { for (const it of W.items) { const P = ST.corners(it.b); g.beginPath(); P.forEach((p, i) => i ? g.lineTo(X(p[0]), Z(p[1])) : g.moveTo(X(p[0]), Z(p[1]))); g.closePath(); g.fillStyle = it.k === 'ga' ? '#8f99a5' : it.k === 'fuel' ? '#b8bcc2' : '#a8a196'; g.fill(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = Math.max(1, s * .6); g.stroke() } };
+  ST.mini = function (g, W, X, Z, s) { for (const it of W.items) { const P = ST.corners(it.b); g.beginPath(); P.forEach((p, i) => i ? g.lineTo(X(p[0]), Z(p[1])) : g.moveTo(X(p[0]), Z(p[1]))); g.closePath(); g.fillStyle = it.k === 'ga' ? '#8f99a5' : it.k === 'fuel' ? '#b8bcc2' : it.k === 'heli' ? '#55595f' : '#a8a196'; g.fill(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = Math.max(1, s * .6); g.stroke();
+      if (it.k === 'heli') { g.fillStyle = '#fff'; g.font = 'bold ' + Math.max(7, it.L * s * .5) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('H', X(it.x), Z(it.z)) } } };
 
   root.STAVBY = ST;
   if (typeof module !== 'undefined' && module.exports) module.exports = ST;

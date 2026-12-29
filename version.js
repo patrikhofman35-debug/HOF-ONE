@@ -1,7 +1,15 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.43.0';
+window.HOF_VERSION = '1.44.0';
 window.HOF_CHANGES = [
+  { v: '1.44.0', at: '2026-12-29T20:45:00+01:00', items: [
+    ['nove', 'Admin může v Broumově létat vrtulníkem. Přijede autem k vrtulníku, zastaví a nastoupí klávesou F nebo tlačítkem Nastoupit. Auto zůstane stát, kde bylo. Po přistání vystoupí klávesou F nebo tlačítkem Vystoupit. Když přistál daleko od auta, auto čeká vedle vrtulníku.'],
+    ['nove', 'Za domem tvůrce je heliport se soukromým vrtulníkem HOF-ONE. Je to luxusní dvoumotorový stroj v grafitové barvě s tyrkysovým pruhem. V kabině jsou kožená sedadla proti sobě a stolek, kola se za letu zatáhnou.'],
+    ['nove', 'U nemocnice stojí medicopter a létá sám. Létá na výjezdy (přistane na louce u místa zásahu, chvíli počká a vrátí se) a občas jen tak na okruh nad městem. Všichni hráči ho vidí ve stejnou chvíli. Admin s ním může letět, když medicopter stojí na zemi.'],
+    ['nove', 'S armádním vrtulníkem Mi-28 ze stojánky na letišti může admin létat a střílet rakety klávesou R. Na zaměřené auto jiného hráče letí raketa řízeně, klávesa T přepíná cíl. Zásah auto odhodí, pomačká a může ho zapálit.'],
+    ['nove', 'Ostatní hráči vidí letící vrtulník admina i jeho rakety. Ovládání: W a S dopředu a dozadu, A a D otáčení, Q a E do boku, mezerník stoupat, Shift klesat, V kamera, L světlomet. Na telefonu je to plyn, brzda, volant a tlačítka ▲ ▼ pro výšku.'],
+    ['web', 'V editoru mapy je nová stavba 🚁 Heliport. Je to plocha s H, žlutým kruhem a zelenými světly, buď na zemi, nebo na ploché střeše budovy s 1 až 8 patry, zábradlím a schodištěm. Na heliport můžeš postavit vrtulník HOF-ONE, medicopter nebo Mi-28.'],
+  ] },
   { v: '1.43.0', at: '2026-12-29T19:40:00+01:00', items: [
     ['web', 'Editor mapy má nový nástroj 🏗 Stavby (klávesa G). Stavíš garáže, řadové garáže, přístřešky na sloupech, garážové domy, supermarkety se vjezdem a čerpací stanice. Terén pod stavbou a před ní se srovná do roviny.'],
     ['nove', 'Do garáže zajedeš autem. Vrata se sama vyrolují, když přijedeš, a zavřou se, když odjedeš. Garáž je pro 1 až 3 auta, se sedlovou nebo plochou střechou a s barvou zdí a vrat podle sebe. Řadové garáže mají 2 až 12 boxů a každý box může mít vrata jiné barvy.'],
