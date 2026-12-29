@@ -445,6 +445,8 @@ body.slowmo::after{content:'🐢 ZPOMALENÍ ×0,3';position:fixed;left:50%;botto
 #hubbg::before{content:"";position:absolute;inset:0;background:url(img/menu-bg.jpg) 66% 60%/cover no-repeat;transform:scale(1.02)}
 #hubbg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,9,13,.97) 0%,rgba(6,9,13,.9) 30%,rgba(6,9,13,.52) 54%,rgba(6,9,13,.3) 74%,rgba(6,9,13,.72) 100%),linear-gradient(0deg,rgba(6,9,13,.88) 0%,rgba(6,9,13,0) 42%),linear-gradient(180deg,rgba(6,9,13,.55) 0%,rgba(6,9,13,0) 22%)}
 body.hub:not(.hubst) #hubbg{display:block}
+#hubbg .hubvid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:66% 60%;opacity:0;transition:opacity .7s ease}
+#hubbg .hubvid.on{opacity:1}
 body.hub #top,body.hub #tb,body.hub #dmg,body.hub #tele,body.hub #spw,body.hub #mini,body.hub #help,body.hub #spt,body.hub #tc,body.hub #tsk,body.hub #tsl,body.hub #tth,body.hub #tpr,body.hub #tup,body.hub #ttr,body.hub #tpd,
 body.hub #tGas,body.hub #tBrk,body.hub #tHB,body.hub #tCam,body.hub #tRes,body.hub #tSlo,body.hub #tDm,body.hub #tEng,body.hub #tUp,body.hub #tDn,body.hub #tMenu,body.hub #tVeh,body.hub #fps,
 body.hub #heliHud,body.hub #radio,body.hub #rwr,body.hub #hpil,body.hub #htgt,body.hub #harr,body.hub #hret,body.hub #hhelp,body.hub #mend,body.hub #dby,body.hub #dbyb,body.hub #crHud,body.hub #mphud,
@@ -496,6 +498,7 @@ body.hub #mm .mmbox{left:0;right:0;width:auto;background:transparent!important;-
 @media(max-width:400px){#mm .mh .hbb{min-height:58px;padding:9px 11px;gap:10px}#mm .mh .mhi{width:34px;height:34px;font-size:17px;border-radius:9px}#mm .mh .hbb b{font-size:16px}#mm .mh .hbb small{font-size:11px}
   #mm .mh .mhplay{min-height:78px}#mm .mh .mhplay .mhi{width:46px;height:46px}#mm .mh .mhplay b{font-size:24px}#mm .mh .hbcar .hbb{min-height:84px}#mm .mh .hbcar b{font-size:14.5px}#mm .mhrow,#mm .mh .hbcar,#mm .mh .hbbtns{gap:8px}}
 @media(max-width:760px){#hubbg::before{bottom:auto;height:min(58vh,520px);background-position:50% 30%}
+  #hubbg .hubvid{bottom:auto;height:min(58vh,520px);object-position:50% 45%}
   #hubbg::after{background:linear-gradient(180deg,rgba(6,9,13,.5) 0%,rgba(6,9,13,.28) 16%,rgba(6,9,13,.72) 36%,rgba(6,9,13,.97) 54%,#06090d 62%)}
   #mm .mh .hblead{display:none}}
 @media(min-width:1000px) and (min-height:620px){
@@ -520,7 +523,7 @@ var L=window.HLD={on:true,tgt:0,cur:0,cap:14,fin:0,min:1300,t0:Date.now(),hold:0
 L.set=function(p,m,c,sn){if(typeof p==="number"&&p>L.tgt)L.tgt=Math.min(100,p);if(m!=null)mg.textContent=m;if(c!=null)L.cap=c;if(sn&&L.tgt>L.cur){L.cur=L.tgt;draw()}};
 L.paint=function(){return new Promise(function(r){var d=0,f=function(){if(!d){d=1;r()}};requestAnimationFrame(function(){setTimeout(f,0)});setTimeout(f,80)})};
 L.msg=function(m){mg.textContent=m};
-L.done=function(){if(!L.on||L.fin)return;L.fin=1;L.tgt=100;L.cap=100};
+L.done=function(){if(!L.on||L.fin||L.keep)return;L.fin=1;L.tgt=100;L.cap=100};L.pin=function(m){if(!L.on||L.fin)L.show(m);else if(m)mg.textContent=m;L.keep=true;clearTimeout(L.kt);L.kt=setTimeout(L.unpin,120000)};L.unpin=function(){clearTimeout(L.kt);if(!L.keep)return;L.keep=false;L.done()};
 L.show=function(m){L.on=true;L.fin=0;L.tgt=0;L.cur=0;L.cap=14;L.min=500;L.t0=Date.now();L.hold=0;mg.textContent=m||"";el.classList.remove("out");el.classList.add("on");draw();vPlay();if(!L.tm)L.tm=setInterval(tick,40)};
 function draw(){var c=L.cur;for(var k=0;k<N;k++){var v=(c-k*100/N)/(100/N);sg[k].style.setProperty("--v",v<=0?0:v>=1?1:v.toFixed(2))}pb.textContent=Math.round(c);el.setAttribute("aria-valuenow",Math.round(c))}
 function tick(){if(L.tgt<L.cap)L.tgt+=(L.cap-L.tgt)*.012;var d=L.tgt-L.cur;L.cur+=d*(L.fin?.3:.14);if(Math.abs(L.tgt-L.cur)<.05)L.cur=L.tgt;draw();
@@ -557,7 +560,8 @@ setTimeout(function(){if(L.on&&!L.fin){L.msg("Načítání trvá neobvykle dlouh
 <canvas id="mini" width="460" height="280"></canvas>
 <div class="pn" id="spt"><h2><span>Test rychlosti</span><span id="sptst">…</span></h2><div class="sb"><b id="sptv">0</b> km/h <small>max <b id="sptm">0</b> km/h</small></div><div id="sptt">0.0 s · 0 m</div><div class="lt"><span>0–100</span><b id="spt1">–</b><span>0–200</span><b id="spt2">–</b><span>0–300</span><b id="spt3">–</b><span>Vmax po</span><b id="sptmd">–</b><span>402 m</span><b id="spt4">–</b><span>1000 m</span><b id="spt5">–</b><span>Brzdění</span><b id="spt6">–</b></div><div id="sptw"></div><div class="sptb"><button id="sptr">Na start<span class="kb"> (Enter)</span></button><button id="spth">Rekordy</button></div><div id="sptrec"></div><button id="sptdel" style="display:none;margin-top:6px;font-size:11px">Smazat rekordy</button></div>
 <div id="help"><kbd>W</kbd><kbd>S</kbd> plyn/brzda · <kbd>A</kbd><kbd>D</kbd> zatáčení · <kbd>Mezerník</kbd> ruční brzda (+ plyn ze stoje = burnout) · <kbd>E</kbd><kbd>Q</kbd> řazení · <kbd>Y</kbd> motor start / stop · <kbd>1</kbd> zpomalení · <kbd>Esc</kbd> pauza (odtud do hlavního menu – jízda se ukončí a mapa zavře; trasa, režim, čas dne, auto i úpravy se nastavují před startem) · <span class="ao"><kbd>X</kbd> manuál/auto · <kbd>F</kbd> 2H/4H/4L · <kbd>Z</kbd> uzávěrka · <kbd>[</kbd><kbd>]</kbd> moment · <kbd>B</kbd> trakce · <kbd>J</kbd> režim · <kbd>T</kbd> čas dne · </span><span class="ao"><kbd>N</kbd> další trasa · <kbd>G</kbd> vozy (výběr auta) · <kbd>U</kbd> garáž (úpravy + jejich dopad) · </span><kbd>Enter</kbd> oprava a nový start · <kbd>H</kbd> přivolat servis (mechanik opraví auto na místě) · <kbd>L</kbd> světla · <kbd>I</kbd> rentgen (mechanika pod karoserií) · <kbd>O</kbd> poškození · <kbd>K</kbd> telemetrie · <kbd>V</kbd> kamera · <kbd>P</kbd> hráči a časy · <b>táhni myší</b> otáčí kamerou kolem auta, kolečko zoom, <kbd>C</kbd>/dvojklik reset · <b>offroad bažina</b> vpravo za startem okruhu, na rally trial jáma u startu (v menu Úpravy: 4L + uzávěrka + trial pneu)</div>
-<div id="hubbg" aria-hidden="true"></div>
+<div id="hubbg" aria-hidden="true"><video class="hubvid" muted playsinline loop preload="none" disablepictureinpicture></video></div>
+<script>(function(){var bg=document.getElementById("hubbg"),v=bg&&bg.querySelector(".hubvid"),ld=document.getElementById("ld");if(!v)return;var ok=false;try{var cn=navigator.connection||{},rm=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;ok=!cn.saveData&&!/2g$/.test(cn.effectiveType||"")&&!rm}catch(e){}if(!ok){v.remove();return}var sm=(window.matchMedia&&matchMedia("(pointer: coarse)").matches)||Math.max(innerWidth,innerHeight)*Math.min(2,devicePixelRatio||1)<1100,src="media/loading-1"+(sm?"-m":"")+".mp4",set=false,B=document.body;v.addEventListener("playing",function(){v.classList.add("on")});function upd(){var lb=ld&&ld.classList.contains("on")&&!ld.classList.contains("out"),on=B.classList.contains("hub")&&!B.classList.contains("hubst")&&!document.hidden&&!lb;if(on){if(!set){set=true;v.preload="auto";v.src=src;v.muted=true}try{var q=v.play();if(q&&q.catch)q.catch(function(){})}catch(e){}}else if(set&&!v.paused)v.pause()}var mo=new MutationObserver(upd);mo.observe(B,{attributes:true,attributeFilter:["class"]});if(ld)mo.observe(ld,{attributes:true,attributeFilter:["class"]});document.addEventListener("visibilitychange",upd);upd()})()</script>
 <div id="mm"><div class="mmbox"><button id="mmx" class="mmx" title="Zavřít (Esc)">✕</button>
 <div class="mmsc"><div id="mmHome"><div class="hbwrap mh">
 <div class="mhl">
@@ -7564,6 +7568,8 @@ function buildRallyScene(){
   return{world:W,group:G,ramps:RP}}
 // ---- the two maps: build the stage on first use, swap world/track/ramps ----
 function setMap(id,quiet){id=id==='rally'||id==='airport'||id==='hill'||id==='trial'||id==='derby'||id==='pursuit'||id==='mesto'?id:'okruh';
+  if(typeof HUB!=='undefined'&&HUB.on&&window.HLD)HLD.pin('Načítám mapu '+(MAPN[id]||'')+'…');   // start z hlavního menu: mapa se staví pod načítací obrazovkou
+  if(!R){withCar(()=>setMap(id,quiet));return}
   {const ss=window.MP&&MP.state&&MP.state(),se=ss&&ss.sess;if(se&&id!==se.map){toast('Jsi v multiplayer session – jede se jen na mapě '+MP.mapName(se.map)+'. Jinou mapu vybere hostitel (všichni ji musí odsouhlasit), nebo session opusť.');return}}
   try{trdClear()}catch(e){}
   if(id==='rally'&&!RWORLD){if(typeof busy==='function')busy('Stavím rally trať…');
@@ -12320,7 +12326,8 @@ function stuFrame(){const g=STU.g,K=STU.keep;K.clear();K.add(R.mesh);if(R.mech)K
   g.position.set(x,y,z);g.quaternion.setFromUnitVectors(STU.up,N);sun.position.set(x+38,y+88,z+30);sun.target.position.set(x,y,z)}
 function menuFrame(dt){
   if(typeof AU!=='undefined'&&AU&&AU.mg&&!HUB.mu){HUB.mu=1;try{const t=AU.ac.currentTime;AU.mg.gain.cancelScheduledValues(t);AU.mg.gain.setTargetAtTime(0,t,.05)}catch(e){}}
-  const need=!!R&&!HUB.load&&!(typeof MENU!=='undefined'&&MENU.open)&&($('garage').classList.contains('on')||wsOpen()||(typeof CAREER!=='undefined'&&CAREER.isOpen()));
+  const want=!HUB.load&&!(typeof MENU!=='undefined'&&MENU.open)&&($('garage').classList.contains('on')||wsOpen()||(typeof CAREER!=='undefined'&&CAREER.isOpen())),need=!!R&&want;
+  if(want&&!R&&!VSEL)withCar();   // garáž a dílna ukazují auto ve studiu – načte se, až se poprvé otevřou
   if(need!==HUB.st){HUB.st=need;document.body.classList.toggle('hubst',need);if(need)stuOn();else stuOff()}
   if(!need)return;
   EXL.intensity=0;const S=R.sim;acc+=dt;let st=0;while(acc>=1/60&&st<2){simStep(S,1/60,{hand:true,t:0,steer:0});acc-=1/60;st++}if(acc>1/60)acc=0;applyPose(R,acc*60);
@@ -12360,7 +12367,8 @@ function loop(now){requestAnimationFrame(loop);if(window.ED&&ED.open){last=now;r
 
 // ---- boot: remembered mode ----
 {let m='free';try{m=localStorage.getItem('okruh.mode')||'free'}catch(e){}setMode(m,true)}
-{let mp='okruh';try{mp=localStorage.getItem('okruh.map')||'okruh'}catch(e){}if(mp==='rally'||mp==='airport'||mp==='hill'||mp==='trial'||mp==='derby'||mp==='pursuit')setTimeout(()=>setMap(mp,true),0)}
+{let mp='okruh';try{mp=localStorage.getItem('okruh.map')||'okruh'}catch(e){}if(HUB.on){if(mp!=='okruh')setTimeout(()=>{if(window.MENU&&MENU.setPend)MENU.setPend(mp)},0)}   // hlavní menu: uložená mapa se jen předvybere, postaví se až po „Hrát“
+  else if(mp==='rally'||mp==='airport'||mp==='hill'||mp==='trial'||mp==='derby'||mp==='pursuit')setTimeout(()=>setMap(mp,true),0)}
 
 // ---- wpanel.js ----
 // ===== garage: wheel / parts panel (side + top preview, per-part assignment, cylinder editor) =====
@@ -12502,8 +12510,12 @@ function kitOf(v){return v.builtin&&v.builtin.kits?v.builtin.kits[v.kit||0]:null
 async function srcOf(v){if(v.builtin&&v.builtin.model){const b=v.builtin;if(!b.msrc){const tw=BUILTIN.find(q=>q!==b&&q.model===b.model&&q.msrc);if(tw)b.msrc=tw.msrc}if(!b.msrc){busy('Stahuji 3D model…');const d=await loadModel(b.model,f=>ldp(20+f*40,f>=1?'Zpracovávám 3D model…':'Stahuji 3D model… '+Math.round(f*100)+' %',60,f>=1));b.msrc={mesh:d.mesh,mtlObj:d.mtl,tex:{}}}return b.msrc}
   if(v.builtin){const k=kitOf(v),g=k.gen();v.genL=g.L;return{obj:g.obj,mtl:g.mtl,tex:{}}}return v.src}
 function cfgOf(v){if(!v.builtin)return Object.assign({},v.cfg,{name:v.name,tune:v.tune});const k=kitOf(v),c=Object.assign({},v.builtin.cfg,k.cfg,{name:v.name+(k.id!=='std'?' – '+k.name:''),tune:v.tune});if(k.id!=='std'&&v.genL)c.L=Math.round(v.genL*100)/100;return c}
-function selectVehicle(i,keep){if(window.MP&&MP.racing()){toast('Během závodu session auto měnit nejde');return}const v=GAR.list[i];if(window.HLD&&!HLD.on&&v.builtin&&v.builtin.model&&!v.builtin.msrc)HLD.show(v.name);busy('Generuji deformační zóny a jízdní vlastnosti…');
-  setTimeout(async()=>{try{const s=await srcOf(v);busy('Generuji deformační zóny a jízdní vlastnosti…');ldp(68,null,84,1);await ldw();await new Promise(r=>setTimeout(r,16));const r=buildVehicle(s,cfgOf(v));ldp(90,'Sestavuji vůz…',95,1);r.gname=v.name;const gc0=GAR.cur;GAR.cur=i;try{installVehicle(r)}catch(e){GAR.cur=gc0;throw e}GAR.cur=i;try{$('paint').value='#'+('000000'+((r.cfg.paint||0)>>>0).toString(16)).slice(-6)}catch(e){}resetRun();if(isAdm())describe(r);ldp(97,'Spouštím simulaci…',99,1);if(keep){renderGarage();if(wsOpen())renderTune()}else toggleGarage(false);$('cname').textContent=r.name;if(window.MENU)MENU.vehReady(i,true)}catch(e){console.error(e);if(v.builtin&&v.builtin.model){toast('Model se nepodařilo načíst ('+e.message+')'+(R?'':' – vybírám zjednodušený Bizon'));if(!R){const fb=GAR.list.findIndex(q=>q.builtin&&!q.builtin.model);if(fb>=0){return selectVehicle(fb,keep)}}}else toast('Chyba: '+e.message);if(window.MENU)MENU.vehReady(i,false)}busy('')},30)}
+// hlavní menu startuje bez auta i bez mapy; auto se načte, až je potřeba (Hrát, Město, multiplayer, garáž a dílna)
+const CARQ=[];let VSEL=0;
+function withCar(cb){if(R){if(cb)cb();return}if(cb)CARQ.push(cb);if(VSEL>0)return;if(window.HLD&&(!HLD.on||HLD.fin))HLD.show('Načítám auto…');const i=GAR.list[GAR.cur]?GAR.cur:0;selectVehicle(i,true)}
+function carQFlush(){const q=CARQ.splice(0);for(const f of q)try{f()}catch(e){console.warn('withCar',e)}}
+function selectVehicle(i,keep){if(window.MP&&MP.racing()){toast('Během závodu session auto měnit nejde');return}const v=GAR.list[i];VSEL++;if(window.HLD&&!HLD.on&&v.builtin&&v.builtin.model&&!v.builtin.msrc)HLD.show(v.name);busy('Generuji deformační zóny a jízdní vlastnosti…');
+  setTimeout(async()=>{try{const s=await srcOf(v);busy('Generuji deformační zóny a jízdní vlastnosti…');ldp(68,null,84,1);await ldw();await new Promise(r=>setTimeout(r,16));const r=buildVehicle(s,cfgOf(v));ldp(90,'Sestavuji vůz…',95,1);r.gname=v.name;const gc0=GAR.cur;GAR.cur=i;try{installVehicle(r)}catch(e){GAR.cur=gc0;throw e}GAR.cur=i;try{$('paint').value='#'+('000000'+((r.cfg.paint||0)>>>0).toString(16)).slice(-6)}catch(e){}resetRun();if(isAdm())describe(r);ldp(97,'Spouštím simulaci…',99,1);if(keep){renderGarage();if(wsOpen())renderTune()}else toggleGarage(false);$('cname').textContent=r.name;VSEL--;if(window.MENU)MENU.vehReady(i,true);carQFlush()}catch(e){console.error(e);VSEL--;if(v.builtin&&v.builtin.model){toast('Model se nepodařilo načíst ('+e.message+')'+(R?'':' – vybírám zjednodušený Bizon'));if(!R){const fb=GAR.list.findIndex(q=>q.builtin&&!q.builtin.model);if(fb>=0){return selectVehicle(fb,keep)}}}else toast('Chyba: '+e.message);if(window.MENU)MENU.vehReady(i,false);if(R)carQFlush()}busy('')},30)}
 // ---- configuration of the build (written next to every lap time) ----
 const DIFFN={fixed:'sériový dif',open:'otevřený dif',lsd:'LSD'},TCNN=['TC plné','TC sport','TC vypnuto'];
 function confNow(){const v=GAR.list[GAR.cur];if(!v||!R)return null;const t=R.tune||{},S=R.sim,k=kitOf(v),r2=x=>Math.round((x==null?1:x)*100)/100,C=S.ctrl;
@@ -12594,7 +12606,8 @@ $('paint').oninput=e=>setPaint(parseInt(e.target.value.slice(1),16));
 addEventListener('pointerdown',()=>{try{window.focus()}catch(e){}initAudio()});
 // ---- boot ----
 wpInit();
-(function boot(){try{ldp(16,'Načítám auto a okruh…',22);busy('Načítám auto a okruh…');setTimeout(()=>{try{selectVehicle(window.MENU&&MENU.bootIdx?MENU.bootIdx():0);GAR.cur=0;$('paint').value='#3d6a4c';requestAnimationFrame(t=>{last=t;loop(t)});if(window.__test)window.__test()}catch(e){console.error(e);$('err').textContent='Chyba startu: '+e.message;$('err').classList.add('on');busy('')}},60)}catch(e){$('err').textContent='Chyba: '+e.message;$('err').classList.add('on')}})();
+(function boot(){try{if(HUB.on&&!window.EDDRV){ldp(60,'Načítám menu…',90);setTimeout(()=>{try{GAR.cur=window.MENU&&MENU.bootIdx?MENU.bootIdx():0;requestAnimationFrame(t=>{last=t;loop(t)});if(window.MENU&&MENU.boot)MENU.boot();if(window.__test)window.__test()}catch(e){console.error(e)}busy('')},60);return}
+  ldp(16,'Načítám auto a okruh…',22);busy('Načítám auto a okruh…');setTimeout(()=>{try{selectVehicle(window.MENU&&MENU.bootIdx?MENU.bootIdx():0);GAR.cur=0;$('paint').value='#3d6a4c';requestAnimationFrame(t=>{last=t;loop(t)});if(window.__test)window.__test()}catch(e){console.error(e);$('err').textContent='Chyba startu: '+e.message;$('err').classList.add('on');busy('')}},60)}catch(e){$('err').textContent='Chyba: '+e.message;$('err').classList.add('on')}})();
 
 // ---- touch.js ----
 // ===== touch controls for phones / tablets: steering slider, gas / brake pedals, handbrake, gear shift, quick buttons, menu =====
@@ -12991,7 +13004,7 @@ var MP=(function(){
       r.armed=true;r.go=true;if(role==='A')COOP.armA();else COOP.armB()};
     setTimeout(arm,60)}
   function coopFin(win,t){const r=M.race;if(!r||!r.coop||r.fin)return;r.fin=true;call('sess-finish',win?{total:Math.max(2,+t||2),inv:0,race:r.n}:{dnf:1,race:r.n},true)}
-  function beginRace(s){if(isCoop(s)){beginCoop(s);return}const mm=s.members.find(m=>m.slug===M.st.me.slug);M.race={id:s.id,n:s.race,map:s.map,laps:s.laps,startAt:s.startAt,done:0,total:0,inv:0,fin:false,armed:false,name:s.name,grid:mm&&mm.grid>=0?mm.grid:0};if(typeof repReset==='function')repReset();
+  function beginRace(s){if(!R){withCar(()=>beginRace(s));return}if(isCoop(s)){beginCoop(s);return}const mm=s.members.find(m=>m.slug===M.st.me.slug);M.race={id:s.id,n:s.race,map:s.map,laps:s.laps,startAt:s.startAt,done:0,total:0,inv:0,fin:false,armed:false,name:s.name,grid:mm&&mm.grid>=0?mm.grid:0};if(typeof repReset==='function')repReset();
     toggle(false);if(typeof MENU!=='undefined')MENU.enter(s.map);if(PL&&PL.isOpen())PL.close();
     M.race.free=isFree(s);M.race.scrap=isScrap(s);M.race.wk=new Set();toast(M.race.scrap?'💥 Scrapmatch · '+MAPL[s.map]+' · '+(ONE[s.map]?'1 výjezd':s.laps+' kol')+' – vyřaď všechny soupeře (zničený motor nebo utržená kola), nebo dojeď první. Oprava není!':M.race.free?'🚗 Volná jízda · '+MAPL[s.map]+' – jezdíte spolu s kolizemi. Oprava: Enter (5 s stání)':'🏁 '+s.name+' · '+MAPL[s.map]+' · '+runTxt(s)+' – připrav se! Oprava auta 1× za závod: Enter / tlačítko Oprava (5 s stání)');
     if(MAPID!==s.map)setMap(s.map,true);
@@ -13729,6 +13742,7 @@ var MENU=(function(){
   function goNext(){if(RC.st<2)stepTo(RC.st+1);else doStart()}
   function goBack(){if(RC.st>0)stepTo(RC.st-1);else{setView('home');renderHome()}}
   function doStart(){if(RC.pcar!=null||M.loading){RC.startWhenReady=true;loadPending();renderRace();return}
+    if(!R){if(window.HLD)HLD.pin('Načítám auto…');withCar(()=>doStart());return}   // první start z menu: nejdřív auto (pod načítací obrazovkou)
     RC.startWhenReady=false;const pm=RC.pmap,md=curMode();
     RC.pmap=null;const tgt=pm||MAPID;if(HUB.on||(pm&&pm!==MAPID)){M.dirty=true;setMap(tgt,true)}   // z hlavního menu se mapa vždy spouští znovu (čistý start)
     try{if(MS.tod!=null&&MS.tod!==tod)setTOD(MS.tod)}catch(e){}
@@ -13752,8 +13766,8 @@ var MENU=(function(){
     $('mmAdmT').textContent=ADM.asPlayer?'Vidíš hru očima hráče (bez garáže a dílny).':'Plný přístup: dílna, import vozů, všechna auta, vlastní nastavení, všechny mapy a režimy.'}
   function render(){renderAdm();renderHome();renderRace();setView(M.view,true);$('mmPlay').disabled=false}
   function renderHome(){const v=GAR.list[GAR.cur],pn=preOf(M.preset);document.body.classList.toggle('adm',!!isAdm());
-    $('mmPlayT').textContent='Hrát';$('mmPlaySub').textContent=(MAPN[MAPID]||'')+' · '+(v?v.name:'…');$('mmPlaySub').style.display='';
-    $('mmCarSum').textContent=(MAPN[MAPID]||'')+' · '+(v?v.name:'…')+' · '+pn.n;
+    const mn=MAPN[RC.pmap||MAPID]||'';$('mmPlayT').textContent='Hrát';$('mmPlaySub').textContent=mn+' · '+(v?v.name:'…');$('mmPlaySub').style.display='';
+    $('mmCarSum').textContent=mn+' · '+(v?v.name:'…')+' · '+pn.n;
     const mp=$('mmMp');if(mp)mp.style.display=window.HOFAUTH?'':'none';
     const mi=$('mmMis');if(mi)mi.style.display=window.MP&&MP.active&&MP.active()?'none':'';
     const vr=$('mmVer');if(vr)vr.textContent='verze '+(window.HOF_VERSION||'?')+' · co je nového';
@@ -13764,7 +13778,7 @@ var MENU=(function(){
   M.setView=setView;
   M.render=render;
   // ---------------- actions ----------------
-  function pickCar(i){if(i===GAR.cur||M.loading)return;const v=GAR.list[i];M.loading=true;M.dirty=true;M.applyOnReady=true;if(v.builtin){MS.car=v.name;msave()}$('mmGo').disabled=true;selectVehicle(i,true)}
+  function pickCar(i){if((i===GAR.cur&&R)||M.loading)return;const v=GAR.list[i];M.loading=true;M.dirty=true;M.applyOnReady=true;if(v.builtin){MS.car=v.name;msave()}$('mmGo').disabled=true;selectVehicle(i,true)}
   function pickPreset(i){M.touched=true;M.preset=i;MS.preset=i;delete MS.tc;msave();M.dirty=true;if(i>=0||R)applyPreset(i);render()}
   M.vehReady=function(i,ok){M.loading=false;if(RC.pcar!=null){setTimeout(loadPending,0)}else if(RC.startWhenReady&&M.open){setTimeout(doStart,0)}
     if(ok&&M.applyOnReady&&M.preset>=0)applyPreset(M.preset,true);M.applyOnReady=false;
@@ -13772,6 +13786,8 @@ var MENU=(function(){
     if(!M.shown){M.shown=true;if(window.EDDRV){M.eddrv();return}if(!(navigator.webdriver&&!window.__menu))M.show()}
     else if(M.open)render()};
   M.mapReady=function(){if(HUB.load)hubLeave();if(M.open)render()};
+  M.boot=function(){if(!M.shown){M.shown=true;M.show()}else render()};   // hlavní menu hned po startu, bez auta a bez mapy
+  M.setPend=function(id){if(id&&id!==MAPID&&MAPN[id]){RC.pmap=id;render()}};
   M.bootIdx=function(){const n=hofRenameCar(MS.car),i=n?GAR.list.findIndex(v=>v.builtin&&v.name===n):-1;M.applyOnReady=true;return i>=0?i:0};
   M.setAsPlayer=function(on){ADM.asPlayer=!!on;MS.asPlayer=!!on;msave();if(on&&M.preset<0){M.preset=0;MS.preset=0;msave();applyPreset(0,true)}applyRole();render()};
   // ---------------- hlavní menu = zavřená mapa ----------------
@@ -13799,17 +13815,18 @@ var MENU=(function(){
   // odchod z menu na mapu: obrázek menu zůstane, dokud není mapa postavená (žádné probliknutí staré mapy)
   function hubLeave(){clearTimeout(HUB.to);if(!HUB.on)return;HUB.on=false;HUB.load=null;if(HUB.st){HUB.st=false;stuOff();document.body.classList.remove('hubst')}HUB.rv=3;HUB.mu=0;
     try{if(AU&&AU.mg&&!(typeof WM!=='undefined'&&WM.open)){const t=AU.ac.currentTime;AU.mg.gain.cancelScheduledValues(t);AU.mg.gain.setTargetAtTime(.55,t,.08)}}catch(e){}
+    try{if(window.HLD&&HLD.keep)HLD.unpin()}catch(e){}
     syncModals()}
   M.enter=function(id){if(M.open){M.open=false;PV.stop();$('mm').classList.remove('on');document.body.classList.remove('mmon')}
     if(HUB.on){HUB.load=id||MAPID;if(MAPID===HUB.load){hubLeave();return}clearTimeout(HUB.to);HUB.to=setTimeout(()=>{if(HUB.load)hubLeave()},60000)}
     syncModals()};
-  function go(id){if(HUB.on&&MAPID!==id&&!$('busy').classList.contains('on')){if(!M.open)M.show('home');return}   // mapa se nespustila (třeba multiplayer session na jiné mapě) – zůstává menu
+  function go(id){if(HUB.on&&MAPID!==id&&!$('busy').classList.contains('on')&&!(window.HLD&&HLD.keep)){if(!M.open)M.show('home');return}   // mapa se nespustila (třeba multiplayer session na jiné mapě) – zůstává menu
     const first=!M.played;M.played=true;M.dirty=false;M.enter(id);if(first)setTimeout(()=>toast('W/S plyn a brzda · A/D zatáčení · mezerník ruční brzda · Esc = pauza'),900)}
   // klávesy G / U / N u hráče: během jízdy jen pauza (ať omylem nezavře mapu), v menu přímo výběr
   M.ask=function(sec){if(HUB.on||M.open)M.show(sec);else if(typeof WM!=='undefined')WM.show()};
   // zkušební jízda z editoru: rovnou Broumov ve volné jízdě; hlavní menu = návrat do editoru
   M.eddrv=function(){M.played=true;M.dirty=false;try{setMode('free',true)}catch(e){}setMap('mesto',true);M.enter('mesto')};
-  M.show=function(sec){if(window.EDDRV){EDDRV.close();return}if(!HUB.on)closeMap();if(HUB.load){HUB.load=null;clearTimeout(HUB.to)}if(M.open&&!sec)return;if($('garage').classList.contains('on'))toggleGarage(false);if(wsOpen())toggleWs(false);if(PL&&PL.isOpen())PL.close();if(typeof WM!=='undefined')WM.hide(true);
+  M.show=function(sec){if(window.EDDRV){EDDRV.close();return}try{if(window.HLD&&HLD.keep&&!HUB.load)HLD.unpin()}catch(e){}if(!HUB.on)closeMap();if(HUB.load){HUB.load=null;clearTimeout(HUB.to)}if(M.open&&!sec)return;if($('garage').classList.contains('on'))toggleGarage(false);if(wsOpen())toggleWs(false);if(PL&&PL.isOpen())PL.close();if(typeof WM!=='undefined')WM.hide(true);
     const v=sec==='map'||sec==='car'||sec==='pre'?'track':'home';M.view=v;if(sec){RC.st=sec==='map'?0:sec==='car'?1:2;RC.row=0}
     M.open=true;$('mm').classList.add('on');document.body.classList.add('mmon');render();syncModals();
   };
@@ -13842,7 +13859,7 @@ var MENU=(function(){
   $('mmMp').onclick=()=>{if(window.MP)MP.open()};   // okno multiplayeru nad menu
   // mise s vrtulníkem rovnou z úvodní obrazovky: Rallye Pursuit + režim mise + start
   const misGo=md=>{try{if(typeof RADIO!=='undefined')RADIO.prime()}catch(e){}MS.mode=md;MS.chase=md==='chase';msave();RC.pmap=MAPID!=='pursuit'?'pursuit':null;M.dirty=true;doStart()};
-  $('mmCity').onclick=()=>{try{if(typeof RADIO!=='undefined')RADIO.prime()}catch(e){}if(window.MP&&MP.lobbyJoin)MP.lobbyJoin()};
+  $('mmCity').onclick=()=>{try{if(typeof RADIO!=='undefined')RADIO.prime()}catch(e){}if(window.MP&&MP.lobbyJoin)withCar(()=>MP.lobbyJoin())};
   $('mmMisE').onclick=()=>misGo('chase');$('mmMisH').onclick=()=>misGo('hunt');$('mmMisL').onclick=()=>misGo('lift');
   $('mmQuit').onclick=()=>{if(window.MP&&MP.active())MP.quit(true)};
   $('mmPl2').onclick=()=>{if(PL)PL.toggle(true)};   // žebříček nad menu
@@ -13922,7 +13939,7 @@ var CAREER=(function(){
   function reTune(){try{if(R&&R.tune)tuneApply(R)}catch(e){}}
   // vybrané auto musí být vlastní (hráč); admin cokoli
   function sync(){if(!S.P||adm()||typeof GAR==='undefined'||!GAR.list.length)return;const v=GAR.list[GAR.cur];if(v&&owns(v.name))return;
-    const i=GAR.list.findIndex(x=>x.name===S.P.cur&&x.builtin),j=i>=0?i:GAR.list.findIndex(x=>x.name===S.D.start.car);if(j>=0&&j!==GAR.cur)try{selectVehicle(j)}catch(e){}}
+    const i=GAR.list.findIndex(x=>x.name===S.P.cur&&x.builtin),j=i>=0?i:GAR.list.findIndex(x=>x.name===S.D.start.car);if(j>=0&&j!==GAR.cur){if(!R){GAR.cur=j;return}try{selectVehicle(j)}catch(e){}}}   // bez načteného auta (hlavní menu) se jen předvybere
   async function act(path,body,loc){if(S.busy)return null;S.busy=true;try{if(adm())return null;if(S.src==='srv'){const j=await api(path,body);S.P=j.p;return j}return loc()}catch(e){toast(e.message||'Nepovedlo se');return null}finally{S.busy=false;render()}}
   async function buy(car){if(owns(car)){toast('Tohle auto už máš');return}const p=price(car);if(p==null)return;
     const j=await act('/buy',{car},()=>{if(S.P.money<p)throw new Error('Na tohle auto nemáš dost peněz.');S.P.money-=p;S.P.cars.push(car);S.P.cur=car;lsave();return{}});
@@ -13997,7 +14014,7 @@ var CAREER=(function(){
     $('crP').onclick=e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target.id==='crP')panel(false);return}const a=b.dataset.a,v=b.dataset.v;
       if(a==='x')panel(false);else if(a==='tab'){panel(true,v)}else if(a==='buy')buy(v);else if(a==='pick')pick(v);else if(a==='up')up(v);else if(a==='down')down(v);else if(a==='stock')stock();else if(a==='go')launch(v);else if(a==='paint'){try{MENU.paint(+v)}catch(x){}render()}else if(a==='hub')hub(false);else if(a==='wc'){S.wc=v;preview(null);wcam(v);render()}else if(a==='vpv'){preview(b.dataset.k,v);render()}else if(a==='vset'){e.stopPropagation();setVis(b.dataset.k,v)}};
     $('crRes').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;$('crRes').style.display='none';if(a==='again'&&S.res)launch(S.res.e.id);else if(a==='town')toTown();else if(a==='hub')hub(true)}}
-  function toTown(){try{if(window.MP&&auth()&&MP.lobbyJoin){MP.lobbyJoin();return}}catch(e){}if(MAPID!=='mesto')setMap('mesto',true)}
+  function toTown(){try{if(window.MP&&auth()&&MP.lobbyJoin){withCar(()=>MP.lobbyJoin());return}}catch(e){}if(MAPID!=='mesto')setMap('mesto',true)}
   // miniatury aut (thumbs/<jméno>.jpg – vyrenderované ve studiu ze skutečných modelů)
   const slug=n=>String(n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),thumb=n=>'<img class="th" src="thumbs/'+slug(n)+'.jpg?v=1" loading="lazy" alt="" onerror="this.remove()">';
   const blurb=t=>{t=String(t||'').replace(/^3D model(?:[^,(]|\([^)]*\))*,\s*/,'');if(t.length>120){t=t.slice(0,118);t=t.slice(0,Math.max(60,t.lastIndexOf(' ')))+'…'}return t.charAt(0).toUpperCase()+t.slice(1)};
@@ -14042,7 +14059,7 @@ var CAREER=(function(){
   // hlavní nabídka: peníze, garáž / autosalon / dílna, „Hrát“ → první závod nebo město
   function renderHome(){const m=$('hbMoney');if(m)m.textContent=adm()?'Admin · vše odemčené':S.P?money(S.P.money)+' · '+Object.values(S.P.ev||{}).filter(x=>x.m).length+' / '+((S.D&&S.D.events.length)||0)+' závodů':'';
     const pt=$('mmPlayT'),ps=$('mmPlaySub');if(pt&&!adm()&&S.P){const first=!(S.P.ev.okruh_1&&S.P.ev.okruh_1.m);pt.textContent=first?'Hrát: první závod':'Hrát sám ve městě';if(ps){ps.textContent=first?'Okruh · Raijin V10 · pak tě čeká město':'Race Hub, dílna, srazy na střeše';ps.style.display=''}}}
-  function play(){const first=!adm()&&S.P&&!(S.P.ev.okruh_1&&S.P.ev.okruh_1.m);if(first){const i=GAR.list.findIndex(x=>x.name===S.D.start.car);if(i>=0&&i!==GAR.cur)try{selectVehicle(i)}catch(e){}launch('okruh_1');return true}
+  function play(){const first=!adm()&&S.P&&!(S.P.ev.okruh_1&&S.P.ev.okruh_1.m);if(first){const i=GAR.list.findIndex(x=>x.name===S.D.start.car);if(i>=0&&i!==GAR.cur)try{if(R)selectVehicle(i);else GAR.cur=i}catch(e){}launch('okruh_1');return true}
     try{MENU.launch('mesto','free')}catch(e){try{MENU.hide()}catch(x){}if(MAPID!=='mesto')setMap('mesto',true)}return true}
   // vjezd do budovy ve městě: Race Hub (výběr závodů) / Dílna – zastav v kruhu uvnitř
   function tick(){if(S.ev&&S.ev.e.map!==MAPID&&performance.now()-S.ev.t0>15000&&!(S.ev.e.mode==='msr'))abort();

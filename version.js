@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.36.0';
+window.HOF_VERSION = '1.37.0';
 window.HOF_CHANGES = [
+  { v: '1.37.0', at: '2026-12-29T12:30:00+01:00', items: [
+    ['nove', 'Hlavní menu se otevře hned po spuštění. Auto se předem nenačítá, žádná mapa se nespouští a na pozadí nic neběží. Auto a mapa se načtou až po stisku Hrát, Město nebo Multiplayer, pod načítací obrazovkou s videem. Ta zmizí, až je mapa připravená.'],
+    ['nove', 'Garáž, Autosalon a Dílna načtou auto do studia, až je poprvé otevřeš. Mapa se přitom nenačítá.'],
+    ['web', 'Na pozadí hlavního menu běží stejné video se záběry ze hry jako na načítací obrazovce. Hraje jen tehdy, když je menu vidět. Ve studiu garáže, ve hře a ve skryté záložce se zastaví. Při úsporném režimu dat nebo omezeném pohybu zůstane obrázek z garáže.'],
+    ['web', 'Stránka se otevře rychleji: dřív se hned při otevření načítalo a sestavovalo auto, i když jsi zůstal v menu.'],
+  ] },
   { v: '1.36.0', at: '2026-12-29T11:00:00+01:00', items: [
     ['web', 'Nová načítací obrazovka: na pozadí běží ve smyčce krátké video se záběry ze hry. Je v něm Mírové náměstí, náraz do zaparkovaného auta, havárie C-17, vzlet SR-71 s přídavným spalováním a noční průjezd městem. Logo a ukazatel načítání jsou dole přes video.'],
     ['web', 'Telefon stáhne menší verzi videa (asi 1 MB, počítač asi 2 MB) a po načtení se video zastaví. Při úsporném režimu dat nebo omezeném pohybu v systému zůstane místo videa statický obrázek.'],
