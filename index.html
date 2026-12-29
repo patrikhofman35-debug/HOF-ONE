@@ -2038,10 +2038,17 @@ var TYRE_LOOK={
  mud:{grooves:[],rows:[{z:-.5,n:26,h:.032,wz:.44,lt:.5,sk:.55,ph:0},{z:0,n:26,h:.028,wz:.3,lt:.44,sk:0,ph:.5},{z:.5,n:26,h:.032,wz:.44,lt:.5,sk:-.55,ph:0}],sh:{n:26,h:.032},band:null,wm:.98},
  trial:{grooves:[],rows:[{z:-.5,n:18,h:.052,wz:.44,lt:.46,sk:.5,ph:0},{z:0,n:18,h:.048,wz:.34,lt:.4,sk:0,ph:.5},{z:.5,n:18,h:.052,wz:.44,lt:.46,sk:-.5,ph:0}],sh:{n:18,h:.05},band:[.55,.28,.05],wm:.96},
  slick:{grooves:[],rows:[],sh:null,band:[.55,.38,.02],wm:1.05}};
-function tyreBuild(kind,R,rimR,W,sd,ns){const L=TYRE_LOOK[kind]||TYRE_LOOK.road,w2=W*.5*(L.wm||1),maxH=L.rows.reduce((a,r)=>Math.max(a,r.h),0),Rb=R-maxH,sw=Math.max(.03,Rb-rimR),P=[],N=[],C=[],I=[];
-  const rub=[.03,.03,.034];
-  // carcass profile (r, z, colour) from the inner bead over the tread to the other bead
-  const half=[[rimR+.004,.8,rub],[rimR+sw*.2,.97,rub],[rimR+sw*.42,1,L.band||rub],[rimR+sw*.62,1,L.band||rub],[Rb-sw*.1,.99,rub],[Rb-.008,.9,rub],[Rb,.78,rub]];
+// st (pneumatika z editoru disků): sh 'n' normální / 's' natažená / 'b' balonová, ws pruh na boku 0 žádný / 1 tenký bílý / 2 bílý bok / 3 barevný (wc)
+const TYRE_SH={n:[.8,.97,1,1,.99,.9,.78],s:[1.07,1.01,.95,.92,.89,.84,.74],b:[.82,1.05,1.11,1.11,1.04,.92,.78]};
+function tyreHex(h){const c=new THREE.Color(h||'#ffffff');c.convertSRGBToLinear();return[c.r*.85,c.g*.85,c.b*.85]}
+function tyreBuild(kind,R,rimR,W,sd,ns,st){const L=TYRE_LOOK[kind]||TYRE_LOOK.road,w2=W*.5*(L.wm||1)*(st&&st.sh==='s'?.93:1),maxH=L.rows.reduce((a,r)=>Math.max(a,r.h),0),Rb=R-maxH,sw=Math.max(.03,Rb-rimR),P=[],N=[],C=[],I=[];
+  const rub=[.03,.03,.034],ZF=TYRE_SH[st&&st.sh]||TYRE_SH.n,KN=[0,.2,.42,.62,.9];
+  // carcass profile (r, z, colour) from the inner bead over the tread to the other bead; pruh na boku = body navíc na hranách pruhu (ostrá změna barvy)
+  const zAt=f=>{for(let i=0;i<KN.length-1;i++)if(f<=KN[i+1]){const t=(f-KN[i])/(KN[i+1]-KN[i]);return ZF[i]+(ZF[i+1]-ZF[i])*t}return ZF[4]};
+  const BD=st&&st.ws?(st.ws===1?[.5,.58]:st.ws===2?[.16,.62]:[.47,.6]):null,BC=st&&st.ws?tyreHex(st.ws===3?st.wc:'#f2f2ee'):null,colAt=f=>BD&&f>=BD[0]&&f<BD[1]?BC:(f>=.42&&f<=.62&&L.band?L.band:rub);
+  const fs=[...KN];if(BD)fs.push(BD[0],BD[1]);fs.sort((a,b)=>a-b);const half=[];let pc=null;
+  for(const f of fs){const c=colAt(f+1e-4),r=rimR+(f===0?.004:sw*f);if(pc&&c!==pc)half.push([r,zAt(f),pc]);half.push([r,zAt(f),c]);pc=c}
+  half.push([Rb-.008,ZF[5],rub],[Rb,ZF[6],rub]);
   const pr=[];for(const q of half)pr.push([q[0],-q[1]*w2,q[2]]);
   // tread with circumferential grooves (road tyre)
   const gr=(L.grooves||[]).slice().sort((a,b)=>a-b);for(const g of gr){const zc=g*w2*.8;pr.push([Rb,zc-L.gw/2-.005,rub],[Rb-L.gd,zc-L.gw/2,rub],[Rb-L.gd,zc+L.gw/2,rub],[Rb,zc+L.gw/2+.005,rub])}
@@ -2065,13 +2072,21 @@ function tyreBuild(kind,R,rimR,W,sd,ns){const L=TYRE_LOOK[kind]||TYRE_LOOK.road,
       quadBox([rad[0]*rc,rad[1]*rc,side*w2*.93],tan,rad,axl,pit*.2,L.sh.h*.55+.004,w2*.1,dust)}}
   return{pos:new Float32Array(P),nrm:new Float32Array(N),col:new Float32Array(C),idx:(P.length/3)<65000?new Uint16Array(I):new Uint32Array(I)}}
 var TYRE_CACHE={};
-function tyreApply(r,kind){if(!r||!r.wm)return;kind=TYRE_LOOK[kind]?kind:'road';if(r.tyreKind===kind)return;r.tyreKind=kind;r.dirtSeenT=null;
+// nápis na boku pneumatiky (prstenec s texturou, text dvakrát dokola); sd = strana kola (zrcadlení, aby se četl zvenku)
+function tyreText(st,R,rimR,W,sd,kind){if(!st||!st.tx)return null;const L=TYRE_LOOK[kind]||TYRE_LOOK.road,w2=W*.5*(L.wm||1)*(st.sh==='s'?.93:1),maxH=L.rows.reduce((a,r)=>Math.max(a,r.h),0),Rb=R-maxH,sw=Math.max(.03,Rb-rimR),ZF=TYRE_SH[st.sh]||TYRE_SH.n;
+  const tk='tx|'+st.tx+'|'+(st.tc||'#fff');let tex=TYRE_CACHE[tk];if(!tex){const c=document.createElement('canvas');c.width=2048;c.height=128;const g=c.getContext('2d');g.clearRect(0,0,2048,128);let fs=92;g.font='900 '+fs+'px Arial, sans-serif';const tw=g.measureText(st.tx).width;if(tw>940){fs*=940/tw;g.font='900 '+fs+'px Arial, sans-serif'}
+    g.fillStyle=st.tc||'#ffffff';g.textAlign='center';g.textBaseline='middle';for(const x of[512,1536])g.fillText(st.tx,x,68);tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=4;TYRE_CACHE[tk]=tex}
+  const r0=rimR+sw*.28,r1=rimR+sw*.74,z=(w2*Math.max(ZF[2],ZF[3])+.0035)*sd,gk='txg|'+[r0.toFixed(4),r1.toFixed(4),z.toFixed(4)].join('|');let geo=TYRE_CACHE[gk];
+  if(!geo){const n=96,P=[],U=[],I=[];for(let j=0;j<=n;j++){const a=j/n*6.28318,u=sd>0?1-j/n:j/n;for(const[rr,v]of[[r0,0],[r1,1]]){P.push(Math.cos(a)*rr,Math.sin(a)*rr,z);U.push(u,v)}}for(let j=0;j<n;j++){const a=j*2,b=a+1,c=a+2,d=a+3;if(sd>0)I.push(a,b,c,b,d,c);else I.push(a,c,b,b,c,d)}   // líc ven ze strany kola, text čitelný po směru hodin
+    geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));geo.setIndex(I);geo.computeVertexNormals();TYRE_CACHE[gk]=geo}
+  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,transparent:true,roughness:.85,metalness:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.renderOrder=1;m.frustumCulled=false;return m}
+function tyreApply(r,kind){if(!r||!r.wm)return;kind=TYRE_LOOK[kind]?kind:'road';if(r.tyreKind===kind)return;r.tyreKind=kind;r.dirtSeenT=null;const st=r.tyreSt||null,sk=st?JSON.stringify(st):'';
   const ns=(typeof MOB!=='undefined'&&MOB)?32:48;
-  r.wm.forEach((me,k)=>{const w=r.cf.wheels[k],rim=(r.rimR2&&r.rimR2[k])||(r.rimR?r.rimR[k]:w.R*.62),sd=k&1?1:-1,wd=w.width*((r.cfg&&r.cfg.tyreW)||1),key=[kind,w.R.toFixed(3),rim.toFixed(3),wd.toFixed(3),sd,ns].join('|');
-    let g=TYRE_CACHE[key];if(!g){const t=tyreBuild(kind,w.R,rim,wd,sd,ns);g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(t.pos,3));g.setAttribute('normal',new THREE.BufferAttribute(t.nrm,3));g.setAttribute('color',new THREE.BufferAttribute(t.col,3));g.setIndex(new THREE.BufferAttribute(t.idx,1));TYRE_CACHE[key]=g}
+  r.wm.forEach((me,k)=>{const w=r.cf.wheels[k],rim=(r.rimR2&&r.rimR2[k])||(r.rimR?r.rimR[k]:w.R*.62),sd=k&1?1:-1,wd=w.width*((r.cfg&&r.cfg.tyreW)||1),key=[kind,w.R.toFixed(3),rim.toFixed(3),wd.toFixed(3),sd,ns,sk].join('|');
+    let g=TYRE_CACHE[key];if(!g){const t=tyreBuild(kind,w.R,rim,wd,sd,ns,st);g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(t.pos,3));g.setAttribute('normal',new THREE.BufferAttribute(t.nrm,3));g.setAttribute('color',new THREE.BufferAttribute(t.col,3));g.setIndex(new THREE.BufferAttribute(t.idx,1));TYRE_CACHE[key]=g}
     if(me.userData.tyre)me.remove(me.userData.tyre);
     const mat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.93,metalness:0});mat.userData.cls='tire';
-    const t=new THREE.Mesh(g,mat);t.castShadow=true;t.frustumCulled=false;me.add(t);me.userData.tyre=t;
+    const t=new THREE.Mesh(g,mat);t.castShadow=true;t.frustumCulled=false;me.add(t);me.userData.tyre=t;if(st&&st.tx)try{const tx=tyreText(st,w.R,rim,wd,sd,kind);if(tx)t.add(tx)}catch(e){}
     (Array.isArray(me.material)?me.material:[me.material]).forEach(m=>{if(m.userData&&m.userData.cls==='tire')m.visible=false})})}
 
 // ---- rims.js ----
@@ -2085,13 +2100,31 @@ function rimDecode(j){const o={spec:j.spec||{},lv:{},geo:{}};for(const L of['hi'
 function rimModel(id){const w=RIMS.by[id];if(!w)return Promise.resolve(null);const k=id+'@'+w.v;
   if(!RIMS.prom[k])RIMS.prom[k]=fetch('/api/wheels/'+encodeURIComponent(id)+'/model?v='+w.v).then(r=>r.ok?r.json():null).then(j=>j&&rimDecode(j)).catch(e=>{console.warn('disk',id,e);delete RIMS.prom[k];return null});return RIMS.prom[k]}
 // geometrie jedné strany (sd = +1 levá/pravá podle znaménka z kola; zrcadlení = převrácené pořadí vrcholů), barvy sRGB → lineární
-function rimGeo(M,lv,sd){const key=lv+'|'+sd;if(M.geo[key])return M.geo[key];const d=M.lv[lv]||M.lv.hi||M.lv.lo,n=d.P.length/3,pos=new Float32Array(n*3),col=new Float32Array(n*3),L=new Float32Array(256);
+// tvar disku z editoru (spec): dish prohloubení 0–1, lip šířka límce 0–0,35 (podíl poloměru), cs velikost středu, sp šířka paprsků (spN paprsků, sp0 natočení), dz hloubka líce
+function rimShapeKey(s){return[+s.dish||0,+s.lip||0,s.cs||1,s.sp||1,s.spN|0,(+s.sp0||0).toFixed(3),s.dz||1].join(',')}
+function rimShape(s){const clamp=(v,a,b)=>v<a?a:v>b?b:v,dish=clamp(+s.dish||0,0,1),lip=clamp(+s.lip||0,0,.35),cs=clamp(s.cs||1,.5,1.6),sp=clamp(s.sp||1,.4,1.7),N=s.spN|0,ph=+s.sp0||0,dz=clamp(s.dz||1,.6,1.6);
+  if(!dish&&!lip&&cs===1&&sp===1&&dz===1)return null;const sm=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)},rL=(1-lip)*.9,step=lip*1.5,P2=N>=3?2*Math.PI/N:0;
+  const f=(x,y,z,o)=>{const r=Math.hypot(x,y);let th=Math.atan2(y,x),r2=r;const out=sm(.9,.97,r);   // out = obruč (barel a límec ráfku) se nemění
+    if(P2&&sp!==1&&r>.22&&r<.93){let d=((th-ph)%P2+P2)%P2;if(d>P2/2)d-=P2;const w=sm(.22,.38,r)*(1-sm(.8,.93,r))*sm(-.5,-.1,z);/* brzdový kotouč vzadu se nekroutí */th=th-d+d*(1+(sp-1)*w)}
+    if(cs!==1&&r<.62){const t=sm(.28,.62,r);r2=r*(cs+(1-cs)*t)}
+    if(lip>0)r2=r2*((1-lip)+lip*out);
+    let z2=z*(1+(dz-1)*(1-out));if(dish>0||lip>0){const rr=Math.min(1,r2/rL);z2-=(dish*1.15*(1-rr)+step)*(1-out)}
+    o[0]=r2*Math.cos(th);o[1]=r2*Math.sin(th);o[2]=z2};f.lip=lip;f.step=step;return f}
+function rimGeo(M,lv,sd){const SH=rimShape(M.spec||{}),key=lv+'|'+sd+'|'+(SH?rimShapeKey(M.spec):'');if(M.geo[key])return M.geo[key];const d=M.lv[lv]||M.lv.hi||M.lv.lo,n=d.P.length/3,L=new Float32Array(256);
   for(let i=0;i<256;i++)L[i]=Math.pow(i/255,2.2);
-  for(let i=0;i<n;i++){pos[i*3]=d.P[i*3]/32767;pos[i*3+1]=d.P[i*3+1]/32767;pos[i*3+2]=d.P[i*3+2]/32767*sd;col[i*3]=L[d.C[i*3]];col[i*3+1]=L[d.C[i*3+1]];col[i*3+2]=L[d.C[i*3+2]]}
-  let I=d.T;if(sd<0){I=I.slice();for(let t=0;t<I.length;t+=3){const a=I[t+1];I[t+1]=I[t+2];I[t+2]=a}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(new THREE.BufferAttribute(I,1));g.computeVertexNormals();
-  const nt=I.length/3,g0=Math.max(0,Math.min(nt,d.g==null?nt:d.g));g.addGroup(0,g0*3,0);if(g0<nt)g.addGroup(g0*3,(nt-g0)*3,1);g.computeBoundingSphere();return M.geo[key]=g}
+  const lip=SH&&SH.lip>.005,NL=lip?(lv==='lo'?48:96):0,nX=lip?NL*4+4:0,pos=new Float32Array((n+nX)*3),col=new Float32Array((n+nX)*3),o=[0,0,0];
+  for(let i=0;i<n;i++){let x=d.P[i*3]/32767,y=d.P[i*3+1]/32767,z=d.P[i*3+2]/32767;if(SH){SH(x,y,z,o);x=o[0];y=o[1];z=o[2]}pos[i*3]=x;pos[i*3+1]=y;pos[i*3+2]=z*sd;col[i*3]=L[d.C[i*3]];col[i*3+1]=L[d.C[i*3+1]];col[i*3+2]=L[d.C[i*3+2]]}
+  let I=Array.from(d.T);const nt0=I.length/3,g0=Math.max(0,Math.min(nt0,d.g==null?nt0:d.g));
+  // límec: leštěný prstenec na líci + schod dovnitř k paprskům (patří do kovové skupiny)
+  let LT=[];if(lip){const r0=(1-SH.lip)*.9-.004,zt=.97,zb=zt-SH.step-.06,ring=[[r0,zb],[r0,zt],[.985,zt],[.985,zt-.04]];let v=n;
+    for(let j=0;j<=NL;j++){const a=j/NL*2*Math.PI,ca=Math.cos(a),sa=Math.sin(a);for(const[rr,zz]of ring){if(v>=n+nX)break;pos[v*3]=rr*ca;pos[v*3+1]=rr*sa;pos[v*3+2]=zz*sd;col[v*3]=.62;col[v*3+1]=.63;col[v*3+2]=.65;v++}}
+    for(let j=0;j<NL;j++)for(let q=0;q<3;q++){const a=n+j*4+q,b=a+1,c=a+4,e=a+5;if(c+1>=n+nX)continue;LT.push(a,b,c,b,e,c)}}
+  if(sd<0){for(let t=0;t<I.length;t+=3){const a=I[t+1];I[t+1]=I[t+2];I[t+2]=a}for(let t=0;t<LT.length;t+=3){const a=LT[t+1];LT[t+1]=LT[t+2];LT[t+2]=a}}
+  const IA=I.slice(0,g0*3).concat(LT,I.slice(g0*3)),NV=n+nX,II=NV>65535?new Uint32Array(IA):new Uint16Array(IA);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(new THREE.BufferAttribute(II,1));g.computeVertexNormals();
+  const ga=g0+LT.length/3,nt=IA.length/3;g.addGroup(0,ga*3,0);if(ga<nt)g.addGroup(ga*3,(nt-ga)*3,1);g.computeBoundingSphere();return M.geo[key]=g}
 // usazení disku do pneumatiky: poloměr = ráfek pneumatiky, šířka podle pneumatiky (patka je v ±0,4 šířky), ale nejvýš o 40–50 % jinak než model; líc lícuje s bokem pneumatiky
+function rimTyreSt(s){const t=s&&s.ty;if(!t||typeof t!=='object')return null;const o={sh:t.sh==='s'||t.sh==='b'?t.sh:'n'};if(t.tx)o.tx=String(t.tx).slice(0,28);if(t.tc)o.tc=t.tc;if(t.ws)o.ws=t.ws|0;if(t.wc)o.wc=t.wc;return o.sh==='n'&&!o.tx&&!o.ws?null:o}
 function rimFit(rimR,wd,asp){const s=rimR+.006,hz=Math.max(.6*asp*s,Math.min(1.5*asp*s,.42*wd));return{s,hz,oz:.42*wd-hz}}
 function rimMats(spec){const a=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,metalness:spec.mt!=null?spec.mt:.8,roughness:spec.ro!=null?spec.ro:.3});a.userData.cls='metal';
   const b=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,metalness:Math.min(.6,spec.mt!=null?spec.mt:.8),roughness:Math.max(.35,spec.ro!=null?spec.ro:.3)});b.userData.cls='rimk';return[a,b]}
@@ -2108,13 +2141,14 @@ function rimEst(me,R){const g=me.geometry,pa=g&&g.attributes.position,ca=g&&g.at
   const ix=g.index,ms=[].concat(me.material||[]),rs=[];for(const q of(g.groups&&g.groups.length?g.groups:[{start:0,count:ix?ix.count:n,materialIndex:0}])){const m=ms[q.materialIndex||0];if(!m||!m.userData||m.userData.cls!=='metal')continue;
     for(let i=q.start;i<q.start+q.count;i++){const x=rr(ix?ix.getX(i):i);if(x>.3&&x<1.05)rs.push(x)}}
   if(rs.length<12)return 0;rs.sort((a,b)=>a-b);return rs[Math.floor(rs.length*.95)]*R}
-function rimClear(r){if(r.rimR2){r.rimR2=null;r.tyreKind=null;try{tyreApply(r,(r.tune&&r.tune.tire)||'road')}catch(e){}}
+function rimClear(r){if(r.rimR2||r.tyreSt){r.rimR2=null;r.tyreSt=null;r.tyreKind=null;try{tyreApply(r,(r.tune&&r.tune.tire)||'road')}catch(e){}}
   (r.wm||[]).forEach(me=>{const g=me.userData.rimm;if(g){me.remove(g);g.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.dispose())});me.userData.rimm=null}
     [].concat(me.material||[]).forEach(m=>{if(m&&m.userData&&m.userData.rimHid){m.visible=true;m.userData.rimHid=false}})});r.rimOn=null}
 function rimBuild(r,M,id){r.rimR2=null;rimClear(r);const lv=(typeof MOB!=='undefined'&&MOB)||(r.cfg&&r.cfg.benched)?'lo':'hi',asp=M.spec.a||.45;
   // disk z obchodu má velikost původního disku auta; pneumatika (tyreApply) se přestaví na tenhle ráfek
   if(!r.rimE)r.rimE=r.wm.map((me,k)=>{const w=r.cf.wheels[k],e=rimEst(me,w.R),r0=r.rimR?r.rimR[k]:w.R*.62;return Math.max(w.R*.5,Math.min(w.R*.82,e>0?e:r0))});
-  r.rimR2=r.rimE.slice();r.tyreKind=null;try{tyreApply(r,(r.tune&&r.tune.tire)||'road')}catch(e){}
+  const inch=+M.spec.in||0;r.rimR2=inch>=12?r.wm.map((me,k)=>{const R=r.cf.wheels[k].R;return Math.max(R*.45,Math.min(R*.9,inch*.0127))}):r.rimE.slice();   // průměr disku v palcích (editor disků), jinak jako původní disk auta
+  r.tyreSt=rimTyreSt(M.spec);r.tyreKind=null;try{tyreApply(r,(r.tune&&r.tune.tire)||'road')}catch(e){}
   r.wm.forEach((me,k)=>{const w=r.cf.wheels[k],rim=r.rimR2[k],wd=w.width*((r.cfg&&r.cfg.tyreW)||1),sd=Math.sign(w.oz!=null?w.oz:w.cz)||(k&1?1:-1),f=rimFit(rim,wd,asp);
     const mesh=new THREE.Mesh(rimGeo(M,lv,sd),rimMats(M.spec));mesh.scale.set(f.s,f.s,f.hz);mesh.position.z=sd*f.oz;mesh.castShadow=me.castShadow;mesh.name='rimm';
     [].concat(me.material||[]).forEach(m=>{if(m&&m.userData&&m.userData.cls!=='tire'&&m.visible!==false){m.visible=false;m.userData.rimHid=true}});   // původní disk schovat, pneumatika (tyreApply) zůstává

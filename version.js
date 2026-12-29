@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.44.0';
+window.HOF_VERSION = '1.45.0';
 window.HOF_CHANGES = [
+  { v: '1.45.0', at: '2026-12-29T22:00:00+01:00', items: [
+    ['nove', 'Editor disků (jen admin, Editor aut → Disky do obchodu) umí měnit tvar disku. Prohloubení posune střed dovnitř jako u konkávních disků. Límec přidá leštěný okraj a paprsky zkrátí. Dál jde zvětšit nebo zmenšit střed, zúžit nebo rozšířit paprsky a změnit hloubku líce. Počet paprsků se u nahraného modelu pozná sám.'],
+    ['nove', 'Vlastní disk z paprsků jde navrhnout přímo v editoru, bez modelu ze souboru. Nastavuje se počet paprsků (3 až 12), styl (rovné, dvojité, Y, síťové, turbína, lopatky), šířka, tloušťka, zakřivení, velikost středu, počet šroubů a barva.'],
+    ['nove', 'K disku jde nastavit průměr v palcích (14 až 24″). Větší disk má nižší bok pneumatiky a celé kolo zůstane stejně velké. Bez průměru se disk dál přizpůsobí ráfku auta.'],
+    ['nove', 'Pneumatika k disku: bok normální, natažený nebo balonový, nápis na boku ve zvolené barvě a pruh na boku (tenký bílý, celý bílý bok nebo barevný). Nasadí se s diskem v Dílně, vzorek běhounu je dál podle typu pneumatik.'],
+  ]},
   { v: '1.44.0', at: '2026-12-29T20:45:00+01:00', items: [
     ['nove', 'Admin může v Broumově létat vrtulníkem. Přijede autem k vrtulníku, zastaví a nastoupí klávesou F nebo tlačítkem Nastoupit. Auto zůstane stát, kde bylo. Po přistání vystoupí klávesou F nebo tlačítkem Vystoupit. Když přistál daleko od auta, auto čeká vedle vrtulníku.'],
     ['nove', 'Za domem tvůrce je heliport se soukromým vrtulníkem HOF-ONE. Je to luxusní dvoumotorový stroj v grafitové barvě s tyrkysovým pruhem. V kabině jsou kožená sedadla proti sobě a stolek, kola se za letu zatáhnou.'],

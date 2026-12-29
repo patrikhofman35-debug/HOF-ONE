@@ -346,6 +346,14 @@ async function wheels(req, res, parts, ip) {
   if (!lv.hi) return json(res, 400, { error: 'model', msg: 'Chybí model disku.' });
   const sp = d.spec && typeof d.spec === 'object' ? d.spec : {}, num = (x, a, b, def) => { x = +x; return isFinite(x) ? Math.max(a, Math.min(b, x)) : def; };
   const spec = { a: num(sp.a, .05, 3, .45), mt: num(sp.mt, 0, 1, .8), ro: num(sp.ro, .02, 1, .3) };
+  // tvar disku, průměr v palcích, pneumatika a návrh disku z editoru (vše volitelné)
+  { const opt = (k, a, b, def) => { if (sp[k] == null) return; const v = num(sp[k], a, b, def); if (v !== def) spec[k] = v; };
+    opt('dish', 0, 1, 0); opt('lip', 0, .35, 0); opt('cs', .5, 1.6, 1); opt('sp', .4, 1.7, 1); opt('dz', .6, 1.6, 1); opt('sp0', -7, 7, 0);
+    if (sp.spN) { const v = Math.round(num(sp.spN, 0, 16, 0)); if (v >= 3) spec.spN = v; } if (sp.in) { const v = Math.round(num(sp.in, 0, 26, 0)); if (v >= 12) spec.in = v; }
+    const hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : undefined;
+    if (sp.ty && typeof sp.ty === 'object') { const t = sp.ty, o = { sh: t.sh === 's' || t.sh === 'b' ? t.sh : 'n' }, tx = String(t.tx == null ? '' : t.tx).replace(/[\u0000-\u001f\u007f<>\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim().slice(0, 28);
+      if (tx) o.tx = tx; if (hex(t.tc)) o.tc = hex(t.tc); const ws = Math.round(num(t.ws, 0, 3, 0)); if (ws) o.ws = ws; if (hex(t.wc)) o.wc = hex(t.wc); if (o.sh !== 'n' || o.tx || o.ws) spec.ty = o; }
+    if (sp.ds && typeof sp.ds === 'object') { const q = sp.ds, ST = ['str', 'spl', 'y', 'mesh', 'tur', 'dish']; spec.ds = { n: Math.round(num(q.n, 3, 12, 5)), st: ST.includes(q.st) ? q.st : 'str', w: num(q.w, .3, 2, 1), t: num(q.t, .4, 2, 1), tw: num(q.tw, 0, 1, 0), cap: num(q.cap, .14, .34, .22), b: Math.round(num(q.b, 4, 6, 5)), c: hex(q.c) || '#c9ccd0' }; } }
   const name = cleanNick(String(d.name || '').slice(0, 40)).slice(0, 24) || 'Disk', price = Math.round(num(d.price, 0, 5e6, 15000) / 100) * 100;
   let wid = id, old = wid ? db.wheels[wid] : null;
   if (!old) {
