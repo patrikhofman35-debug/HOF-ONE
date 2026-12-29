@@ -4479,7 +4479,7 @@ function brmLoad(cb){if(BRMD){cb(true);return}const v='b1';
   const draft=/[?&]mapdraft=1/.test(location.search);let ak='';try{ak=localStorage.getItem('hof.adminkey')||''}catch(e){}
   const get=(u,h)=>fetch(u,{headers:h||{},cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.json()});
   (EDDRV?Promise.resolve(Object.assign(EDDRV.D,{draft:1})):draft&&ak?get('/api/map/broumov/draft',{'x-hof-admin':ak}).then(d=>{d.draft=1;return d}):Promise.reject()).catch(()=>get('/api/map/broumov')).catch(()=>get('maps/broumov.json?v='+v)).then(d=>{const im=new Image();
-    im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);d.img=g.getImageData(0,0,c.width,c.height).data;d.imgW=c.width;d.imgH=c.height;d.imgEl=c;BRMD=d;cb(true)}catch(e){console.warn('broumov img',e);cb(false)}};
+    im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);d.img=g.getImageData(0,0,c.width,c.height).data;d.imgW=c.width;d.imgH=c.height;d.imgEl=c;BRMD=d;cb(true)}catch(e){console.warn('broumov img',e);cb(false)}};
     im.onerror=()=>cb(false);im.src='maps/broumov-ground.jpg?v='+v}).catch(e=>{console.warn('broumov',e);cb(false)})}
 // kolize objektů z editoru mapy: [polovina šířky, polovina hloubky, výška] (null = bez kolize)
 const OBJC={cart:[.48,.3,1.05],bush:null,lamp:[.12,.12,5],bench:[.9,.3,.5],bin:[.25,.25,1],stop:[2,.8,2.6],sign:[.06,.06,2.4],hydrant:[.15,.15,.8],cone:null,barrier:[1,.2,1],car:[2.25,.95,1.5],container:[1.1,.8,1.5],statue:[.5,.5,3]};
@@ -4661,9 +4661,12 @@ function buildBroumov(D){let W_LIN=null,W_OBJS=[],W_FENCE=[],W_GTREES=0;
   for(let i=0;i<M;i++){const a=(i-1+M)%M,b=(i+1)%M;T.yaw[i]=Math.atan2(-(T.z[b]-T.z[a]),T.x[b]-T.x[a]);T.gr[i]=(T.y[b]-T.y[a])/(2*DS)}
   for(let i=0;i<M;i++){const a=(i-3+M)%M,b=(i+3)%M;let d=T.yaw[b]-T.yaw[a];while(d>PI)d-=2*PI;while(d<-PI)d+=2*PI;T.curv[i]=d/(6*DS)}
   T.sf=new Uint8Array(M);for(let i=0;i<M;i++)T.sf[i]=vn(i*.03,4.2)>.62?2:1;T.gain=Math.max(...T.y)-Math.min(...T.y);T.drop=0;
-  const GC=40,grid=new Map(),gk=(a,b)=>a*4096+b;for(let i=0;i<M;i++){const k=gk(Math.floor(T.x[i]/GC)+2048,Math.floor(T.z[i]/GC)+2048);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(i)}
+  const GC=40,grid=new Map(),gk=(a,b)=>a*4096+b;let gx0=1e9,gx1=-1e9,gz0=1e9,gz1=-1e9;for(let i=0;i<M;i++){const ix=Math.floor(T.x[i]/GC)+2048,iz=Math.floor(T.z[i]/GC)+2048,k=gk(ix,iz);if(ix<gx0)gx0=ix;if(ix>gx1)gx1=ix;if(iz<gz0)gz0=iz;if(iz>gz1)gz1=iz;let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(i)}
+  // nejbližší bod trasy: hledání po prstencích buněk; buňky mimo obdélník trasy jsou prázdné, takže se přeskočí (stejný výsledek, u vzdálených bodů mnohem rychlejší)
   T.nearest=function(x,z){const cx=Math.floor(x/GC)+2048,cz=Math.floor(z/GC)+2048;let bd=1e18,bi=-1;
-    for(let r=1;r<=90;r++){for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){if(r>1&&Math.abs(a)<r&&Math.abs(b)<r)continue;const l=grid.get(gk(cx+a,cz+b));if(l)for(let q=0;q<l.length;q++){const i=l[q],d=(T.x[i]-x)*(T.x[i]-x)+(T.z[i]-z)*(T.z[i]-z);if(d<bd){bd=d;bi=i}}}
+    for(let r=1;r<=90;r++){const a0=Math.max(-r,gx0-cx),a1=Math.min(r,gx1-cx),b0=Math.max(-r,gz0-cz),b1=Math.min(r,gz1-cz);
+      const cell=(a,b)=>{const l=grid.get(gk(cx+a,cz+b));if(l)for(let q=0;q<l.length;q++){const i=l[q],d=(T.x[i]-x)*(T.x[i]-x)+(T.z[i]-z)*(T.z[i]-z);if(d<bd){bd=d;bi=i}}};
+      if(a0<=a1&&b0<=b1)for(let a=a0;a<=a1;a++){if(r===1||a===-r||a===r){for(let b=b0;b<=b1;b++)cell(a,b)}else{if(b0===-r)cell(a,-r);if(b1===r)cell(a,r)}}
       if(bi>=0&&Math.sqrt(bd)<(r-.5)*GC)break}T.nd=Math.sqrt(bd);return bi};
   for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){const x=x0+i*RC,z=z0+j*RC;if(x>-1000||z<-760||z>380)continue;const k=j*NW+i,cx=Math.floor(x/GC)+2048,cz=Math.floor(z/GC)+2048;let bd=1e18,bi=-1;
     for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=grid.get(gk(cx+a,cz+b));if(l)for(const q of l){const d=(T.x[q]-x)**2+(T.z[q]-z)**2;if(d<bd){bd=d;bi=q}}}if(bi>=0){RI[k]=bi;RD[k]=Math.sqrt(bd);if(RD[k]<=HALF+.8)RS[k]=T.sf[bi]}}
@@ -7156,6 +7159,7 @@ rd.domElement.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;
 const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.1,6000);
 const HAS={sky:!!THREE.Sky,fx:!!(THREE.EffectComposer&&THREE.RenderPass&&THREE.ShaderPass&&THREE.UnrealBloomPass&&THREE.FXAAShader&&THREE.CopyShader)};
 var RAMPM=[],FX={ok:false,built:false},SKY=null,SKY2=null,skyScene=null,pmrem=null,envRT=null,ENVG=null;
+try{rd.debug.checkShaderErrors=/[?&]shaderdebug/.test(location.search)}catch(e){}   // bez synchronního čekání na výsledek kompilace každého shaderu (?shaderdebug je zapne)
 function rs(){rd.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
   if(FX.ok){const pr=rd.getPixelRatio();FX.comp.setPixelRatio(pr);FX.comp.setSize(innerWidth,innerHeight);FX.fxaa.uniforms.resolution.value.set(1/(innerWidth*pr),1/(innerHeight*pr))}}
 addEventListener('resize',rs);
@@ -7182,7 +7186,7 @@ function applyQuality(i,init){QI=Math.max(0,Math.min(2,i|0));const Q=QLV[QI];try
   rd.shadowMap.type=Q.soft?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;sun.castShadow=true;
   if(sun.shadow.mapSize.x!==Q.sh){sun.shadow.mapSize.set(Q.sh,Q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
   PRMAX=Math.min(devicePixelRatio||1,Q.prMax);PR=Math.min(devicePixelRatio||1,Q.pr);rd.setPixelRatio(PR);
-  rd.shadowMap.needsUpdate=true;sc.traverse(o=>{if(o.material){const m=o.material;(Array.isArray(m)?m:[m]).forEach(x=>x.needsUpdate=true)}});
+  if(typeof ADP!=='undefined')ADP.mq=null;  rd.shadowMap.needsUpdate=true;sc.traverse(o=>{if(o.material){const m=o.material;(Array.isArray(m)?m:[m]).forEach(x=>x.needsUpdate=true)}});
   if(!init){rs();setTOD(tod)}}
 applyQuality(QI,true);rs();
 // ---- helpers/textures ----
@@ -12288,15 +12292,26 @@ function simGuard(r){const S=r.sim,V=S.V,P=S.P,n=S.n;let bad=false;for(let i=0;i
 let rutT=0,stuckT=0,last=performance.now(),acc=0,frames=0,simMs=8,fps=60,fpsT=0,fpsN=0,goodN=0,slowAI=0;
 // při poklesu FPS ubírá nejdřív to, co je drahé a málo vidět (bloom, měkké stíny, velká stínová mapa, příliš vysoké rozlišení), až nakonec stíny;
 // při stabilně vysokém FPS se rozlišení zase pomalu vrací (efekty zpět jen ručně v menu → Grafika)
-var ADP={low:0,sh:false};
-function adaptRes(){if(paused||document.hidden)return;
+// měří se jen skutečná jízda: menu, načítací obrazovka, pauza, první 4 s po nich a sekundy s jednorázovým zaseknutím (načítání, kompilace) kvalitu nesnižují –
+// zaseknutí nevyřeší nižší rozlišení, jen by zbytečně ubralo detail
+var ADP={low:0,sh:false,hold:0,stall:false,mq:null};
+function adaptRes(){const now=performance.now();
+  if(paused||document.hidden||HUB.on||(typeof HLD!=='undefined'&&HLD.on)){ADP.hold=now+4000;ADP.low=0;goodN=0;ADP.stall=false;return}
+  if(now<ADP.hold||ADP.stall){ADP.stall=false;ADP.low=0;goodN=0;return}
   if(fps<50){goodN=0;if(++ADP.low<2&&fps>40)return;ADP.low=0;
     if(FX.ok&&FX.bloom&&FX.bloom.enabled!==false){FX.bloom.enabled=false}
     else if(PR>1){PR=Math.max(1,PR-.25);rd.setPixelRatio(PR);rs()}
-    else if(rd.shadowMap.type===THREE.PCFSoftShadowMap||sun.shadow.mapSize.x>1024){rd.shadowMap.type=THREE.PCFShadowMap;if(sun.shadow.mapSize.x>1024){sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}sc.traverse(o=>{if(o.material){const m=o.material;(Array.isArray(m)?m:[m]).forEach(x=>x.needsUpdate=true)}});ADP.sh=true}
+    else if(sun.shadow.mapSize.x>1024){sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}ADP.sh=true}   // velikost stínové mapy je jen uniform – bez překompilování
+    else if(rd.shadowMap.type===THREE.PCFSoftShadowMap&&!ADP.mq)shSoftOff()
     else if(PR>.6){PR=Math.max(.6,PR-.15);rd.setPixelRatio(PR);rs()}
     else if(sun.castShadow&&fps<32){sun.castShadow=false;toast('Slabý výkon: stíny vypnuty (menu → Grafika je vrátí)')}}
   else{ADP.low=0;if(fps>57){if(++goodN>=4&&PR<PRMAX){PR=Math.min(PRMAX,PR+.1);rd.setPixelRatio(PR);rs();goodN=0}}else goodN=0}}
+// tvrdší stíny: změna typu stínů mění shader všech materiálů – místo jednoho obřího zaseknutí (stovky kompilací naráz) se materiály přepínají po skupinách,
+// v každém snímku nanejvýš jeden nový shader
+function shSoftOff(){rd.shadowMap.type=THREE.PCFShadowMap;ADP.sh=true;const G=new Map();
+  sc.traverse(o=>{const m=o.material;if(!m)return;for(const x of Array.isArray(m)?m:[m]){let pg=null;try{pg=rd.properties.get(x).currentProgram||null}catch(e){}if(!pg)continue;let a=G.get(pg);if(!a)G.set(pg,a=new Set());a.add(x)}});
+  ADP.mq=[...G.values()]}
+function adpStep(){const a=ADP.mq.pop();if(a)for(const x of a)x.needsUpdate=true;if(!ADP.mq.length)ADP.mq=null}
 // ---- hlavní menu = zavřená mapa (HUB): nic se nesimuluje ani nekreslí, pozadí menu je obrázek; garáž a dílna z menu ukazují auto ve studiu ----
 var HUB={on:!(navigator.webdriver&&!window.__menu),load:null,st:false,rv:0,cq:0,mu:0,to:0};
 document.body.classList.toggle('hub',HUB.on);
@@ -12338,9 +12353,10 @@ function menuFrame(dt){
   updateCamera(dt);stuFrame();
   if(FX.ok){FX.grade.uniforms.time.value=(performance.now()*.001)%10;FX.comp.render()}else rd.render(sc,cam)}
 function loop(now){requestAnimationFrame(loop);if(window.ED&&ED.open){last=now;return}   // editor modelů má vlastní náhled – hra mezitím nekreslí
-  let dt=Math.min(.05,(now-last)/1000);last=now;
+  if(now-last>250)ADP.stall=true;let dt=Math.min(.05,(now-last)/1000);last=now;
   fpsT+=dt;fpsN++;if(fpsT>1){fps=fpsN/fpsT;fpsT=0;fpsN=0;const q=$('fps');if(q)q.textContent=Math.round(fps)+' fps · '+Math.round(PR*100)+'% · '+QLV[QI].n;adaptRes()}
   if(HUB.on){menuFrame(dt);return}   // hlavní menu: mapa je zavřená
+  if(ADP.mq)adpStep();
   if(SLOW.on&&window.MP&&MP.active&&MP.active())slowKey(false);SLOW.k+=((SLOW.on?.3:1)-SLOW.k)*Math.min(1,dt*7);if(SLOW.k<.995)dt*=SLOW.k;   // zpomalený pohyb: plynulý přechod
   if(R&&!paused){const S=R.sim,inp=readInput();if(RACE.cd>0||RACE.go>0)raceLights(dt);if(RACE.cd>0){inp.t=0;inp.hand=true}if(window.MSR){try{MSR.tick(dt)}catch(e){console.warn('MSR',e)}if(MSR.hold()){inp.t=0;inp.hand=true}}if(window.MEET){try{MEET.tick(dt);HOOD.tick(dt)}catch(e){console.warn('MEET',e)}if(MEET.hold()){inp.t=0;inp.steer=0;inp.hand=true}}if(window.CAREER){try{CAREER.tick(dt)}catch(e){console.warn('CAREER',e)}if(CAREER.hold()){inp.t=0;inp.steer=0;inp.hand=true}}svcInput(inp);repTick(dt,inp);if(window.RMP)RMP.pre(now,dt);acc+=dt;let st=0;const stMax=simMs>7?2:3;   // drahá fyzika: max 2 kroky na snímek, jinak se pomalý snímek sám prodlužuje
     while(acc>=1/60&&st<stMax){const t0=performance.now();const sf=typeof SOFT!=='undefined'&&SOFT.A.act;if(sf)SOFT.pre(S);if(!(typeof HELI!=='undefined'&&HELI.parked)){simStep(S,1/60,inp);simGuard(R)}if(REP.on)repHold();updateHealth(S,1/60,S.ctrl.thr);afterStep(R);if(sf){SOFT.post(S);SOFT.stepAI(1/60)}acc-=1/60;st++;simMs+=(performance.now()-t0-simMs)*.1}
@@ -13789,7 +13805,21 @@ var MENU=(function(){
     if(ok&&R){try{if(MS.tc!=null)R.sim.ctrl.tc=MS.tc;if(MS.gb!=null&&GBMAN!==!!MS.gb){GBMAN=!!MS.gb;gbSetManual(R.sim,GBMAN);$('gmode').textContent=GBMAN?'MANUÁL':'AUTO'}applyPaint();vpSync()}catch(e){}}
     if(!M.shown){M.shown=true;if(window.EDDRV){M.eddrv();return}if(!(navigator.webdriver&&!window.__menu))M.show()}
     else if(M.open)render()};
-  M.mapReady=function(){if(HUB.load)hubLeave();if(M.open)render()};
+  // odchod z menu na mapu: než zmizí načítací obrazovka, dostaví se zaparkovaná auta a soupeř, zkompilují se shadery a nahrají textury nové mapy
+  // (jinak se to dělá až za jízdy, když se objekt poprvé objeví – a hra se na zlomek sekundy zasekne)
+  function gfxWarm(cb){const t0=performance.now(),msg=m=>{try{if(window.HLD&&HLD.on)HLD.msg(m)}catch(e){}},later=(f,ms)=>setTimeout(()=>{try{f()}catch(e){console.warn('warm',e);cb()}},ms||0);
+    const busy=()=>(window.PCARS&&PCARS.busy&&PCARS.busy())||(typeof RIV!=='undefined'&&RIV.Q&&RIV.Q.busy);
+    const wait=()=>{if(busy()&&performance.now()-t0<30000){msg('Připravuji auta na mapě…');later(wait,120);return}later(comp,30)};
+    const comp=()=>{msg('Připravuji grafiku…');try{rd.compile(sc,cam)}catch(e){console.warn('compile',e)}later(tex,30)};
+    const tex=()=>{const skip=new Set([TWORLD,RWORLD,AWORLD,HWORLD,TRWORLD,DWORLD,PUWORLD,MWORLD].filter(g=>g&&!g.visible)),K=['map','normalMap','roughnessMap','metalnessMap','emissiveMap','alphaMap','bumpMap','aoMap','lightMap','displacementMap','specularMap'],seen=new Set();
+      const up=t=>{if(!t||seen.has(t)||!t.isTexture||t.isCubeTexture||t.isRenderTargetTexture||!t.image)return;seen.add(t);try{rd.initTexture(t)}catch(e){}};
+      const walk=o=>{if(skip.has(o))return;const m=o.material;if(m)for(const q of Array.isArray(m)?m:[m])for(const k of K)up(q[k]);for(const c of o.children)walk(c)};walk(sc);later(ren,30)};
+    // jeden snímek celé viditelné mapy bez ořezu podle kamery: nahraje geometrii do grafické karty a zkompiluje i stínové a post-processing shadery
+    const ren=()=>{msg('Připravuji grafiku…');const skip=new Set([TWORLD,RWORLD,AWORLD,HWORLD,TRWORLD,DWORLD,PUWORLD,MWORLD].filter(g=>g&&!g.visible)),L=[];
+      const walk=o=>{if(skip.has(o)||!o.visible)return;if((o.isMesh||o.isPoints||o.isLine)&&o.frustumCulled){o.frustumCulled=false;L.push(o)}for(const c of o.children)walk(c)};walk(sc);
+      try{if(R)updateCamera(0);if(FX.ok)FX.comp.render();else rd.render(sc,cam)}catch(e){console.warn('warm render',e)}for(const o of L)o.frustumCulled=true;later(cb,30)};
+    wait()}
+  M.mapReady=function(){if(HUB.load){const id=HUB.load;gfxWarm(()=>{if(HUB.load===id)hubLeave()})}if(M.open)render()};
   M.boot=function(){if(!M.shown){M.shown=true;M.show()}else render()};   // hlavní menu hned po startu, bez auta a bez mapy
   M.setPend=function(id){if(id&&id!==MAPID&&MAPN[id]){RC.pmap=id;render()}};
   M.bootIdx=function(){const n=hofRenameCar(MS.car),i=n?GAR.list.findIndex(v=>v.builtin&&v.name===n):-1,d=GAR.list.findIndex(v=>v.builtin&&v.name==='Lev 508 Kombi');M.applyOnReady=true;return i>=0?i:d>=0?d:0};

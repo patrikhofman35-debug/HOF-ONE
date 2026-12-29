@@ -139,8 +139,8 @@
       for (const c of Q.clusters) rebuild(c);
       Q.ready = true;
       // plná auta se postaví hned při načítání mapy, jedno po druhém (stavba mřížky blokuje snímek), za jízdy se už žádné nestaví
-      const order = MOB ? [0, 1] : [0, 1, 0, 1]; let oi = 0;
-      const next = () => { if (gen !== Q.gen || oi >= order.length) return; const k = order[oi++]; grow(k, () => setTimeout(next, 250)) }; next()
+      const order = MOB ? [0, 1] : [0, 1, 0, 1]; let oi = 0; Q.poolBusy = true;
+      const next = () => { if (gen !== Q.gen || oi >= order.length) { if (gen === Q.gen) Q.poolBusy = false; return } const k = order[oi++]; grow(k, () => setTimeout(next, 250)) }; next()
     }).catch(e => console.warn('zaparkovaná auta', e))
   }
 
@@ -251,5 +251,6 @@
     if (any) { const p = SOFT.bindPlayer(S, R, W); if (p) SOFT.setOn(p, true); try { SOFT.render(dt, alpha == null ? 1 : alpha) } catch (e) { if (!root._pce) { root._pce = 1; console.warn('zaparkovaná auta – kreslení', e) } } }
   }
 
-  root.PCARS = { init, frame, reset, Q, KINDS };
+  // busy: plná auta se ještě stavějí (hra s odchodem z menu počká, ať se nestaví za jízdy)
+  root.PCARS = { init, frame, reset, Q, KINDS, busy: () => !!(Q.poolBusy || Q.building[0] || Q.building[1]) };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,7 +1,14 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.38.0';
+window.HOF_VERSION = '1.39.0';
 window.HOF_CHANGES = [
+  { v: '1.39.0', at: '2026-12-29T13:30:00+01:00', items: [
+    ['opravy', 'Rychlejší načítání Broumova: vyhledávání nejbližšího bodu na cestách prohledává jen oblast, kde cesty opravdu jsou. Stejné výsledky, výpočet je zhruba stokrát rychlejší.'],
+    ['opravy', 'Méně sekání po startu jízdy. Shadery, textury a geometrie celé mapy se připraví ještě pod načítací obrazovkou, takže se nenačítají až za jízdy. Pouliční auta jsou postavená předem.'],
+    ['opravy', 'Automatické snižování kvality reaguje jen na skutečně nízké FPS při jízdě. Menu, načítání, pauza a jednorázová zaseknutí už neubírají rozlišení ani efekty.'],
+    ['opravy', 'Když je počítač pomalý a hra přepne na tvrdší stíny, už nezamrzne na několik sekund. Materiály se přepínají postupně, v každém snímku nanejvýš jeden nový shader.'],
+    ['opravy', 'Hra nekontroluje chyby shaderů, pokud o to nepožádáš parametrem ?shaderdebug v adrese. Načítání je díky tomu rychlejší.'],
+  ] },
   { v: '1.38.0', at: '2026-12-29T13:00:00+01:00', items: [
     ['nove', 'Kariéra začíná s autem Lev 508 Kombi. První závod je Okruh · Souboj s Grizzly: 3 kola proti Vlku Grizzly 4x4 řízenému počítačem. Vyhraješ, když dojedeš do cíle dřív než on, a teprve pak se odemkne město. Když Grizzly dojede první, závod se opakuje.'],
     ['auta', 'Raijin V10 už není startovní auto, v autosalonu stojí 200 000 Kč. Kdo ho už má, má ho dál a úpravy pro něj stojí stejně jako dřív.'],
