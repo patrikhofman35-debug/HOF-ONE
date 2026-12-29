@@ -1191,6 +1191,54 @@ function buildLattice(m,cf,bodyMesh,opt){
       off[i*3]=bx-px;off[i*3+1]=by-py;off[i*3+2]=bz-pz;offL.push(i)}}
   return{c,cs:[cx,cy,cz],off,offI:Int32Array.from(offL),N,nodes,nB,bA,bB,bRest,bFy,bBk,zoneNames,nodeZone,comps,skI,skW,G,glass:hasGlass,nodeGrid:gi,bridged}
 }
+// ---- podběhy (wheel arches) as colliders: the visible body around every tyre is sampled (as it is drawn: the skinned vertex = trilinear mix of 8 lattice nodes); the closest vertex in each sector of the arch
+// (24 angle bins over the upper 240° around the hub x 3 bins across the tread) becomes a collision point. The sim keeps the tyre out of these points, so a wheel cannot pass through its arch:
+// compression on a landing or a bump, a crushed fender, a bent corner - the tyre stops at the arch like on a hard bump stop.
+// The tyre is a cylinder of the visible tread width with a rounded shoulder (archR), not the wider contact cylinder of the ground collision, so the lip of a fender beside the tread is not a false contact.
+function archR(R,l,hw){const q=Math.abs(l)/hw;return q<.7?R:R-.06*R*((q-.7)/.3)**2}
+function archSample(cf,body,RP,nrm,skI,skW,tyW,WH,skn){const Wc=cf.wheels;if(!Wc||Wc.length<4)return null;const nS=body.nS,pidx=body.pidx,NA=24,NL=3,A0=-Math.PI/6,SPAN=4*Math.PI/3;
+  const K=[],IW=[],DP=[],O=[0];
+  for(let k=0;k<4;k++){const w=Wc[k],R=w.R,hw=Math.max(.05,(w.width>0?w.width:.6*R)*(tyW||1)/2),best=new Float64Array(NA*NL).fill(1e9),bs=new Int32Array(NA*NL).fill(-1),H=WH&&WH[k];
+    for(let s=0;s<nS;s++){const p=pidx[s];if(cf.nvBody!=null&&p>=cf.nvBody)continue;const x=RP[s*3],y=RP[s*3+1],z=RP[s*3+2];
+      const dz=z-w.cz;if(dz<-hw||dz>hw)continue;const dx=x-w.cx,dy=y-w.cy,gp=Math.sqrt(dx*dx+dy*dy)-archR(R,dz,hw);if(gp<.004||gp>.32)continue;   // (closer than 4 mm at rest = a remnant of the old tyre / a liner already touching: ignored)
+      if(H&&dx*dx+dy*dy<H.Rh*H.Rh&&H.s*z>H.zin&&(!(nrm[s*3+1]>.35||nrm[s*3+2]*H.s>.35)||(dx*dx+dy*dy<(R+.018)**2&&Math.abs(dz)<H.hw+.01)))continue;   // cut away by the wheel house (not drawn): no collider
+      let a=Math.atan2(dy,dx)-A0;if(a<0)a+=2*Math.PI;const ai=Math.floor(a/SPAN*NA);if(ai<0||ai>=NA)continue;
+      const b=ai*NL+Math.min(NL-1,Math.floor((dz+hw)/(2*hw)*NL));if(gp<best[b]){best[b]=gp;bs[b]=s}}
+    for(let b=0;b<NA*NL;b++)if(bs[b]>=0){const sl=bs[b],iw=[];for(let d=0;d<8;d++)iw.push(skI[sl*8+d],skW[sl*8+d]);K.push(k);IW.push(iw);DP.push(best[b])}
+    // the liner of the wheel house (radius Rh): the hard stop above the tyre
+    if(H&&skn){const az=Math.abs(w.cz),l0=Math.max(H.zin,az-hw*.9),l1=Math.min(H.zo,az+hw*.9),Ii=new Int32Array(8),Wi=new Float32Array(8),n=Math.max(8,Math.round((H.thR-H.thF)/.13));
+      if(l1>l0)for(let i=0;i<=n;i++){const th=H.thR+(H.thF-H.thR)*i/n,x=w.cx+H.Rh*Math.cos(th),y=w.cy+H.Rh*Math.sin(th);for(let q=0;q<3;q++){const l=l0+(l1-l0)*(q+.5)/3,z=H.s*l;skn(x,y,z,Ii,Wi,0);const iw=[];for(let d=0;d<8;d++)iw.push(Ii[d],Wi[d]);K.push(k);IW.push(iw);DP.push(H.Rh-archR(R,z-w.cz,hw))}}}
+    O.push(K.length)}
+  if(!K.length)return null;const n=K.length,I=new Int32Array(n*8),Wt=new Float32Array(n*8);
+  for(let j=0;j<n;j++)for(let d=0;d<8;d++){I[j*8+d]=IW[j][d*2];Wt[j*8+d]=IW[j][d*2+1]}
+  return{K:Int8Array.from(K),O,I,W:Wt,gap:Float32Array.from(DP),tyW:tyW||1}}
+// sim side: per wheel the deepest arch point is pushed out of the tyre. The wheel moves by its share (none while it stands on the ground) and the body by the rest.
+// A tight arch (a model whose tyre almost touches the liner) still leaves the suspension a minimum travel (S.arch.alj: the tyre may tuck that far under the liner / lip) - otherwise the car would ride on its arches.
+function archSetup(S,arch){const P0=S.P0,N=S.N,W=S.wheels;let M=0;for(let i=0;i<N;i++)M+=1/S.invM[i];
+  // minimum travel: every point may be approached until the tyre has risen tm from the design pose (a point at angle th above the hub comes closer by tm*sin(th)); a point already nearer than that lets the tyre tuck in by the difference (alj)
+  const K=arch.K,n=K.length,alj=new Float32Array(n),up=new Float32Array(4).fill(9),hwK=W.map(w=>Math.max(.05,(w.width||.6*w.R)*arch.tyW/2)),tm=Math.min(.045,(S.bump||.17)+.01);
+  for(let j=0;j<n;j++){const k=K[j],w=W[k];let x=0,y=0,z=0;for(let d=0;d<8;d++){const q=arch.W[j*8+d],n3=arch.I[j*8+d]*3;x+=q*P0[n3];y+=q*P0[n3+1];z+=q*P0[n3+2]}
+    const Re=archR(w.R,z-P0[w.i*3+2],hwK[k])+.004,dx=x-P0[w.i*3],dy=y-P0[w.i*3+1],dd=Math.hypot(dx,dy)||1e-6,sn=Math.max(0,dy/dd);alj[j]=Math.max(0,tm*sn-(dd-Re));
+    if(dy>0&&Math.abs(dx)<Re){const t=dy-Math.sqrt(Re*Re-dx*dx);if(t<up[k])up[k]=Math.max(0,t)}}   // (up: free vertical travel of each wheel, for tests)
+  S.arch=Object.assign({},arch,{M,iM:1/M,alj,up,tm,hw:Float32Array.from(hwK)})}
+function archCollide(S,h){const A=S.arch;if(!A)return;if(!A.vcap)A.vcap=14*h;const fix=!S.archOff,P=S.P,H=S.hub,f=H.f,u=H.u,r=H.r,I=A.I,Wt=A.W,O=A.O,W=S.wheels,invM=S.invM,N=S.N;let mx=0,mxX=0;   // (archOff: only measured - tests)
+  for(let k=0;k<4;k++){const w=W[k];if(w.gone||!w.hubOk)continue;const i3=w.i*3,hw=A.hw[k],rs=S.rad[w.i]/w.R,AL=A.alj;let bp=0,ba=0,bb=0;
+    for(let j=O[k];j<O[k+1];j++){let x=0,y=0,z=0;for(let d=0,o=j*8;d<8;d++,o++){const q=Wt[o];if(q===0)continue;const b=I[o]*3;x+=q*P[b];y+=q*P[b+1];z+=q*P[b+2]}
+      const dx=x-P[i3],dy=y-P[i3+1],dz=z-P[i3+2],lat=dx*r[0]+dy*r[1]+dz*r[2];if(lat>hw||lat<-hw)continue;
+      const a=dx*f[0]+dy*f[1]+dz*f[2],b=dx*u[0]+dy*u[1]+dz*u[2],d2=a*a+b*b,Re=archR(w.R,lat,hw)*rs+.004,Rc=Re-AL[j];if(d2>=Re*Re)continue;
+      const d=Math.sqrt(d2)||1e-6;if(Re-d>mx)mx=Re-d;const pen=Rc-d;if(pen>mxX)mxX=pen;if(pen>bp){bp=pen;ba=a/d;bb=b/d}}
+    if(!fix||bp<=5e-4)continue;const pen=Math.min(bp,.06);A.nHit=(A.nHit||0)+1;   // (under half a millimetre: a resting touch, nothing to do)   // (at most 6 cm per substep: a deeply crushed arch is pushed out over a few substeps instead of in one kick)
+    const nx=-(ba*f[0]+bb*u[0]),ny=-(ba*f[1]+bb*u[1]),nz=-(ba*f[2]+bb*u[2]);   // from the arch towards the hub, in the wheel plane
+    // The tyre and the body are pushed apart by their masses (an internal force: the car gets no push of its own - a body shoved forward by its arch, while the wheel stood still,
+    // would drive the car along). A wheel on the ground cannot move down: the vertical part then goes to the body alone (the body is lifted off a bottomed-out wheel).
+    // The body gives way as a whole (every hull node moves the same: no beam is strained, so a hard bump stop does not dent the car); a rotation is left to the springs of the other corners
+    // (a rigid rotation would push the opposite wheel into the ground in the same substep). The other wheels follow sideways / fore-aft only (their hub links), not up and down (their springs).
+    const iw=invM[w.i],fw=iw/(iw+A.iM),fh=1-fw,kv=Math.min(1,A.vcap/pen),kp=1-kv,Po=S.Po,cx=pen*nx,cy=pen*ny,cz=pen*nz,gd=w.contact?1:0;   // kv: share that becomes a velocity change (the approach of one substep, max vcap); the rest moves P and Po together = no kick
+    const dwx=cx*fw,dwy=gd?0:cy*fw,dwz=cz*fw;P[i3]+=dwx;P[i3+1]+=dwy;P[i3+2]+=dwz;if(kp>0){Po[i3]+=dwx*kp;Po[i3+1]+=dwy*kp;Po[i3+2]+=dwz*kp}
+    const ex=-cx*fh,ey=-(gd?cy:cy*fh),ez=-cz*fh,vu=ex*u[0]+ey*u[1]+ez*u[2],hx=ex-vu*u[0],hy=ey-vu*u[1],hz=ez-vu*u[2];
+    for(let i=0;i<N;i++){const q=i*3;P[q]+=ex;P[q+1]+=ey;P[q+2]+=ez;if(kp>0){Po[q]+=ex*kp;Po[q+1]+=ey*kp;Po[q+2]+=ez*kp}}
+    for(let m=0;m<4;m++){if(m===k||W[m].gone)continue;const q=W[m].i*3;P[q]+=hx;P[q+1]+=hy;P[q+2]+=hz;if(kp>0){Po[q]+=hx*kp;Po[q+1]+=hy*kp;Po[q+2]+=hz*kp}}}
+  S.archPen=mx;S.archPenX=mxX}
 function classify(x,y,z,G){
   const sd=z<0?' L':' P',az=Math.abs(z)/(G.W/2),df=G.L-x,lowY=y<G.belt-.05;
   if(df<G.fb)return y<G.belt*.62?'Přední nárazník'+sd:(az>.55?'Světlomet'+sd:'Maska chladiče');
@@ -1266,6 +1314,7 @@ function createSim(veh,cf,opt){
    const tgt=opt.roll!=null?opt.roll:Math.max(1,Math.min(9,.6+38*(opt.sag||.1))),hr=.1,arm=Math.max(.12,gy-hr);   // (roll axis ~10 cm above the road)
    const Kneed=Ms*GRAV*arm*(1+57.2958/tgt)*(opt.rollK||1),dK=Math.max(0,Kneed-.85*(Ksp[0]+Ksp[1])),bias=opt.arbBias!=null?opt.arbBias:.5+.8*(S.fF-.5);   // (the lattice delivers ~85% of the spring roll stiffness and ~75% of the bar's)
    S.arb=[opt.arbF!=null?opt.arbF:dK*bias/(1.125*Math.max(Ksp[0],1)),opt.arbR!=null?opt.arbR:dK*(1-bias)/(1.125*Math.max(Ksp[1],1))];S.rollInfo={tgt,arm,Kneed,Ksp,Ms,gy,hr}}
+  // wheel arches: collision points + the nodes that carry the reaction (the suspension mounts of each wheel)
   S.nSp=sa.length;S.qux=new Float32Array(S.nSp);S.quy=new Float32Array(S.nSp);S.quz=new Float32Array(S.nSp);S.su=Float32Array.from(su);S.sk0=S.sk.slice();S.sc0=S.sc.slice();S.sr0=S.sr.slice();S.tune={spring:1,damp:1};
   // ride height (workshop slider): ground clearance of the lowest hull node at the design pose, the allowed range (cm, from the car's preset, lowering is capped by the clearance) and a per-spring bump-travel reduction used when lowered
   {let gY=0;S.wheels.forEach(w=>{gY+=S.P0[w.i*3+1]-w.R});gY/=4;let ym=1e9;for(let i=0;i<N;i++){const y=S.P0[i*3+1]-S.rad[i];if(y<ym)ym=y}S.clr0=Math.max(.03,ym-gY);const rr=opt.rh;S.rhLim=rr?[Math.max(rr[0]/100,-(S.clr0-.05)),rr[1]/100]:null;S.bmpAdd=new Float32Array(S.nSp);S.tuy=new Float32Array(S.nSp);S.tl=new Float32Array(S.nSp);S.rh=0;
@@ -1491,7 +1540,7 @@ if(r>0)WD.dig(P[i*3],P[i*3+2],r*h*lf/(S.opt.mudK||1));if(WD.track_&&md>.15&&Math
       V[i3]+=h*F[i3]*im;V[i3+1]+=h*(F[i3+1]*im+gA);V[i3+2]+=h*F[i3+2]*im;
       S.Po[i3]=P[i3];S.Po[i3+1]=P[i3+1];S.Po[i3+2]=P[i3+2];
       P[i3]+=h*V[i3];P[i3+1]+=h*V[i3+1];P[i3+2]+=h*V[i3+2]}
-    solveBeams(S,h);collide(S,h);
+    solveBeams(S,h);collide(S,h);archCollide(S,h);
     for(let i=0;i<S.n*3;i++)V[i]=(P[i]-S.Po[i])/h;
     if(S.hitT>0){S.hitT-=h;if(S.crashDamp){const d=1-S.crashDamp*h;for(let i=0;i<S.n*3;i++)V[i]*=d}}
       }
@@ -1824,15 +1873,17 @@ function mBasis(p0,p1,o){let dx=p1[0]-p0[0],dy=p1[1]-p0[1],dz=p1[2]-p0[2];const 
   let ux=dy*rz-dz*ry,uy=dz*rx-dx*rz,uz=dx*ry-dy*rx;const ul=Math.hypot(ux,uy,uz)||1;ux/=ul;uy/=ul;uz/=ul;
   const vx=dy*uz-dz*uy,vy=dz*ux-dx*uz,vz=dx*uy-dy*ux;o=o||{};o.d=[dx,dy,dz];o.u=[ux,uy,uz];o.v=[vx,vy,vz];o.l=l;return o}
 // ---- skinner: trilinear weights of an arbitrary point in the lattice (same scheme as the body vertices) ----
-function mkSkinner(lat){const c=lat.c,cs=lat.cs||[c,c,c],cx=cs[0],cy=cs[1],cz=cs[2],N=lat.N,nd=lat.nodes,gi=lat.nodeGrid,mnx=nd[0]-gi[0]*cx,mny=nd[1]-gi[1]*cy,mnz=nd[2]-gi[2]*cz;let ni=0,nj=0,nk=0;
+function mkSkinner(lat,ext){   // ext: a point outside the lattice is extrapolated from the nearest full cell (up to a cell beyond it) instead of being pulled onto its boundary
+  const c=lat.c,cs=lat.cs||[c,c,c],cx=cs[0],cy=cs[1],cz=cs[2],N=lat.N,nd=lat.nodes,gi=lat.nodeGrid,mnx=nd[0]-gi[0]*cx,mny=nd[1]-gi[1]*cy,mnz=nd[2]-gi[2]*cz;let ni=0,nj=0,nk=0;
   for(let i=0;i<N;i++){if(gi[i*3]>ni)ni=gi[i*3];if(gi[i*3+1]>nj)nj=gi[i*3+1];if(gi[i*3+2]>nk)nk=gi[i*3+2]}
   const NJ=nj+1,NK=nk+1,id=new Int32Array((ni+1)*NJ*NK).fill(-1),at=(a,b,d)=>(a*NJ+b)*NK+d;for(let i=0;i<N;i++)id[at(gi[i*3],gi[i*3+1],gi[i*3+2])]=i;
   const full=(a,b,d)=>{if(a<0||b<0||d<0||a>=ni||b>=nj||d>=nk)return false;for(let k=0;k<8;k++)if(id[at(a+(k&1),b+((k>>1)&1),d+((k>>2)&1))]<0)return false;return true};
   return function(x,y,z,I,W,o){let a=Math.min(ni-1,Math.max(0,Math.floor((x-mnx)/cx))),b=Math.min(nj-1,Math.max(0,Math.floor((y-mny)/cy))),d=Math.min(nk-1,Math.max(0,Math.floor((z-mnz)/cz)));
     if(!full(a,b,d)){let bd=1e9,bq=null;for(let r=1;r<=4&&!bq;r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++)for(let k=-r;k<=r;k++){const a2=a+i,b2=b+j,d2=d+k;if(!full(a2,b2,d2))continue;const dd=i*i+j*j*1.5+k*k;if(dd<bd){bd=dd;bq=[a2,b2,d2]}}
-      if(!bq){bq=[0,0,0];let bn=1e9;for(let i=0;i<N;i++){const dd=(nd[i*3]-x)**2+(nd[i*3+1]-y)**2+(nd[i*3+2]-z)**2;if(dd<bn){bn=dd}}}
+      if(!bq){if(ext){let bn=1e9,bi=0;for(let i=0;i<N;i++){const dd=(nd[i*3]-x)**2+(nd[i*3+1]-y)**2+(nd[i*3+2]-z)**2;if(dd<bn){bn=dd;bi=i}}for(let k=0;k<8;k++){I[o+k]=bi;W[o+k]=k?0:1}return}   // (no full cell near: rides on the nearest node)
+        bq=[0,0,0];let bn=1e9;for(let i=0;i<N;i++){const dd=(nd[i*3]-x)**2+(nd[i*3+1]-y)**2+(nd[i*3+2]-z)**2;if(dd<bn){bn=dd}}}
       a=bq[0];b=bq[1];d=bq[2]}
-    const tx=Math.min(1,Math.max(0,(x-mnx)/cx-a)),ty=Math.min(1,Math.max(0,(y-mny)/cy-b)),tz=Math.min(1,Math.max(0,(z-mnz)/cz-d));
+    const lo=ext?-1:0,hi=ext?2:1,tx=Math.min(hi,Math.max(lo,(x-mnx)/cx-a)),ty=Math.min(hi,Math.max(lo,(y-mny)/cy-b)),tz=Math.min(hi,Math.max(lo,(z-mnz)/cz-d));
     for(let k=0;k<8;k++){const ox=k&1,oy=(k>>1)&1,oz=(k>>2)&1;I[o+k]=Math.max(0,id[at(a+ox,b+oy,d+oz)]);W[o+k]=(ox?tx:1-tx)*(oy?ty:1-ty)*(oz?tz:1-tz)}}}
 // highest body surface above (x0..x1, |z|<zh): the engine has to fit under the bonnet
 function mechTop(cf,body,x0,x1,zh,fallback){const P=cf.P,pi=body.pidx;let top=-1;for(let s=0;s<body.nS;s++){const p=pi[s];if(cf.nvBody!=null&&p>=cf.nvBody)continue;const x=P[p*3];if(x<x0||x>x1)continue;if(Math.abs(P[p*3+2])>zh)continue;if(P[p*3+1]>top)top=P[p*3+1]}return top>0?top:fallback}
@@ -1932,6 +1983,10 @@ function mLayAxle(X,f,ds){const A=X.A,d0=ds[0],d1=ds[1],K=d0.K,cx=d0.cx,cy=d0.cy
   return o}
 // ---- static drawing (everything here is skinned to the lattice, so it is pushed, bent and crushed together with the car) ----
 function mechStatic(B,X){const G=X.G,C=MCOL,yb=X.yb,L=X.L,E=X.E;
+  if(!X.own){if(X.prop){const a=X.prop[0],b=X.prop[1];B.tb(a,b,.032,8,C.mgr,3);B.ob(a,[1,0,0],[0,1,0],[0,0,1],.04,.045,.045,C.gry,3);B.ob(b,[1,0,0],[0,1,0],[0,0,1],.04,.045,.045,C.gry,3);B.tb(mL(a,b,.5),mV(mL(a,b,.5),[.03,0,0]),.045,10,C.gry,3)}
+    if(X.prop2){const a=X.prop2[0],b=X.prop2[1];B.tb(a,b,.026,8,C.mgr,3);B.ob(a,[1,0,0],[0,1,0],[0,0,1],.035,.04,.04,C.gry,3);B.ob(b,[1,0,0],[0,1,0],[0,0,1],.035,.04,.04,C.gry,3)}
+    for(const d of X.diffs){B.tb([d.x,d.y,-.13],[d.x,d.y,.13],.085,12,C.gry,4);B.ob([d.x+.02,d.y,0],[1,0,0],[0,1,0],[0,0,1],.1,.1,.1,C.mgr,4);B.tb([d.x+(d.fr?-.1:.1),d.y,0],[d.x+(d.fr?-.16:.16),d.y,0],.045,10,C.gry,4)}}
+  B.nVisI=B.i.length;   // up to here: always visible
   mEng(B,X,E);
   {const x=X.xRad,yc=X.yRad,hw=Math.min(.34,.2*G.W);B.bx(x-.035,yc-.2,-hw,x+.035,yc+.2,hw,C.mgr,5);B.bx(x-.04,yc-.2,-hw,x-.03,yc+.2,hw,C.alu,5);B.tb([x-.07,yc,0],[x-.12,yc,0],Math.min(.17,hw*.55),12,C.dgr,5)}
   if(X.own)return;
@@ -1948,9 +2003,6 @@ function mechStatic(B,X){const G=X.G,C=MCOL,yb=X.yb,L=X.L,E=X.E;
     const pts=[[X.xColl,E.yb+.2*E.hy,s*Math.min(.3,E.wz*.42)],[X.xColl-.15,y,zc],[Math.max(xm1,xm0+.1),y,zc]];
     for(let i=0;i<pts.length-1;i++)B.tb(pts[i],pts[i+1],.032,6,C.rst,8);
     B.tb(pts[2],[xm0,y,zc],.085,10,C.alu,8);B.tb([xm0,y,zc],[Math.max(.04,q[0]),Math.max(.16,q[1]),q[2]],.032,6,C.chr,8)}
-  if(X.prop){const a=X.prop[0],b=X.prop[1];B.tb(a,b,.032,6,C.mgr,3);B.ob(a,[1,0,0],[0,1,0],[0,0,1],.04,.045,.045,C.gry,3);B.ob(b,[1,0,0],[0,1,0],[0,0,1],.04,.045,.045,C.gry,3)}
-  if(X.prop2){B.tb(X.prop2[0],X.prop2[1],.026,6,C.mgr,3)}
-  for(const d of X.diffs){B.tb([d.x,d.y,-.13],[d.x,d.y,.13],.085,10,C.gry,4);B.ob([d.x+.02,d.y,0],[1,0,0],[0,1,0],[0,0,1],.1,.1,.1,C.mgr,4)}
 }
 // ---- moving parts: every pass emits exactly the same primitives (only positions change), so the index buffer is built once ----
 function mechDyn(M,st){const B=M.D,X=M.X,av=M.av,C=MCOL,H=st.H,sp=M.sprC,dm=M.dmpC,A=i=>[av[i*3],av[i*3+1],av[i*3+2]],hub=k=>[H[k*3],H[k*3+1],H[k*3+2]],z0=[0,0,0];
@@ -2006,7 +2058,7 @@ function mechBuild(r,cfg,own){const lat=r.lat,cf=r.cf,X=mechLayout(cf,lat,r.body
   D.freeze(pos.subarray(nsv*3));M.pos=pos;M.col=col;M.c0=Float32Array.from(col.subarray(0,nsv*3));M.idx=idx;M.nTri=idx.length/3;M.tot=tot;
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage));geo.setAttribute('color',new THREE.BufferAttribute(col,3).setUsage(THREE.DynamicDrawUsage));geo.setIndex(new THREE.BufferAttribute(idx,1));
   const mat=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.55,metalness:.55,side:THREE.DoubleSide}),matS=mat.clone();matS.visible=!!XRAY; // group 0 = engine, frame, exhaust ... (only in X-ray), group 1 = moving suspension parts (always visible in the wheel arches)
-  geo.addGroup(0,SB.i.length,0);geo.addGroup(SB.i.length,D.i.length,1);const mesh=new THREE.Mesh(geo,[matS,mat]);M.matS=matS;mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.castShadow=false;mesh.receiveShadow=false;M.mesh=mesh;M.geo=geo;M.mat=mat;return M}
+  const nVi=SB.nVisI||0;if(nVi)geo.addGroup(0,nVi,1);geo.addGroup(nVi,SB.i.length-nVi,0);geo.addGroup(SB.i.length,D.i.length,1);const mesh=new THREE.Mesh(geo,[matS,mat]);M.matS=matS;mesh.frustumCulled=false;mesh.matrixAutoUpdate=false;mesh.castShadow=false;mesh.receiveShadow=false;M.mesh=mesh;M.geo=geo;M.mat=mat;return M}
 // static vertices + anchors follow the deformed lattice
 function mechSkinNow(r){const M=r.mech;if(!M)return;const loc=r.sk.loc,I=M.I,W=M.W,pos=M.pos,jit=M.jit,n=M.nsv;
   for(let v=0;v<n;v++){let x=0,y=0,z=0;for(let d=0,o=v*8;d<8;d++,o++){const w=W[o];if(w===0)continue;const q=I[o]*3;x+=w*loc[q];y+=w*loc[q+1];z+=w*loc[q+2]}pos[v*3]=x+jit[v*3];pos[v*3+1]=y+jit[v*3+1];pos[v*3+2]=z+jit[v*3+2]}
@@ -2025,6 +2077,107 @@ function mechPose(r,al){const M=r.mech;if(!M)return;const a=r.p0,b=r.p1;if(!a||!
   for(let k=0;k<4;k++){const w=S.wheels[k];st.sus[k]=w.sus||0;st.ok[k]=w.hubOk===0?0:1;st.pw[k]=S.PW?S.PW[k]:1}
   mechDyn(M,st);M.mesh.matrix.copy(r.mesh.matrix);M.mesh.matrixWorldNeedsUpdate=true;M.geo.attributes.position.needsUpdate=true}
 function mechSync(r){if(!r.mech)return;mechColors(r,true)}
+// ---- spodek vozu: podběhy + tunel pohonu (underbody). The closed underside of a scanned body runs straight through the tyres and hides the drivetrain. Wheel houses and a tunnel for the
+// prop shaft / diffs / half-shafts are cut into it (fragment discard in the body shader, tested on the rest-pose position of each vertex = the cut stays in place on a bent car) and closed by dark
+// liners skinned to the lattice like the body. The prop shaft, diffs, half-shafts and the suspension of the mechanics model are seen from below; the rest of the underside stays closed.
+// Wheel house k: cylinder round the axle (radius Rh = tyre + suspension travel), from the inner wall |z| = zin outwards; inside it only faces pointing up or out of the side are kept (fender skin).
+function ubBuild(ren,cfg){const cf=ren.cf,body=ren.body,lat=ren.lat,S=ren.sim,Wc=cf.wheels;if(!Wc||Wc.length<4||cfg.ub===false||!body||!body.index)return null;
+  const nS=body.nS,I0=lat.skI,W0=lat.skW,nd=lat.nodes,nrm=body.nrm,skn=mkSkinner(lat,true),tyW=cfg.tyreW||1;
+  // rest positions as they are drawn (skinned)
+  const RP=new Float32Array(nS*3);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,y0=1e9,y1=-1e9;
+  for(let s=0;s<nS;s++){let x=0,y=0,z=0;for(let d=0,o=s*8;d<8;d++,o++){const q=W0[o];if(q===0)continue;const n3=I0[o]*3;x+=q*nd[n3];y+=q*nd[n3+1];z+=q*nd[n3+2]}RP[s*3]=x;RP[s*3+1]=y;RP[s*3+2]=z;
+    if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z;if(y<y0)y0=y;if(y>y1)y1=y}
+  // underside height map (lowest body surface over each 2 cm cell)
+  // (only faces seen from below count - a single-sided face looking up is invisible from under the car; cover = any face above the cell: the top-view silhouette)
+  const cs=.02,gx=Math.ceil((x1-x0)/cs)+2,gz=Math.ceil((z1-z0)/cs)+2,FL=new Float32Array(gx*gz).fill(1e9),CV=new Uint8Array(gx*gz),ix=body.index,ds2=!!cfg.ds;
+  for(let t=0;t<ix.length;t+=3){const a=ix[t]*3,b=ix[t+1]*3,c=ix[t+2]*3,ax=RP[a],ay=RP[a+1],az=RP[a+2],bx=RP[b],by=RP[b+1],bz=RP[b+2],cx=RP[c],cy=RP[c+1],cz=RP[c+2],dn=ds2||((bz-az)*(cx-ax)-(bx-ax)*(cz-az))<0;
+    const dd=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(dd)<1e-12)continue;
+    const i0=Math.max(0,Math.ceil((Math.min(ax,bx,cx)-x0)/cs)),i1=Math.min(gx-1,Math.floor((Math.max(ax,bx,cx)-x0)/cs)),j0=Math.max(0,Math.ceil((Math.min(az,bz,cz)-z0)/cs)),j1=Math.min(gz-1,Math.floor((Math.max(az,bz,cz)-z0)/cs));
+    for(let i=i0;i<=i1;i++){const px=x0+i*cs;for(let j=j0;j<=j1;j++){const pz=z0+j*cs,l1=((bz-cz)*(px-cx)+(cx-bx)*(pz-cz))/dd,l2=((cz-az)*(px-cx)+(ax-cx)*(pz-cz))/dd,l3=1-l1-l2;if(l1<-1e-6||l2<-1e-6||l3<-1e-6)continue;
+      const k=i*gz+j;CV[k]=1;if(!dn)continue;const y=l1*ay+l2*by+l3*cy;if(y<FL[k])FL[k]=y}}}
+  const yOpen=y0+.4*(y1-y0);   // a lowest surface higher than this = the underside is open there (you would look up into the shell)
+  const flAt=(x,z)=>{const i=Math.round((x-x0)/cs),j=Math.round((z-z0)/cs);let m=1e9;for(let r=0;r<=2&&m>1e8;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){const ii=i+a,jj=j+b;if(ii<0||jj<0||ii>=gx||jj>=gz)continue;const v=FL[ii*gz+jj];if(v<m)m=v}return m>1e8?NaN:m};
+  // wheel houses
+  const M=ren.mech;let X=M&&M.X&&!M.X.own?M.X:null,lite=null;
+  if(!M&&cfg.ubLite!==false){try{X=mechLayout(cf,lat,body,cfg,false);lite=new MB()}catch(e){X=null}}   // a car without the mechanics model (other players, show cars): a static drivetrain of its own, drawn below
+  const trav=Math.max(.065,Math.min(.13,.6*(S.bump||.12))),WH=[];
+  for(let k=0;k<4;k++){const w=Wc[k],sd=Math.sign(w.cz)||(k&1?1:-1),R=w.R,hw=Math.max(.05,(w.width>0?w.width:.6*R)*tyW/2),Rh=R+trav,az=Math.abs(w.cz);
+    let zin=az-hw-.03;if(X)zin=Math.min(zin,X.rz-.03);zin=Math.max(.16,zin);   // (with the mechanics the house reaches in past the inner pivots of the arms: they are seen from below)
+    let zo=-1;for(let s=0;s<nS;s++){if(nrm[s*3+2]*sd<.5)continue;const x=RP[s*3],y=RP[s*3+1];if(Math.abs(x-w.cx)>Rh*.9||y<w.cy||y>w.cy+Rh+.1)continue;const l=RP[s*3+2]*sd;if(l>zo)zo=l}
+    zo=zo<0?az+hw:Math.max(az,Math.min(az+hw+.15,zo-.006));   // outer edge of the liner: just inside the fender skin
+    const ys=xx=>{let m=1e9;for(let q=0;q<5;q++){const f=flAt(xx,sd*(zin+(zo-zin)*q/4));if(f<m)m=f}return m>1e8?w.cy-.6*R:m},yF=ys(w.cx+Rh*.96),yR=ys(w.cx-Rh*.96);
+    const thF=Math.asin(Math.max(-.97,Math.min(.97,(yF-.015-w.cy)/Rh))),thR=Math.PI-Math.asin(Math.max(-.97,Math.min(.97,(yR-.015-w.cy)/Rh)));
+    WH.push({k,s:sd,cx:w.cx,cy:w.cy,cz:w.cz,R,hw,Rh,zin,zo,thF,thR})}
+  // drivetrain tunnel: prop shaft(s), diff pockets, half-shaft channels, live-axle channels (boxes with a sloped roof y = ra..rb along x)
+  const BX=[],box=(xa,xb,za,zb,ya,yb)=>{if(xb<xa){let t=xa;xa=xb;xb=t;t=ya;ya=yb;yb=t}BX.push({x0:xa,x1:xb,z0:Math.min(za,zb),z1:Math.max(za,zb),ra:ya,rb:yb})},an=i=>[X.an[i*3],X.an[i*3+1],X.an[i*3+2]];
+  if(X){for(const pr of[X.prop,X.prop2])if(pr){const a=pr[0],b=pr[1],zc=(a[2]+b[2])/2;box(a[0]-.03,b[0]+.03,zc-.115,zc+.115,a[1]+.075,b[1]+.075)}
+    for(const d of X.diffs)box(d.x-.17,d.x+.17,-.21,.21,d.y+.15,d.y+.15);
+    for(const d of X.wh)if(d.dO!=null){const p=an(d.dO),H=WH[d.k],r0=Math.max(p[1]+.06,d.cy+trav*.8+.03);box(Math.min(p[0],d.cx)-.09,Math.max(p[0],d.cx)+.09,d.s*Math.max(.08,Math.abs(p[2])-.06),d.s*(H.zin+.03),r0,r0)}
+    for(const o of X.ax)if(!o.arb){const d0=o.ds[0],r0=d0.cy+trav+.14,zz=Math.max(WH[d0.k].zin,WH[o.ds[1].k].zin)+.03;box(d0.cx-.17,d0.cx+.17,-zz,zz,r0,r0);
+      if(o.prop!=null){const p=an(o.prop);box(p[0],d0.cx,-.115,.115,p[1]+.08,r0)}}}
+  const roof=(b,x)=>b.ra+(b.rb-b.ra)*(x-b.x0)/((b.x1-b.x0)||1);
+  const inBox=(x,y,z,skip)=>{for(const b of BX){if(b===skip)continue;if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y<roof(b,x))return b}return null};
+  const inHouse=(x,y,z)=>{for(const H of WH)if(H.s*z>H.zin&&(x-H.cx)**2+(y-H.cy)**2<H.Rh*H.Rh)return true;return false};
+  // ---- liner geometry ----
+  const VP=[],IX=[],V=(x,y,z)=>{VP.push(x,y,z);return VP.length/3-1},poly=pp=>{if(pp.length<3)return;const b=V(pp[0][0],pp[0][1],pp[0][2]);let pr=V(pp[1][0],pp[1][1],pp[1][2]);for(let i=2;i<pp.length;i++){const c=V(pp[i][0],pp[i][1],pp[i][2]);IX.push(b,pr,c);pr=c}};
+  const clipC=(pg,E)=>{let out=pg;for(const e of E){const inp=out;out=[];if(!inp.length)break;for(let i=0;i<inp.length;i++){const P0=inp[i],P1=inp[(i+1)%inp.length],d0=e(P0),d1=e(P1);if(d0>=0)out.push(P0);if((d0>=0)!==(d1>=0)){const t=d0/(d0-d1);out.push([P0[0]+(P1[0]-P0[0])*t,P0[1]+(P1[1]-P0[1])*t])}}}return out};
+  for(const H of WH){const n=Math.max(10,Math.ceil((H.thR-H.thF)/.1)),zi=H.s*H.zin,zo=H.s*H.zo,arc=[];
+    for(let i=0;i<=n;i++){const th=H.thR+(H.thF-H.thR)*i/n;arc.push([H.cx+H.Rh*Math.cos(th),H.cy+H.Rh*Math.sin(th)])}
+    // outer edge of the liner follows the side skin round the arch (a bumper corner curves inwards: the liner must not stick out of it)
+    const sk=[];for(let s2=0;s2<nS;s2++){if(nrm[s2*3+2]*H.s<.4)continue;const x=RP[s2*3],y=RP[s2*3+1],l=RP[s2*3+2]*H.s;if(Math.abs(x-H.cx)>H.Rh+.1||Math.abs(y-H.cy)>H.Rh+.1||l<Math.abs(H.cz)-.1)continue;sk.push(x,y,l)}
+    const zoA=arc.map(a=>{let m=-1;for(let q=0;q<sk.length;q+=3){const dx=sk[q]-a[0],dy=sk[q+1]-a[1];if(dx*dx+dy*dy<.0049&&sk[q+2]>m)m=sk[q+2]}return m});
+    for(let i=0;i<zoA.length;i++){let m=zoA[i];if(m<0){let a=-1;for(let r=1;r<zoA.length&&a<0;r++){const u=zoA[i-r],v=zoA[i+r];if(u>=0||v>=0)a=Math.min(u>=0?u:9,v>=0?v:9)}m=a<0?H.zo:a}zoA[i]=H.s*Math.max(H.zin+.02,Math.min(H.zo,m-.008))}
+    for(let i=0;i<n;i++){const a=arc[i],b=arc[i+1],p=V(a[0],a[1],zi),q=V(b[0],b[1],zi),r=V(b[0],b[1],zoA[i+1]),t=V(a[0],a[1],zoA[i]);IX.push(p,q,r,p,r,t)}
+    // inner wall: the circular segment under the arc, in 2.5 cm cells (cells inside a drivetrain channel are left open)
+    const E=[];for(let i=0;i<arc.length;i++){const a=arc[i],b=arc[(i+1)%arc.length];E.push(P=>(b[0]-a[0])*(P[1]-a[1])-(b[1]-a[1])*(P[0]-a[0]))}
+    const sg=Math.sign(E[0]([H.cx,H.cy-H.Rh*2]))||1;   // orientation: the arc runs rear -> over the top -> front, the inside is below it
+    const E2=E.map(e=>P=>-sg*e(P)),c2=.025,ya=Math.min(arc[0][1],arc[n][1]);
+    for(let x=H.cx-H.Rh;x<H.cx+H.Rh;x+=c2)for(let y=ya;y<H.cy+H.Rh;y+=c2){if(inBox(x+c2/2,y+c2/2,zi+H.s*.005))continue;const pg=clipC([[x,y],[x+c2,y],[x+c2,y+c2],[x,y+c2]],E2);if(pg.length>=3)poly(pg.map(q=>[q[0],q[1],zi]))}}
+  for(const b of BX){const st=.03,nx=Math.max(1,Math.ceil((b.x1-b.x0)/st)),nz=Math.max(1,Math.ceil((b.z1-b.z0)/st));
+    for(let i=0;i<nx;i++){const xa=b.x0+(b.x1-b.x0)*i/nx,xb=b.x0+(b.x1-b.x0)*(i+1)/nx,xm=(xa+xb)/2;for(let j=0;j<nz;j++){const za=b.z0+(b.z1-b.z0)*j/nz,zb=b.z0+(b.z1-b.z0)*(j+1)/nz,zm=(za+zb)/2,rm=roof(b,xm),f=flAt(xm,zm);
+      if(!(f<rm-.01))continue;if(inBox(xm,rm+1e-4,zm,b)||inHouse(xm,rm,zm))continue;poly([[xa,roof(b,xa),za],[xb,roof(b,xb),za],[xb,roof(b,xb),zb],[xa,roof(b,xa),zb]])}}
+    const wall=(pa,pb)=>{const L=Math.hypot(pb[0]-pa[0],pb[1]-pa[1]),n=Math.max(1,Math.ceil(L/st));for(let i=0;i<n;i++){const xa=pa[0]+(pb[0]-pa[0])*i/n,za=pa[1]+(pb[1]-pa[1])*i/n,xb=pa[0]+(pb[0]-pa[0])*(i+1)/n,zb=pa[1]+(pb[1]-pa[1])*(i+1)/n,xm=(xa+xb)/2,zm=(za+zb)/2;
+        const fa=flAt(xa,za),fb=flAt(xb,zb);if(!(fa===fa)||!(fb===fb))continue;let ba=fa-.004,bb=fb-.004;const ta=roof(b,xa),tb=roof(b,xb),tm=(ta+tb)/2;
+        const o=inBox(xm,(Math.max(ba,bb)+tm)/2,zm,b);if(o){const r2=roof(o,xm);if(r2>=tm-.002)continue;ba=bb=r2}   // inside a neighbouring box: only the step above its roof
+        if(inHouse(xm,(ba+tm)/2,zm))continue;if(ba>=ta-.005&&bb>=tb-.005)continue;poly([[xa,ba,za],[xb,bb,zb],[xb,tb,zb],[xa,ta,za]])}};
+    wall([b.x0,b.z0],[b.x1,b.z0]);wall([b.x1,b.z1],[b.x0,b.z1]);wall([b.x1,b.z0],[b.x1,b.z1]);wall([b.x0,b.z1],[b.x0,b.z0])}
+  // undertray: where a scanned body is open from below (you would look up into the shell or at the sky), a dark tray closes it; its height is filled in from the closed underside around
+  {const T=new Float32Array(gx*gz),op=new Uint8Array(gx*gz);let nOp=0;for(let k=0;k<gx*gz;k++){const f=FL[k];if(CV[k]&&!(f<=yOpen)){op[k]=1;nOp++;T[k]=yOpen}else T[k]=f<1e8?f:NaN}
+    if(nOp){for(let it=0;it<160;it++)for(let i=1;i<gx-1;i++)for(let j=1;j<gz-1;j++){const k=i*gz+j;if(!op[k])continue;let sm=0,n=0;for(const q of[k-gz,k+gz,k-1,k+1]){const v=T[q];if(v===v){sm+=v;n++}}if(n)T[k]=Math.min(yOpen,sm/n)}
+      const st=2;for(let i=0;i+st<gx;i+=st)for(let j=0;j+st<gz;j+=st){let any=0;for(let a=0;a<st;a++)for(let b=0;b<st;b++)if(op[(i+a)*gz+j+b])any=1;if(!any)continue;
+        const xa=x0+i*cs,xb=xa+st*cs,za=z0+j*cs,zb=za+st*cs,xm=(xa+xb)/2,zm=(za+zb)/2,hc=k2=>{const v=T[Math.min(gx-1,k2)];return v===v?v:yOpen},h00=hc(i*gz+j),h10=hc((i+st)*gz+j),h11=hc((i+st)*gz+j+st),h01=hc(i*gz+j+st),hm=(h00+h10+h11+h01)/4;
+        if(inBox(xm,hm+.005,zm)||inHouse(xm,hm,zm))continue;poly([[xa,h00-.003,za],[xb,h10-.003,za],[xb,h11-.003,zb],[xa,h01-.003,zb]])}}}
+  if(lite&&X){const B=lite,C=MCOL,a3=i=>[X.an[i*3],X.an[i*3+1],X.an[i*3+2]];   // static: prop shaft(s), diffs, half-shafts, lower arms, live axles - at the rest pose
+    if(X.prop){const a=X.prop[0],b=X.prop[1];B.tb(a,b,.032,8,C.mgr,3);B.ob(a,[1,0,0],[0,1,0],[0,0,1],.04,.045,.045,C.gry,3);B.ob(b,[1,0,0],[0,1,0],[0,0,1],.04,.045,.045,C.gry,3)}
+    if(X.prop2){const a=X.prop2[0],b=X.prop2[1];B.tb(a,b,.026,8,C.mgr,3)}
+    for(const d of X.diffs){B.tb([d.x,d.y,-.13],[d.x,d.y,.13],.085,12,C.gry,4);B.ob([d.x+.02,d.y,0],[1,0,0],[0,1,0],[0,0,1],.1,.1,.1,C.mgr,4)}
+    for(const d of X.wh){const s2=d.s,hub=[d.cx,d.cy,d.cz];if(d.lF!=null){const bj=mV(hub,d.bjl||[0,-.18,-s2*.04]);B.tb(a3(d.lF),bj,.018,6,C.blk,11);B.tb(a3(d.lR),bj,.018,6,C.blk,11);B.tb(bj,mV(hub,[0,.1,-s2*.06]),.024,6,C.mgr,12)}
+      B.tb(mV(hub,[0,0,-s2*.15]),hub,.045,8,C.gry,12);if(d.dO!=null){const dO=a3(d.dO),in0=mV(hub,[0,0,-s2*.09]);B.tb(dO,mL(dO,in0,.2),.034,8,C.blk,17,.022);B.tb(mL(dO,in0,.2),mL(dO,in0,.8),.016,6,C.chr,17);B.tb(mL(dO,in0,.8),in0,.022,8,C.blk,17,.036)}}
+    for(const o of X.ax)if(!o.arb){const[dl,dr]=o.ds,e0=[dl.cx,dl.cy,dl.cz+.11],e1=[dr.cx,dr.cy,dr.cz-.11],pc=mL(e0,e1,.5);B.tb(e0,e1,.042,8,C.gry,16);B.ob([pc[0]+(o.f?-.05:.05),pc[1],pc[2]],[1,0,0],[0,1,0],[0,0,1],.12,.115,.095,C.mgr,16);if(o.prop!=null)B.tb(a3(o.prop),[pc[0]+(o.f?-.2:.2),pc[1],pc[2]],.032,6,C.mgr,3)}}
+  const nL=VP.length/3,nP=lite?lite.n:0,nv=nL+nP,pos=new Float32Array(nv*3),col=new Float32Array(nv*3);pos.set(VP);for(let v=0;v<nL;v++){col[v*3]=col[v*3+1]=col[v*3+2]=1}
+  if(nP){pos.set(lite.p,nL*3);col.set(lite.c,nL*3);for(const q of lite.i)IX.push(q+nL)}const nIL=IX.length-(nP?lite.i.length:0);
+  const I=new Int32Array(nv*8),Wt=new Float32Array(nv*8);for(let v=0;v<nv;v++)skn(pos[v*3],pos[v*3+1],pos[v*3+2],I,Wt,v*8);
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setIndex(new THREE.BufferAttribute(nv<65000?Uint16Array.from(IX):Uint32Array.from(IX),1));
+  geo.addGroup(0,nIL,0);if(nP)geo.addGroup(nIL,IX.length-nIL,1);
+  const mat=new THREE.MeshStandardMaterial({color:0x030304,roughness:1,metalness:0,envMapIntensity:.2,side:THREE.DoubleSide,flatShading:true}),matP=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.55,metalness:.55,side:THREE.DoubleSide}),mesh=new THREE.Mesh(geo,[mat,matP]);   // black plastic liner (in the shadow of the body) + the static drivetrainmesh.matrixAutoUpdate=false;mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true;mesh.name='ub';
+  ren.mesh.add(mesh);ren.mesh.geometry.addEventListener('dispose',()=>{geo.dispose();mat.dispose();matP.dispose()});
+  // body shader: the cut
+  ren.mesh.geometry.setAttribute('ubp',new THREE.BufferAttribute(RP,3));const NB=BX.length;
+  const U={ubA:{value:WH.map(h=>new THREE.Vector4(h.cx,h.cy,h.Rh*h.Rh,h.zin))},ubS:{value:WH.map(h=>h.s)},ubT:{value:WH.map(h=>new THREE.Vector4(h.cz,h.hw+.01,(h.R+.018)**2,0))}};if(NB){U.ubB={value:BX.map(b=>new THREE.Vector4(b.x0,b.x1,b.z0,b.z1))};U.ubR={value:BX.map(b=>new THREE.Vector3(b.ra,(b.rb-b.ra)/((b.x1-b.x0)||1),b.x0))}}
+  const FD='uniform vec4 ubA[4];uniform float ubS[4];uniform vec4 ubT[4];'+(NB?'uniform vec4 ubB['+NB+'];uniform vec3 ubR['+NB+'];':'')+'varying vec3 vUbP;varying vec3 vUbN;\n',
+    FC='void main() {\n{vec3 un=normalize(vUbN);for(int k=0;k<4;k++){vec4 a=ubA[k];float sd=ubS[k];if(sd*vUbP.z>a.w){vec2 dd=vUbP.xy-a.xy;float r2=dot(dd,dd);vec4 t=ubT[k];if(r2<a.z&&((un.y<.35&&un.z*sd<.35)||(r2<t.z&&abs(vUbP.z-t.x)<t.y)))discard;}}'+
+      (NB?'for(int b=0;b<'+NB+';b++){vec4 B=ubB[b];if(vUbP.x>B.x&&vUbP.x<B.y&&vUbP.z>B.z&&vUbP.z<B.w){vec3 rr=ubR[b];if(vUbP.y<rr.x+rr.y*(vUbP.x-rr.z))discard;}}':'')+'}\n';
+  for(const m of ren.mats){if(m.userData.cls==='glass')continue;const prev=m.onBeforeCompile,pk=prev&&prev!==THREE.Material.prototype.onBeforeCompile?prev.toString():'';
+    m.onBeforeCompile=(sh,rd)=>{if(pk)prev(sh,rd);Object.assign(sh.uniforms,U);sh.vertexShader='attribute vec3 ubp;\nvarying vec3 vUbP;\nvarying vec3 vUbN;\n'+sh.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvUbN=objectNormal;vUbP=ubp;');
+      sh.fragmentShader=FD+sh.fragmentShader.replace('void main() {',FC)};
+    m.customProgramCacheKey=()=>'ub'+NB+'|'+pk;m.needsUpdate=true}
+  // colliders of the arches: the kept fender skin + the liner
+  const arch=archSample(cf,body,RP,nrm,I0,W0,tyW,WH,skn);if(arch)archSetup(S,arch);
+  return{WH,BX,nv,pos,I,W:Wt,geo,mesh,trav}}
+function ubSkin(r){const U=r.ub;if(!U)return;const loc=r.sk.loc,I=U.I,W=U.W,pos=U.pos,n=U.nv;
+  for(let v=0;v<n;v++){let x=0,y=0,z=0;for(let d=0,o=v*8;d<8;d++,o++){const w=W[o];if(w===0)continue;const q=I[o]*3;x+=w*loc[q];y+=w*loc[q+1];z+=w*loc[q+2]}pos[v*3]=x;pos[v*3+1]=y;pos[v*3+2]=z}
+  U.geo.attributes.position.needsUpdate=true}
+
 var XRAY=false;
 function setXray(on){XRAY=!!on;if(typeof R==='undefined'||!R)return;R.mats.forEach(m=>{if(m.userData.cls==='glass')return;if(!m.userData.xr)m.userData.xr={t:m.transparent,o:m.opacity,w:m.depthWrite};
   if(XRAY){m.transparent=true;m.opacity=.14;m.depthWrite=false}else{m.transparent=m.userData.xr.t;m.opacity=m.userData.xr.o;m.depthWrite=m.userData.xr.w}m.needsUpdate=true});if(R.mech&&R.mech.matS)R.mech.matS.visible=XRAY}
@@ -9129,7 +9282,7 @@ function assemble(src,cfg,level){const noWheels=level>=2;
   const cls={};mats.forEach(n=>cls[n]=matClass(n));
   if(!mats.some(n=>cls[n]==='paint')){let b=null;for(const n of mats)if(cls[n]==='other'&&(b==null||cnt[n]>cnt[b]))b=n;if(b!=null)cls[b]='paint'}
   const lat=stage('deformační síť',()=>buildLattice(m,cf,body,{engine:cfg.engine||'front',maxNodes:cfg.maxNodes||QUAL.maxNodes,zones:cfg.zones}));
-  const sim=stage('fyzika',()=>{const TF=TIRES[cfg.tire||'road']||TIRES.road;const s=createSim(lat,cf,{dforce:cfg.dforce||0,mudK:(cfg.mudK||1)*TF.mud,tyreK:TF.tough||1,tk:TF.tk,rr:TF.rr,mass:cfg.mass,power:cfg.power,drive:cfg.drive,frontShare:cfg.fs||.55,fsT:cfg.fs,cgh:cfg.cgh,steerK:cfg.steerK,agile:cfg.agile||0,ayA:cfg.ayA,rh:cfg.rh,cdA:cfg.cdA||.75,crushScale:cfg.crush||.5,engine:cfg.engine,eff:cfg.eff,mu:(cfg.mu||1)*TF.mu,redline:cfg.redline,idle:cfg.idle,gears:cfg.gears,xcase:cfg.xcase,diff:cfg.diff,lowRatio:cfg.lowRatio,bias:cfg.bias,lockLevels:cfg.lockLevels,xmode:cfg.xmode,split:cfg.split,tsplit:cfg.tsplit,offK:cfg.offK,vmax:cfg.vmax,sag:cfg.sag,zeta:cfg.zeta,bump:cfg.bump,droop:cfg.droop,roll:cfg.roll,rollK:cfg.rollK,sagF:cfg.sagF,sagR:cfg.sagR,arbBias:cfg.arbBias,susK:cfg.susK,crushOff:cfg.crushOff,landV:cfg.landV,isr:cfg.isr});makeHealth(s);return s});
+  const sim=stage('fyzika',()=>{const TF=TIRES[cfg.tire||'road']||TIRES.road;const s=createSim(lat,cf,{tyreW:cfg.tyreW||1,dforce:cfg.dforce||0,mudK:(cfg.mudK||1)*TF.mud,tyreK:TF.tough||1,tk:TF.tk,rr:TF.rr,mass:cfg.mass,power:cfg.power,drive:cfg.drive,frontShare:cfg.fs||.55,fsT:cfg.fs,cgh:cfg.cgh,steerK:cfg.steerK,agile:cfg.agile||0,ayA:cfg.ayA,rh:cfg.rh,cdA:cfg.cdA||.75,crushScale:cfg.crush||.5,engine:cfg.engine,eff:cfg.eff,mu:(cfg.mu||1)*TF.mu,redline:cfg.redline,idle:cfg.idle,gears:cfg.gears,xcase:cfg.xcase,diff:cfg.diff,lowRatio:cfg.lowRatio,bias:cfg.bias,lockLevels:cfg.lockLevels,xmode:cfg.xmode,split:cfg.split,tsplit:cfg.tsplit,offK:cfg.offK,vmax:cfg.vmax,sag:cfg.sag,zeta:cfg.zeta,bump:cfg.bump,droop:cfg.droop,roll:cfg.roll,rollK:cfg.rollK,sagF:cfg.sagF,sagR:cfg.sagR,arbBias:cfg.arbBias,susK:cfg.susK,crushOff:cfg.crushOff,landV:cfg.landV,isr:cfg.isr});makeHealth(s);return s});
   const fw=!!TRK.hill||!!(typeof SOFT!=='undefined'&&SOFT.A&&SOFT.A.flat);sim.world=fw?FLATW:WORLD;const k=(TRK.M-5)%TRK.M,sx=fw?0:TRK.x[k],sz=fw?0:TRK.z[k],sy=fw?0:TRK.yaw[k];spawn(sim,sx,sz,sy);for(let f=0;f<45;f++)simStep(sim,1/60,{});sim.V.fill(0);   // (on the mountain the build test runs on a flat stub – the sanity check expects the ground near y = 0)
   const bad=sanity(sim,cf.L);if(bad){const e=new Error('kontrola fyziky: '+bad);e.sanity=1;throw e}
   const bs=[];for(let q=0;q<3;q++){const t0=performance.now();for(let f=0;f<10;f++)simStep(sim,1/60,{});bs.push((performance.now()-t0)/10)}bs.sort((x,y)=>x-y);const bench=bs[1];sim.V.fill(0);spawn(sim,sx,sz,sy);for(let f=0;f<45;f++)simStep(sim,1/60,{});sim.V.fill(0);
@@ -9181,6 +9334,7 @@ function makeRender(a,src,cfg){
    const fin=L=>L.every(A=>A[3]>=4)?L.map(A=>[A[0]/A[3],A[1]/A[3],A[2]/A[3]]):null;ren.lampH=fin(acc.h);ren.lampT=fin(acc.t);if(ren.lampH&&ren.lampH.some(p=>p[0]<cf.L*.55))ren.lampH=null;if(ren.lampT&&ren.lampT.some(p=>p[0]>cf.L*.45))ren.lampT=null}
   ren.info={nodes:lat.N,beams:lat.nB,zones:sim.hl.zones.length,generic:cf.generic,glass:lat.glass,cell:lat.c,L:cf.L,H:cf.H,W:cf.W,tris:m.F.length,comps:a.pre.comps.length,notes:a.pre.info.notes.concat(cf.wnotes||[]),noWheels:a.noWheels,wmethod:cf.method,bridged:lat.bridged};
   ren.mech=null;if(cfg.mech!==false){try{ren.mech=mechBuild(ren,cfg,mechOwned(m,cf));ren.info.mech=ren.mech.tot}catch(e){console.warn('mechanika',e);ren.mech=null}}
+  ren.ub=null;try{ren.ub=ubBuild(ren,cfg);if(ren.ub)ren.info.ub=ren.ub.nv}catch(e){console.warn('podběhy',e);ren.ub=null}
   return ren}
 function carToWorld(r,px,py,pz,o){const R=r.vR,c0=r.sk.c0,c=r.vc,x=px-c0[0],y=py-c0[1],z=pz-c0[2];
   o.set(R[0]*x+R[1]*y+R[2]*z+c[0],R[3]*x+R[4]*y+R[5]*z+c[1],R[6]*x+R[7]*y+R[8]*z+c[2]);return o}
@@ -9200,7 +9354,7 @@ function applyPose(r,al){const a=r.p0,b=r.p1;if(!a||!b)return;al=Math.max(0,Math
     _m4.setPosition(wx,wy,wz);me.matrix.copy(_m4);me.matrixWorldNeedsUpdate=true});
   if(r.mech)mechPose(r,al)}
 function afterStep(r){r.p0=r.p1;const ch=skinUpdate(r.sk,false);r.p1=snapPose(r);r.frame++;
-  if(ch){const at=r.mesh.geometry.attributes;at.position.needsUpdate=true;at.normal.needsUpdate=true;if(r.mech)mechSkinNow(r)}
+  if(ch){const at=r.mesh.geometry.attributes;at.position.needsUpdate=true;at.normal.needsUpdate=true;if(r.mech)mechSkinNow(r);if(r.ub)ubSkin(r)}
   if(r.frame%4===0){updateColors(r,false);if(r.mech)mechColors(r,false)}}
 function updateColors(r,force){if(dirtVisual(r))force=true;const S=r.sim,nd=S.nd,sk=r.sk,seen=r.ndSeen,I=S.veh.skI,Wt=S.veh.skW,col=r.col,N=S.veh.N,fire=S.hl.fire,fs=fire>.3?Math.max(.35,1-fire*.55):1;
   if(!r.dl)r.dl=new Int32Array(N);let n=0;for(let i=0;i<N;i++)if(force||Math.abs(nd[i]-seen[i])>.004){seen[i]=nd[i];r.dl[n++]=i}
@@ -9208,7 +9362,7 @@ function updateColors(r,force){if(dirtVisual(r))force=true;const S=r.sim,nd=S.nd
   const dv=r.dirtV,bk=r.bake,vs=r.vcS,one=s=>{let d=0;for(let k=0,o=s*8;k<8;k++,o++)d+=Wt[o]*nd[I[o]];const dk=(1-Math.min(.72,d*.22))*fs*(bk?bk[s]:1),m=dv?dv[s]:0,q=s*3;col[q]=dk*(1-m*.58)*(vs?vs[q]:1);col[q+1]=dk*.98*(1-m*.7)*(vs?vs[q+1]:1);col[q+2]=dk*.97*(1-m*.82)*(vs?vs[q+2]:1);const sv=r.snowV?r.snowV[s]:0;if(sv>0){col[q]+=(.93-col[q])*sv;col[q+1]+=(.95-col[q+1])*sv;col[q+2]+=(.98-col[q+2])*sv}};
   if(all){for(let s=0;s<sk.nS;s++)one(s)}else{for(let q=0;q<n;q++){const nn=r.dl[q];for(let j=sk.nsS[nn],e=sk.nsS[nn+1];j<e;j++){const s=sk.nsL[j];if(cv[s]!==st){cv[s]=st;one(s)}}}}
   r.mesh.geometry.attributes.color.needsUpdate=true}
-function syncAfterTeleport(r){for(let i=0;i<5;i++)fitFrame(r.sk);skinUpdate(r.sk,true);if(r.mech)mechSync(r);r.p0=r.p1=snapPose(r);applyPose(r,1);updateColors(r,true);const at=r.mesh.geometry.attributes;at.position.needsUpdate=true;at.normal.needsUpdate=true}
+function syncAfterTeleport(r){for(let i=0;i<5;i++)fitFrame(r.sk);skinUpdate(r.sk,true);if(r.mech)mechSync(r);if(r.ub)ubSkin(r);r.p0=r.p1=snapPose(r);applyPose(r,1);updateColors(r,true);const at=r.mesh.geometry.attributes;at.position.needsUpdate=true;at.normal.needsUpdate=true}
 function installVehicle(r){
   if(R){carGroup.remove(R.mesh);R.wm.forEach(w=>{carGroup.remove(w);if(w.userData&&w.userData.cal){carGroup.remove(w.userData.cal);w.userData.cal.geometry.dispose();w.userData.cal.material.dispose()}const ty=w.userData&&w.userData.tyre;if(ty){w.remove(ty);ty.material.dispose()}});R.mesh.geometry.dispose();if(R.mech){carGroup.remove(R.mech.mesh);R.mech.geo.dispose()}}
   R=r;if(XRAY)setXray(true);try{setEngineSound(r.cfg)}catch(e){}r.sim.ctrl.manual=GBMAN;{const c=r.cfg||{};r.sim.base={power:c.power,mu:c.mu||1,mudK:c.mudK||1,dforce:c.dforce||0,diff:baseDiff(c),lk:c.lockLevels||1,wade:c.wade||.5};r.tune=Object.assign({power:1,spring:1,damp:1,grip:1,df:1,rh:c.rhDef||0,tire:c.tire||'road',diff:baseDiff(c),lk:c.lockLevels||1},c.tsplit?{split:c.split==null?.5:c.split}:{},c.tune||{});tuneApply(r)}
@@ -13651,7 +13805,7 @@ var RMP=(function(){
     for(let j=0;j<N;j++){const x=P0[j*3]*100,y=P0[j*3+1]*100,z=P0[j*3+2]*100;let sw=0,ax=0,ay=0,az=0,an=0;
       for(let k=0;k<m;k++){const o=k*7,dx=(d[o]-x)/100,dy=(d[o+1]-y)/100,dz=(d[o+2]-z)/100,q=dx*dx+dy*dy+dz*dz;if(q>.2)continue;const w=Math.exp(-q/s2);sw+=w;ax+=w*d[o+3];ay+=w*d[o+4];az+=w*d[o+5];an+=w*d[o+6]}
       const den=sw+.3;P[j*3]=Pb[j*3]+(sw?ax/den/100:0);P[j*3+1]=Pb[j*3+1]+(sw?ay/den/100:0);P[j*3+2]=Pb[j*3+2]+(sw?az/den/100:0);S.nd[j]=sw?Math.min(1,an/den/99):0}
-    skinUpdate(r.sk,true);const at=r.mesh.geometry.attributes;at.position.needsUpdate=true;at.normal.needsUpdate=true;try{updateColors(r,true)}catch(e){}}
+    skinUpdate(r.sk,true);const at=r.mesh.geometry.attributes;at.position.needsUpdate=true;at.normal.needsUpdate=true;if(r.ub)ubSkin(r);try{updateColors(r,true)}catch(e){}}
   // ---------- oheň a výbuch motoru u soupeře (příznaky ve zprávě polohy: 2 = hoří, 4 = vybuchl)
   function remoteFx(rc,dt){const r=rc.ren;if(!r||!rc.shown||!rc.s)return;const fl=rc.s.fl|0;
     if(fl&4&&!rc.boomed){rc.boomed=true;try{carBoom(r,0)}catch(e){}}else if(!(fl&4))rc.boomed=false;
@@ -14559,7 +14713,7 @@ var MI=(function(){
     let mnx=1e9,mxx=-1e9,mnz=1e9,mxz=-1e9;const N=S.N,P=S.P,Po=S.Po;for(let i=0;i<N;i++){mnx=Math.min(mnx,P[i*3]);mxx=Math.max(mxx,P[i*3]);mnz=Math.min(mnz,P[i*3+2]);mxz=Math.max(mxz,P[i*3+2])}
     const h=1/60/(S.nsub||16),v=12.5;for(let i=0;i<N;i++){let d=null;if(k==='f'&&P[i*3]>mxx-.45)d=[-1,0,0];else if(k==='r'&&P[i*3]<mnx+.45)d=[1,0,0];else if(k==='s'&&P[i*3+2]>mxz-.35&&Math.abs(P[i*3]-(mnx+mxx)/2)<(mxx-mnx)*.3)d=[0,0,-1];if(!d)continue;Po[i*3]-=d[0]*v*h;Po[i*3+2]-=d[2]*v*h}
     for(let i=0;i<45;i++){simStep(S,1/60,{t:0,steer:0,hand:true});try{updateHealth(S,1/60,0)}catch(e){}}
-    skinUpdate(r.sk,true);const at=r.mesh.geometry.attributes;at.position.needsUpdate=true;at.normal.needsUpdate=true;try{updateColors(r,true)}catch(e){}r.p0=r.p1=snapPose(r);applyPose(r,1);
+    skinUpdate(r.sk,true);const at=r.mesh.geometry.attributes;at.position.needsUpdate=true;at.normal.needsUpdate=true;if(r.ub)ubSkin(r);try{updateColors(r,true)}catch(e){}r.p0=r.p1=snapPose(r);applyPose(r,1);
     const zs=(S.hl&&S.hl.zones||[]).filter(z=>z.dmg>.01).sort((a,b)=>b.dmg-a.dmg).slice(0,8);
     $$('miDm').innerHTML=zs.length?zs.map(z=>'<div class="miz"><span>'+esc(z.name)+'</span><i><b style="width:'+Math.min(100,z.dmg*100)+'%;background:'+(z.dmg>.66?'#ff4a3a':z.dmg>.33?'#ffb02e':'#6fd16b')+'"></b></i><span>'+Math.round(z.dmg*100)+' %</span></div>').join(''):'<div class="mist">Bez poškození zón – karoserie je možná moc tuhá.</div>'}
   function loop(){X.raf=0;if(!X.on)return;const cv=$$('miCv'),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h){X.raf=requestAnimationFrame(loop);return}

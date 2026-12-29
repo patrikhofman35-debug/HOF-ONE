@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.45.0';
+window.HOF_VERSION = '1.46.0';
 window.HOF_CHANGES = [
+  { v: '1.46.0', at: '2026-12-30T01:30:00+01:00', items: [
+    ['opravy', 'Kola už neprojedou karoserií. Podběh funguje jako tvrdý doraz: při dopadu po skoku, na hrbolech i s pomačkaným blatníkem se kolo zastaví o podběh a auto se o něj zvedne. Karoserie se o doraz nepomačká. Dřív kolo při tvrdém dopadu projelo blatníkem až o 20 cm.'],
+    ['nove', 'Všechna auta mají podběhy: kolem každého kola je vyříznutý prostor s černou plastovou vložkou. Dřív spodek karoserie u některých aut procházel přímo koly.'],
+    ['nove', 'Zespodu auta je vidět pohon: kardan v tunelu, diferenciály, poloosy a zavěšení (ramena, tlumiče, pružiny, u terénních aut tuhé nápravy). Zbytek spodku je zavřený a auta s otevřeným spodkem dostala tmavý kryt.'],
+    ['nove', 'Pohon zespodu mají i auta ostatních hráčů a vystavená auta (zjednodušený, zavěšení se u nich nehýbe).'],
+  ]},
   { v: '1.45.0', at: '2026-12-29T22:00:00+01:00', items: [
     ['nove', 'Editor disků (jen admin, Editor aut → Disky do obchodu) umí měnit tvar disku. Prohloubení posune střed dovnitř jako u konkávních disků. Límec přidá leštěný okraj a paprsky zkrátí. Dál jde zvětšit nebo zmenšit střed, zúžit nebo rozšířit paprsky a změnit hloubku líce. Počet paprsků se u nahraného modelu pozná sám.'],
     ['nove', 'Vlastní disk z paprsků jde navrhnout přímo v editoru, bez modelu ze souboru. Nastavuje se počet paprsků (3 až 12), styl (rovné, dvojité, Y, síťové, turbína, lopatky), šířka, tloušťka, zakřivení, velikost středu, počet šroubů a barva.'],
