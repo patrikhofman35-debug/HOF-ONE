@@ -229,11 +229,34 @@ const html=`
   <div class="row"><label>Ostrá hrana od (°)</label><input type="range" id="edFpA" min="10" max="80" step="1"><output id="edFpAo"></output></div>
   <div class="row"><label><input type="checkbox" id="edFpM" checked> drží hranice materiálů</label></div>
   <div class="row"><label><input type="checkbox" id="edFpK" checked> štětec drží ostré hrany</label></div></div>
+ <div class="edP" data-t="rims"><div class="note">Disky, které si hráči koupí v Dílně (Disky → Model disků). Nahraj model kola z Tripa – editor z něj vezme jen disk, pneumatiku dělá hra podle typu pneumatik z Dílny. Disk se ve hře sám zvětší nebo zmenší na ráfek každého auta.</div>
+  <h4>Disky v obchodě</h4><div class="edList" id="edRimList"><div class="note">Načítám…</div></div>
+  <h4>Nový disk ze souboru</h4><div class="note">.zip / .fbx / .glb / .gltf / .obj (+ .mtl a textury) – celé kolo i samotný disk.</div>
+  <div class="row"><input type="file" id="edRimFile" multiple accept=".fbx,.glb,.gltf,.obj,.mtl,.zip,.bin,.png,.jpg,.jpeg,.webp"></div>
+  <div id="edRimEd" style="display:none">
+   <h4 id="edRimHd">Úprava disku</h4>
+   <div id="edRimCutBox">
+    <div class="row"><label>Osa kola</label><span class="seg"><button data-ra="0">X</button><button data-ra="1">Y</button><button data-ra="2">Z</button></span><button id="edRimFlip" title="Líc disku (paprsky) má být vidět zvenku">⇄ Otočit líc</button></div>
+    <div class="row"><label>Hranice disku</label><input type="range" id="edRimCut" min="30" max="100" step="0.5"><output id="edRimCutO"></output><button id="edRimAuto" title="Odhadne, kde končí disk a začíná pneumatika">🔎 Odhadnout</button></div>
+    <div class="row"><label>Ořez zevnitř</label><input type="range" id="edRimIn" min="0" max="85" step="1"><output id="edRimInO"></output></div>
+    <div class="note">Hranice disku odřízne pneumatiku (ukazuje se červeně), ořez zevnitř odstraní brzdy a náboj z vnitřní strany.</div>
+    <div class="row"><label style="min-width:0"><input type="checkbox" id="edRimShow" checked> ukázat odříznuté části</label></div>
+    <div class="row"><label>Trojúhelníků</label><input type="range" id="edRimQ" min="1000" max="20000" step="500"><output id="edRimQO"></output></div>
+    <div class="row"><label style="min-width:0"><input type="checkbox" id="edRimDk" checked> tmavé díly (šrouby, střed) nepřebarvovat barvou disků z Dílny</label></div>
+    <div class="row"><button id="edRimPrep" class="pri">▶ Připravit pro hru</button><button id="edRimBack" style="display:none">✂ Zpět k ořezu</button></div>
+   </div>
+   <div class="row"><label>Kov</label><input type="range" id="edRimMt" min="0" max="100"><output id="edRimMtO"></output></div>
+   <div class="row"><label>Drsnost</label><input type="range" id="edRimRo" min="2" max="100"><output id="edRimRoO"></output></div>
+   <div class="row"><label>Náhled pneumatiky</label><select id="edRimTy"><option value="road">Silniční</option><option value="gravel">Šotolinové</option><option value="mud">Terénní</option><option value="trial">Trial</option><option value="slick">Slick</option></select></div>
+   <div class="row"><label>Název</label><input id="edRimName" maxlength="24" placeholder="Název disku" style="flex:1"></div>
+   <div class="row"><label>Cena (Kč)</label><input id="edRimPrice" type="number" min="0" max="5000000" step="500" style="width:110px"></div>
+   <div class="row"><button id="edRimSave" class="pri">💾 Uložit do obchodu</button><button id="edRimClose">Zavřít</button></div>
+  </div></div>
  <div class="edP" data-t="drive"><div class="note">Jízdní vlastnosti. „Vyzkoušet jízdu“ auto hned postaví na trať.</div><div id="edCfg"></div></div>
 </div>
 <div id="edView"><canvas id="edCv"></canvas><div id="edVb"><button data-v="real" class="on">Vzhled</button><button data-v="mat">Mapa materiálů</button><button data-v="part">Díly</button><button data-cam="side">Bok</button><button data-cam="front">Předek</button><button data-cam="rear">Zadek</button><button data-cam="top">Shora</button><button data-cam="iso">3D</button></div>
  <div id="edHud"></div><button id="edQuick"></button><div id="edMsg"></div><div id="edBusy"><div id="edBusyT"></div></div></div></div>`;
-const TABS=[['open','📂 Otevřít'],['shape','📐 Tvar'],['wheels','⚙ Kola'],['mats','🎨 Materiály'],['colors','🖍 Barvy'],['fx','💡 Světla a výfuky'],['parts','🧩 Díly a povrch'],['model','✏ Modelování'],['drive','🏁 Jízda']];
+const TABS=[['open','📂 Otevřít'],['shape','📐 Tvar'],['wheels','⚙ Kola'],['mats','🎨 Materiály'],['colors','🖍 Barvy'],['fx','💡 Světla a výfuky'],['parts','🧩 Díly a povrch'],['model','✏ Modelování'],['drive','🏁 Jízda'],['rims','🛞 Disky do obchodu']];
 
 function ui(){
   const s=document.createElement('style');s.textContent=css;document.head.appendChild(s);
@@ -267,10 +290,10 @@ function ui(){
     if(!inp&&(st.tool==='knife'||st.tool==='outline')&&!e.ctrlKey&&!e.metaKey){if(e.key==='Enter'){e.preventDefault();ptsDone();return}if(e.key==='Backspace'){e.preventDefault();ptsBack();return}if(e.key==='Escape'){ptsCancel();return}}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}},true);
   window.addEventListener('beforeunload',e=>{if(M.dirty){e.preventDefault();e.returnValue=''}});
-  fxUI();tab('open');syncUI();who()}
+  fxUI();reUI();tab('open');syncUI();who()}
 function fold(f){$('ed').classList.toggle('fold',f);$('edFold').textContent=f?'▴':'▾'}
 function tab(k){if(k!==st.tab||$('ed').classList.contains('fold'))fold(false);st.tab=k;st.prevTool=null;document.querySelectorAll('#edTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===k));document.querySelectorAll('.edP').forEach(p=>p.classList.toggle('on',p.dataset.t===k));
-  if(k==='drive')cfgForm();if(k==='wheels')wheelPanel();
+  if(k==='drive')cfgForm();if(k==='wheels')wheelPanel();if(k==='rims'){setTool('orbit');reEnter()}else reLeave();
   if(k==='fx'){if(!/^(mbrush|mfill|exh)$/.test(st.tool)||!LMATS.includes(st.mat)&&st.tool!=='exh'){if(!LMATS.includes(st.mat))st.mat='headlight';setTool('mbrush')}if(st.view!=='real'){st.view='real';rebuildMesh()}}
   if(k==='parts'){if(!/^(ppart|smooth|inflate|flat|outline)$/.test(st.tool))setTool('ppart');if(st.view!=='real'){st.view='real';rebuildMesh()}}
   if(k!=='parts'&&st.pp){st.pp=null;drawPP()}
@@ -292,7 +315,7 @@ function syncUI(){const d=$('ed');if(!d)return;
   if($('edName').value!==M.name&&document.activeElement!==$('edName'))$('edName').value=M.name;
   if(M.cfg)$('edPaint').value='#'+((M.cfg.paint>>>0)||0xb3121c).toString(16).padStart(6,'0');
   fxSync();msync();hud()}
-function hud(){const h=$('edHud');if(!h)return;if(!M.T){h.textContent='Otevři auto ze hry nebo nahraj soubor (záložka Otevřít).';return}
+function hud(){const h=$('edHud');if(!h)return;if(RE.on){h.textContent=reHud();return}if(!M.T){h.textContent='Otevři auto ze hry nebo nahraj soubor (záložka Otevřít).';return}
   let n=0;for(let t=0;t<M.del.length;t++)if(!M.del[t])n++;
   const tips={orbit:'Levé tlačítko: otáčet · pravé: posun · kolečko: zoom',mbrush:'Maluješ materiál: '+MNAME[st.mat]+' (pravé tlačítko / Alt = otáčet)',mfill:'Kbelík: klikni na plochu → '+MNAME[st.mat],mpick:'Klikni na plochu – zjistí materiál',cbrush:'Maluješ barvou (pravé tlačítko = otáčet)',cfill:'Kbelík barvy: klikni na plochu',cpick:'Kapátko: klikni na plochu',wheel:'Klikni do středu kola: '+PNAME[st.wheelSel+1],delpart:'Klikni na kus, který chceš smazat',delbrush:'Mazací štětec (pravé tlačítko = otáčet)',exh:'Klikni na koncovku výfuku – odtud bude střílet plamen',ppart:st.pp?'Díl: uprav posuvníky a dej „Vložit do modelu“ (klik = přesunout)':'Klikni na místo, kam chceš díl postavit',smooth:'Vyhlazování povrchu (pravé tlačítko = otáčet)',inflate:'Vytahování / zatlačování povrchu (pravé tlačítko = otáčet)',flat:'Vyrovnání plochy (pravé tlačítko = otáčet)'};
   Object.assign(tips,{sel:(st.selSub?'Odebíráš z výběru':'Vybíráš plochy')+' štětcem (pravé tlačítko / Alt = otáčet)',selpart:'Klikni na kus – '+(st.selSub?'odebere':'vybere')+' celý souvislý kus',selmat:'Klikni na plochu – '+(st.selSub?'odebere':'vybere')+' souvislou plochu stejného materiálu',move:'Táhni levým tlačítkem – posouvá výběr (pravé = posun pohledu, Alt = otáčet)',
@@ -329,7 +352,7 @@ function initView(){const cv=$('edCv');const rd=new THREE.WebGLRenderer({canvas:
     const o=three.orb;cam.position.set(o.tx+o.dist*Math.cos(o.pit)*Math.cos(o.yaw),o.ty+o.dist*Math.sin(o.pit),o.tz+o.dist*Math.cos(o.pit)*Math.sin(o.yaw));cam.lookAt(o.tx,o.ty,o.tz);
     if(three.hlMesh)three.hlMesh.material.opacity=.18+.42*(.5+.5*Math.sin(performance.now()/180));
     if(hlKey){const k=.3+.7*(.5+.5*Math.sin(performance.now()/180));for(const n in three.mats){const m=three.mats[n];if(m.userData&&m.userData.hl)m.emissiveIntensity=k*m.userData.hl}}
-    fxTick();rd.render(sc,cam)};loop()}
+    fxTick();if(RE.on&&RE.sc&&RE.mode==='game'&&RE.g.children[0]&&!RE.hold)RE.g.children[0].rotation.z+=.004;rd.render(RE.on&&RE.sc?RE.sc:sc,cam)};loop()}
 function camTo(v){const o=three.orb,B=bbox();const L=B?Math.max(B.max[0]-B.min[0],2):4.5;o.tx=B?(B.min[0]+B.max[0])/2:0;o.ty=B?(B.max[1])*.45:.6;o.tz=0;o.dist=L*1.45;
   if(v==='side'){o.yaw=-Math.PI/2;o.pit=.04}else if(v==='front'){o.yaw=0;o.pit=.08;o.dist=L*.9}else if(v==='rear'){o.yaw=Math.PI;o.pit=.08;o.dist=L*.9}else if(v==='top'){o.yaw=-Math.PI/2;o.pit=1.5}else{o.yaw=-.85;o.pit=.3}}
 function orbit(cv){let drag=null;const pts=new Map();let two=null;
@@ -553,8 +576,8 @@ async function need(kind){if(!window.fflate)await loadScript(CDN+'libs/fflate.mi
   if(kind==='fbx'&&!THREE.FBXLoader){try{await loadScript(CDN+'curves/NURBSUtils.js');await loadScript(CDN+'curves/NURBSCurve.js')}catch(e){}await loadScript(CDN+'loaders/FBXLoader.js')}
   if(kind==='gltf'&&!THREE.GLTFLoader)await loadScript(CDN+'loaders/GLTFLoader.js');
   if(kind==='obj'&&!THREE.OBJLoader){await loadScript(CDN+'loaders/OBJLoader.js');await loadScript(CDN+'loaders/MTLLoader.js')}}
-async function importFiles(files){if(!files.length)return;if(M.dirty&&M.T&&!confirm('Otevřít nový model? Neuložené změny se ztratí.'))return;
-  busy('Čtu soubory…');try{
+// soubory (.zip z Tripa, .fbx, .glb/.gltf, .obj + .mtl, textury) → three.js scéna; urls se uvolní v revoke()
+async function readModel(files){
     let ents=[];for(const f of files)ents.push({name:f.name,buf:null,file:f});
     for(const e of ents)if(!e.buf)e.buf=await e.file.arrayBuffer();
     // .zip (i když má jinou příponu – Tripo posílá zip pojmenovaný .fbx): rozbalit
@@ -570,6 +593,10 @@ async function importFiles(files){if(!files.length)return;if(M.dirty&&M.T&&!conf
     else if(/\.(glb|gltf)$/i.test(main.name)){await need('gltf');root=await new Promise((ok,no)=>new THREE.GLTFLoader(mgr).parse(/\.glb$/i.test(main.name)?main.buf:new TextDecoder().decode(main.buf),'',g=>ok(g.scene),no))}
     else{await need('obj');const mt=ents.find(e=>/\.mtl$/i.test(e.name));const ol=new THREE.OBJLoader(mgr);if(mt){const ml=new THREE.MTLLoader(mgr);const mc=ml.parse(new TextDecoder().decode(mt.buf),'');mc.preload();ol.setMaterials(mc)}root=ol.parse(new TextDecoder().decode(main.buf))}
     busy('Čekám na textury…');await waitTex(root);
+    return{root,main,urls};}
+async function importFiles(files){if(!files.length)return;if(M.dirty&&M.T&&!confirm('Otevřít nový model? Neuložené změny se ztratí.'))return;
+  busy('Čtu soubory…');try{
+    const{root,main,urls}=await readModel(files);
     busy('Zapékám textury do barev…');await tick();
     const raw=await flatten(root);
     if(!raw.nT)throw new Error('model neobsahuje žádné plochy');
@@ -586,7 +613,7 @@ async function importFiles(files){if(!files.length)return;if(M.dirty&&M.T&&!conf
 function waitTex(root){const ims=[];root.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material||[]))if(m&&m.map&&m.map.image==null)ims.push(m.map)});
   return new Promise(ok=>{const t0=Date.now();const chk=()=>{if(ims.every(t=>t.image&&(t.image.complete!==false))||Date.now()-t0>15000)ok();else setTimeout(chk,150)};chk()})}
 // celý model → jedno pole trojúhelníků v metrech; barvy z textury (vzorek v UV), z barvy materiálu nebo z barev vrcholů
-async function flatten(root){root.updateMatrixWorld(true);const meshes=[];root.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes.position)meshes.push(o)});
+async function flatten(root,opt){root.updateMatrixWorld(true);const meshes=[];root.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes.position)meshes.push(o)});
   let nT=0;for(const o of meshes){const g=o.geometry;nT+=(g.index?g.index.count:g.attributes.position.count)/3|0}
   if(nT>9e6)throw new Error('model má '+(nT/1e6).toFixed(1)+' mil. trojúhelníků – to je na prohlížeč moc (max 9 mil.)');
   const P=new Float32Array(nT*9),C=new Float32Array(nT*9),T=new Uint32Array(nT*3),A=new Int32Array(nT);const matNames=[],texCache=new Map(),v=new THREE.Vector3();let o3=0,ti=0;
@@ -602,7 +629,7 @@ async function flatten(root){root.updateMatrixWorld(true);const meshes=[];root.t
       if(ti%200000<3)await tick()}}
   // měřítko: auto by mělo mít 2,5–7 m; jinak předpokládej centimetry/milimetry
   let mn=[1e30,1e30,1e30],mx=[-1e30,-1e30,-1e30];for(let i=0;i<ti*9;i+=3)for(let k=0;k<3;k++){if(P[i+k]<mn[k])mn[k]=P[i+k];if(P[i+k]>mx[k])mx[k]=P[i+k]}
-  const ext=Math.max(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2]);let s=1;if(ext>0&&(ext<2.5||ext>7))s=4.5/ext;if(s!==1)for(let i=0;i<ti*9;i++)P[i]*=s;
+  const ext=Math.max(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2]);let s=1;if(ext>0&&(ext<2.5||ext>7)&&!(opt&&opt.noScale))s=4.5/ext;if(s!==1)for(let i=0;i<ti*9;i++)P[i]*=s;
   return{P:P.subarray(0,ti*9),C:C.subarray(0,ti*9),T:T.subarray(0,ti*3),A:A.subarray(0,ti),nT:ti,matNames,scale:1}}
 // natočení: nejdelší rozměr = délka (x), nejkratší = výška (y); vzhůru tam, kde je víc „váhy“ ploch dole (kola)
 function autoOrient(R){const P=R.P,n=P.length/3;let mn=[1e30,1e30,1e30],mx=[-1e30,-1e30,-1e30];for(let i=0;i<n*3;i+=3)for(let k=0;k<3;k++){if(P[i+k]<mn[k])mn[k]=P[i+k];if(P[i+k]>mx[k])mx[k]=P[i+k]}
@@ -1331,6 +1358,170 @@ function WORKER(){
 }
 
 // ---------------------------------------------------------------- start
+// ---------------------------------------------------------------- DISKY DO OBCHODU (záložka „Disky do obchodu“)
+// model kola z Tripa → jen disk: osa (nejkratší rozměr), líc, odříznutí pneumatiky (poloměr) a brzd (zevnitř), zjednodušení (QEM) na úroveň hi a lo,
+// ostré hrany (rozdělené vrcholy), tmavé díly (šrouby, střed) mimo přebarvení; náhled s herní pneumatikou (tyreBuild) → PUT /api/wheels (jen admin).
+// Ve hře: Dílna → ◎ Disky → Model disků (rimApply v index.html). Model se ukládá jako jednotkový disk: poloměr 1, osa z, líc +z, šířka z ∈ ±1.
+var RE={sc:null,g:null,on:false,W:null,ax:2,flip:false,cut:1,inner:0,q:8000,mt:80,ro:30,dk:true,ty:'road',show:true,out:null,id:null,name:'',price:15000,list:[],orb0:null,mode:'cut',fr:null};
+const RE_R=.33,RE_RIM=.235,RE_W=.245;   // náhled: pneumatika 245/40 R18
+function reScene(){if(RE.sc)return;const sc=new THREE.Scene();sc.background=three.sc.background;sc.environment=three.sc.environment;
+  sc.add(new THREE.HemisphereLight(0xe8f0ff,0x3a3530,.75));const d1=new THREE.DirectionalLight(0xffffff,1.6);d1.position.set(2,4,5);sc.add(d1);const d2=new THREE.DirectionalLight(0xbfd0ff,.5);d2.position.set(-3,2,-4);sc.add(d2);
+  const gr=new THREE.GridHelper(3,30,0x3a4654,0x262f39);sc.add(gr);RE.g=new THREE.Group();sc.add(RE.g);RE.sc=sc;RE.grid=gr}
+function reEnter(){reScene();if(!RE.on){RE.orb0=Object.assign({},three.orb);RE.on=true;reCam()}reList();reShow();reSync()}
+function reLeave(){if(!RE.on)return;RE.on=false;if(RE.orb0)Object.assign(three.orb,RE.orb0)}
+function reCam(){const o=three.orb;o.tx=0;o.ty=RE_R;o.tz=0;o.dist=1.35;o.yaw=Math.PI/2-.55;o.pit=.18}
+const reLum=(C,i)=>.2126*C[i]+.7152*C[i+1]+.0722*C[i+2];
+// ---- import: soubor → svařený model (≤ 120 000 trojúhelníků), střed v ose, největší poloměr = 1
+async function reImport(files){if(!files.length)return;if(RE.out&&RE.dirty&&!confirm('Zahodit rozpracovaný disk?'))return;
+  busy('Čtu soubory…');try{const{root,main,urls}=await readModel(files);busy('Zapékám textury do barev…');await tick();
+    const raw=await flatten(root,{noScale:true});for(const u in urls)URL.revokeObjectURL(urls[u]);if(!raw.nT)throw new Error('model neobsahuje žádné plochy');
+    let mn=[1e30,1e30,1e30],mx=[-1e30,-1e30,-1e30];const P=raw.P;for(let i=0;i<P.length;i+=3)for(let k=0;k<3;k++){if(P[i+k]<mn[k])mn[k]=P[i+k];if(P[i+k]>mx[k])mx[k]=P[i+k]}
+    let ex=[0,1,2].map(k=>mx[k]-mn[k]),c=[0,1,2].map(k=>(mn[k]+mx[k])/2);const S=2/Math.max(ex[0],ex[1],ex[2]);for(let i=0;i<P.length;i+=3)for(let k=0;k<3;k++)P[i+k]=(P[i+k]-c[k])*S;
+    // natočené kolo (osa šikmo): hlavní osy plochy → osa kola = směr nejmenšího rozptylu; skoro rovnoběžné s osami souřadnic se nechá být
+    const Q=rePCA(raw);if(Q){for(let i=0;i<P.length;i+=3){const x=P[i],y=P[i+1],z=P[i+2];P[i]=Q[0]*x+Q[1]*y+Q[2]*z;P[i+1]=Q[3]*x+Q[4]*y+Q[5]*z;P[i+2]=Q[6]*x+Q[7]*y+Q[8]*z}
+      mn=[1e30,1e30,1e30];mx=[-1e30,-1e30,-1e30];for(let i=0;i<P.length;i+=3)for(let k=0;k<3;k++){if(P[i+k]<mn[k])mn[k]=P[i+k];if(P[i+k]>mx[k])mx[k]=P[i+k]}
+      ex=[0,1,2].map(k=>mx[k]-mn[k]);c=[0,1,2].map(k=>(mn[k]+mx[k])/2);for(let i=0;i<P.length;i+=3)for(let k=0;k<3;k++)P[i+k]-=c[k]}
+    busy('Svařuji vrcholy…');await tick();const w=await worker('weld',{P:raw.P,C:raw.C,T:raw.T,A:raw.A,cell:.0015},[raw.P.buffer,raw.C.buffer,raw.T.buffer,raw.A.buffer]);
+    let W={P:w.P,C:w.C,T:w.T};const nT=W.T.length/3;
+    if(nT>120000){busy('Zjednodušuji náhled…');await tick();const s=await worker('simplify',{P:W.P.slice(),T:W.T.slice(),A:new Int32Array(nT).map((_,i)=>i),target:120000});const C2=new Float32Array(s.P.length);for(let i=0;i<s.vmap.length;i++){const o=s.vmap[i]*3;C2[i*3]=W.C[o];C2[i*3+1]=W.C[o+1];C2[i*3+2]=W.C[o+2]}W={P:s.P,C:C2,T:s.T}}
+    RE.W=W;RE.out=null;RE.id=null;RE.mode='cut';RE.name=main.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim().slice(0,24);RE.dirty=true;
+    RE.ax=ex.indexOf(Math.min(ex[0],ex[1],ex[2]));RE.flip=false;reFrame();RE.flip=reOuter()<0;reFrame();reAutoCut();RE.inner=0;
+    busy('');reShow();reSync();msg('Kolo načteno ('+(W.T.length/3).toLocaleString('cs')+' trojúhelníků). Zkontroluj osu a líc, hranici disku (pneumatika je červeně) a dej „Připravit pro hru“.',9000)}
+  catch(e){console.error(e);busy('');msg('Import disku se nepovedl: '+(e.message||e),8000)}}
+// hlavní osy (kovariance těžišť trojúhelníků vážená plochou, Jacobi 3×3) → matice otočení (řádky = osy, poslední = nejmenší rozptyl), det = +1
+function rePCA(raw){const P=raw.P,T=raw.T,nt=T.length/3;let sw=0;const m=[0,0,0],C=[0,0,0,0,0,0,0,0,0];
+  const cen=t=>{const a=T[t*3]*3,b=T[t*3+1]*3,c=T[t*3+2]*3;return[(P[a]+P[b]+P[c])/3,(P[a+1]+P[b+1]+P[c+1])/3,(P[a+2]+P[b+2]+P[c+2])/3]};
+  const ar=t=>{const a=T[t*3]*3,b=T[t*3+1]*3,c=T[t*3+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];return .5*Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx)};
+  const st=Math.max(1,Math.floor(nt/200000));for(let t=0;t<nt;t+=st){const w=ar(t),q=cen(t);sw+=w;for(let k=0;k<3;k++)m[k]+=w*q[k]}if(!(sw>0))return null;for(let k=0;k<3;k++)m[k]/=sw;
+  for(let t=0;t<nt;t+=st){const w=ar(t),q=cen(t),d=[q[0]-m[0],q[1]-m[1],q[2]-m[2]];for(let i=0;i<3;i++)for(let j=0;j<3;j++)C[i*3+j]+=w*d[i]*d[j]}
+  const A=C.map(x=>x/sw),V=[1,0,0,0,1,0,0,0,1];
+  for(let sweep=0;sweep<30;sweep++){let off=Math.abs(A[1])+Math.abs(A[2])+Math.abs(A[5]);if(off<1e-12)break;
+    for(const[p,q]of[[0,1],[0,2],[1,2]]){const apq=A[p*3+q];if(Math.abs(apq)<1e-15)continue;const th=(A[q*3+q]-A[p*3+p])/(2*apq),t=Math.sign(th||1)/(Math.abs(th)+Math.sqrt(th*th+1)),c=1/Math.sqrt(t*t+1),s=t*c;
+      for(let k=0;k<3;k++){const akp=A[k*3+p],akq=A[k*3+q];A[k*3+p]=c*akp-s*akq;A[k*3+q]=s*akp+c*akq}
+      for(let k=0;k<3;k++){const apk=A[p*3+k],aqk=A[q*3+k];A[p*3+k]=c*apk-s*aqk;A[q*3+k]=s*apk+c*aqk}
+      for(let k=0;k<3;k++){const vkp=V[k*3+p],vkq=V[k*3+q];V[k*3+p]=c*vkp-s*vkq;V[k*3+q]=s*vkp+c*vkq}}}
+  const ev=[0,1,2].map(i=>({l:A[i*4],v:[V[i],V[3+i],V[6+i]]})).sort((a,b)=>b.l-a.l),ax=ev[2].v;
+  // osa už leží podél některé osy souřadnic (do 4°)? pak nic neotáčet
+  if(Math.max(Math.abs(ax[0]),Math.abs(ax[1]),Math.abs(ax[2]))>Math.cos(4*Math.PI/180))return null;
+  if(ev[0].l-ev[2].l<1e-9)return null;const e0=ev[0].v,e1=ev[1].v;let e2=[e0[1]*e1[2]-e0[2]*e1[1],e0[2]*e1[0]-e0[0]*e1[2],e0[0]*e1[1]-e0[1]*e1[0]];
+  return[e0[0],e0[1],e0[2],e1[0],e1[1],e1[2],e2[0],e2[1],e2[2]]}
+// souřadnice kola: (u, v) = rovina disku, w = osa (+ = líc); cyklická záměna os + otočení o 180° kolem v zachová orientaci trojúhelníků
+function reFrame(){const W=RE.W;if(!W)return;const n=W.P.length/3,a=RE.ax,ia=(a+1)%3,ib=(a+2)%3,f=RE.flip?-1:1,F=new Float32Array(n*3),rad=new Float32Array(n);let Rm=0;
+  for(let i=0;i<n;i++){const u=W.P[i*3+ia]*f,v=W.P[i*3+ib],w=W.P[i*3+a]*f;F[i*3]=u;F[i*3+1]=v;F[i*3+2]=w;rad[i]=Math.hypot(u,v);if(rad[i]>Rm)Rm=rad[i]}
+  const nt=W.T.length/3,tr=new Float32Array(nt),tw=new Float32Array(nt),tl=new Float32Array(nt),ta=new Float32Array(nt);
+  for(let t=0;t<nt;t++){const A=W.T[t*3],B=W.T[t*3+1],C=W.T[t*3+2];tr[t]=Math.max(rad[A],rad[B],rad[C])/Rm;tw[t]=(F[A*3+2]+F[B*3+2]+F[C*3+2])/3;tl[t]=(reLum(W.C,A*3)+reLum(W.C,B*3)+reLum(W.C,C*3))/3;
+    const ux=F[B*3]-F[A*3],uy=F[B*3+1]-F[A*3+1],uz=F[B*3+2]-F[A*3+2],vx=F[C*3]-F[A*3],vy=F[C*3+1]-F[A*3+1],vz=F[C*3+2]-F[A*3+2];ta[t]=.5*Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx)}
+  RE.fr={F,rad,Rm,tr,tw,tl,ta}}
+// líc: střed disku (krytka, šrouby, dosedací plocha) leží u vnější strany – brzdový kotouč uprostřed má díru, tak se nepočítá; záporné = líc je na druhé straně
+function reOuter(){const f=RE.fr;if(!f)return 1;let a=0,s=0;for(let t=0;t<f.tr.length;t++){if(f.tr[t]>.25)continue;a+=f.ta[t];s+=f.ta[t]*f.tw[t]}
+  if(a>0)return s>=0?1:-1;let b=0,c=0;for(let t=0;t<f.tr.length;t++){if(f.tr[t]>.55)continue;if(f.tw[t]>0)b+=f.ta[t];else c+=f.ta[t]}return b>=c?1:-1}
+// hranice disku: nejvzdálenější prstenec, kde ještě převládají světlé (kovové) plochy; když tmavá pneumatika chybí, bere se celý model
+// světlé / tmavé plochy: dvě skupiny podle jasu (k-means vážený plochou) – pneumatika z Tripa bývá spíš tmavě šedá než černá
+function reSplit(v,w){let a=1e9,b=-1e9;for(let i=0;i<v.length;i++){if(v[i]<a)a=v[i];if(v[i]>b)b=v[i]}let lo=a+(b-a)*.25,hi=a+(b-a)*.75,dk=0;
+  for(let it=0;it<14;it++){let s0=0,w0=0,s1=0,w1=0;const m=(lo+hi)/2;for(let i=0;i<v.length;i++){const q=w?w[i]:1;if(v[i]<m){s0+=v[i]*q;w0+=q}else{s1+=v[i]*q;w1+=q}}if(w0)lo=s0/w0;if(w1)hi=s1/w1;dk=w0/Math.max(1e-12,w0+w1)}
+  return{lo,hi,thr:(lo+hi)/2,dk}}
+function reAutoCut(){const f=RE.fr;if(!f){RE.cut=1;return}const S=reSplit(f.tl,f.ta);if(S.hi-S.lo<.12){RE.cut=S.hi>.4?1:.72;return}   // bez kontrastu: světlé = jen disk, tmavé = typický poměr
+  const N=80,L=new Float64Array(N),D=new Float64Array(N);let tot=0,dkOut=0;
+  for(let t=0;t<f.tr.length;t++){const b=Math.min(N-1,f.tr[t]*N|0),a=f.ta[t];tot+=a;if(f.tl[t]>=S.thr)L[b]+=a;else{D[b]+=a;if(f.tr[t]>.75)dkOut+=a}}
+  if(dkOut<tot*.08){RE.cut=1;return}
+  let cut=.72;for(let b=N-1;b>=N*.35;b--){const s=L[b]+D[b];if(s>0&&L[b]>s*.45&&L[b]>tot*.002){cut=Math.min(1,(b+1.5)/N);break}}RE.cut=cut}
+function reKeep(){const f=RE.fr,nt=f.tr.length,k=new Uint8Array(nt);let w0=1e9,w1=-1e9;for(let t=0;t<nt;t++)if(f.tr[t]<=RE.cut+1e-4){k[t]=1;if(f.tw[t]<w0)w0=f.tw[t];if(f.tw[t]>w1)w1=f.tw[t]}
+  const wc=w0+RE.inner/100*(w1-w0),rb=RE.cut*.86;if(RE.inner>0)for(let t=0;t<nt;t++)if(k[t]&&f.tw[t]<wc&&f.tr[t]<rb)k[t]=2;return k}   // zevnitř jen brzdy a náboj – ne vana ráfku (ta drží pneumatiku)
+// ---- náhled ořezu: zachovaný disk v barvách, odříznuté části červeně (průsvitně)
+function reClear(){while(RE.g.children.length){const o=RE.g.children.pop();o.traverse(q=>{if(q.geometry&&!q.userData.keepGeo)q.geometry.dispose();if(q.material)[].concat(q.material).forEach(m=>m.dispose())})}}
+function reShow(){if(!RE.sc)return;reClear();RE.grid.visible=true;
+  if(RE.mode==='game'&&RE.out){reGame();return}const W=RE.W,f=RE.fr;if(!W||!f)return;const k=reKeep(),S=RE_R,n=W.P.length/3;
+  const pos=new Float32Array(n*3);for(let i=0;i<n;i++){pos[i*3]=f.F[i*3]*S;pos[i*3+1]=f.F[i*3+1]*S+RE_R;pos[i*3+2]=f.F[i*3+2]*S}
+  const col=new Float32Array(n*3);for(let i=0;i<n*3;i++)col[i]=Math.pow(W.C[i],2.2);
+  const mk=(want,mat)=>{const I=[];for(let t=0;t<k.length;t++)if(want(k[t]))I.push(W.T[t*3],W.T[t*3+1],W.T[t*3+2]);if(!I.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(I);g.computeVertexNormals();RE.g.add(new THREE.Mesh(g,mat))};
+  mk(x=>x===1,new THREE.MeshStandardMaterial({vertexColors:true,metalness:RE.mt/100*.6,roughness:Math.max(.3,RE.ro/100)}));
+  if(RE.show)mk(x=>x!==1,new THREE.MeshBasicMaterial({color:0xff3b30,transparent:true,opacity:.28,depthWrite:false}))}
+// ---- příprava pro hru: výřez → normalizace → QEM (hi, lo) → ostré hrany → tmavé díly zvlášť → Int16/Uint8
+function reCrease(P,C,T,deg){const nv=P.length/3,nt=T.length/3,cs=Math.cos(deg*Math.PI/180),FN=new Float32Array(nt*3),inc=Array.from({length:nv},()=>[]);
+  for(let t=0;t<nt;t++){const a=T[t*3]*3,b=T[t*3+1]*3,c=T[t*3+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz)||1;FN[t*3]=nx/l;FN[t*3+1]=ny/l;FN[t*3+2]=nz/l;for(let j=0;j<3;j++)inc[T[t*3+j]].push(t*3+j)}
+  const OP=[],OC=[],OT=new Uint32Array(T.length);
+  for(let v=0;v<nv;v++){const cl=[];for(const c of inc[v]){const t=c/3|0;let hit=null;for(const q of cl)if(FN[t*3]*q.n[0]+FN[t*3+1]*q.n[1]+FN[t*3+2]*q.n[2]>cs){hit=q;break}
+      if(!hit){hit={i:OP.length/3,n:[FN[t*3],FN[t*3+1],FN[t*3+2]]};cl.push(hit);OP.push(P[v*3],P[v*3+1],P[v*3+2]);OC.push(C[v*3],C[v*3+1],C[v*3+2])}OT[c]=hit.i}}
+  return{P:OP,C:OC,T:OT}}
+function rePack(P,C,T,dk){const nt=T.length/3,K=new Uint8Array(nt);
+  if(dk){const lv=new Float32Array(nt);for(let t=0;t<nt;t++)lv[t]=(reLum(C,T[t*3]*3)+reLum(C,T[t*3+1]*3)+reLum(C,T[t*3+2]*3))/3;const S=reSplit(lv,null);   // tmavé díly jen když jsou menšinou a výrazně tmavší
+    if(S.hi-S.lo>.22&&S.dk<.4)for(let t=0;t<nt;t++)if(lv[t]<S.thr)K[t]=1}const ord=[];for(let t=0;t<nt;t++)if(!K[t])ord.push(t);const g=ord.length;for(let t=0;t<nt;t++)if(K[t])ord.push(t);
+  const nv=P.length/3,big=nv>65535,TI=big?new Uint32Array(nt*3):new Uint16Array(nt*3);ord.forEach((t,i)=>{TI[i*3]=T[t*3];TI[i*3+1]=T[t*3+1];TI[i*3+2]=T[t*3+2]});
+  const QP=new Int16Array(nv*3),QC=new Uint8Array(nv*3);for(let i=0;i<nv*3;i++){QP[i]=Math.round(Math.max(-1,Math.min(1,P[i]))*32767);QC[i]=Math.round(Math.max(0,Math.min(1,C[i]))*255)}
+  return{P:QP,C:QC,T:TI,g,T32:big?1:0}}
+async function rePrep(){const W=RE.W,f=RE.fr;if(!W||!f)return false;const k=reKeep();
+  const vm=new Int32Array(W.P.length/3).fill(-1),SP=[],SC=[],ST=[];let Rr=0,w0=1e9,w1=-1e9;
+  for(let t=0;t<k.length;t++){if(k[t]!==1)continue;for(let j=0;j<3;j++){const v=W.T[t*3+j];if(vm[v]<0){vm[v]=SP.length/3;SP.push(f.F[v*3],f.F[v*3+1],f.F[v*3+2]);SC.push(W.C[v*3],W.C[v*3+1],W.C[v*3+2]);Rr=Math.max(Rr,f.rad[v]);w0=Math.min(w0,f.F[v*3+2]);w1=Math.max(w1,f.F[v*3+2])}ST.push(vm[v])}}
+  if(ST.length<36){msg('Po ořezu nezbyl skoro žádný disk – posuň hranici disku nebo ořez zevnitř.');return false}
+  const wc=(w0+w1)/2,hw=Math.max(1e-4,(w1-w0)/2);for(let i=0;i<SP.length;i+=3){SP[i]/=Rr;SP[i+1]/=Rr;SP[i+2]=(SP[i+2]-wc)/hw}
+  const lvl=async(P,C,T,target)=>{const nt=T.length/3;if(nt>target){const s=await worker('simplify',{P:new Float32Array(P),T:new Uint32Array(T),A:new Int32Array(nt).map((_,i)=>i),target});const C2=new Float32Array(s.P.length);for(let i=0;i<s.vmap.length;i++){const o=s.vmap[i]*3;C2[i*3]=C[o];C2[i*3+1]=C[o+1];C2[i*3+2]=C[o+2]}return{P:s.P,C:C2,T:s.T}}return{P:new Float32Array(P),C:new Float32Array(C),T:new Uint32Array(T)}};
+  busy('Zjednodušuji disk…');await tick();
+  // zjednodušení v souřadnicích se skutečným poměrem (osa krát poloviční šířka), aby se paprsky nedeformovaly
+  const asp=hw/Rr,PA=SP.slice();for(let i=2;i<PA.length;i+=3)PA[i]*=asp;
+  const hi=await lvl(PA,SC,ST,RE.q);busy('Úroveň pro mobil…');await tick();const lo=await lvl(hi.P,hi.C,hi.T,Math.max(600,Math.round(RE.q/3)));
+  const fin=L=>{for(let i=2;i<L.P.length;i+=3)L.P[i]/=asp;const c=reCrease(L.P,L.C,L.T,40);return rePack(c.P,c.C,c.T,RE.dk)};
+  RE.out={hi:fin(hi),lo:fin(lo),spec:{a:asp,mt:RE.mt/100,ro:RE.ro/100}};RE.mode='game';RE.dirty=true;busy('');return true}
+// ---- náhled jako ve hře: disk + generovaná pneumatika, otáčí se pomalu
+function reModelObj(){const o=RE.out;return{spec:Object.assign({},o.spec,{mt:RE.mt/100,ro:RE.ro/100}),lv:{hi:o.hi,lo:o.lo},geo:{}}}
+function reWheel(lv,ty){const M=reModelObj(),f=rimFit(RE_RIM,RE_W,M.spec.a||.45),g=new THREE.Group();
+  const t=tyreBuild(ty||RE.ty,RE_R,RE_RIM,RE_W,1,48),tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(t.pos,3));tg.setAttribute('normal',new THREE.BufferAttribute(t.nrm,3));tg.setAttribute('color',new THREE.BufferAttribute(t.col,3));tg.setIndex(new THREE.BufferAttribute(t.idx,1));
+  g.add(new THREE.Mesh(tg,new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.93,metalness:0})));
+  const rm=new THREE.Mesh(rimGeo(M,lv||'hi',1),rimMats(M.spec));rm.scale.set(f.s,f.s,f.hz);rm.position.z=f.oz;g.add(rm);return g}
+function reGame(){const w=reWheel('hi');w.position.set(0,RE_R,0);RE.g.add(w)}
+// náhled pro obchod: líc disku zepředu, průhledné pozadí, 192 px (webp, jinak png)
+function reThumb(){if(!RE.out)return null;const rd=three.rd,N=384,rt=new THREE.WebGLRenderTarget(N,N);rt.texture.encoding=THREE.sRGBEncoding;
+  const sc=new THREE.Scene();sc.environment=RE.sc.environment;sc.add(new THREE.HemisphereLight(0xe8f0ff,0x3a3530,.8));const d1=new THREE.DirectionalLight(0xffffff,1.5);d1.position.set(1.5,2.5,4);sc.add(d1);
+  const w=reWheel('hi','road');w.rotation.z=.3;sc.add(w);const cam=new THREE.PerspectiveCamera(24,1,.05,20);cam.position.set(.55,.22,1.55);cam.lookAt(0,0,0);
+  const cc=rd.getClearColor(new THREE.Color()).getHex(),ca=rd.getClearAlpha();rd.setRenderTarget(rt);rd.setClearColor(0x000000,0);rd.clear();rd.render(sc,cam);const px=new Uint8Array(N*N*4);rd.readRenderTargetPixels(rt,0,0,N,N,px);rd.setRenderTarget(null);rd.setClearColor(cc,ca);rt.dispose();
+  w.traverse(q=>{if(q.geometry)q.geometry.dispose();if(q.material)[].concat(q.material).forEach(m=>m.dispose())});
+  const c1=document.createElement('canvas');c1.width=N;c1.height=N;const x1=c1.getContext('2d'),im=x1.createImageData(N,N);for(let y=0;y<N;y++)im.data.set(px.subarray((N-1-y)*N*4,(N-y)*N*4),y*N*4);x1.putImageData(im,0,0);
+  const c2=document.createElement('canvas');c2.width=c2.height=192;const x2=c2.getContext('2d');x2.imageSmoothingQuality='high';x2.drawImage(c1,0,0,192,192);
+  let u=c2.toDataURL('image/webp',.86);if(!/^data:image\/webp/.test(u))u=c2.toDataURL('image/png');return u}
+// ---- obchod: seznam, úprava, uložení, smazání
+async function reList(){const L=$('edRimList');if(!L)return;try{const j=await fetch('/api/wheels',{cache:'no-store'}).then(r=>r.json());RE.list=j.wheels||[];L.innerHTML='';
+    if(!RE.list.length)L.innerHTML='<div class="note">Zatím žádné disky – nahraj první ze souboru.</div>';
+    for(const w of RE.list){const row=document.createElement('div');row.style.cssText='display:flex;gap:4px;align-items:center';
+      const b=document.createElement('button');b.style.flex='1';b.style.display='flex';b.style.alignItems='center';b.style.gap='6px';b.innerHTML=(w.th?'<img src="/api/wheels/'+encodeURIComponent(w.id)+'/thumb?v='+w.v+'" style="width:34px;height:34px;object-fit:contain">':'')+'<span><b></b><br><small style="color:#8d9aa8"></small></span>';
+      b.querySelector('b').textContent=w.name;b.querySelector('small').textContent=(w.price||0).toLocaleString('cs')+' Kč · '+(w.tris||0).toLocaleString('cs')+' trojúhelníků';b.onclick=()=>reOpenId(w);
+      const d=document.createElement('button');d.textContent='🗑';d.title='Smazat z obchodu';d.onclick=async()=>{if(!confirm('Smazat disk „'+w.name+'“ z obchodu? Hráči, kteří ho mají, uvidí zase původní disky.'))return;
+        const r=await fetch('/api/wheels/'+encodeURIComponent(w.id),{method:'DELETE',headers:authH()});if(!r.ok){const j=await r.json().catch(()=>({}));return msg('Smazání se nepovedlo: '+(j.msg||r.status))}if(RE.id===w.id){RE.id=null}reList();try{rimsLoad(true)}catch(e){}};
+      row.appendChild(b);row.appendChild(d);L.appendChild(row)}}catch(e){L.innerHTML='<div class="note">Seznam disků se nepodařilo načíst.</div>'}}
+async function reOpenId(w){if(RE.dirty&&RE.out&&!confirm('Zahodit rozpracovaný disk?'))return;busy('Načítám disk…');try{const j=await fetch('/api/wheels/'+encodeURIComponent(w.id)+'/model?v='+w.v).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});
+    const d=rimDecode(j);if(!d)throw new Error('poškozený model');RE.out={hi:d.lv.hi,lo:d.lv.lo||d.lv.hi,spec:d.spec};RE.W=null;RE.fr=null;RE.id=w.id;RE.name=w.name;RE.price=w.price||0;RE.mt=Math.round((d.spec.mt!=null?d.spec.mt:.8)*100);RE.ro=Math.round((d.spec.ro!=null?d.spec.ro:.3)*100);RE.mode='game';RE.dirty=false;
+    busy('');reShow();reSync()}catch(e){busy('');msg('Disk se nepodařilo načíst: '+(e.message||e))}}
+function reEnc(L){const u=a=>b64(new Uint8Array(a.buffer,a.byteOffset,a.byteLength));return{P:u(L.P),C:u(L.C),T:u(L.T),T32:L.T32||(L.T instanceof Uint32Array?1:0),g:L.g}}
+async function reSave(){if(!ED.admin)return msg('Disky do obchodu ukládá jen admin.');if(!RE.out||RE.mode!=='game'){if(!(await rePrep()))return;reShow()}
+  const name=($('edRimName').value||'').trim(),price=Math.max(0,Math.round(+$('edRimPrice').value||0));if(name.length<2)return msg('Zadej název disku');
+  busy('Ukládám disk…');await tick();try{const spec=Object.assign({},RE.out.spec,{mt:RE.mt/100,ro:RE.ro/100}),thumb=reThumb();
+    const body=JSON.stringify({name,price,spec,model:{hi:reEnc(RE.out.hi),lo:reEnc(RE.out.lo)},thumb});
+    const r=await fetch('/api/wheels'+(RE.id?'/'+encodeURIComponent(RE.id):''),{method:'PUT',headers:Object.assign({'content-type':'application/json'},authH()),body});const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.msg||('HTTP '+r.status));RE.id=j.id;RE.name=j.name;RE.price=j.price;RE.dirty=false;busy('');reList();reSync();try{rimsLoad(true)}catch(e){}
+    msg('Uloženo: „'+j.name+'“ je v Dílně u Disků za '+(j.price||0).toLocaleString('cs')+' Kč (hráči ho uvidí po obnovení stránky).',8000)}
+  catch(e){console.error(e);busy('');msg('Uložení disku se nepovedlo: '+(e.message||e),8000)}}
+function reSync(){const E=$('edRimEd');if(!E)return;const has=!!(RE.W||RE.out);E.style.display=has?'block':'none';if(!has)return;
+  $('edRimHd').textContent=RE.id?'Úprava disku v obchodě':'Nový disk';$('edRimCutBox').style.display=RE.W?'block':'none';
+  document.querySelectorAll('[data-ra]').forEach(b=>b.classList.toggle('on',+b.dataset.ra===RE.ax));
+  const set=(id,v,o)=>{const e=$(id);if(e&&document.activeElement!==e)e.value=v;if(o!=null&&$(id+'O'))$(id+'O').textContent=o};
+  set('edRimCut',Math.round(RE.cut*200)/2,Math.round(RE.cut*100)+' %');set('edRimIn',RE.inner,RE.inner+' %');set('edRimQ',RE.q,RE.q.toLocaleString('cs'));set('edRimMt',RE.mt,RE.mt+' %');set('edRimRo',RE.ro,RE.ro+' %');
+  $('edRimShow').checked=RE.show;$('edRimDk').checked=RE.dk;$('edRimTy').value=RE.ty;set('edRimName',RE.name);set('edRimPrice',RE.price);
+  $('edRimPrep').style.display=RE.mode==='game'?'none':'';$('edRimBack').style.display=RE.mode==='game'&&RE.W?'':'none';hud()}
+function reHud(){if(!RE.W&&!RE.out)return'Disky do obchodu: nahraj model kola ze souboru nebo vyber disk ze seznamu.';
+  if(RE.mode==='game'&&RE.out)return'Náhled jako ve hře · '+(RE.out.hi.T.length/3).toLocaleString('cs')+' trojúhelníků (mobil '+(RE.out.lo.T.length/3).toLocaleString('cs')+') · pneumatika podle typu z Dílny';
+  return'Ořez disku · červeně = odřízne se (pneumatika, brzdy) · '+(RE.W.T.length/3).toLocaleString('cs')+' trojúhelníků v modelu'}
+function reUI(){if(!$('edRimFile'))return;$('edRimFile').onchange=e=>{reImport([...e.target.files]);e.target.value=''};
+  const cut=()=>{if(RE.mode==='game'&&RE.W){RE.mode='cut'}reShow();reSync()};
+  document.querySelectorAll('[data-ra]').forEach(b=>b.onclick=()=>{if(!RE.W)return;RE.ax=+b.dataset.ra;RE.flip=false;reFrame();RE.flip=reOuter()<0;reFrame();reAutoCut();cut()});
+  $('edRimFlip').onclick=()=>{if(!RE.W)return;RE.flip=!RE.flip;reFrame();cut()};
+  $('edRimAuto').onclick=()=>{reAutoCut();cut()};
+  $('edRimCut').oninput=e=>{RE.cut=+e.target.value/100;cut()};$('edRimIn').oninput=e=>{RE.inner=+e.target.value;cut()};
+  $('edRimShow').onchange=e=>{RE.show=e.target.checked;cut()};$('edRimQ').oninput=e=>{RE.q=+e.target.value;if(RE.mode==='game'&&RE.W)RE.mode='cut';reShow();reSync()};$('edRimDk').onchange=e=>{RE.dk=e.target.checked;if(RE.mode==='game'&&RE.W)RE.mode='cut';reShow();reSync()};
+  const mat=()=>{if(RE.mode==='game')reShow();else{reShow()}reSync();RE.dirty=true};$('edRimMt').oninput=e=>{RE.mt=+e.target.value;mat()};$('edRimRo').oninput=e=>{RE.ro=+e.target.value;mat()};
+  $('edRimTy').onchange=e=>{RE.ty=e.target.value;reShow()};
+  $('edRimName').oninput=e=>{RE.name=e.target.value;RE.dirty=true};$('edRimPrice').oninput=e=>{RE.price=+e.target.value||0;RE.dirty=true};
+  $('edRimPrep').onclick=async()=>{if(await rePrep()){reShow();reSync();msg('Hotovo – takhle bude disk vypadat ve hře. Nastav název a cenu a ulož do obchodu.',6000)}};
+  $('edRimBack').onclick=()=>{RE.mode='cut';reShow();reSync()};
+  $('edRimSave').onclick=reSave;$('edRimClose').onclick=()=>{if(RE.dirty&&!confirm('Zavřít disk bez uložení?'))return;RE.W=null;RE.fr=null;RE.out=null;RE.id=null;RE.dirty=false;reShow();reSync()}}
+ED._re={RE,reImport,reFrame,reAutoCut,reKeep,rePrep,reShow,reSave,reThumb,reOpenId,reList,reSync,reEnter};   // pro testy
 function start(){ui();initView();if(!adminKey())lock();else{lock('');$('edLE').textContent='Ověřuji klíč…';checkAdmin(false).then(()=>{if(ED.admin)unlock();else lock(navigator.onLine===false?'Jsi offline':'Klíč už neplatí – zadej ho znovu')})}if(TOUCH)three.rd.setPixelRatio(Math.min(1.5,devicePixelRatio||1));try{paused=true;focusUI=true}catch(e){}
   // přihlašovací obrazovka hry v editoru nepřekáží (editor je nad ní); jméno pro uložení řeší editor sám
   setInterval(()=>{if(ED.open){try{paused=true;focusUI=true}catch(e){}}},1000)}

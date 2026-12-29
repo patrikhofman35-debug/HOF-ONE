@@ -23,7 +23,8 @@ try {
   if (j && j.home && typeof j.home === 'object') db.home = j.home;
   if (j && j.sr71 && typeof j.sr71 === 'object') db.sr71 = j.sr71;
   if (j && j.c17x && typeof j.c17x === 'object') db.c17x = j.c17x;
-  if (j && j.cars && typeof j.cars === 'object') { db.cars = Object.create(null); for (const k of Object.keys(j.cars)) db.cars[k] = j.cars[k]; }   // komunitní auta z editoru (metadata; modely leží v <data>/cars/)                // chat (posledních 100 zpráv) – dřív se po restartu ztrácel
+  if (j && j.cars && typeof j.cars === 'object') { db.cars = Object.create(null); for (const k of Object.keys(j.cars)) db.cars[k] = j.cars[k]; }
+  if (j && j.wheels && typeof j.wheels === 'object') { db.wheels = Object.create(null); for (const k of Object.keys(j.wheels)) db.wheels[k] = j.wheels[k]; }   // disky do obchodu (metadata; modely v <data>/wheels/)   // komunitní auta z editoru (metadata; modely leží v <data>/cars/)                // chat (posledních 100 zpráv) – dřív se po restartu ztrácel
   console.log('Načteno z', DATA, '–', Object.keys(db.laps).length, 'časů');
 } catch (e) { if (e.code !== 'ENOENT') console.warn('Data se nepodařilo načíst:', e.message); }
 let saveT = null;
@@ -302,6 +303,67 @@ async function cars(req, res, parts, ip) {
   saveSoon(); return json(res, 200, Object.assign({ ok: 1 }, carPub(cid, db.cars[cid])));
 }
 
+// ------------------------------------------------------------ disky do obchodu (editor modelů → záložka Disky): model disku z Tripa, cena v Dílně
+// metadata v db.wheels, model (JSON: hi/lo úroveň, Int16 vrcholy, barvy, trojúhelníky v base64) v <data>/wheels/<id>.json, náhled <id>.png|webp
+//   GET /api/wheels → { wheels:[{id,name,price,v,spec,at,tris}] }   GET /api/wheels/<id>/model   GET /api/wheels/<id>/thumb
+//   PUT /api/wheels[/<id>] {name, price, spec, model:{hi,lo}, thumb:dataURL}  (jen admin)   DELETE /api/wheels/<id> (jen admin)
+const WHEELS_DIR = path.join(path.dirname(DATA), 'wheels'), WHEEL_MAX = 3e6, WHEELS_MAX = 200;
+if (!db.wheels) db.wheels = Object.create(null);
+const wheelPub = (id, w) => ({ id, name: w.name, price: w.price, v: w.v || 1, spec: w.spec || {}, at: w.at, tris: w.tris || 0, th: w.th || '' });
+const b64ok = s => typeof s === 'string' && s.length < WHEEL_MAX && /^[A-Za-z0-9+/=]*$/.test(s);
+async function wheels(req, res, parts, ip) {
+  const id = parts[2];
+  if (req.method === 'GET' && !id) return json(res, 200, { wheels: Object.keys(db.wheels).map(k => wheelPub(k, db.wheels[k])).sort((a, b) => a.price - b.price || a.at - b.at) });
+  if (id && !carId(id)) return json(res, 400, { error: 'id' });
+  if (req.method === 'GET' && (parts[3] === 'model' || parts[3] === 'thumb')) {
+    const w = db.wheels[id]; if (!w) return json(res, 404, { error: 'none' });
+    const th = parts[3] === 'thumb', f = path.join(WHEELS_DIR, id + (th ? '.' + (w.th || 'png') : '.json'));
+    return fs.stat(f, (err, st) => { if (err) return json(res, 404, { error: 'file' });
+      const h = { 'content-type': th ? (w.th === 'webp' ? 'image/webp' : 'image/png') : 'application/json', 'cache-control': 'public, max-age=86400', etag: '"' + (w.v || 1) + '-' + st.size + '"' };
+      if (req.headers['if-none-match'] === h.etag) { res.writeHead(304, h); return res.end(); }
+      if (th || !/gzip/.test(req.headers['accept-encoding'] || '')) { h['content-length'] = st.size; res.writeHead(200, h); return fs.createReadStream(f).pipe(res); }
+      h['content-encoding'] = 'gzip'; h.vary = 'accept-encoding'; res.writeHead(200, h); fs.createReadStream(f).pipe(zlib.createGzip({ level: 6 })).pipe(res); });
+  }
+  if (req.method === 'GET') { const w = db.wheels[id]; return w ? json(res, 200, wheelPub(id, w)) : json(res, 404, { error: 'none' }); }
+  if (!isAdmin(req)) return json(res, 403, { error: 'admin', msg: 'Disky do obchodu přidává jen admin – zadej admin klíč.' });
+  if (limited(ip + '/w', 20)) return json(res, 429, { error: 'rate', msg: 'Moc požadavků, chvilku počkej.' });
+  if (req.method === 'DELETE') {
+    if (db.wheels[id]) { const w = db.wheels[id]; delete db.wheels[id]; for (const x of ['.json', '.png', '.webp']) try { fs.unlinkSync(path.join(WHEELS_DIR, id + x)); } catch (e) { } void w; saveSoon(); }
+    return json(res, 200, { ok: 1 });
+  }
+  if (req.method !== 'PUT' && req.method !== 'POST') return json(res, 405, { error: 'method' });
+  let d; try { d = await body(req, WHEEL_MAX * 2.2); } catch (e) { return json(res, 413, { error: 'big', msg: 'Model disku je moc velký – zmenši počet trojúhelníků.' }); }
+  if (!d || typeof d !== 'object' || !d.model || typeof d.model !== 'object') return json(res, 400, { error: 'doc' });
+  const lv = {}; let tris = 0;
+  for (const L of ['hi', 'lo']) {
+    const q = d.model[L]; if (!q) continue;
+    if (!b64ok(q.P) || !b64ok(q.C) || !b64ok(q.T) || (q.K != null && !b64ok(q.K))) return json(res, 400, { error: 'model', msg: 'Neplatný model disku.' });
+    const nP = Buffer.byteLength(q.P, 'base64'), nC = Buffer.byteLength(q.C, 'base64'), nT = Buffer.byteLength(q.T, 'base64'), w32 = !!q.T32;
+    if (!nP || nP % 6 || nC !== nP / 2 || nT % (w32 ? 12 : 6)) return json(res, 400, { error: 'model', msg: 'Model disku je poškozený.' });
+    const nt = nT / (w32 ? 12 : 6); if (nt > 60000) return json(res, 400, { error: 'model', msg: 'Disk má moc trojúhelníků (max 60 000).' });
+    lv[L] = { P: q.P, C: q.C, T: q.T, T32: w32 ? 1 : 0, K: typeof q.K === 'string' ? q.K : undefined, g: Math.max(0, Math.min(nt, +q.g || nt)) }; if (L === 'hi') tris = nt;
+  }
+  if (!lv.hi) return json(res, 400, { error: 'model', msg: 'Chybí model disku.' });
+  const sp = d.spec && typeof d.spec === 'object' ? d.spec : {}, num = (x, a, b, def) => { x = +x; return isFinite(x) ? Math.max(a, Math.min(b, x)) : def; };
+  const spec = { a: num(sp.a, .05, 3, .45), mt: num(sp.mt, 0, 1, .8), ro: num(sp.ro, .02, 1, .3) };
+  const name = cleanNick(String(d.name || '').slice(0, 40)).slice(0, 24) || 'Disk', price = Math.round(num(d.price, 0, 5e6, 15000) / 100) * 100;
+  let wid = id, old = wid ? db.wheels[wid] : null;
+  if (!old) {
+    if (Object.keys(db.wheels).length >= WHEELS_MAX) return json(res, 507, { error: 'full', msg: 'Úložiště disků je plné.' });
+    const base = slug(name).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'disk';
+    wid = base.length >= 3 ? base : base + '-disk'; let n = 2; while (db.wheels[wid]) wid = base + '-' + n++;
+  }
+  let th = old ? old.th || '' : '';
+  try {
+    fs.mkdirSync(WHEELS_DIR, { recursive: true });
+    const f = path.join(WHEELS_DIR, wid + '.json'); fs.writeFileSync(f + '.tmp', JSON.stringify({ v: 1, spec, hi: lv.hi, lo: lv.lo })); fs.renameSync(f + '.tmp', f);
+    const m = typeof d.thumb === 'string' && d.thumb.length < 400000 && /^data:image\/(png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(d.thumb);
+    if (m) { for (const x of ['.png', '.webp']) try { fs.unlinkSync(path.join(WHEELS_DIR, wid + x)); } catch (e) { } fs.writeFileSync(path.join(WHEELS_DIR, wid + '.' + m[1]), Buffer.from(m[2], 'base64')); th = m[1]; }
+  } catch (e) { return json(res, 500, { error: 'disk', msg: 'Disk se nepodařilo uložit.' }); }
+  db.wheels[wid] = { name, price, spec, at: old ? old.at : Date.now(), v: (old ? (old.v || 1) : 0) + 1, tris, th };
+  saveSoon(); return json(res, 200, Object.assign({ ok: 1 }, wheelPub(wid, db.wheels[wid])));
+}
+
 // ------------------------------------------------------------ SR-71 Blackbird: událost serveru na letišti Broumov
 //   Server ji spouští nepravidelně (30–80 min po konci předchozí), admin ji může spustit nebo zrušit kdykoli.
 //   Celý průběh si každý klient spočítá z času začátku t0: 12 min příprava (vrata hangáru, tahač, cisterna, posádka, startovací vozík, start motorů,
@@ -368,6 +430,7 @@ async function api(req, res, url) {
   if (parts[1] === 'auth' && req.method === 'POST') return auth(req, res, parts[2], ip);
   if (parts[1] === 'mp') return MP.handle(req, res, parts, url, ip, openStream, sse);
   if (parts[1] === 'cars') return cars(req, res, parts, ip);
+  if (parts[1] === 'wheels') return wheels(req, res, parts, ip);
   if (parts[1] === 'voice') return VOICE.handle(req, res, parts, url);
   if (parts[1] === 'sfx') return SFXS.handle(req, res, parts, url);
   if (parts[1] === 'career') return CAREER.handle(req, res, parts, url);

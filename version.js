@@ -1,7 +1,14 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.40.0';
+window.HOF_VERSION = '1.41.0';
 window.HOF_CHANGES = [
+  { v: '1.41.0', at: '2026-12-29T15:00:00+01:00', items: [
+    ['nove', 'Dílna → ◎ Disky má novou nabídku Model disků. Disk si vyzkoušíš na autě (klik = náhled), koupíš a pak přepínáš mezi koupenými zdarma. Disk patří jen autu, na které ho koupíš. Barva disků z Dílny jde použít i na nový disk, tmavé šrouby a střed zůstanou tmavé.'],
+    ['nove', 'Disk z obchodu má stejnou velikost jako původní disk auta. Pneumatiku k němu dělá hra podle typu pneumatik z nastavení (silniční, šotolinové, terénní, trial, slick), takže terénní gumy jdou i s novým diskem.'],
+    ['nove', 'Ostatní hráči v multiplayeru vidí tvoje disky. Na mobilu a u aut ostatních hráčů se kreslí odlehčená verze disku.'],
+    ['web', 'Editor aut má záložku 🛞 Disky do obchodu (jen admin). Nahraješ model kola z Tripa (.zip, .fbx, .glb, .obj), editor kolo srovná podle osy a pozná líc s paprsky. Hranici mezi diskem a pneumatikou odhadne sám, uprav ji posuvníkem. Ořez zevnitř odstraní brzdy a náboj.'],
+    ['web', 'Editor disk zjednoduší na zvolený počet trojúhelníků, nechá mu ostré hrany a ukáže ho s herní pneumatikou. Pak nastavíš lesk kovu, název a cenu a uložíš ho do obchodu. Uložené disky jde znovu otevřít, přejmenovat, přecenit nebo smazat.'],
+  ] },
   { v: '1.40.0', at: '2026-12-29T14:00:00+01:00', items: [
     ['web', 'Editor aut má novou záložku ✏ Modelování. Plochy jde vybrat štětcem, kliknutím celý souvislý kus nebo plochu jednoho materiálu, případně celý materiál. Výběr jde zvětšit, zmenšit, obrátit a doplnit na druhou stranu auta. Vybrané plochy svítí oranžově.'],
     ['web', 'Výběr jde posouvat, otáčet, zvětšovat, ohnout a zúžit. Změnu vidíš hned, „Použít“ ji potvrdí. Posouvat jde i tažením v náhledu. Souměrně se druhá strana auta upraví zrcadlově. Měkký okraj táhne s sebou i okolí výběru, aby nevznikl schod.'],

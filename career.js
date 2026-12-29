@@ -5,7 +5,7 @@
 //   POST /api/career/down {car, part}   o stupeň zpět (bez vrácení peněz, koupený stupeň zůstává a jde znovu zapnout zdarma)
 //   POST /api/career/stock {car}        auto do sériového stavu: všechny úpravy výkonu na 0, vzhled původní (koupené zůstávají)
 //   POST /api/career/sel  {car}         vybrané auto
-//   POST /api/career/vis  {car, k, v}   vzhledová úprava (career.json → vis): koupí volbu, kterou ještě nemá, a nastaví ji; mezi koupenými se přepíná zdarma
+//   POST /api/career/vis  {car, k, v}   vzhledová úprava (career.json → vis; k = 'rimm' = model disků z obchodu /api/wheels): koupí volbu, kterou ještě nemá, a nastaví ji; mezi koupenými se přepíná zdarma
 //   POST /api/career/res  {ev, t, win}  výsledek závodu → odměna (medaile se počítá tady z času a „par“, opakování 20 %)
 // Admin (x-hof-admin) má vše bez peněz – to řeší klient; server mu nic neodečítá.
 'use strict';
@@ -25,6 +25,8 @@ module.exports = function (o) {
   // nejvyšší koupený stupeň úprav auta (starší profily: podle současných stupňů)
   const upm = (p, car) => { const M = (p.upm = p.upm || {}), m = (M[car] = M[car] || {}), u = (p.up && p.up[car]) || {}; for (const k in u) if ((u[k] || 0) > (m[k] || 0)) m[k] = u[k]; return m; };
   const rank = { '': 0, b: 1, s: 2, g: 3 };
+  // model disků (k = 'rimm'): volby podle disků v obchodě (editor → /api/wheels), cena z disku
+  const rimOpts = () => ({ n: 'Model disků', o: [['', 'Původní', 0]].concat(Object.keys(o.db.wheels || {}).map(id => [id, o.db.wheels[id].name, o.db.wheels[id].price || 0])) });
   function unlocked(p, e) { return (e.req || []).every(r => p.ev[r] && p.ev[r].m); }
   async function handle(req, res, parts) {
     const me = o.userOf(req); if (!me) return o.json(res, 401, { error: 'auth', msg: 'Kariéra se ukládá k přezdívce – přihlas se.' });
@@ -58,7 +60,7 @@ module.exports = function (o) {
       upm(p, car); p.up[car] = {}; if (p.vis && p.vis[car]) p.vis[car].cur = {}; o.save(); return o.json(res, 200, { p });
     }
     if (act === 'vis') {
-      const car = String(d.car || ''), k = String(d.k || ''), v = String(d.v == null ? '' : d.v), V = D.vis && D.vis[k];
+      const car = String(d.car || ''), k = String(d.k || ''), v = String(d.v == null ? '' : d.v), V = k === 'rimm' ? rimOpts() : D.vis && D.vis[k];
       if (!V || !p.cars.includes(car)) return o.json(res, 400, { error: 'vis' });
       const opt = (V.o || []).find(q => q[0] === v); if (!opt) return o.json(res, 400, { error: 'opt' });
       const pv = (p.vis = p.vis || {}), cv = (pv[car] = pv[car] || { cur: {}, own: {} }), own = (cv.own[k] = cv.own[k] || []);

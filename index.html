@@ -2065,12 +2065,61 @@ function tyreBuild(kind,R,rimR,W,sd,ns){const L=TYRE_LOOK[kind]||TYRE_LOOK.road,
 var TYRE_CACHE={};
 function tyreApply(r,kind){if(!r||!r.wm)return;kind=TYRE_LOOK[kind]?kind:'road';if(r.tyreKind===kind)return;r.tyreKind=kind;r.dirtSeenT=null;
   const ns=(typeof MOB!=='undefined'&&MOB)?32:48;
-  r.wm.forEach((me,k)=>{const w=r.cf.wheels[k],rim=r.rimR?r.rimR[k]:w.R*.62,sd=k&1?1:-1,wd=w.width*((r.cfg&&r.cfg.tyreW)||1),key=[kind,w.R.toFixed(3),rim.toFixed(3),wd.toFixed(3),sd,ns].join('|');
+  r.wm.forEach((me,k)=>{const w=r.cf.wheels[k],rim=(r.rimR2&&r.rimR2[k])||(r.rimR?r.rimR[k]:w.R*.62),sd=k&1?1:-1,wd=w.width*((r.cfg&&r.cfg.tyreW)||1),key=[kind,w.R.toFixed(3),rim.toFixed(3),wd.toFixed(3),sd,ns].join('|');
     let g=TYRE_CACHE[key];if(!g){const t=tyreBuild(kind,w.R,rim,wd,sd,ns);g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(t.pos,3));g.setAttribute('normal',new THREE.BufferAttribute(t.nrm,3));g.setAttribute('color',new THREE.BufferAttribute(t.col,3));g.setIndex(new THREE.BufferAttribute(t.idx,1));TYRE_CACHE[key]=g}
     if(me.userData.tyre)me.remove(me.userData.tyre);
     const mat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.93,metalness:0});mat.userData.cls='tire';
     const t=new THREE.Mesh(g,mat);t.castShadow=true;t.frustumCulled=false;me.add(t);me.userData.tyre=t;
     (Array.isArray(me.material)?me.material:[me.material]).forEach(m=>{if(m.userData&&m.userData.cls==='tire')m.visible=false})})}
+
+// ---- rims.js ----
+// ===== disky z obchodu: model disku (z Tripa, upravený v editoru → /api/wheels) místo disku auta; pneumatiku dělá hra (tyreApply podle typu pneu z dílny) =====
+// model: jednotkový disk (poloměr 1, osa z, líc +z, šířka z ∈ ±1), úrovně hi / lo (mobil, auta ostatních hráčů); spec.a = poloviční šířka / poloměr
+var RIMS={list:[],by:{},ld:null,prom:{}};
+function rimsLoad(force){if(RIMS.ld&&!force)return RIMS.ld;
+  RIMS.ld=fetch('/api/wheels',{cache:'no-store'}).then(r=>r.ok?r.json():{wheels:[]}).then(j=>{RIMS.list=(j&&j.wheels)||[];RIMS.by={};for(const w of RIMS.list)RIMS.by[w.id]=w;try{if(typeof CAREER!=='undefined'&&CAREER.rims)CAREER.rims()}catch(e){}return RIMS.list}).catch(()=>RIMS.list);return RIMS.ld}
+function rimB64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+function rimDecode(j){const o={spec:j.spec||{},lv:{},geo:{}};for(const L of['hi','lo']){const d=j[L];if(!d||!d.P)continue;const T=rimB64(d.T);o.lv[L]={P:new Int16Array(rimB64(d.P).buffer),C:rimB64(d.C),T:d.T32?new Uint32Array(T.buffer):new Uint16Array(T.buffer),g:d.g}}return o.lv.hi||o.lv.lo?o:null}
+function rimModel(id){const w=RIMS.by[id];if(!w)return Promise.resolve(null);const k=id+'@'+w.v;
+  if(!RIMS.prom[k])RIMS.prom[k]=fetch('/api/wheels/'+encodeURIComponent(id)+'/model?v='+w.v).then(r=>r.ok?r.json():null).then(j=>j&&rimDecode(j)).catch(e=>{console.warn('disk',id,e);delete RIMS.prom[k];return null});return RIMS.prom[k]}
+// geometrie jedné strany (sd = +1 levá/pravá podle znaménka z kola; zrcadlení = převrácené pořadí vrcholů), barvy sRGB → lineární
+function rimGeo(M,lv,sd){const key=lv+'|'+sd;if(M.geo[key])return M.geo[key];const d=M.lv[lv]||M.lv.hi||M.lv.lo,n=d.P.length/3,pos=new Float32Array(n*3),col=new Float32Array(n*3),L=new Float32Array(256);
+  for(let i=0;i<256;i++)L[i]=Math.pow(i/255,2.2);
+  for(let i=0;i<n;i++){pos[i*3]=d.P[i*3]/32767;pos[i*3+1]=d.P[i*3+1]/32767;pos[i*3+2]=d.P[i*3+2]/32767*sd;col[i*3]=L[d.C[i*3]];col[i*3+1]=L[d.C[i*3+1]];col[i*3+2]=L[d.C[i*3+2]]}
+  let I=d.T;if(sd<0){I=I.slice();for(let t=0;t<I.length;t+=3){const a=I[t+1];I[t+1]=I[t+2];I[t+2]=a}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(new THREE.BufferAttribute(I,1));g.computeVertexNormals();
+  const nt=I.length/3,g0=Math.max(0,Math.min(nt,d.g==null?nt:d.g));g.addGroup(0,g0*3,0);if(g0<nt)g.addGroup(g0*3,(nt-g0)*3,1);g.computeBoundingSphere();return M.geo[key]=g}
+// usazení disku do pneumatiky: poloměr = ráfek pneumatiky, šířka podle pneumatiky (patka je v ±0,4 šířky), ale nejvýš o 40–50 % jinak než model; líc lícuje s bokem pneumatiky
+function rimFit(rimR,wd,asp){const s=rimR+.006,hz=Math.max(.6*asp*s,Math.min(1.5*asp*s,.42*wd));return{s,hz,oz:.42*wd-hz}}
+function rimMats(spec){const a=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,metalness:spec.mt!=null?spec.mt:.8,roughness:spec.ro!=null?spec.ro:.3});a.userData.cls='metal';
+  const b=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,metalness:Math.min(.6,spec.mt!=null?spec.mt:.8),roughness:Math.max(.35,spec.ro!=null?spec.ro:.3)});b.userData.cls='rimk';return[a,b]}
+// barva disků z dílny (VISC.rim) – stejná pro disk auta i disk z obchodu
+function rimCol(m,v){if(!m||!m.userData||m.userData.cls!=='metal')return;const u=m.userData;if(!u.r0)u.r0={c:m.color.getHex(),vc:m.vertexColors,mt:m.metalness,ro:m.roughness};const k=v&&v.rim;
+  if(VISC.rim[k]){m.vertexColors=false;m.color.setHex(VISC.rim[k]);m.metalness=k==='white'?.3:.75;m.roughness=k==='black'||k==='gun'?.45:.28}else{m.vertexColors=u.r0.vc;m.color.setHex(u.r0.c);m.metalness=u.r0.mt;m.roughness=u.r0.ro}m.needsUpdate=true}
+// velikost původního disku auta (u modelů z Tripa nejde poznat z materiálu pneumatiky): nejvzdálenější prstenec, který je výrazně světlejší než běhoun,
+// u modelů bez barev vrcholů kovové plochy kola (95 %); vrací poloměr v m nebo 0
+function rimEst(me,R){const g=me.geometry,pa=g&&g.attributes.position,ca=g&&g.attributes.color;if(!pa)return 0;const n=pa.count,rr=i=>Math.hypot(pa.getX(i),pa.getY(i))/R;
+  if(ca&&[].concat(me.material||[]).some(m=>m&&m.vertexColors)){const N=30,L=new Float64Array(N),C=new Float64Array(N);
+    for(let i=0;i<n;i++){const x=rr(i);if(x<.3||x>1.05)continue;const b=Math.min(N-1,Math.floor((x-.3)/.75*N));L[b]+=.2126*ca.getX(i)+.7152*ca.getY(i)+.0722*ca.getZ(i);C[b]++}
+    let tl=0,tc=0;for(let b=Math.floor(N*.84);b<N;b++){tl+=L[b];tc+=C[b]}const th=Math.max(.06,(tc?tl/tc:.03)*3);
+    for(let b=Math.floor(N*.84)-1;b>=0;b--)if(C[b]>=4&&L[b]/C[b]>th)return(.3+(b+1)/N*.75)*R;return 0}
+  const ix=g.index,ms=[].concat(me.material||[]),rs=[];for(const q of(g.groups&&g.groups.length?g.groups:[{start:0,count:ix?ix.count:n,materialIndex:0}])){const m=ms[q.materialIndex||0];if(!m||!m.userData||m.userData.cls!=='metal')continue;
+    for(let i=q.start;i<q.start+q.count;i++){const x=rr(ix?ix.getX(i):i);if(x>.3&&x<1.05)rs.push(x)}}
+  if(rs.length<12)return 0;rs.sort((a,b)=>a-b);return rs[Math.floor(rs.length*.95)]*R}
+function rimClear(r){if(r.rimR2){r.rimR2=null;r.tyreKind=null;try{tyreApply(r,(r.tune&&r.tune.tire)||'road')}catch(e){}}
+  (r.wm||[]).forEach(me=>{const g=me.userData.rimm;if(g){me.remove(g);g.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.dispose())});me.userData.rimm=null}
+    [].concat(me.material||[]).forEach(m=>{if(m&&m.userData&&m.userData.rimHid){m.visible=true;m.userData.rimHid=false}})});r.rimOn=null}
+function rimBuild(r,M,id){r.rimR2=null;rimClear(r);const lv=(typeof MOB!=='undefined'&&MOB)||(r.cfg&&r.cfg.benched)?'lo':'hi',asp=M.spec.a||.45;
+  // disk z obchodu má velikost původního disku auta; pneumatika (tyreApply) se přestaví na tenhle ráfek
+  if(!r.rimE)r.rimE=r.wm.map((me,k)=>{const w=r.cf.wheels[k],e=rimEst(me,w.R),r0=r.rimR?r.rimR[k]:w.R*.62;return Math.max(w.R*.5,Math.min(w.R*.82,e>0?e:r0))});
+  r.rimR2=r.rimE.slice();r.tyreKind=null;try{tyreApply(r,(r.tune&&r.tune.tire)||'road')}catch(e){}
+  r.wm.forEach((me,k)=>{const w=r.cf.wheels[k],rim=r.rimR2[k],wd=w.width*((r.cfg&&r.cfg.tyreW)||1),sd=Math.sign(w.oz!=null?w.oz:w.cz)||(k&1?1:-1),f=rimFit(rim,wd,asp);
+    const mesh=new THREE.Mesh(rimGeo(M,lv,sd),rimMats(M.spec));mesh.scale.set(f.s,f.s,f.hz);mesh.position.z=sd*f.oz;mesh.castShadow=me.castShadow;mesh.name='rimm';
+    [].concat(me.material||[]).forEach(m=>{if(m&&m.userData&&m.userData.cls!=='tire'&&m.visible!==false){m.visible=false;m.userData.rimHid=true}});   // původní disk schovat, pneumatika (tyreApply) zůstává
+    me.add(mesh);me.userData.rimm=mesh;rimCol(mesh.material[0],r.visV)});r.rimOn=id}
+// volá visApply: id = model disku z obchodu ('' = původní disk auta); model se stáhne jednou a sdílí (geometrie po stranách a úrovních)
+function rimApply(r,id){if(!r||!r.wm)return;id=id||'';if(r.rimWant===id&&(r.rimOn===id||r.rimBusy))return;r.rimWant=id;if(!id){rimClear(r);return}
+  r.rimBusy=true;rimsLoad().then(()=>rimModel(id)).then(M=>{if(r.rimWant!==id)return;if(M)try{rimBuild(r,M,id)}catch(e){console.warn('disk',e);rimClear(r)}else rimClear(r)}).finally(()=>{if(r.rimWant===id)r.rimBusy=false})}
 
 // ---- props.js ----
 // ===== props.js: smashable trackside props (cones, barrels, tyre stacks, hay bales, posts, signs) + smash score =====
@@ -13925,8 +13974,8 @@ function visApply(r,v){if(!r||!r.mats||!r.mesh)return;v=v||{};const F=VISC.fin[v
     if(u.paint){if(!u.f0)u.f0=[m.roughness,m.metalness,m.clearcoat||0,m.clearcoatRoughness||0];const f=F||u.f0;m.roughness=f[0];m.metalness=f[1];if('clearcoat' in m){m.clearcoat=f[2];m.clearcoatRoughness=f[3]}}
     if(u.cls==='glass'){if(!u.g0)u.g0=[m.opacity,m.color.getHex()];const t=T||u.g0;m.opacity=t[0];m.color.setHex(t[1])}
     if(u.cls==='light'&&!u.tail&&!u.rev){if(u.e0==null)u.e0=m.emissive.getHex();m.emissive.setHex(VISC.light[v.light]||u.e0)}});
-  (r.wm||[]).forEach(me=>{[].concat(me.material||[]).forEach(m=>{if(!m||!m.userData||m.userData.cls!=='metal')return;const u=m.userData;if(!u.r0)u.r0={c:m.color.getHex(),vc:m.vertexColors,mt:m.metalness,ro:m.roughness};
-    if(VISC.rim[v.rim]){m.vertexColors=false;m.color.setHex(VISC.rim[v.rim]);m.metalness=v.rim==='white'?.3:.75;m.roughness=v.rim==='black'||v.rim==='gun'?.45:.28}else{m.vertexColors=u.r0.vc;m.color.setHex(u.r0.c);m.metalness=u.r0.mt;m.roughness=u.r0.ro}m.needsUpdate=true})});
+  r.visV=v;(r.wm||[]).forEach(me=>{[].concat(me.material||[]).forEach(m=>rimCol(m,v));const rm=me.userData.rimm;if(rm)rimCol(rm.material[0],v)});
+  try{rimApply(r,v.rimm)}catch(e){console.warn('disky',e)}   // model disků z obchodu
   const old=r.mesh.userData.vis;if(old){r.mesh.remove(old);old.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
   const g=new THREE.Group();r.mesh.add(g);r.mesh.userData.vis=g;try{if(v.wing)visWing(r,g,v.wing);if(VISC.neon[v.neon])visNeon(r,g,VISC.neon[v.neon])}catch(e){console.warn('tuning',e)}
   if(r.cfg){if(r.cfg.flc0===undefined)r.cfg.flc0=r.cfg.flc||'';r.cfg.flc=v.flame||r.cfg.flc0||undefined}
@@ -13955,7 +14004,9 @@ var CAREER=(function(){
   async function load(){try{if(!S.D){const j=await fetch('/career.json',{cache:'no-store'}).then(r=>r.ok?r.json():null);if(j&&Array.isArray(j.events))S.D=j;else throw new Error('career.json')}}catch(e){console.warn('career.json',e);return}
     const a=auth();if(a&&a.token){try{const j=await api('');S.P=j.p;S.src='srv'}catch(e){console.warn('kariéra server',e)}}
     if(!S.P){S.src='loc';try{S.P=JSON.parse(localStorage.getItem(LKEY)||'null')}catch(e){}if(!S.P||!Array.isArray(S.P.cars))S.P=fresh();lsave()}
-    sync();render()}
+    rims();try{rimsLoad()}catch(e){}sync();render()}
+  // modely disků z obchodu (editor → /api/wheels) jako vzhledová volba 'rimm' (cena z disku, server ji ověří stejně)
+  function rims(){if(!S.D)return;S.D.vis=S.D.vis||{};S.D.vis.rimm={n:'Model disků',cam:'rim',o:[['','Původní (z auta)',0]].concat(((typeof RIMS!=='undefined'&&RIMS.list)||[]).map(w=>[w.id,w.name,w.price||0]))};if(S.mk&&isOpen())render()}
   // ---- pravidla (stejná jako na serveru) ----
   const price=car=>S.D&&S.D.cars?S.D.cars[car]:null;
   const upCost=(car,lvl)=>Math.round(Math.max(S.D.upMin||3000,((S.D.upPrice&&S.D.upPrice[car])||price(car)||S.D.upBase||80000)*(S.D.upK||.06))*lvl/100)*100;
@@ -13997,7 +14048,7 @@ var CAREER=(function(){
   const WCAT=[['perf','⚙ Výkon'],['paint','🎨 Lak'],['rim','◎ Disky'],['wing','✈ Spoiler'],['rh','↕ Podvozek'],['tint','▣ Skla'],['light','💡 Světla'],['neon','✦ Neon'],['flame','🔥 Plamen']];
   const WCAM={perf:[.85,.04,1],paint:[2.35,.14,.92],rim:[1.62,.0,.55],wing:[.55,.32,.78],rh:[1.57,-.02,.85],tint:[2.0,.08,.78],light:[2.75,.06,.8],neon:[1.2,-.08,.9],flame:[.3,.05,.7]};
   let flT=null,lt0=null;
-  function wcam(k){const c=WCAM[k]||WCAM.perf;try{ORB.yaw=c[0];ORB.pit=c[1];ORB.zoom=c[2];ORB.auto=0;ORB.idle=-6}catch(e){}
+  function wcam(k){const c=WCAM[k]||WCAM.perf,port=innerHeight>innerWidth&&innerWidth<700;try{ORB.yaw=c[0];ORB.pit=c[1];ORB.zoom=port&&k==='rim'?Math.max(c[2],1.05):c[2];ORB.auto=0;ORB.idle=-6}catch(e){}   // telefon na výšku: nad panelem je málo místa – u disků celé auto, ať jsou vidět obě kola
     try{if(k==='light'){if(lt0==null)lt0=lightsOn;lightsOn=true}else if(lt0!=null){lightsOn=lt0;lt0=null}}catch(e){}
     clearInterval(flT);flT=null;if(k==='flame')flT=setInterval(()=>{try{if(isOpen()&&R)exhaustBurst(R.sim,.9)}catch(e){}},900)}
   function preview(k,v){S.prev=k?{k,v}:null;reTune()}
@@ -14046,7 +14097,7 @@ var CAREER=(function(){
     'body.crws > *:not(.glc):not(#crP):not(#toast):not(#crHud):not(script):not(style){display:none!important}#crP.side{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none;overflow:visible}#crP.side .cw{pointer-events:auto;position:absolute;right:10px;top:10px;bottom:10px;width:min(430px,calc(100% - 20px));margin:0;padding:14px;overflow:auto;background:rgba(10,14,20,.9);border:1px solid rgba(255,255,255,.1);border-radius:14px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);overscroll-behavior:contain}'+
     '@media(max-width:760px),(orientation:portrait){#crP.side .cw{left:6px;right:6px;top:auto;bottom:6px;width:auto;max-height:54vh;padding:10px 12px}}'+
     '#crP .wcat{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}#crP .wcat button{padding:7px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#e8ecf2;font:700 13px system-ui;cursor:pointer}#crP .wcat button.on{background:#f2b705;color:#241a00;border-color:#f2b705}'+
-    '#crP .opt{display:flex;align-items:center;gap:8px;padding:9px 10px;margin:5px 0;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);cursor:pointer}#crP .opt.cur{border-color:#27e0d0}#crP .opt.pv{border-color:#f2b705;background:rgba(242,183,5,.1)}#crP .opt b{flex:1;font-size:14px}#crP .opt small{color:#9fb0c0}#crP .opt .ok{color:#27e0d0;font-weight:800}#crP .wh{color:#9fb0c0;font-size:12px;margin:6px 0}'+
+    '#crP .opt{display:flex;align-items:center;gap:8px;padding:9px 10px;margin:5px 0;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);cursor:pointer}#crP .opt img.rth{width:44px;height:44px;flex:none;object-fit:contain;border-radius:50%;background:radial-gradient(#2a3442,#141a22)}#crP .opt.cur{border-color:#27e0d0}#crP .opt.pv{border-color:#f2b705;background:rgba(242,183,5,.1)}#crP .opt b{flex:1;font-size:14px}#crP .opt small{color:#9fb0c0}#crP .opt .ok{color:#27e0d0;font-weight:800}#crP .wh{color:#9fb0c0;font-size:12px;margin:6px 0}'+
     '.hbcar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.hbcar .hbb{min-height:64px}.hbmoney{font:800 15px system-ui;color:#ffd45a;margin:6px 0 2px}';document.head.appendChild(st);
     const d=document.createElement('div');d.innerHTML='<div id="crP"><div class="cw"></div></div><div id="crHud"></div><div id="crRes"></div>';while(d.firstChild)document.body.appendChild(d.firstChild);
     $('crP').onclick=e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target.id==='crP')panel(false);return}const a=b.dataset.a,v=b.dataset.v;
@@ -14072,14 +14123,15 @@ var CAREER=(function(){
         (o?'<small style="color:#27e0d0">'+(adm()&&!(p.cars||[]).includes(x.n)?'admin':'máš')+'</small>':'<button class="go" data-a="buy" data-v="'+esc(x.n)+'"'+(p.money<x.p?' disabled':'')+'>Koupit</button>')+'</div></div>'}h+='</div>'}
     else{const nm=cur&&cur.name,u=nm?upOf(nm):{},vc=visOf(nm,true);h+='<p style="margin:6px 0 0">Auto: <b>'+esc(nm||'–')+'</b> <small style="color:#9fb0c0">'+esc(cur?carStats(cur):'')+'</small></p>';
       h+='<div class="wcat">'+WCAT.map(c=>'<button data-a="wc" data-v="'+c[0]+'" class="'+(S.wc===c[0]?'on':'')+'">'+c[1]+'</button>').join('')+'</div>';
-      const opts=k=>{const V=S.D.vis[k];if(!V)return'';let t='<div class="tier" style="margin-top:8px">'+esc(V.n)+'</div>';for(const o of V.o){const isC=(vc[k]||'')===o[0],pv=S.prev&&S.prev.k===k&&(S.prev.v||'')===o[0],own=ownOf(nm,k,o[0]);
-          t+='<div class="opt'+(isC?' cur':'')+(pv?' pv':'')+'" data-a="vpv" data-k="'+k+'" data-v="'+esc(o[0])+'"><b>'+esc(o[1])+'</b>'+(isC?'<span class="ok">✓ nastaveno</span>':own?'<small>koupeno</small><button class="go" data-a="vset" data-k="'+k+'" data-v="'+esc(o[0])+'">Použít</button>':
+      const opts=k=>{const V=S.D.vis[k];if(!V)return'';if(k==='rimm'&&V.o.length<2)return'';let t='<div class="tier" style="margin-top:8px">'+esc(V.n)+'</div>';for(const o of V.o){const isC=(vc[k]||'')===o[0],pv=S.prev&&S.prev.k===k&&(S.prev.v||'')===o[0],own=ownOf(nm,k,o[0]),rw=k==='rimm'&&o[0]&&typeof RIMS!=='undefined'?RIMS.by[o[0]]:null;
+          t+='<div class="opt'+(isC?' cur':'')+(pv?' pv':'')+'" data-a="vpv" data-k="'+k+'" data-v="'+esc(o[0])+'">'+(rw&&rw.th?'<img class="rth" alt="" loading="lazy" src="/api/wheels/'+encodeURIComponent(rw.id)+'/thumb?v='+rw.v+'">':'')+'<b>'+esc(o[1])+'</b>'+(isC?'<span class="ok">✓ nastaveno</span>':own?'<small>koupeno</small><button class="go" data-a="vset" data-k="'+k+'" data-v="'+esc(o[0])+'">Použít</button>':
             '<span class="pr">'+(adm()?'admin':money(o[2]))+'</span><button class="go" data-a="vset" data-k="'+k+'" data-v="'+esc(o[0])+'"'+(!adm()&&p.money<o[2]?' disabled':'')+'>Koupit</button>')+'</div>'}return t};
       if(S.wc==='perf'){const um=nm?upmOf(nm):{};for(const k in S.D.parts){const P=S.D.parts[k],lv=u[k]||0,om=Math.max(lv,um[k]||0),mx=lv>=P.max,fr=!mx&&lv+1<=om,c=mx||fr?0:upCost(nm,lv+1),ef=Object.keys(P.mul).map(q=>({power:'výkon',grip:'přilnavost',spring:'pružiny',damp:'tlumiče',df:'přítlak',brake:'brzdy'})[q]+' +'+Math.round(P.mul[q]*100)+' %').join(', ');
           h+='<div class="opt" style="cursor:default"><div style="flex:1"><b>'+esc(P.n)+'</b><br><small>'+esc(P.d)+' · každý stupeň: '+esc(ef)+'</small><br><span class="lv" title="● zapnuto · ◍ koupeno, vypnuto · ○ nekoupeno">'+'●'.repeat(lv)+'◍'.repeat(om-lv)+'○'.repeat(P.max-om)+'</span></div>'+
             (lv>0?'<button class="go" style="background:#2a3442;color:#dfe8f2" data-a="down" data-v="'+k+'" title="O stupeň zpět (koupený stupeň zůstává)">− Vrátit</button>':'')+
             (mx?'<span class="ok">max</span>':fr?'<small>koupeno</small><button class="go" data-a="up" data-v="'+k+'">Zapnout</button>':'<span class="pr">'+(adm()?'admin':money(c))+'</span><button class="go" data-a="up" data-v="'+k+'"'+(!adm()&&p.money<c?' disabled':'')+'>Upravit</button>')+'</div>'}}
       else if(S.wc==='paint'){h+='<div class="tier" style="margin-top:8px">Barva laku</div><div class="pal">';try{const PL=MENU.pal();PL.c.forEach((c,i)=>{h+='<button data-a="paint" data-v="'+i+'" title="'+esc(PL.n[i])+'" style="background:'+(c==null?'linear-gradient(135deg,#888,#333)':'#'+c.toString(16).padStart(6,'0'))+'"></button>'})}catch(x){}h+='</div>'+opts('fin')}
+      else if(S.wc==='rim')h+=opts('rimm')+opts('rim');
       else h+=opts(S.wc);
       if(nm){const ask=S.stockAsk&&Date.now()-S.stockAsk<4000&&S.stockCar===nm;h+='<div style="margin-top:10px;text-align:center"><button class="go" data-a="stock" style="'+(ask?'background:#e0533f;color:#fff':'background:#2a3442;color:#dfe8f2')+'">'+(ask?'Opravdu? Klepni znovu – výkon, vzhled i lak do původního stavu':'↺ Vrátit '+esc(nm)+' do sériového stavu')+'</button></div>'}
       h+='<div class="wh">Klik na volbu = náhled na autě · Koupit / Použít = nasadit · úpravy patří jen tomuto autu · auto otáčíš tažením myší nebo prstem</div>'}
@@ -14111,7 +14163,7 @@ var CAREER=(function(){
   setTimeout(()=>{ui();load()},1500);
   // odměna z události (vrak C-17): na serveru už připsaná → jen převzít stav; host bez přihlášení si ji připíše v prohlížeči
   function gift(n,m){if(!S.P)return;if(S.src==='srv'&&m!=null)S.P.money=m;else{S.P.money+=n;S.P.earned=(S.P.earned||0)+n;lsave()}sync();render()}
-  return{load,owns,mul,buy,up,pick,launch,abort,onLap,onRun,onMsr,onWin,panel,hub,isOpen,side,play,tick,hold,render,state:()=>S,money,sync,applyVis,visOf,setVis,gift}})();
+  return{load,owns,mul,buy,up,pick,launch,abort,onLap,onRun,onMsr,onWin,panel,hub,isOpen,side,play,tick,hold,render,state:()=>S,money,sync,applyVis,visOf,setVis,gift,rims}})();
 
 // ===== NEWS: verze hry a „Co je nového“ (data ve version.js) =====
 var NEWS=(function(){
