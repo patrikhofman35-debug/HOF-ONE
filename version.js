@@ -8,6 +8,7 @@ window.HOF_CHANGES = [
     ['opravy', 'Spáry panelů na nosech C-17 i CH-47 vedou rovně podél trupu. Dřív se na špičce stáčely do kruhů.'],
     ['nove', 'Do C-17 vystaveného na letišti v Broumově se dá zajet autem: po rampě nahoru do nákladového prostoru. Letadlo stojí na zemi s otevřenou rampou, boky, příď i zábradlí rampy mají kolize.'],
     ['nove', 'Editor disků: nové posuvníky Velikost disku v pneu, Pneu blíž k disku a Šířka disku v pneu. Pomohou, když je mezi pneumatikou a diskem mezera. Nastavení se uloží s diskem a platí i ve hře.'],
+    ['nove', 'Přepínání do vrtulníku v Broumově (admin): kulaté tlačítko 🚁 vpravo nebo klávesa F, když u žádného vrtulníku nestojíš, otevře seznam vrtulníků na zemi se vzdáleností. Po kliknutí sedíš rovnou v kokpitu, auto musí stát. Po přistání a vystoupení se auto přesune k vrtulníku.'],
   ]},
   { v: '1.47.0', at: '2026-12-30T12:00:00+01:00', items: [
     ['nove', 'Pohled z kokpitu sedí v očích řidiče na jeho straně auta, ne uprostřed střechy. Při zatáčení se hlava rozhlíží do zatáčky a při brzdění, zrychlení a v zatáčkách se trochu pohupuje.'],
