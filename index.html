@@ -11671,8 +11671,10 @@ var HELI=(function(){
   function evBP(S,t){const s=Math.sin(t),q=evSE(t,s>=0?S.nt:S.nb),ym=(S.yb+S.yt)/2,h=(S.yt-S.yb)/2;return[q[0]*S.w,ym+q[1]*h]}   // → [z, y]
   function evBT(S,y){let a=-Math.PI/2,b=Math.PI/2;for(let k=0;k<40;k++){const m=(a+b)/2;if(evBP(S,m)[1]<y)a=m;else b=m}return(a+b)/2}   // úhel na pravém boku ve výšce y
   // mřížka z řad bodů (řada = průřez) → geometrie; sel(x,y,z) vybírá materiál (0 trup, 1 sklo, 2 jiné); víčka = vějíř ze středu; normály ven podle těžiště
-  function evGrid(R,sel,caps,ua){const nI=R.length,nJ=R[0].length,P=[],uv=[],G=[[],[],[]];
-    for(let i=0;i<nI;i++){let s=0;for(let j=0;j<nJ;j++){const p=R[i][j];if(j){const q=R[i][j-1];s+=Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])}P.push(p[0],p[1],p[2]);uv.push(p[ua||0]/3.2,s/3.2)}}
+  // vref: v = podíl obvodu průřezu × vref (spáry panelů běží rovně podél trupu i tam, kde se průřez zužuje – nos, záď), jinak skutečná délka po obvodu
+  function evGrid(R,sel,caps,ua,vref){const nI=R.length,nJ=R[0].length,P=[],uv=[],G=[[],[],[]];
+    for(let i=0;i<nI;i++){let s=0,tot=0;if(vref)for(let j=1;j<nJ;j++){const p=R[i][j],q=R[i][j-1];tot+=Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])}
+      for(let j=0;j<nJ;j++){const p=R[i][j];if(j){const q=R[i][j-1];s+=Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])}P.push(p[0],p[1],p[2]);uv.push(p[ua||0]/3.2,(vref?(tot>1e-6?s/tot*vref:j/(nJ-1)*vref):s)/3.2)}}
     for(let i=0;i<nI-1;i++)for(let j=0;j<nJ-1;j++){const a=i*nJ+j,b=a+1,c=a+nJ,d=c+1;let k=0;if(sel){const p=R[i][j],q=R[i+1][j+1];k=sel((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2)}G[k].push(a,b,c,b,d,c)}
     const nr=(a,b,c,ref)=>{const A=a*3,B=b*3,C=c*3,ax=P[B]-P[A],ay=P[B+1]-P[A+1],az=P[B+2]-P[A+2],bx=P[C]-P[A],by=P[C+1]-P[A+1],bz=P[C+2]-P[A+2],mx=(P[A]+P[B]+P[C])/3-ref[0],my=(P[A+1]+P[B+1]+P[C+1])/3-ref[1],mz=(P[A+2]+P[B+2]+P[C+2])/3-ref[2];
       return(ay*bz-az*by)*mx+(az*bx-ax*bz)*my+(ax*by-ay*bx)*mz};
@@ -11702,9 +11704,9 @@ var HELI=(function(){
   function evDecal(txt,col,fs){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle=col;x.font='bold '+fs+'px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,256,66);
     const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return new THREE.MeshStandardMaterial({map:t,transparent:true,depthWrite:false,roughness:.8,polygonOffset:true,polygonOffsetFactor:-2})}
   function evBuild(){if(EV.M)return EV.M;const g=new THREE.Group();g.name='evHeli';const lin=h=>new THREE.Color(h).convertSRGBToLinear(),PI=Math.PI;
-    const tex=evPanelTex(),mBody=new THREE.MeshStandardMaterial({map:tex,bumpMap:evPanelTex.bump,bumpScale:.01,roughness:.72,metalness:.14,envMapIntensity:.9}),mIn=new THREE.MeshStandardMaterial({color:lin(0x6e7266),roughness:.88,metalness:.05,side:THREE.BackSide}),
-      mGl=new THREE.MeshStandardMaterial({color:lin(0x18232b),roughness:.06,metalness:.9,envMapIntensity:1.5}),mOl=new THREE.MeshStandardMaterial({color:lin(0x585a46),roughness:.72,metalness:.14}),
-      mOlD=new THREE.MeshStandardMaterial({color:lin(0x4f5240),roughness:.75,metalness:.12,side:THREE.DoubleSide}),mDark=new THREE.MeshStandardMaterial({color:lin(0x1c1d1c),roughness:.6,metalness:.4}),
+    const tex=evPanelTex('#424a32'),mBody=new THREE.MeshStandardMaterial({map:tex,bumpMap:evPanelTex.bump,bumpScale:.012,roughness:.76,metalness:.12,envMapIntensity:.75}),mIn=new THREE.MeshStandardMaterial({color:lin(0x6e7266),roughness:.88,metalness:.05,side:THREE.BackSide}),
+      mGl=new THREE.MeshStandardMaterial({color:lin(0x18232b),roughness:.06,metalness:.9,envMapIntensity:1.5}),mOl=new THREE.MeshStandardMaterial({color:lin(0x474d36),roughness:.76,metalness:.12}),
+      mOlD=new THREE.MeshStandardMaterial({color:lin(0x40452f),roughness:.78,metalness:.1,side:THREE.DoubleSide}),mDark=new THREE.MeshStandardMaterial({color:lin(0x1c1d1c),roughness:.6,metalness:.4}),
       mHub=new THREE.MeshStandardMaterial({color:lin(0x2c2e2f),roughness:.42,metalness:.65}),mMet=new THREE.MeshStandardMaterial({color:lin(0x7a7d80),roughness:.32,metalness:.85}),
       mTire=new THREE.MeshStandardMaterial({color:lin(0x161616),roughness:.92}),mRib=new THREE.MeshStandardMaterial({color:lin(0x4a4e46),roughness:.8,metalness:.2,side:THREE.DoubleSide}),
       mSeat=new THREE.MeshStandardMaterial({color:lin(0x7c2b22),roughness:.9}),mLt=new THREE.MeshBasicMaterial({color:0xffe6b0}),
@@ -11712,11 +11714,12 @@ var HELI=(function(){
     const mk=(geo,mat,par)=>{const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;(par||g).add(m);return m};
     // trup před kloubem rampy (uzavřené průřezy) + okna kokpitu
     {const X=[];for(let x=12.24;x>8.05;x-=.11)X.push(x);for(let x=8.0;x>-6.7;x-=.74)X.push(x);X.push(-6.72);const M=128,R=X.map(x=>{const S=evBS(x),r=[];for(let j=0;j<=M;j++){const t=-PI/2+j/M*2*PI,q=evBP(S,t);r.push([x,q[1],q[0]])}return r});
-      const geo=evGrid(R,null,[{i:0,c:[12.3,3.35,0],in:[11,3.4,0]}]);mk(geo,mBody);g.add(new THREE.Mesh(geo,mIn));
+      const geo=evGrid(R,null,[{i:0,c:[12.3,3.35,0],in:[11,3.4,0]}],0,19.2);mk(geo,mBody);g.add(new THREE.Mesh(geo,mIn));
       // okna kokpitu: hladké pláty 2,5 cm nad povrchem, hrany po liniích průřezů (čelní dvojice, boční okna, okna u nohou, okno v dveřích)
       const W=[[10.02,10.9,.07,.95],[9.14,9.86,.12,.62],[8.42,9.02,.12,.62],[10.98,11.74,-1.38,-.62]],wn=[];
-      for(const q of W)for(const sg of[1,-1]){const R2=[];for(let i=0;i<=10;i++){const x=q[0]+(q[1]-q[0])*i/10,S=evBS(x),r=[];for(let j=0;j<=12;j++){let t=q[0]>10&&q[0]<10.1?PI/2-q[2]-(q[3]-q[2])*j/12:q[2]+(q[3]-q[2])*j/12;if(sg<0)t=PI-t;
-          const a=evBP(S,t),b=evBP(S,t+.01),dz=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dz,dy)||1;r.push([x,a[1]-dz/l*.025,a[0]+dy/l*.025])}R2.push(r)}wn.push(evGrid(R2))}
+      const fr=[];for(const q of W)for(const sg of[1,-1])for(const[mx,mt,off,out]of[[0,0,.025,wn],[.065,.055,.016,fr]]){const x0=q[0]-mx,x1=q[1]+mx,R2=[];for(let i=0;i<=10;i++){const x=x0+(x1-x0)*i/10,S=evBS(x),r=[];for(let j=0;j<=12;j++){const fw=q[0]>10&&q[0]<10.1,a0=q[2]-mt,a1=q[3]+mt;let t=fw?PI/2-a0-(a1-a0)*j/12:a0+(a1-a0)*j/12;if(sg<0)t=PI-t;
+          const a=evBP(S,t),b=evBP(S,t+.01),dz=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dz,dy)||1;r.push([x,a[1]-dz/l*off,a[0]+dy/l*off])}R2.push(r)}out.push(evGrid(R2))}   // sklo + tmavý rám kolem (o kousek větší, níž)
+      for(const q of fr)mk(q,mDark).castShadow=false;
       {const R2=[];for(let i=0;i<=4;i++){const x=6.55+.7*i/4,S=evBS(x),r=[];for(let j=0;j<=6;j++){const t=.06+.24*j/6,a=evBP(S,t);r.push([x,a[1],a[0]+.03])}R2.push(r)}wn.push(evGrid(R2))}
       for(const q of wn)mk(q,mGl).castShadow=false}
     // záď za kloubem: jen nad šikmou hranou; okraj otvoru jako lem; pod podlahou v kloubu přepážka; konec zádě zavřený
@@ -11726,19 +11729,21 @@ var HELI=(function(){
       for(const q of lem)mk(q,mOlD);
       const S0=evBS(-6.72),t0=evBT(S0,1.92),r=[];for(let j=0;j<=40;j++){const t=PI-t0+j/40*(PI+2*t0),q=evBP(S0,t);r.push([-6.72,Math.min(q[1],1.92),q[0]])}mk(evGrid([r,r.map(p=>[p[0]-.001,p[1],p[2]])],null,[{i:1,c:[-6.721,1.45,0],in:[-5,1.45,0],close:true}]),mOlD)}
     // boční nádrže (otevřená skořepina přilepená k boku trupu)
-    const KS=[[8.05,.08,.25],[7.75,.5,.85],[7.25,.74,1.18],[6.6,.82,1.3],[-4.1,.82,1.3],[-4.75,.74,1.18],[-5.2,.5,.85],[-5.45,.08,.25]];
-    for(const sg of[-1,1]){const R=[];for(let x=8.05;x>-5.46;x-=x>6.6||x<-4.1?.12:.9){const w=evInt(KS,x,1),h=evInt(KS,x,2),r=[[x,2.0-h,sg*2.83]];for(let j=0;j<=28;j++){const t=-PI/2+j/28*PI,q=evSE(t,4);r.push([x,2.0+q[1]*h,sg*(2.95+q[0]*w)])}r.push([x,2.0+h,sg*2.83],[x,2.0-h,sg*2.83]);R.push(r)}
-      mk(evGrid(R,null,[{i:0,c:[8.06,2.0,sg*2.9],in:[7,2,sg*3.2]},{i:R.length-1,c:[-5.46,2.0,sg*2.9],in:[-4,2,sg*3.2]}]),mBody)}
+    // (hranatější kapotáže: plochý bok se zaoblenými hranami, horní hrana mírně zkosená dovnitř, čelo a záď zkosené)
+    const KS=[[8.05,.06,.22],[7.9,.42,.78],[7.6,.7,1.1],[7.15,.8,1.2],[-4.1,.8,1.2],[-4.55,.7,1.1],[-4.95,.42,.78],[-5.25,.06,.22]];
+    for(const sg of[-1,1]){const R=[];for(let x=8.05;x>-5.26;x-=x>7.15||x<-4.1?.075:.8){const w=evInt(KS,x,1),h=evInt(KS,x,2),r=[[x,2.0-h,sg*2.83]];for(let j=0;j<=32;j++){const t=-PI/2+j/32*PI,q=evSE(t,6.5);r.push([x,2.0+q[1]*h,sg*(2.95+q[0]*w*(1-.14*Math.max(0,q[1])))])}r.push([x,2.0+h,sg*2.83],[x,2.0-h,sg*2.83]);R.push(r)}
+      mk(evGrid(R,null,[{i:0,c:[8.06,2.0,sg*2.9],in:[7,2,sg*3.2]},{i:R.length-1,c:[-5.26,2.0,sg*2.9],in:[-4,2,sg*3.2]}],0,9.6),mBody)}
     // přední a zadní pylon, hřbetní tunel hřídele (horní půlka elipsy na střeše)
     mk(evPyl([[0,10.0,5.3,1.35],[7.35,9.75,5.8,1.3],[7.78,9.5,6.15,1.2],[8.02,9.22,6.45,1.07],[8.12,8.95,6.85,.9]],2.7,40),mBody);
     mk(evPyl([[0,-3.7,-11.75,1.05],[7.3,-4.1,-11.62,1.02],[8.6,-4.45,-11.52,.97],[10.3,-4.6,-11.48,.9],[11.0,-4.95,-11.48,.86],[11.5,-5.6,-11.45,.82],[11.82,-6.35,-11.3,.77],[12.0,-7.1,-11.0,.68]],3,48),mBody);
     {const R=[];for(let x=5.8;x>-4.05;x-=.6){const yb=evBS(x).yt-.04,r=[];for(let j=0;j<=16;j++){const q=evSE(j/16*PI,2.6);r.push([x,yb+q[1]*.38,q[0]*.62])}R.push(r)}mk(evGrid(R),mBody)}
     // motory: gondoly (rotační profil), sání s mřížkou a kuželem, výstup, nosníky k pylonu
     {const pr=[[.6,2.18],[.7,2.42],[.8,2.46],[.86,2.25],[.89,1.7],[.88,.2],[.86,-1.3],[.78,-2.0],[.66,-2.35],[.58,-2.48],[.5,-2.45]].reverse().map(p=>new THREE.Vector2(p[0],p[1]));
-      const ng=new THREE.LatheGeometry(pr,32);ng.rotateZ(-PI/2);const parts=[],dk=[];for(const sg of[-1,1]){const cx=-6.8,cy=7.38,cz=sg*3.02;parts.push([ng.clone(),evMx(cx,cy,cz)]);
+      const ng=new THREE.LatheGeometry(pr,48);ng.rotateZ(-PI/2);const parts=[],dk=[],mt=[];for(const sg of[-1,1]){const cx=-6.8,cy=7.38,cz=sg*3.02;parts.push([ng.clone(),evMx(cx,cy,cz)]);
+        mt.push([new THREE.TorusGeometry(.66,.05,8,36),evMx(cx+2.42,cy,cz,0,PI/2,0)],[new THREE.ConeGeometry(.3,.75,18),evMx(cx-2.75,cy,cz,0,0,PI/2)]);for(let k=0;k<8;k++){const a=k/8*2*PI;dk.push([new THREE.BoxGeometry(.03,.6,.04),new THREE.Matrix4().makeTranslation(cx+2.24,cy,cz).multiply(new THREE.Matrix4().makeRotationX(a)).multiply(new THREE.Matrix4().makeTranslation(0,.3,0))])}
         dk.push([new THREE.CircleGeometry(.62,28),evMx(cx+2.2,cy,cz,0,PI/2,0)],[new THREE.ConeGeometry(.22,.5,16),evMx(cx+2.32,cy,cz,0,0,-PI/2)],[new THREE.CylinderGeometry(.5,.5,.3,24,1,true),evMx(cx-2.42,cy,cz,0,0,PI/2)],[new THREE.CircleGeometry(.5,24),evMx(cx-2.3,cy,cz,0,-PI/2,0)]);
-        parts.push([new THREE.BoxGeometry(2.6,.62,1.6),evMx(-6.9,7.25,sg*1.75)])}
-      mk(evMerge(parts),mBody);mk(evMerge(dk),mDark)}
+        parts.push([intRBox(2.6,.62,1.6,.22,3),evMx(-6.9,7.25,sg*1.75)])}
+      mk(evMerge(parts),mBody);mk(evMerge(dk),mDark);mk(evMerge(mt),mMet)}
     // podvozek: přední dvojkola pod nádržemi, zadní jednoduchá na vzpěře z boku
     {const tg=[],mt=[],wh=(x,z)=>{tg.push([new THREE.TorusGeometry(.58,.27,12,28),evMx(x,.85,z)]);mt.push([new THREE.CylinderGeometry(.42,.42,.36,20),evMx(x,.85,z,PI/2)])};
       for(const sg of[-1,1]){wh(5.0,sg*2.74);wh(5.0,sg*3.48);mt.push([new THREE.CylinderGeometry(.1,.1,1.0,10),evMx(5.0,.85,sg*3.11,PI/2)],[new THREE.CylinderGeometry(.16,.13,.6,12),evMx(5.0,1.05,sg*3.11)]);
@@ -11896,26 +11901,27 @@ var HELI=(function(){
   // souřadnice letadla: x vpřed, y nahoru, z vpravo, počátek na zemi pod středem trupu
   const C17L={hinge:-13,floor:1.6,rampL:6.8,front:13,half:2.3,rcl:.672,dcl:1.25};
   const C17Y=x=>1.6+(-13-x)*.465;   // spodní hrana otvoru v zádi (= paluba zavřené rampy a horních dveří)
-  const C17K=[[26.6,4.1,4.7,.25,2.2,2.2],[26.3,3.5,5.3,1.2,2.3,2.3],[25.6,2.7,6.0,2.1,2.5,2.4],[24.5,2.0,6.75,2.8,2.6,2.45],[23,1.5,7.35,3.2,2.7,2.45],[21,1.2,7.75,3.4,2.8,2.45],
+  const C17K=[[27.5,3.78,3.98,.07,2,2],[27.35,3.4,4.38,.5,2.05,2.05],[27.05,2.95,4.85,1.02,2.15,2.15],[26.55,2.45,5.4,1.55,2.3,2.25],[25.85,1.95,6.0,2.12,2.45,2.35],[25.0,1.55,6.55,2.62,2.55,2.4],[24.0,1.3,7.0,2.98,2.65,2.45],[22.8,1.17,7.38,3.22,2.75,2.45],[21,1.12,7.72,3.38,2.8,2.45],   // zašpičatělý radom, čelní skla na svahu nosu
     [19,1.1,7.85,3.43,2.8,2.4],[-12,1.1,7.85,3.43,2.8,2.4],[-14,1.5,7.82,3.4,2.75,2.4],[-17,2.6,7.72,3.12,2.6,2.4],[-20,3.8,7.62,2.65,2.45,2.4],[-23,5.0,7.5,2.0,2.35,2.35],[-25.5,6.0,7.35,1.15,2.2,2.2],[-26.8,6.6,7.2,.35,2.2,2.2]];
   const c17S=x=>({yb:evInt(C17K,x,1),yt:evInt(C17K,x,2),w:evInt(C17K,x,3),nb:evInt(C17K,x,4),nt:evInt(C17K,x,5)});
   // profil křídla / ocasních ploch: NACA 00xx + mírné prohnutí; vrací kruh bodů (dvě polokřivky) pro tětivu c, tloušťku t
   function c17Foil(c,t,cam){const n=10,us=[],P=[];for(let i=0;i<=n;i++)us.push((1-Math.cos(i/n*Math.PI))/2);const th=u=>5*t*(.2969*Math.sqrt(u)-.126*u-.3516*u*u+.2843*u*u*u-.1015*u*u*u*u);
     for(let i=0;i<=n;i++){const u=us[i];P.push([-u*c,(th(u)+cam*Math.sin(Math.PI*u))*c])}for(let i=n-1;i>=1;i--){const u=us[i];P.push([-u*c,(-th(u)+cam*Math.sin(Math.PI*u))*c])}P.push(P[0]);return P}
   function c17Build(){const g=new THREE.Group();g.name='c17';const lin=h=>new THREE.Color(h).convertSRGBToLinear(),PI=Math.PI;
-    const tx0=evPanelTex('#7b8187');
-    const mB=new THREE.MeshStandardMaterial({map:tx0,roughness:.62,metalness:.22,envMapIntensity:1}),mIn=new THREE.MeshStandardMaterial({color:lin(0x5d6166),roughness:.88,side:THREE.BackSide}),
+    const tx0=evPanelTex('#4a5258');
+    const mB=new THREE.MeshStandardMaterial({map:tx0,bumpMap:evPanelTex.bump,bumpScale:.01,roughness:.58,metalness:.22,envMapIntensity:.8}),mIn=new THREE.MeshStandardMaterial({color:lin(0x5d6166),roughness:.88,side:THREE.BackSide}),
       mGl=new THREE.MeshStandardMaterial({color:lin(0x18232b),roughness:.06,metalness:.9,envMapIntensity:1.5}),mD=new THREE.MeshStandardMaterial({color:lin(0x1c1d1f),roughness:.55,metalness:.4}),
       mDk=new THREE.MeshStandardMaterial({color:lin(0x55595d),roughness:.8,metalness:.3}),mT=new THREE.MeshStandardMaterial({color:lin(0x161616),roughness:.92}),mM=new THREE.MeshStandardMaterial({color:lin(0x8a8e92),roughness:.35,metalness:.85}),
       mR=new THREE.MeshStandardMaterial({color:lin(0x4a4e46),roughness:.8,side:THREE.DoubleSide}),mL=new THREE.MeshBasicMaterial({color:0xfff0c8});
     const mk=(geo,mat,par)=>{const m=new THREE.Mesh(geo,mat);m.castShadow=true;m.receiveShadow=true;(par||g).add(m);return m};
     // trup před kloubem rampy (uzavřený) a záď s otvorem; konec ocasu zavřený; pod podlahou v kloubu přepážka; okraj otvoru
-    {const X=[];for(let x=26.6;x>18.9;x-=.18)X.push(x);for(let x=18;x>-12.9;x-=1.5)X.push(x);X.push(-13);const M=96;
+    {const X=[];for(let x=27.5;x>18.9;x-=.12)X.push(x);for(let x=18;x>-12.9;x-=1.5)X.push(x);X.push(-13);const M=96;
       const R=X.map(x=>{const S=c17S(x),r=[];for(let j=0;j<=M;j++){const q=evBP(S,-PI/2+j/M*2*PI);r.push([x,q[1],q[0]])}return r});
-      const geo=evGrid(R,null,[{i:0,c:[26.7,4.4,0],in:[25,4.4,0]}]);mk(geo,mB);g.add(new THREE.Mesh(geo,mIn));
-      const W2=[[24.15,25.25,.12,.62],[23.2,24.05,.62,1.12]],wn=[];for(const q of W2)for(const sg of[1,-1]){const R2=[];for(let i=0;i<=8;i++){const x=q[0]+(q[1]-q[0])*i/8,S=c17S(x),r=[];for(let j=0;j<=8;j++){let t=PI/2-q[2]-(q[3]-q[2])*j/8;if(sg<0)t=PI-t;
-        const a=evBP(S,t),b=evBP(S,t+.01),dz=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dz,dy)||1;r.push([x,a[1]-dz/l*.03,a[0]+dy/l*.03])}R2.push(r)}wn.push(evGrid(R2))}
-      for(const q of wn)mk(q,mGl).castShadow=false;
+      const geo=evGrid(R,null,[{i:0,c:[27.53,3.88,0],in:[26,4.2,0]}],0,22.4);mk(geo,mB);g.add(new THREE.Mesh(geo,mIn));
+      // kokpit: dvě čelní skla a boční okna na každé straně, každé v tmavém rámu (o kousek větší deska těsně pod sklem)
+      const W2=[[24.32,25.42,.04,.4],[24.2,25.28,.45,.82],[23.32,24.18,.64,1.05],[22.45,23.18,.68,1.0]],wn=[],wf=[];for(const q of W2)for(const sg of[1,-1])for(const[mx,mt,off,out]of[[0,0,.03,wn],[.07,.05,.02,wf]]){const R2=[];for(let i=0;i<=8;i++){const x=q[0]-mx+(q[1]-q[0]+2*mx)*i/8,S=c17S(x),r=[];for(let j=0;j<=8;j++){let t=PI/2-(q[2]-mt)-(q[3]-q[2]+2*mt)*j/8;if(sg<0)t=PI-t;
+        const a=evBP(S,t),b=evBP(S,t+.01),dz=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dz,dy)||1;r.push([x,a[1]-dz/l*off,a[0]+dy/l*off])}R2.push(r)}out.push(evGrid(R2))}
+      for(const q of wn)mk(q,mGl).castShadow=false;for(const q of wf)mk(q,mD).castShadow=false;
       const XA=[];for(let x=-13;x>-23.01;x-=.5)XA.push(x);const RA=XA.map(x=>{const S=c17S(x),t0=evBT(S,Math.max(S.yb+.02,C17Y(x))),r=[];for(let j=0;j<=72;j++){const q=evBP(S,t0+j/72*(PI-2*t0));r.push([x,q[1],q[0]])}return r});
       const ga=evGrid(RA);mk(ga,mB);g.add(new THREE.Mesh(ga,mIn));
       for(const sg of[0,72]){const rr=RA.map(row=>{const p=row[sg];return[[p[0],p[1],p[2]],[p[0],p[1]+.02,p[2]*.93]]});mk(evGrid(rr),mR)}
@@ -11924,8 +11930,11 @@ var HELI=(function(){
       {const S=c17S(-23),y0=C17Y(-23),t0=evBT(S,y0),r=[];for(let j=0;j<=32;j++){const t=PI-t0+j/32*(PI+2*t0),q=evBP(S,t);r.push([-23.001,Math.min(q[1],y0),q[0]])}mk(evGrid([r,r.map(p=>[p[0]+.001,p[1],p[2]])],null,[{i:0,c:[-23.002,(S.yb+y0)/2,0],in:[-21,(S.yb+y0)/2,0],close:true}]),mR)}
       {const S=c17S(-13),t0=evBT(S,1.6),r=[];for(let j=0;j<=32;j++){const t=PI-t0+j/32*(PI+2*t0),q=evBP(S,t);r.push([-13.001,Math.min(q[1],1.6),q[0]])}mk(evGrid([r,r.map(p=>[p[0]+.001,p[1],p[2]])],null,[{i:0,c:[-13.002,1.35,0],in:[-11,1.35,0],close:true}]),mR)}}
     // gondoly podvozku (boky trupu dole) a kola: 3 kola za sebou na každé straně, příďový podvozek
-    {const KG=[[8.5,.06,.2],[7.6,.6,.75],[6.4,.82,1.0],[-5.4,.82,1.0],[-6.8,.6,.75],[-7.8,.06,.2]];for(const sg of[-1,1]){const R=[];for(let x=8.5;x>-7.81;x-=x>6.4||x<-5.4?.12:1.4){const w=evInt(KG,x,1),h=evInt(KG,x,2),r=[[x,1.75-h,sg*3.3]];
-        for(let j=0;j<=24;j++){const q=evSE(-PI/2+j/24*PI,3.2);r.push([x,1.75+q[1]*h,sg*(3.4+q[0]*w)])}r.push([x,1.75+h,sg*3.3],[x,1.75-h,sg*3.3]);R.push(r)}mk(evGrid(R,null,[{i:0,c:[8.51,1.75,sg*3.5],in:[7,1.75,sg*3.6]},{i:R.length-1,c:[-7.81,1.75,sg*3.5],in:[-6,1.75,sg*3.6]}]),mB)}
+    // gondoly podvozku: široké kapotáže na bocích dole, plochý spodek navazuje na břicho trupu, čelo a záď do kapky; kola koukají zespodu
+    {const KG=[[11.2,.04,.1],[10.2,.3,.45],[8.6,.72,.9],[6.6,1.02,1.12],[-4.6,1.02,1.12],[-6.8,.72,.9],[-8.8,.3,.45],[-10.2,.04,.1]];   // [x, vysunutí z boku, půlvýška]
+      for(const sg of[-1,1]){const R=[];for(let x=11.2;x>-10.21;x-=x>6.6||x<-4.6?.16:1.1){const ex=evInt(KG,x,1),h=evInt(KG,x,2),yc=1.98,r=[[x,1.13,sg*1.4]];
+          for(let j=0;j<=32;j++){const t=-PI/2+j/32*PI,q=evSE(t,3.3);r.push([x,yc+q[1]*h*(q[1]>0?1.25:1),sg*(2.95+q[0]*ex*(q[1]>0?1-.55*q[1]*q[1]:1))])}R.push(r)}   // horní část se plynule vrací k boku trupu
+        mk(evGrid(R,null,[{i:0,c:[11.22,1.9,sg*2.6],in:[9,1.9,sg*3.0]},{i:R.length-1,c:[-10.22,1.9,sg*2.6],in:[-8,1.9,sg*3.0]}],0,9.6),mB)}
       const tg=[],hb=[];for(const sg of[-1,1])for(const x of[-2.6,0,2.6]){tg.push([new THREE.TorusGeometry(.42,.2,10,22),evMx(x,.62,sg*3.35)]);hb.push([new THREE.CylinderGeometry(.3,.3,.3,16),evMx(x,.62,sg*3.35,PI/2)])}
       for(const sg of[-1,1]){tg.push([new THREE.TorusGeometry(.34,.17,10,20),evMx(20.2,.51,sg*.36)]);hb.push([new THREE.CylinderGeometry(.24,.24,.22,14),evMx(20.2,.51,sg*.36,PI/2)])}
       hb.push([new THREE.CylinderGeometry(.12,.12,1.2,10),evMx(20.2,1.15,0)],[new THREE.CylinderGeometry(.08,.08,.9,8),evMx(20.2,.51,0,PI/2)]);mk(evMerge(tg),mT);mk(evMerge(hb),mM)}
@@ -11936,13 +11945,18 @@ var HELI=(function(){
       const wl=wing(25.9),RW=[];for(const h of[0,.8,1.6,2.4]){const c=3.2-h*.55,P=c17Foil(c,.09,0),x0=wl.le-.2-h*.55;RW.push(P.map(p=>[x0+p[0],wl.y+.05+h,sg*(25.9+h*.18)+p[1]]))}
       mk(evGrid(RW,null,[{i:3,c:[wl.le-2.3,wl.y+2.45,sg*26.33],in:[wl.le-2.3,wl.y+1.6,sg*26.2],close:true}]),mB)}
     {const pr=[[.95,3.1],[1.1,3.3],[1.18,3.15],[1.2,2.4],[1.15,.4],[1.0,-1.6],[.82,-2.6],[.62,-3.0],[.5,-3.1]].reverse().map(p=>new THREE.Vector2(p[0],p[1]));const ng=new THREE.LatheGeometry(pr,28);ng.rotateZ(-PI/2);
-      const np=[],nd=[],fl=[];for(const z of[-15.6,-8.6,8.6,15.6]){const w=wing(z),cx=w.le-2.2,cy=w.y-2.35;np.push([ng.clone(),evMx(cx,cy,z)],[new THREE.BoxGeometry(5.2,1.9,.45),evMx(cx-1.6,w.y-1.15,z)]);
+      const np=[],nd=[],fl=[],pyl=[];for(const z of[-15.6,-8.6,8.6,15.6]){const w=wing(z),cx=w.le-2.2,cy=w.y-2.35;np.push([ng.clone(),evMx(cx,cy,z)]);{const RP=[];for(const[yy,le,c]of[[cy+.92,cx+1.25,5.6],[(cy+w.y)/2,cx+.9,5.4],[w.y+.05,w.le-.9,5.2]]){const P=c17Foil(c,.1,0);RP.push(P.map(p=>[le+p[0],yy,z+p[1]]))}pyl.push(evGrid(RP))}
         nd.push([new THREE.CircleGeometry(1.0,24),evMx(cx+3.05,cy,z,0,PI/2,0)],[new THREE.ConeGeometry(.35,.7,16),evMx(cx+3.2,cy,z,0,0,-PI/2)],[new THREE.CircleGeometry(.52,20),evMx(cx-3.05,cy,z,0,-PI/2,0)]);fl.push([cx-3.1,cy,z])}
-      mk(evMerge(np),mB);mk(evMerge(nd),mD);g.userData.noz=fl}
+      mk(evMerge(np),mB);for(const q of pyl)mk(q,mB);mk(evMerge(nd),mD);g.userData.noz=fl}
     // T-ocasní plochy: kýl (šíp 38°) a vodorovná plocha nahoře
     {const R=[];for(const y of[6.6,9,12,14.6,16.2]){const f=(y-6.6)/9.6,le=-16.8-f*7.6,c=8.6-f*4.2,P=c17Foil(c,.11,0);R.push(P.map(p=>[le+p[0],y,p[1]]))}mk(evGrid(R,null,[{i:4,c:[-24.4-2.2,16.2,0],in:[-24.4-2.2,15,0],close:true}]),mB);
       for(const sg of[-1,1]){const R2=[];for(const z of[0,3,6,10]){const f=z/10,le=-23.4-f*4.8,c=5.0-f*2.6,P=c17Foil(c,.09,0);R2.push(P.map(p=>[le+p[0],16.25+p[1]-f*.15,sg*z]))}
         mk(evGrid(R2,null,[{i:3,c:[-28.2-1.2,16.1,sg*10],in:[-28.2-1.2,16.1,sg*9],close:true}]),mB)}}
+    // hřbetní kapotáž křídla (hladký hrb na střeše, náběh a konec jako kapka), hřbetní náběh kýlu, kapka na spoji kýlu s vodorovnou plochou
+    {const DF=[[13.5,.12,-.75],[11,1.25,.2],[8,2.0,.55],[4,2.3,.74],[-2,2.3,.74],[-6,1.9,.55],[-9.5,1.05,.15],[-12.5,.12,-.75]];   // [x, půlšířka, výška nad střechou]
+      const R=[];for(let x=13.5;x>-12.51;x-=.45){const w=Math.max(.05,evInt(DF,x,1)),hh=evInt(DF,x,2),y0=c17S(x).yt-.9,r=[];for(let j=0;j<=28;j++){const t=j/28*PI,q=evSE(t,2.6);r.push([x,y0+(.9+hh)*q[1],q[0]*w])}R.push(r)}mk(evGrid(R),mB);
+      const RF=[];for(const[yy,le,c,t]of[[7.35,-13.2,12.6,.05],[7.9,-14.6,11.2,.065],[8.6,-16.6,9.6,.085],[9.45,-19.0,7.4,.11]]){const P=c17Foil(c,t,0);RF.push(P.map(p=>[le+p[0],yy,p[1]]))}mk(evGrid(RF),mB);
+      const bl=new THREE.SphereGeometry(1,24,14);bl.applyMatrix4(evMx(-26.0,16.28,0,0,0,0,[3.6,.5,.5]));mk(bl,mB)}
     // nápis na kýlu, podlaha a žebra uvnitř, světla, pruh u kokpitu
     {const dH=evDecal('HOF-ONE','#1d2024',96);for(const sg of[-1,1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(5,1.25),dH);p.position.set(-21.6,11.6,sg*.47);p.rotation.y=sg>0?0:PI;g.add(p)}
       const fl=[new THREE.BoxGeometry(26,.12,4.7)].map(q=>[q,evMx(0,1.54,0)]);mk(evMerge(fl),mDk).receiveShadow=true;

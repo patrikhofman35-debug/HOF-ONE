@@ -1,7 +1,12 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.47.0';
+window.HOF_VERSION = '1.48.0';
 window.HOF_CHANGES = [
+  { v: '1.48.0', at: '2026-12-30T08:30:00+01:00', items: [
+    ['nove', 'C-17 Globemaster má jemnější tvary: zašpičatělý radom místo kulaté špičky, čelní a boční skla kokpitu v tmavých rámech, hladký hrb na střeše pod křídlem, delší gondoly podvozku plynule napojené na břicho, aerodynamické pylony motorů, hřbetní náběh kýlu a kapku na spoji ocasních ploch. Lak je tmavší šedý se spárami panelů.'],
+    ['nove', 'CH-47 je tmavší olivový. Boční kapotáže jsou hranatější a okna kokpitu mají rámy. Motory mají kovové lemy sání, mřížku a kužel ve výstupu, nosníky motorů jsou zaoblené.'],
+    ['opravy', 'Spáry panelů na nosech C-17 i CH-47 vedou rovně podél trupu. Dřív se na špičce stáčely do kruhů.'],
+  ]},
   { v: '1.47.0', at: '2026-12-30T12:00:00+01:00', items: [
     ['nove', 'Pohled z kokpitu sedí v očích řidiče na jeho straně auta, ne uprostřed střechy. Při zatáčení se hlava rozhlíží do zatáčky a při brzdění, zrychlení a v zatáčkách se trochu pohupuje.'],
     ['nove', 'Auta bez vlastního interiéru dostala vygenerovaný interiér: palubní desku s otáčkoměrem a tachometrem (ručičky ukazují skutečné hodnoty), volant, který se točí se zatáčením, sedačky, středový tunel s řadicí pákou, koberec a zpětné zrcátko. Auta s vlastním interiérem si ho nechávají.'],
