@@ -1,7 +1,17 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.46.0';
+window.HOF_VERSION = '1.47.0';
 window.HOF_CHANGES = [
+  { v: '1.47.0', at: '2026-12-30T12:00:00+01:00', items: [
+    ['nove', 'Pohled z kokpitu sedí v očích řidiče na jeho straně auta, ne uprostřed střechy. Při zatáčení se hlava rozhlíží do zatáčky a při brzdění, zrychlení a v zatáčkách se trochu pohupuje.'],
+    ['nove', 'Auta bez vlastního interiéru dostala vygenerovaný interiér: palubní desku s otáčkoměrem a tachometrem (ručičky ukazují skutečné hodnoty), volant, který se točí se zatáčením, sedačky, středový tunel s řadicí pákou, koberec a zpětné zrcátko. Auta s vlastním interiérem si ho nechávají.'],
+    ['nove', 'Z kokpitu je vidět vnitřek karoserie (strop, sloupky, dveře) a přes skla ven. Auta bez skel nebo bez předního skla mají výhled ven otevřený.'],
+    ['nove', 'Když autu upadne kolo, zůstane na voze těhlice s brzdovým kotoučem a třmenem.'],
+    ['nove', 'Editor aut má novou záložku Okna a interiér. Umí najít okna automaticky, přidat okno obkreslením a zapustit nebo oříznout skla, která přesahují. Dá se tu přepnout interiér (vygenerovaný, z modelu, žádný), změnit jeho barvy a nastavit oči řidiče s náhledem z kokpitu.'],
+    ['nove', 'C-17 má podrobnější motory (lopatky dmychadla, kovové lemy sání, spáry obracečů tahu), kapotáže pod křídly, poziční a formační světla, antény a pitotky.'],
+    ['nove', 'SR-71 má hladší trup s ostrými hranami, zaoblená křídla s vlnitým potahem, podrobnější gondoly, pitotovou tyč, rámy kabin, poziční světla a kola s ráfky.'],
+    ['nove', 'Vrtulníky mají při točení rotoru rozmazaný disk se stopami listů.'],
+  ]},
   { v: '1.46.0', at: '2026-12-30T01:30:00+01:00', items: [
     ['opravy', 'Kola už neprojedou karoserií. Podběh funguje jako tvrdý doraz: při dopadu po skoku, na hrbolech i s pomačkaným blatníkem se kolo zastaví o podběh a auto se o něj zvedne. Karoserie se o doraz nepomačká. Dřív kolo při tvrdém dopadu projelo blatníkem až o 20 cm.'],
     ['nove', 'Všechna auta mají podběhy: kolem každého kola je vyříznutý prostor s černou plastovou vložkou. Dřív spodek karoserie u některých aut procházel přímo koly.'],

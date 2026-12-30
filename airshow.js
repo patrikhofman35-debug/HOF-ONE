@@ -147,23 +147,26 @@ var AIRSHOW = (function () {
 
   // ---------------------------------------------------------------- SR-71 Blackbird (low-poly, nos +x, vpravo +z, rovina křídla y = 0, kola 2,1 m pod ní)
   function srBuild() { const g = new THREE.Group(); g.name = 'sr71';
-    const mB = new THREE.MeshStandardMaterial({ color: 0x0b0c0f, roughness: .6, metalness: .22, flatShading: true, side: THREE.DoubleSide }), mD = new THREE.MeshStandardMaterial({ color: 0x24272d, roughness: .35, metalness: .6, flatShading: true, side: THREE.DoubleSide });
+    const mB = new THREE.MeshStandardMaterial({ color: 0x08090b, roughness: .64, metalness: .12, envMapIntensity: .35, side: THREE.DoubleSide }), mD = new THREE.MeshStandardMaterial({ color: 0x24272d, roughness: .35, metalness: .6, flatShading: true, side: THREE.DoubleSide });
     const mG = new THREE.MeshStandardMaterial({ color: 0x1e2a36, roughness: .08, metalness: .85 }), mS = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: .6, roughness: .4 }), mT = new THREE.MeshStandardMaterial({ color: 0x151617, roughness: .85 }), mN = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: .9, side: THREE.DoubleSide });
     const add = (geo, m, o) => { const q = new THREE.Mesh(geo, m); if (o) o(q); q.castShadow = true; g.add(q); return q };
     // trup s ostrými bočními hranami (chiny), které vpředu vybíhají ze špičky nosu a vzadu přecházejí do křídla
     const ST = [[16.4, .03, .03], [15.5, .2, .45], [14, .42, 1], [12.5, .6, 1.55], [11, .76, 2], [9.5, .86, 2.4], [8, .93, 2.7], [6.5, .98, 2.95], [5, 1.01, 3.1], [3.6, 1.03, 3.2], [2, 1.04, 1.15], [-2, 1.04, 1.15], [-6, 1.01, 1.1], [-9, .94, 1], [-11.5, .84, .9], [-13.5, .6, .66], [-15, .34, .38], [-16.3, .07, .09]];
-    const K = 10, rings = ST.map(([x, ht, c]) => { const e = .5 + 1.1 * Math.min(1, Math.max(0, (c - 1.1) / 1.6)), r = [];
-      for (let k = 0; k <= K; k++) { const z = c * Math.cos(PI * k / K), q = 1 - (z / c) * (z / c); r.push([x, ht * Math.pow(Math.max(0, q), e), z]) }
-      for (let k = 1; k < K; k++) { const z = -c * Math.cos(PI * k / K), q = 1 - (z / c) * (z / c); r.push([x, -ht * .55 * Math.pow(Math.max(0, q), e * .8), z]) } return r });
-    { const m = rings[0].length, P = [], I = []; for (const r of rings) for (const p of r) P.push(p[0], p[1], p[2]);
-      for (let i = 0; i < rings.length - 1; i++)for (let j = 0; j < m; j++) { const j2 = (j + 1) % m, a = i * m + j, b = i * m + j2, c = (i + 1) * m + j, d = (i + 1) * m + j2; I.push(a, c, b, b, c, d) }
+    // (horní a spodní plocha zvlášť, hladce stínované – ostrá hrana chine zůstane ostrá)
+    const K = 24, half = (top) => ST.map(([x, ht, c]) => { const e = .5 + 1.1 * Math.min(1, Math.max(0, (c - 1.1) / 1.6)), r = [];
+      for (let k = 0; k <= K; k++) { const z = (top ? 1 : -1) * c * Math.cos(PI * k / K), q = 1 - (z / c) * (z / c); r.push([x, top ? ht * Math.pow(Math.max(0, q), e) : -ht * .55 * Math.pow(Math.max(0, q), e * .8), z]) } return r });
+    for (const rings of [half(true), half(false)]) { const m = rings[0].length, P = [], I = []; for (const r of rings) for (const p of r) P.push(p[0], p[1], p[2]);
+      for (let i = 0; i < rings.length - 1; i++)for (let j = 0; j < m - 1; j++) { const a = i * m + j, b = a + 1, c = (i + 1) * m + j, d = c + 1; I.push(a, c, b, b, c, d) }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals(); add(geo, mB) }
     // delta křídlo (obě poloviny jedním tvarem), tloušťka 0,2 m
     { const H = [[3.6, 1], [3.6, 3.2], [1.2, 5.6], [-8.4, 8.47], [-10.9, 8.47], [-12.9, 5.6], [-12.2, 1]], pts = H.map(p => new THREE.Vector2(p[0], p[1])).concat(H.slice().reverse().map(p => new THREE.Vector2(p[0], -p[1])));
-      const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: .2, bevelEnabled: false }); geo.rotateX(PI / 2); geo.translate(0, .1, 0); add(geo, mB) }
+      const cc = document.createElement('canvas'); cc.width = 8; cc.height = 64; { const x = cc.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, '#0c0d10'); gr.addColorStop(.45, '#16181c'); gr.addColorStop(.55, '#0a0b0d'); gr.addColorStop(1, '#0c0d10'); x.fillStyle = gr; x.fillRect(0, 0, 8, 64) }
+      const ct = new THREE.CanvasTexture(cc); ct.wrapS = ct.wrapT = THREE.RepeatWrapping; ct.repeat.set(1, 1 / .42); try { ct.encoding = THREE.sRGBEncoding } catch (e) { }   // vlnité potahy křídla (podélné vlny po 42 cm)
+      const mW = new THREE.MeshStandardMaterial({ color: 0xb8b8b8, map: ct, roughness: .62, metalness: .12, envMapIntensity: .35, side: THREE.DoubleSide });
+      const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: .12, bevelEnabled: true, bevelThickness: .05, bevelSize: .1, bevelSegments: 2, curveSegments: 1 }); geo.rotateX(PI / 2); geo.translate(0, .06, 0); add(geo, mW) }
     // gondoly motorů s kuželem v sání a tryskou
     const lath = (pp, n, m) => { const geo = new THREE.LatheGeometry(pp.map(p => new THREE.Vector2(p[0], p[1])), n); geo.rotateZ(-PI / 2); return geo };
-    const nac = lath([[1.15, -15.1], [1.22, -13], [1.3, -10], [1.32, -3], [1.25, 2], [1.12, 3.6], [1.0, 3.6], [.96, 2.6]], 24), spike = lath([[0, 5.6], [.34, 4.8], [.6, 3.6], [.76, 2.6], [.7, 2]], 20), noz = lath([[1.02, -15.2], [1.0, -14.2], [.62, -14.2]], 20);
+    const nac = lath([[1.15, -15.1], [1.22, -13], [1.3, -10], [1.32, -3], [1.25, 2], [1.12, 3.6], [1.0, 3.6], [.96, 2.6]], 48), spike = lath([[0, 5.6], [.34, 4.8], [.6, 3.6], [.76, 2.6], [.7, 2]], 36), noz = lath([[1.02, -15.2], [1.0, -14.2], [.62, -14.2]], 20);
     for (const sg of [-1, 1]) { add(nac, mB, q => q.position.z = sg * 4.4); add(spike, mD, q => q.position.z = sg * 4.4); add(noz, mN, q => q.position.z = sg * 4.4) }
     // svislé ocasní plochy na gondolách, skloněné dovnitř
     const fc = document.createElement('canvas'); fc.width = 256; fc.height = 96; { const x = fc.getContext('2d'); x.fillStyle = 'rgba(0,0,0,0)'; x.fillRect(0, 0, 256, 96); x.fillStyle = '#e8e8e4'; x.font = 'bold 44px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SR-71', 128, 50) }
@@ -178,10 +181,18 @@ var AIRSHOW = (function () {
       const c = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 8, 0, 2 * PI, 0, PI / 2), mGc); c.scale.set(sx, sy, sz); c.position.z = -sz; c.castShadow = true; hg.add(c); cans.push(hg);
       const hole = new THREE.Mesh(new THREE.CircleGeometry(1, 16), new THREE.MeshBasicMaterial({ color: 0x050506 })); hole.rotation.x = -PI / 2; hole.scale.set(sx * .9, sz * .85, 1); hole.position.set(cx, cy + .08, 0); g.add(hole) }
     g.userData.cans = cans;
+    // detaily: pitotová tyč na špičce nosu, štěrbiny obtoku na gondolách, poziční světla (červené vlevo, zelené vpravo), rudý maják na hřbetě, rámy kabin, antény
+    { const mL = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
+      add(new THREE.CylinderGeometry(.018, .03, 1.6, 8), mS, q => { q.rotation.z = PI / 2; q.position.set(17.15, 0, 0) }); add(new THREE.ConeGeometry(.045, .3, 10), mS, q => { q.rotation.z = -PI / 2; q.position.set(16.5, 0, 0) });
+      for (const sg of [-1, 1]) { for (let k = 0; k < 10; k++) { const a = k / 10 * PI * 2; add(new THREE.BoxGeometry(.5, .05, .16), mN, q => { q.position.set(-2.4, 1.3 * Math.sin(a), sg * 4.4 + 1.3 * Math.cos(a)); q.rotation.x = PI / 2 - a }) }
+        const lt = add(new THREE.SphereGeometry(.09, 10, 6), mL(sg < 0 ? 0xff2a1a : 0x2aff6a), q => q.position.set(-9.65, .06, sg * 8.62)); lt.castShadow = false }
+      add(new THREE.SphereGeometry(.1, 10, 6), mL(0xff1a10), q => q.position.set(-1, 1.06, 0)).castShadow = false;
+      for (const [cx, cy, sx, sy, sz] of [[10.6, .74, 1.25, .42, .5], [8.6, .86, 1, .36, .48]]) { const fr = new THREE.TorusGeometry(1, .035, 6, 24, PI); add(fr, mD, q => { q.scale.set(sx, sy * 1.02, 1); q.position.set(cx, cy, 0) }); add(new THREE.BoxGeometry(.05, .05, sz * 2), mD, q => q.position.set(cx + sx * .35, cy + sy * .92, 0)) }
+      add(new THREE.BoxGeometry(.45, .3, .04), mD, q => { q.position.set(4, 1.18, 0); q.rotation.z = -.4 }); add(new THREE.BoxGeometry(.35, .22, .04), mD, q => { q.position.set(1, -.58, 0); q.rotation.z = .4 }) }
     // podvozek: přední dvojkolí, hlavní po třech kolech vedle sebe
     const gear = new THREE.Group(); g.add(gear);
     const leg = (x, z, y0, y1) => { const st = new THREE.Mesh(new THREE.CylinderGeometry(.08, .1, y0 - y1, 8), mS); st.position.set(x, (y0 + y1) / 2, z); gear.add(st) };
-    const wheel = (x, z, r, w) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 16), mT); q.rotation.x = PI / 2; q.position.set(x, -2.1 + r, z); gear.add(q) };
+    const wheel = (x, z, r, w) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 24), mT); q.rotation.x = PI / 2; q.position.set(x, -2.1 + r, z); gear.add(q); const hb = new THREE.Mesh(new THREE.CylinderGeometry(r * .58, r * .58, w + .02, 16), mS); hb.rotation.x = PI / 2; hb.position.copy(q.position); gear.add(hb) };
     leg(9.8, 0, -.4, -1.8); for (const z of [-.24, .24]) wheel(9.8, z, .37, .22);
     for (const sg of [-1, 1]) { leg(-1.4, sg * 2.45, -.1, -1.7); for (const z of [2.0, 2.45, 2.9]) wheel(-1.4, sg * z, .42, .26) }
     gear.traverse(o => { if (o.isMesh) o.castShadow = true }); g.userData.gear = gear;
