@@ -1,7 +1,10 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.51.0';
+window.HOF_VERSION = '1.51.1';
 window.HOF_CHANGES = [
+  { v: '1.51.1', at: '2026-12-30T16:20:00+01:00', items: [
+    ['opravy', 'Klášter už se nepropadá do terénu: jeho výška se dorovná podle ulice u vjezdu (i když mapa z editoru nemá uložený posun kláštera nebo se terén kolem upravil) a terén, který by vystoupil nad podlahu přízemí, se u zdí sníží.']
+  ] },
   { v: '1.51.0', at: '2026-12-30T16:00:00+01:00', items: [
     ['nove', 'Hlavní menu hráče je jednodušší: Hrát, Multiplayer, Hráči a časy, Nastavení (grafika a zvuk) a přihlášení. Hrát tě nejdřív pošle na úvodní závod, potom rovnou do města. Admin má menu jako dřív.'],
     ['nove', 'Úvodní závod na Okruhu: ve Vlku Grizzly 4x4 musíš porazit Lva 508 Kombi (3 kola). Dokud nevyhraješ, jedeš znovu, po výhře jdeš do Broumova. Noví hráči začínají s Grizzly.'],

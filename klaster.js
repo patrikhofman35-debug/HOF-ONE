@@ -108,6 +108,17 @@
   K.carve = (H, R) => { const { x0, z0, RC, NW, NX, NZ } = R, at = (x, z) => { const i = Math.round((x - x0) / RC), j = Math.round((z - z0) / RC); return i < 0 || j < 0 || i > NX || j > NZ ? -1 : j * NW + i }; let n = 0;
     for (let x = MOAT.x0; x <= MOAT.x1 + .01; x += RC) { const kS = at(x, MOAT.zS + RC), kN = at(x, MOAT.zN - RC); if (kS < 0 || kN < 0) continue;
       const bot = Math.min(H[kS], H[kN]) - MOAT.d; for (let z = MOAT.zS; z >= MOAT.zN - .01; z -= RC) { const k = at(x, z); if (k >= 0 && H[k] > bot) { H[k] = bot; n++ } } } return n };
+  // výška kláštera podle ulice: vjezd (jižní okraj vstupního nádvoří, C1.yS) navazuje na ulici u vjezdu → posun Y0 kláštera
+  //   (zveřejněná mapa bez D.klDy nebo upravený terén kolem kláštera ho jinak „propadnou“)
+  K.anchor = () => ({ x: AX, z: ENTRY.zS, y: C1.yS - 1.05 });   // podle předlohy je vstupní nádvoří ~1 m nad ulicí (rampa ve vjezdu)
+  // terén pod klášterem a u jeho zdí nesmí vystoupit nad podlahu přízemí: uzly rastru uvnitř půdorysu + 1,5 m kolem se srovnají
+  // nejvýš na podlahu křídla, dál od zdi (do 6 m) plynulý svah nahoru; níž položený terén (sokl na svahu) zůstává
+  K.conform = (H, R, Y0) => { const { x0, z0, RC, NW, NX, NZ } = R; let n = 0;
+    for (const w of W) { const P = w.p, lv = lcOf(w) - Y0 - .06; let xa = 1e9, xb = -1e9, za = 1e9, zb = -1e9; for (const q of P) { xa = Math.min(xa, q[0]); xb = Math.max(xb, q[0]); za = Math.min(za, q[1]); zb = Math.max(zb, q[1]) }
+      for (let j = Math.max(0, Math.floor((za - 6 - z0) / RC)); j <= Math.min(NZ, Math.ceil((zb + 6 - z0) / RC)); j++)for (let i = Math.max(0, Math.floor((xa - 6 - x0) / RC)); i <= Math.min(NX, Math.ceil((xb + 6 - x0) / RC)); i++) {
+        const x = x0 + i * RC, z = z0 + j * RC, k = j * NW + i; let d = pip(x, z, P) ? 0 : 1e9; if (d) for (let a = 0; a < P.length; a++)d = Math.min(d, segD(x, z, P[a], P[(a + 1) % P.length]));
+        if (d > 6) continue; const cap = lv + Math.max(0, d - 1.5) * .45; if (H[k] > cap) { H[k] = cap; n++ } } }
+    return n };
   // kamenný most přes příkop jako paluba (formát W.BRG)
   K.bridge = Y0 => { const L = BRIDGE.pS - BRIDGE.pN; return { ax: AX, az: BRIDGE.pS, bx: AX, bz: BRIDGE.pN, ay: BRIDGE.yS - Y0, by: BRIDGE.yN - Y0, L, ux: 0, uz: -1, hw: BRIDGE.hw, main: false, kl: 1, wl: -1e4 } };
   // výstavní místa přehlídky (MEET): přídí do uličky, spawn staví auto zádí na bod (x, rz)
