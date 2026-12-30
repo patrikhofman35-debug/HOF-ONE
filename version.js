@@ -1,7 +1,14 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.50.0';
+window.HOF_VERSION = '1.51.0';
 window.HOF_CHANGES = [
+  { v: '1.51.0', at: '2026-12-30T16:00:00+01:00', items: [
+    ['nove', 'Hlavní menu hráče je jednodušší: Hrát, Multiplayer, Hráči a časy, Nastavení (grafika a zvuk) a přihlášení. Hrát tě nejdřív pošle na úvodní závod, potom rovnou do města. Admin má menu jako dřív.'],
+    ['nove', 'Úvodní závod na Okruhu: ve Vlku Grizzly 4x4 musíš porazit Lva 508 Kombi (3 kola). Dokud nevyhraješ, jedeš znovu, po výhře jdeš do Broumova. Noví hráči začínají s Grizzly.'],
+    ['nove', 'Race Hub ve městě: kromě závodů si tu vybereš auto z garáže a nastavení (Silnice / Závod / Terén, automat nebo manuál). Medaile ze závodů se počítají pro speciální mise.'],
+    ['nove', 'Speciální mise v Globemasteru: zajeď po rampě do C-17 na letišti a vyber misi (Rallye Pursuit, Honička v průsmyku, útěk před vrtulníkem, vrtulník, převoz). Odemykají se medailemi z Race Hubu (3, 5, 6, 8 a 10 medailí). Po výběru Globemaster zavře rampu, rozjede se po ranveji a odletí s tebou na místo mise.'],
+    ['trate', 'Voda a cesty: kde silnice nebo polní cesta vede přes potok, vznikne propustek (trubka pod cestou, betonová čela, u silnice odrazné sloupky) a potok teče skrz. Přes širší tok dostane most i polní cesta. Brody z editoru zůstávají brody. Projeví se po uložení a zveřejnění mapy v editoru.']
+  ] },
   { v: '1.50.0', at: '2026-12-30T14:45:00+01:00', items: [
     ['trate', 'Trasy v editoru mapy vedou po silnicích: naklikáš start, brány a cíl, body se přichytí na silnici nebo polní cestu a čára mezi nimi sama najde nejkratší cestu po silnicích, jako navigace (i přes křižovatky a Malé náměstí). Shift nebo volba Vedení: Rovně = bez přichycení.'],
     ['trate', 'Kroužek uprostřed úseku trasy přetáhneš na jinou silnici, kudy má trasa vést, a vznikne průjezdní bod bez brány. Vybraný bod jde přepnout mezi bránou a průjezdním bodem. Úsek, který k silnici nenavazuje, je čárkovaný. Trasa je v editoru růžová, ať nesplývá s hlavními silnicemi.'],

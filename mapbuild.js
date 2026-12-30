@@ -559,7 +559,7 @@
     const items = R.map(r => ({ P: r.P, lam: 2401, hw: i => r.HW[i] + (r.SW[i] > .3 ? r.SW[i] : 0), dw: i => r.HW[i], road: r }))
       .concat(F.map(f => { const hw = MB.fhw(f.e); return { P: f.P, lam: 150, hw: () => hw + .2, dw: () => hw, farm: f } }), G.map(g => ({ P: g.P, lam: 600, hw: () => 1.7, gar: g })));
     const off = []; let N = 0; for (const it of items) { off.push(N); N += it.P.length }
-    const RVS = MB.watRivers(D, E), RVP = [], RVW = [], RVL = []; for (const r of RVS) r.P.forEach((p, i) => { RVP.push(p[0], p[1]); RVW.push(r.hw[i]); RVL.push(r.lv[i]) }); const nRV = RVP.length >> 1;
+    const RVS = MB.watRivers(D, E), RVP = [], RVW = [], RVL = [], RVI = []; RVS.forEach((r, ri) => r.P.forEach((p, i) => { RVP.push(p[0], p[1]); RVW.push(r.hw[i]); RVL.push(r.lv[i]); RVI.push(ri) })); const nRV = RVP.length >> 1;
     const rvIdx = new Map(); for (let k = 0; k < nRV; k++) { const kk = Math.floor(RVP[2 * k] / 20) * 4096 + Math.floor(RVP[2 * k + 1] / 20); let l = rvIdx.get(kk); if (!l) rvIdx.set(kk, l = []); l.push(k) }
     const rvNear = (x, z) => { let bd = 1e9, bk = -1; const a = Math.floor(x / 20), c = Math.floor(z / 20); for (let u = a - 2; u <= a + 2; u++)for (let v = c - 2; v <= c + 2; v++) { const l = rvIdx.get(u * 4096 + v); if (l) for (const k of l) { const d = Math.hypot(RVP[2 * k] - x, RVP[2 * k + 1] - z); if (d < bd) { bd = d; bk = k } } } return [bd, bk] };
     // ruční mosty: patří jim jen body cesty, která vede podél mostu (cesta pod mostem napříč zůstává dole)
@@ -606,14 +606,32 @@
     log('rovnice', eqs.length, 'neznámé', N, 'křižovatky', nc);
     const so = N ? solveLS(N, eqs, X0, 4000) : { x: new Float64Array(0), it: 0, res: 0 }; log('profil', so.it, 'iterací', so.res.toExponential(2));
     const Y = so.x;
-    // 5) mosty: úseky silnic nad řekou (automaticky) + ručně přidané mosty (výška konců z profilu)
-    const BRr = [];
-    R.forEach((r, ri) => { const o = off[ri], n = r.P.length, wet = r.P.map((p, i) => { if (OWN[o + i] >= 0) return 0; const [d, k] = rvNear(p[0], p[1]); return k >= 0 && d < RVW[k] + .3 ? 1 : 0 });
-      let i = 0; while (i < n) { if (!wet[i]) { i++; continue } let j = i; while (j < n && wet[j]) j++; const a = Math.max(0, i - 1), b = Math.min(n - 1, j);
-        if (b > a && Math.hypot(r.P[b][0] - r.P[a][0], r.P[b][1] - r.P[a][1]) >= 2) { let wl = 1e9; for (let k = i; k < j; k++) { const [, rk] = rvNear(r.P[k][0], r.P[k][1]); if (rk >= 0) wl = Math.min(wl, RVL[rk]) }
-          let hwm = 0; for (let k = a; k <= b; k++)hwm = Math.max(hwm, r.HW[k]);
-          BRr.push([Math.round(r.P[a][0] * 10) / 10, Math.round(r.P[a][1] * 10) / 10, Math.round(Y[o + a] * 100) / 100, Math.round(r.P[b][0] * 10) / 10, Math.round(r.P[b][1] * 10) / 10, Math.round(Y[o + b] * 100) / 100, Math.round((2 * hwm + .6) * 10) / 10, r.cls === 1 ? 1 : 0, Math.round(wl * 100) / 100, 0, 0]) }
+    // 5) přechody přes vodu (automaticky): úsek silnice nebo polní cesty nad tokem → propustek (potok do ~5 m: trubka pod cestou, betonová čela)
+    //    nebo most (širší tok); polní cesta v brodu (editor → brody) vede vodou schválně. + ručně přidané mosty (výška konců z profilu)
+    const BRr = [], CUL = [], inFord = (x, z) => (E.ford || []).some(f => MB.fordE(f, x, z) < 1.6);
+    const rvSeg = (x, z) => { const [d0, k] = rvNear(x, z); if (k < 0) return [d0, k]; let d = d0;   // vzdálenost od osy toku (úseky, ne jen body po ~2 m)
+      for (const j of [k - 1, k]) { if (j < 0 || j + 1 >= RVI.length || RVI[j] !== RVI[j + 1]) continue; const ax = RVP[2 * j], az = RVP[2 * j + 1], dx = RVP[2 * j + 2] - ax, dz = RVP[2 * j + 3] - az, ll = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / ll)); d = Math.min(d, Math.hypot(x - ax - dx * t, z - az - dz * t)) } return [d, k] };
+    items.forEach((it, ii) => { if (!it.road) return; const P = it.P, o = off[ii], n = P.length, wet = P.map((p, i) => { if (OWN[o + i] >= 0) return 0; const [d, k] = rvSeg(p[0], p[1]); return k >= 0 && d < RVW[k] + .3 ? 1 : 0 });
+      let i = 0; while (i < n) { if (!wet[i]) { i++; continue } let j = i; while (j < n && wet[j]) j++; const a = Math.max(0, i - 1), b = Math.min(n - 1, j), m = P[(i + j - 1) >> 1];
+        if (b > a && Math.hypot(P[b][0] - P[a][0], P[b][1] - P[a][1]) >= 2 && !(it.farm && inFord(m[0], m[1]))) { let wl = 1e9, ww = 0; for (let k = i; k < j; k++) { const [, rk] = rvNear(P[k][0], P[k][1]); if (rk >= 0) { wl = Math.min(wl, RVL[rk]); ww = Math.max(ww, RVW[rk]) } }
+          let hwm = 0; for (let k = a; k <= b; k++)hwm = Math.max(hwm, it.dw(k)); const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
+          const rec = [r1(P[a][0]), r1(P[a][1]), r2(Y[o + a]), r1(P[b][0]), r1(P[b][1]), r2(Y[o + b]), r1(2 * hwm + .6), it.road && it.road.cls === 1 ? 1 : 0, r2(wl), 0, 0];
+          if (ww <= 2.6) { rec[9] = r2(ww); rec[10] = it.farm ? 1 : 0; CUL.push(rec) } else BRr.push(rec) }   // propustek: [9] = polovina šířky potoka, [10] = 1 polní cesta
         i = j } });
+    // polní cesty mají řídké body: přechod = průsečík úseku cesty s osou toku, rozpětí podle šířky toku a úhlu
+    items.forEach((it, ii) => { if (!it.farm) return; const P = it.P, o = off[ii], n = P.length; if (n < 2) return; const cs = [0]; for (let i = 1; i < n; i++)cs.push(cs[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+      const at = s => { let i = 0; while (i < n - 2 && cs[i + 1] < s) i++; const f = Math.max(0, Math.min(1, (s - cs[i]) / ((cs[i + 1] - cs[i]) || 1e-9))); return [P[i][0] + (P[i + 1][0] - P[i][0]) * f, P[i][1] + (P[i + 1][1] - P[i][1]) * f, Y[o + i] + (Y[o + i + 1] - Y[o + i]) * f, i] };
+      const X = []; for (let i = 0; i < n - 1; i++) { const a = P[i], b = P[i + 1], ex = b[0] - a[0], ez = b[1] - a[1], sl = Math.hypot(ex, ez); if (sl < .05) continue; const seen = new Set();
+        for (let u = Math.floor((Math.min(a[0], b[0]) - 20) / 20); u <= Math.floor((Math.max(a[0], b[0]) + 20) / 20); u++)for (let v = Math.floor((Math.min(a[1], b[1]) - 20) / 20); v <= Math.floor((Math.max(a[1], b[1]) + 20) / 20); v++) { const l = rvIdx.get(u * 4096 + v); if (!l) continue;
+          for (const q of l) for (const j of [q - 1, q]) { if (j < 0 || j + 1 >= RVI.length || RVI[j] !== RVI[j + 1] || seen.has(j)) continue; seen.add(j);
+            const cx = RVP[2 * j], cz = RVP[2 * j + 1], fx = RVP[2 * j + 2] - cx, fz = RVP[2 * j + 3] - cz, den = ex * fz - ez * fx; if (Math.abs(den) < 1e-9) continue;
+            const t = ((cx - a[0]) * fz - (cz - a[1]) * fx) / den, w = ((cx - a[0]) * ez - (cz - a[1]) * ex) / den; if (t < 0 || t > 1 || w < 0 || w > 1) continue;
+            const sn = Math.abs(den) / (sl * (Math.hypot(fx, fz) || 1)); X.push({ s: cs[i] + t * sl, i, ww: RVW[j] + (RVW[j + 1] - RVW[j]) * w, wl: RVL[j] + (RVL[j + 1] - RVL[j]) * w, sn, x: a[0] + ex * t, z: a[1] + ez * t }) } } }
+      X.sort((p, q) => p.s - q.s); let last = -1e9;
+      for (const c of X) { if (c.s - last < 6) continue; last = c.s; if (OWN[o + c.i] >= 0 || OWN[o + c.i + 1] >= 0 || inFord(c.x, c.z)) continue;
+        const hs = Math.min(40, (c.ww + 1.2) / Math.max(.35, c.sn)), A = at(Math.max(0, c.s - hs)), B = at(Math.min(cs[n - 1], c.s + hs)), r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
+        if (Math.hypot(B[0] - A[0], B[1] - A[1]) < 2) continue; const rec = [r1(A[0]), r1(A[1]), r2(A[2]), r1(B[0]), r1(B[1]), r2(B[2]), r1(2 * it.dw(0) + .6), 0, r2(c.wl), 0, 0];
+        if (c.ww <= 2.6) { rec[9] = r2(c.ww); rec[10] = 1; CUL.push(rec) } else BRr.push(rec) } });
     const keep = []; for (const b of BRr.sort((p, q) => q[6] - p[6])) { if (keep.some(k => Math.min(Math.hypot(b[0] - k[0], b[1] - k[1]) + Math.hypot(b[3] - k[3], b[4] - k[4]), Math.hypot(b[0] - k[3], b[1] - k[4]) + Math.hypot(b[3] - k[0], b[4] - k[1])) < 9)) continue; keep.push(b) }
     const BRm = [], BRmI = [], noRoad = [];
     for (const b of MBR) { let tmin = 1e9, tmax = -1e9, ymin = 0, ymax = 0, hwm = 0, main = 0, any = false;
@@ -640,7 +658,8 @@
       R.forEach((r, ri) => { const o = off[ri], P = r.P; for (let i = 0; i + 1 < P.length; i++) { const ax = P[i][0], az = P[i][1], dx = P[i + 1][0] - ax, dz = P[i + 1][1] - az, l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((ex - ax) * dx + (ez - az) * dz) / l2));
         const d = Math.hypot(ax + dx * t - ex, az + dz * t - ez) - (r.HW[i] + (r.HW[i + 1] - r.HW[i]) * t) - (r.SW[i] > .3 ? r.SW[i] : 0); if (d < bd) { bd = d; by = Y[o + i] + (Y[o + i + 1] - Y[o + i]) * t - y0 } } });
       if (bd < 10 && Math.abs(by) < 5) y0 += by; return b.concat([Math.round(y0 * 100) / 100]) });
-    return { hs, R, F, G, items, off, Y, OWN, RMP, conflicts, BRr: keep, BRm, BRmI, noRoad, PK, SB, so, MBR };
+    const ckeep = []; for (const b of CUL.sort((p, q) => q[6] - p[6])) { if (ckeep.some(k => Math.hypot((b[0] + b[3]) / 2 - (k[0] + k[3]) / 2, (b[1] + b[4]) / 2 - (k[1] + k[4]) / 2) < 4)) continue; ckeep.push(b) }   // dvě čáry přes sebe = jeden propustek
+    return { hs, R, F, G, items, off, Y, OWN, RMP, conflicts, BRr: keep, BRm, BRmI, noRoad, PK, SB, so, MBR, CUL: ckeep };
   }
 
   // D = herní JSON (změní se na místě), E = data editoru {roads, houses, objs, mbr, farm, park, fen, ford, pnt}
@@ -654,7 +673,7 @@
       const out = [2 * MB.rhw(r.e), r.cls === 1 ? 1 : 0, hasSW ? 1 : 0, tri, r.e.z19 ? 2 : 0, r.HW.map(v => Math.round(v * 100) / 100), r.SW.map(v => Math.round(v * 100) / 100), r.cls, r.e.S.flat().map(v => Math.round(v * 10) / 10)]; if (r.e.bv) out.push(JSON.parse(JSON.stringify(r.e.bv))); return out });
     D.farm = c.F.map((f, k) => { const o = off[R.length + k], tri = []; f.P.forEach((p, i) => tri.push(Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, Math.round(Y[o + i] * 100) / 100)); const out = [f.t, tri]; if (!f.e.P0) out.push(f.e.S.flat().map(v => Math.round(v * 10) / 10)); const so = MB.foSave(f.t, f.e.o); if (so) { if (out.length < 3) out.push(null); out.push(so) } return out });
     if (c.G.length) { const gy = []; c.G.forEach((g, k) => { const o = off[R.length + c.F.length + k]; gy[g.gi] = g.P.map((p, i) => Math.round(Y[o + i] * 100) / 100) }); D.gardenY = gy }
-    D.bridges = c.BRr.concat(c.BRm); D.mbr = (E.mbr || []).map(b => MB.mbrN(b).map(v => v == null ? null : Math.round(v * 10) / 10));
+    D.bridges = c.BRr.concat(c.BRm); D.culv = c.CUL;   // propustky: [ax,az,ay,bx,bz,by,šířka,hlavní,hladina,polovina šířky potoka,polní cesta] D.mbr = (E.mbr || []).map(b => MB.mbrN(b).map(v => v == null ? null : Math.round(v * 10) / 10));
     // 6) objekty (stromy z mapy jsou teď objekty), parkoviště, ploty, brody, namalovaný povrch
     D.obj = E.objs.map(o => [o[0], Math.round(o[1] * 10) / 10, Math.round(o[2] * 10) / 10, Math.round((o[3] || 0) * 100) / 100, Math.round((o[4] || 1) * 100) / 100]); D.t = [];
     D.park = c.PK.filter(Boolean).map(p => p.map((v, i) => i === 2 ? Math.round(v * 1e4) / 1e4 : i < 7 ? (typeof v === 'number' ? Math.round(v * 10) / 10 : v) : v));

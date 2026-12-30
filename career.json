@@ -3,7 +3,7 @@
  "cur": "Kč",
  "start": {
   "money": 10000,
-  "car": "Lev 508 Kombi"
+  "car": "Vlk Grizzly 4x4"
  },
  "cars": {
   "Bizon XJ 1989": 15000,
@@ -35,8 +35,8 @@
   {
    "id": "okruh_1",
    "t": 1,
-   "n": "Okruh · Souboj s Grizzly",
-   "d": "3 kola na okruhu proti Vlku Grizzly 4x4. Vyhraješ, když dojedeš do cíle dřív než on.",
+   "n": "Okruh · Souboj s Lev 508",
+   "d": "3 kola na okruhu ve Vlku Grizzly 4x4 proti Lvu 508 Kombi. Vyhraješ, když dojedeš do cíle dřív než on.",
    "map": "okruh",
    "mode": "race",
    "kind": "win",
@@ -44,11 +44,13 @@
    "reward": 6000,
    "req": [],
    "rival": {
-    "key": "grizzly",
-    "name": "Vlk Grizzly 4x4",
-    "short": "Grizzly",
-    "paint": 3107642
-   }
+    "key": "lev508",
+    "name": "Lev 508 Kombi",
+    "short": "Lev 508",
+    "paint": 3104138,
+    "dif": 0
+   },
+   "car": "Vlk Grizzly 4x4"
   },
   {
    "id": "mesto_drag",
@@ -214,9 +216,9 @@
    "mode": "chase",
    "kind": "win",
    "reward": 20000,
-   "req": [
-    "trial_1"
-   ]
+   "req": [],
+   "gm": 1,
+   "need": 5
   },
   {
    "id": "pursuit_1",
@@ -231,9 +233,9 @@
     390
    ],
    "reward": 25000,
-   "req": [
-    "trial_1"
-   ]
+   "req": [],
+   "gm": 1,
+   "need": 3
   },
   {
    "id": "mis_esc",
@@ -244,9 +246,9 @@
    "mode": "chase",
    "kind": "win",
    "reward": 30000,
-   "req": [
-    "pursuit_1"
-   ]
+   "req": [],
+   "gm": 1,
+   "need": 6
   },
   {
    "id": "mis_hunt",
@@ -257,9 +259,9 @@
    "mode": "hunt",
    "kind": "win",
    "reward": 30000,
-   "req": [
-    "pursuit_1"
-   ]
+   "req": [],
+   "gm": 1,
+   "need": 8
   },
   {
    "id": "mis_lift",
@@ -270,9 +272,9 @@
    "mode": "lift",
    "kind": "win",
    "reward": 35000,
-   "req": [
-    "mis_hunt"
-   ]
+   "req": [],
+   "gm": 1,
+   "need": 10
   }
  ],
  "parts": {
@@ -576,5 +578,6 @@
  },
  "upPrice": {
   "Raijin V10": 80000
- }
+ },
+ "gmNote": "gm = speciální mise v Globemasteru na letišti (need = počet medailí ze závodů Race Hubu)"
 }

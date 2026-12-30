@@ -1,5 +1,5 @@
 // HOF-ONE – kariéra: peníze, vlastněná auta, úpravy, odemčené závody (jen přihlášení hráči; host hraje s lokálním profilem v prohlížeči)
-//   GET  /api/career            → { p }            profil (nový hráč dostane startovní: peníze + auto podle career.json, teď Lev 508 Kombi)
+//   GET  /api/career            → { p }            profil (nový hráč dostane startovní: peníze + auto podle career.json, teď Vlk Grizzly 4x4 – úvodní závod proti Lvu 508)
 //   POST /api/career/buy  {car}         koupě auta (cena z career.json)
 //   POST /api/career/up   {car, part}   další stupeň úpravy (cena podle ceny auta; stupeň, který už jednou koupil, je zdarma – p.upm = nejvyšší koupený stupeň)
 //   POST /api/career/down {car, part}   o stupeň zpět (bez vrácení peněz, koupený stupeň zůstává a jde znovu zapnout zdarma)
@@ -15,7 +15,9 @@ module.exports = function (o) {
   const EV = new Map((D.events || []).map(e => [e.id, e])), last = new Map();
   if (!o.db.career) o.db.career = Object.create(null);
   const fresh = () => ({ money: (D.start && D.start.money) || 10000, cars: [(D.start && D.start.car) || 'Lev 508 Kombi'], cur: (D.start && D.start.car) || 'Lev 508 Kombi', up: {}, ev: {}, earned: 0, at: Date.now() });
-  const prof = me => { let p = o.db.career[me]; if (!p) { p = o.db.career[me] = fresh(); o.save(); } return p; };
+  const prof = me => { let p = o.db.career[me]; if (!p) { p = o.db.career[me] = fresh(); o.save(); }
+    const sc = D.start && D.start.car; if (sc && !(p.ev.okruh_1 && p.ev.okruh_1.m) && !p.cars.includes(sc)) { p.cars.push(sc); p.cur = sc; o.save(); }   // úvodní závod se jede ve startovním autě
+    return p; };
   const upCost = (car, lvl) => Math.round(Math.max(D.upMin || 3000, ((D.upPrice && D.upPrice[car]) || (D.cars && D.cars[car]) || D.upBase || 80000) * (D.upK || .06)) * lvl / 100) * 100;   // upPrice: cena úprav nezávislá na ceně auta (Raijin V10 – dřív startovní auto)
   const medalOf = (e, t, win) => {
     if (e.kind === 'win') return win ? 'g' : '';
@@ -27,7 +29,9 @@ module.exports = function (o) {
   const rank = { '': 0, b: 1, s: 2, g: 3 };
   // model disků (k = 'rimm'): volby podle disků v obchodě (editor → /api/wheels), cena z disku
   const rimOpts = () => ({ n: 'Model disků', o: [['', 'Původní', 0]].concat(Object.keys(o.db.wheels || {}).map(id => [id, o.db.wheels[id].name, o.db.wheels[id].price || 0])) });
-  function unlocked(p, e) { return (e.req || []).every(r => p.ev[r] && p.ev[r].m); }
+  // speciální mise v Globemasteru (gm) se odemykají počtem medailí ze závodů Race Hubu (need)
+  const medals = p => (D.events || []).filter(e => !e.gm && p.ev[e.id] && p.ev[e.id].m).length;
+  function unlocked(p, e) { return (e.req || []).every(r => p.ev[r] && p.ev[r].m) && medals(p) >= (e.need || 0); }
   async function handle(req, res, parts) {
     const me = o.userOf(req); if (!me) return o.json(res, 401, { error: 'auth', msg: 'Kariéra se ukládá k přezdívce – přihlas se.' });
     const p = prof(me), act = parts[2] || '';
