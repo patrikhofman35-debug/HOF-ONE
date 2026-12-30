@@ -62,8 +62,19 @@
     car: { n: 'Zaparkované auto', col: [2.25, .95, 1.5] },
     cart: { n: 'Nákupní vozík', col: [.48, .3, 1.05] },
     container: { n: 'Kontejner', col: [1.1, .8, 1.5] },
-    statue: { n: 'Socha / sloup', col: [.5, .5, 3] }
+    statue: { n: 'Socha / sloup', col: [.5, .5, 3] },
+    // prvky náměstí (nástroj 🏛 v editoru mapy)
+    fountain: { n: 'Kašna kruhová', col: [2.2, 2.2, .75], sq: 1 },
+    fountain8: { n: 'Kašna osmiboká', col: [2.8, 2.8, .8], sq: 1 },
+    fountain3: { n: 'Kašna velká se sochou', col: [3.9, 3.9, .9], sq: 1 },
+    column: { n: 'Sloup se sochou', col: [1.5, 1.5, 4], sq: 1 },
+    lamp2: { n: 'Litinová lampa', col: [.3, .3, 5], sq: 1 },
+    planter: { n: 'Květináč', col: [.45, .45, .6], sq: 1 },
+    cafe: { n: 'Stolek se slunečníkem', col: [.12, .12, 2.3], sq: 1 }
   };
+  // plochy náměstí: obkreslený tvar s povrchem, h = vyvýšení s obrubníkem (m)
+  MB.SQA = { ko: { n: 'Žulové kostky', col: '#8b8680', rs: 0 }, dl: { n: 'Dlažba', col: '#b8ad9c', rs: 0 }, zu: { n: 'Žulové desky', col: '#a9a7a1', rs: 0 },
+    tr: { n: 'Trávník', col: '#5d8a3c', rs: 3 }, za: { n: 'Záhon s květinami', col: '#8a5c3a', rs: 3 }, st: { n: 'Štěrková cesta', col: '#cbb994', rs: 2 } };
   const sm = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t) };
   const b64 = s => { if (typeof atob === 'function') { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u } return new Uint8Array(Buffer.from(s, 'base64')) };
 
@@ -447,7 +458,7 @@
   MB.raceLen = function (r) { if (Array.isArray(r.R) && r.R.length) { let L = 0; for (const f of r.R) for (let i = 2; i + 1 < f.length; i += 2)L += Math.hypot(f[i] - f[i - 2], f[i + 1] - f[i - 1]); return L }
     const P = r.P || []; let L = 0; for (let i = 1; i < P.length; i++)L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (r.t === 'o' && P.length > 2) L += Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]); return L };
   MB.toEdit = function (D) {
-    const E = { roads: [], houses: D.b, objs: [], mbr: (D.mbr || []).map(MB.mbrN), farm: [], park: (D.park || []).map(p => p.slice(0, 7)), fen: D.fen ? D.fen.map(f => [f[0], f[1], f[2].slice()]) : MB.defFen(D), ford: (D.ford || []).map(f => f.slice(0, 6)), pnt: MB.pntDecode(D), bld: (D.bld || []).map(b => b.slice(0, 6).concat([Object.assign({}, b[6] || {})])), races: (D.races || []).map(r => JSON.parse(JSON.stringify(r))) };
+    const E = { roads: [], houses: D.b, objs: [], mbr: (D.mbr || []).map(MB.mbrN), farm: [], park: (D.park || []).map(p => p.slice(0, 7)), fen: D.fen ? D.fen.map(f => [f[0], f[1], f[2].slice()]) : MB.defFen(D), ford: (D.ford || []).map(f => f.slice(0, 6)), pnt: MB.pntDecode(D), bld: (D.bld || []).map(b => b.slice(0, 6).concat([Object.assign({}, b[6] || {})])), races: (D.races || []).map(r => JSON.parse(JSON.stringify(r))), sqa: (D.sqa || []).map(a => ({ t: a.t, h: a.h || 0, S: (a.S || []).map(p => p.slice(0, 2)) })), sqOld: D.sqOld ? 1 : 0 };
     for (const f of D.farm || []) { const P = []; for (let i = 0; i < f[1].length; i += 3)P.push([f[1][i], f[1][i + 1]]); if (P.length < 2) continue;
       const fo = f[3] && typeof f[3] === 'object' ? { o: Object.assign({}, f[3]) } : {};   // nastavení cesty z editoru (šířka, tráva, koleje, hrboly, louže, bláto)
       if (f[2] && f[2].length >= 4) { const S = []; for (let i = 0; i < f[2].length; i += 2)S.push([f[2][i], f[2][i + 1]]); E.farm.push(Object.assign({ t: f[0], S }, fo)) } else E.farm.push(Object.assign({ t: f[0], S: MB.dp(P, .3), P0: P }, fo)) }
@@ -679,6 +690,8 @@
     D.park = c.PK.filter(Boolean).map(p => p.map((v, i) => i === 2 ? Math.round(v * 1e4) / 1e4 : i < 7 ? (typeof v === 'number' ? Math.round(v * 10) / 10 : v) : v));
     D.bld = c.SB.filter(Boolean).map(b => b.map((v, i) => i === 2 ? Math.round(v * 1e4) / 1e4 : i < 5 || i === 7 ? Math.round(v * 100) / 100 : v));
     if (E.races) D.races = MB.racesOut(E.races, E._rte);
+    D.sqOld = E.sqOld ? 1 : 0;   // 1 = původní automatické náměstí (vyvýšené plochy, kostková silnice, parkoviště)
+    if (E.sqa) D.sqa = E.sqa.filter(a => a && MB.SQA[a.t] && a.S && a.S.length >= 3).map(a => ({ t: a.t, h: Math.round(Math.max(0, Math.min(.6, +a.h || 0)) * 100) / 100, S: a.S.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]) }));   // plochy náměstí
     D.fen = (E.fen || []).filter(f => f[2] && f[2].length >= 4).map(f => [f[0] | 0, Math.round((f[1] || MB.FEN[f[0] | 0].h) * 100) / 100, f[2].map(v => Math.round(v * 10) / 10)]);
     D.ford = (E.ford || []).map(f => f.map((v, i) => i === 2 ? Math.round(v * 1e4) / 1e4 : Math.round(v * 100) / 100));
     D.pnt = MB.pntEncode(E.pnt);

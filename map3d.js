@@ -339,7 +339,7 @@
   function streamChk(delay) { clearTimeout(V.st); V.st = setTimeout(() => { if (!V.on || !V.c) return; if (Math.hypot(V.tw[0] - V.c[0], V.tw[1] - V.c[1]) > V.R * .38) rebuild([], [V.tw[0], V.tw[1]]) }, delay || 60) }
   // změna v editoru → vrstvy k přestavbě
   function changed(ch) { if (!V || !V.on || !V.c) return; if (!ch) { rebuild(ALL); return } const s = new Set();
-    for (const c of ch) { if (c.op === 'ter') ALL.forEach(k => s.add(k)); else if (c.op === 'pnt') s.add('pnt'); else if (c.col === 'houses') s.add('house'); else if (c.col === 'objs') s.add('veg'); else if (c.col === 'fen') s.add('fen'); else if (c.col === 'races') continue; else ALL.forEach(k => s.add(k)) }
+    for (const c of ch) { if (c.op === 'ter') ALL.forEach(k => s.add(k)); else if (c.op === 'pnt') s.add('pnt'); else if (c.col === 'houses') s.add('house'); else if (c.col === 'objs') s.add('veg'); else if (c.col === 'fen') s.add('fen'); else if (c.col === 'races' || c.col === 'sqa') continue; else ALL.forEach(k => s.add(k)) }
     if (s.size) rebuild(s) }
 
   // ================================================================ překryv: výběr, úchyty, rozkreslené, štětec, „duch“ taženého prvku

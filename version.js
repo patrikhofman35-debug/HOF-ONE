@@ -1,7 +1,12 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.51.1';
+window.HOF_VERSION = '1.52.0';
 window.HOF_CHANGES = [
+  { v: '1.52.0', at: '2026-12-30T18:30:00+01:00', items: [
+    ['nove', 'Náměstí si teď postavíš sám: z Mírového i Malého náměstí zmizelo automatické vyvýšené náměstí s trávníky a lipami, kostková silnice kolem Mírového a parkoviště se zaparkovanými auty. Kašny, Mariánský sloup a litinová lampa zůstaly.'],
+    ['nove', 'Editor mapy má nový nástroj 🏛 Náměstí (klávesa N). V části Plochy obkreslíš libovolný tvar a vybereš povrch: žulové kostky, dlažbu, žulové desky, trávník, záhon s květinami nebo štěrkovou cestu. Plochu jde vyvýšit až o 40 cm s obrubníkem, na kterou auto vyjede jako na chodník. Rohy se táhnou a přidávají jako u domů.'],
+    ['nove', 'V části Prvky stavíš kašny s tekoucí vodou (kruhovou, osmibokou a velkou se sochou a chrliči), sloup se sochou, sochu, litinovou lampu se čtyřmi lucernami, lavičky, lampy, lípy, květináče a kavárenské stolky se slunečníkem. Původní náměstí jde v nástroji zase zapnout.']
+  ] },
   { v: '1.51.1', at: '2026-12-30T16:20:00+01:00', items: [
     ['opravy', 'Klášter už se nepropadá do terénu: jeho výška se dorovná podle ulice u vjezdu (i když mapa z editoru nemá uložený posun kláštera nebo se terén kolem upravil) a terén, který by vystoupil nad podlahu přízemí, se u zdí sníží.']
   ] },
