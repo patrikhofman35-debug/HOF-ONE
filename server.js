@@ -348,7 +348,7 @@ async function wheels(req, res, parts, ip) {
   const spec = { a: num(sp.a, .05, 3, .45), mt: num(sp.mt, 0, 1, .8), ro: num(sp.ro, .02, 1, .3) };
   // tvar disku, průměr v palcích, pneumatika a návrh disku z editoru (vše volitelné)
   { const opt = (k, a, b, def) => { if (sp[k] == null) return; const v = num(sp[k], a, b, def); if (v !== def) spec[k] = v; };
-    opt('dish', 0, 1, 0); opt('lip', 0, .35, 0); opt('cs', .5, 1.6, 1); opt('sp', .4, 1.7, 1); opt('dz', .6, 1.6, 1); opt('sp0', -7, 7, 0);
+    opt('dish', 0, 1, 0); opt('lip', 0, .35, 0); opt('cs', .5, 1.6, 1); opt('sp', .4, 1.7, 1); opt('dz', .6, 1.6, 1); opt('sp0', -7, 7, 0); opt('rf', .8, 1.2, 1); opt('wf', .7, 1.3, 1); opt('bd', 0, .05, 0);   // usazení pneu vůči disku
     if (sp.spN) { const v = Math.round(num(sp.spN, 0, 16, 0)); if (v >= 3) spec.spN = v; } if (sp.in) { const v = Math.round(num(sp.in, 0, 26, 0)); if (v >= 12) spec.in = v; }
     const hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : undefined;
     if (sp.ty && typeof sp.ty === 'object') { const t = sp.ty, o = { sh: t.sh === 's' || t.sh === 'b' ? t.sh : 'n' }, tx = String(t.tx == null ? '' : t.tx).replace(/[\u0000-\u001f\u007f<>\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim().slice(0, 28);

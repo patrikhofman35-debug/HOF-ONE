@@ -6,6 +6,8 @@ window.HOF_CHANGES = [
     ['nove', 'C-17 Globemaster má jemnější tvary: zašpičatělý radom místo kulaté špičky, čelní a boční skla kokpitu v tmavých rámech, hladký hrb na střeše pod křídlem, delší gondoly podvozku plynule napojené na břicho, aerodynamické pylony motorů, hřbetní náběh kýlu a kapku na spoji ocasních ploch. Lak je tmavší šedý se spárami panelů.'],
     ['nove', 'CH-47 je tmavší olivový. Boční kapotáže jsou hranatější a okna kokpitu mají rámy. Motory mají kovové lemy sání, mřížku a kužel ve výstupu, nosníky motorů jsou zaoblené.'],
     ['opravy', 'Spáry panelů na nosech C-17 i CH-47 vedou rovně podél trupu. Dřív se na špičce stáčely do kruhů.'],
+    ['nove', 'Do C-17 vystaveného na letišti v Broumově se dá zajet autem: po rampě nahoru do nákladového prostoru. Letadlo stojí na zemi s otevřenou rampou, boky, příď i zábradlí rampy mají kolize.'],
+    ['nove', 'Editor disků: nové posuvníky Velikost disku v pneu, Pneu blíž k disku a Šířka disku v pneu. Pomohou, když je mezi pneumatikou a diskem mezera. Nastavení se uloží s diskem a platí i ve hře.'],
   ]},
   { v: '1.47.0', at: '2026-12-30T12:00:00+01:00', items: [
     ['nove', 'Pohled z kokpitu sedí v očích řidiče na jeho straně auta, ne uprostřed střechy. Při zatáčení se hlava rozhlíží do zatáčky a při brzdění, zrychlení a v zatáčkách se trochu pohupuje.'],
