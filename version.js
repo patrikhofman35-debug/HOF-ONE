@@ -1,7 +1,10 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.53.0';
+window.HOF_VERSION = '1.53.1';
 window.HOF_CHANGES = [
+  { v: '1.53.1', at: '2026-12-30T18:50:00+01:00', items: [
+    ['opravy', 'Když se načítání hry zasekne (déle než 45 s), objeví se tlačítka Obnovit a Spustit načisto. Druhé tlačítko zapomene naposledy vybrané auto a mapu. Chyby a zaseknuté načítání se bez osobních údajů zapisují do logu serveru, aby šlo najít, proč se hra na některých telefonech (iPhone) nenačte.']
+  ] },
   { v: '1.53.0', at: '2026-12-30T17:45:00+01:00', items: [
     ['auta', 'Nové auto Stern C63 S Hybrid: sportovní sedan v tmavě červené se čtyřmi koncovkami výfuku. Má 2,0 l turbo s elektromotorem (500 kW), trvalý pohon všech kol, váží 2,11 t a jede ~280 km/h. Jízdní režimy Comfort / Normal / Sport, bronzové třmeny brzd. V kariéře stojí 190 000 Kč.'],
     ['auta', 'Nové auto Brutus 6x6: šestikolový pick-up v bronzové s ochranným rámem, karbonovými lemy, dřevěnou korbou a rezervou na zádi. Má V8 4,0 l biturbo (515 kW), pohon všech šesti kol s redukcí a uzávěrkami, terénní gumy, váží 3,85 t a jede ~160 km/h. V kariéře stojí 520 000 Kč.']

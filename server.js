@@ -431,10 +431,20 @@ async function c17x(req, res, ip) {
 }
 
 // ------------------------------------------------------------ API
+// diagnostika z prohlížeče (zaseknuté načítání, chyby JS na telefonech) → řádek CLOG v logu serveru (Railway); nejvýš 12 záznamů za 10 min z jedné adresy
+const CLOGL = new Map();
+async function clog(req, res, ip) {
+  const t = Date.now(), r = CLOGL.get(ip) || { t, n: 0 }; if (t - r.t > 600000) { r.t = t; r.n = 0; } r.n++; CLOGL.set(ip, r);
+  if (CLOGL.size > 5000) CLOGL.clear();
+  let b = null; try { b = await body(req, 16000); } catch (e) { return json(res, 400, { error: 'body' }); }
+  if (r.n <= 12 && b && typeof b === 'object') { const ipH = require('crypto').createHash('sha256').update(String(ip)).digest('hex').slice(0, 8); try { console.log('CLOG ' + JSON.stringify({ ip: ipH, at: new Date(t).toISOString(), d: b }).slice(0, 9000)); } catch (e) { } }
+  return json(res, 200, { ok: 1 });
+}
 async function api(req, res, url) {
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);      // ['api', …]
   const ip = ipOf(req);
   if (parts[1] === 'ping') return json(res, 200, { ok: 1, v: 3, auth: 1, mp: 1 });
+  if (parts[1] === 'clog' && req.method === 'POST') return clog(req, res, ip);
   if (parts[1] === 'auth' && req.method === 'POST') return auth(req, res, parts[2], ip);
   if (parts[1] === 'mp') return MP.handle(req, res, parts, url, ip, openStream, sse);
   if (parts[1] === 'cars') return cars(req, res, parts, ip);
