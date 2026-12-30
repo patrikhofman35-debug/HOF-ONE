@@ -597,5 +597,194 @@
         "p": "a flat-plane crank V8 supercar, high-pitched sharp scream like a superbike, off throttle coasting at constant rpm, overrun burble and pops, close-mic exhaust, steady pitch, seamless loop"
       }
     ]
+  },
+  "w12bt": {
+    "name": "Crewe GT W12 (biturbo, hladký a hluboký)",
+    "items": [
+      {
+        "k": "idle",
+        "ref": 700,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a 6.0 litre twin-turbo W12 luxury grand tourer, very smooth deep refined hum, soft bass growl, faint turbo whoosh, no crackles, idling, close-mic exhaust, perfectly steady rpm, no revving, seamless loop"
+      },
+      {
+        "k": "low",
+        "ref": 2200,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a 6.0 litre twin-turbo W12 luxury grand tourer, very smooth deep refined hum, soft bass growl, faint turbo whoosh, no crackles, under full load at constant low rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "mid",
+        "ref": 3800,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a 6.0 litre twin-turbo W12 luxury grand tourer, very smooth deep refined hum, soft bass growl, faint turbo whoosh, no crackles, under full load at constant mid rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "high",
+        "ref": 5600,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a 6.0 litre twin-turbo W12 luxury grand tourer, very smooth deep refined hum, soft bass growl, faint turbo whoosh, no crackles, at constant high rpm near the redline under full load, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "off",
+        "ref": 3400,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a 6.0 litre twin-turbo W12 luxury grand tourer, very smooth deep refined hum, soft bass growl, faint turbo whoosh, no crackles, off throttle coasting at constant rpm, overrun burble, close-mic exhaust, steady pitch, seamless loop"
+      }
+    ]
+  },
+  "v10cgt": {
+    "name": "Falke GT V10 5.7 (atmosférický, mechanický jekot)",
+    "items": [
+      {
+        "k": "idle",
+        "ref": 1000,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a 5.7 litre naturally aspirated V10 supercar with a manual gearbox, raw mechanical high-pitched scream, loud intake howl, faint straight-cut gear whine, idling, close-mic exhaust, perfectly steady rpm, no revving, seamless loop"
+      },
+      {
+        "k": "low",
+        "ref": 3400,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a 5.7 litre naturally aspirated V10 supercar with a manual gearbox, raw mechanical high-pitched scream, loud intake howl, faint straight-cut gear whine, under full load at constant low rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "mid",
+        "ref": 5800,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a 5.7 litre naturally aspirated V10 supercar with a manual gearbox, raw mechanical high-pitched scream, loud intake howl, faint straight-cut gear whine, under full load at constant mid rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "high",
+        "ref": 8000,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a 5.7 litre naturally aspirated V10 supercar with a manual gearbox, raw mechanical high-pitched scream, loud intake howl, faint straight-cut gear whine, at constant high rpm near the redline under full load, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "off",
+        "ref": 5000,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a 5.7 litre naturally aspirated V10 supercar with a manual gearbox, raw mechanical high-pitched scream, loud intake howl, faint straight-cut gear whine, off throttle coasting at constant rpm, overrun burble, close-mic exhaust, steady pitch, seamless loop"
+      }
+    ]
+  },
+  "i4tsi": {
+    "name": "Řadová čtyřka 2.0 turbo (rodinné auto, SUV)",
+    "items": [
+      {
+        "k": "idle",
+        "ref": 800,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a 2.0 litre turbocharged four-cylinder family car, smooth muted hum, light turbo whistle under load, quiet exhaust, idling, close-mic exhaust, perfectly steady rpm, no revving, seamless loop"
+      },
+      {
+        "k": "low",
+        "ref": 2400,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a 2.0 litre turbocharged four-cylinder family car, smooth muted hum, light turbo whistle under load, quiet exhaust, under full load at constant low rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "mid",
+        "ref": 4000,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a 2.0 litre turbocharged four-cylinder family car, smooth muted hum, light turbo whistle under load, quiet exhaust, under full load at constant mid rpm, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "high",
+        "ref": 5800,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a 2.0 litre turbocharged four-cylinder family car, smooth muted hum, light turbo whistle under load, quiet exhaust, at constant high rpm near the redline under full load, close-mic exhaust, steady pitch, no gear changes, seamless loop"
+      },
+      {
+        "k": "off",
+        "ref": 3500,
+        "loop": true,
+        "d": 6,
+        "g": 1,
+        "p": "a 2.0 litre turbocharged four-cylinder family car, smooth muted hum, light turbo whistle under load, quiet exhaust, off throttle coasting at constant rpm, overrun burble, close-mic exhaust, steady pitch, seamless loop"
+      }
+    ]
+  },
+  "carfx": {
+    "name": "Ostatní zvuky aut (pneumatiky, nárazy, klakson, řazení)",
+    "items": [
+      {
+        "k": "squeal",
+        "loop": true,
+        "d": 5,
+        "g": 1,
+        "p": "car tyres screeching on dry asphalt during a long hard sideways slide, high-pitched rubber squeal, steady intensity, heard from close by, no engine, seamless loop"
+      },
+      {
+        "k": "gravel",
+        "loop": true,
+        "d": 5,
+        "g": 1,
+        "p": "car tyres sliding and rolling fast on loose gravel, crunching stones and spraying grit, steady, heard from close by, no engine, seamless loop"
+      },
+      {
+        "k": "crash1",
+        "loop": false,
+        "d": 1.2,
+        "g": 1,
+        "p": "a light car bump into a barrier at low speed, short dull metallic thud with a little plastic crack, single event"
+      },
+      {
+        "k": "crash2",
+        "loop": false,
+        "d": 2,
+        "g": 1,
+        "p": "a car crashing into a concrete wall at medium speed, heavy metal crunch, bending sheet metal, a little glass tinkle, single event"
+      },
+      {
+        "k": "crash3",
+        "loop": false,
+        "d": 3,
+        "g": 1,
+        "p": "a violent high-speed car crash, massive metal impact and crunch, shattering glass, debris scattering and rattling, single event"
+      },
+      {
+        "k": "horn",
+        "loop": true,
+        "d": 2,
+        "g": 1,
+        "p": "a modern passenger car horn held down, steady dual-tone honk, heard from close by, no other sounds, seamless loop"
+      },
+      {
+        "k": "shift",
+        "loop": false,
+        "d": 0.6,
+        "g": 1,
+        "p": "a manual car gearbox gear change, short metallic clunk of the gear lever and a soft clutch click, close-mic, single event"
+      }
+    ]
   }
 }

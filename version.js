@@ -11,6 +11,10 @@ window.HOF_CHANGES = [
     ['nove', 'Přepínání do vrtulníku v Broumově (admin): kulaté tlačítko 🚁 vpravo nebo klávesa F, když u žádného vrtulníku nestojíš, otevře seznam vrtulníků na zemi se vzdáleností. Po kliknutí sedíš rovnou v kokpitu, auto musí stát. Po přistání a vystoupení se auto přesune k vrtulníku.'],
     ['nove', 'Vlastní závodní trasy v Broumově. V editoru mapy (/mapa) je nový nástroj 🏁 Závody: klikáním na mapu položíš start, kontrolní brány a cíl, nebo trasu uzavřeš do okruhu na kola. Nastavíš název, počet kol a šířku bran a tlačítkem Vyzkoušet trasu se rovnou projedeš. Po zveřejnění mapy hráči trasy najdou v panelu 🏁 Závody, v Race Hubu i u startu ve městě. Rekordy se ukládají pro každé auto a jezdit se dá i s ostatními v lobby.'],
     ['nove', 'Během závodů ve městě svítí na místě dalšího kontrolního bodu tyrkysová brána, cíl je zlatý. HUD ukazuje vzdálenost k bráně.'],
+    ['auta', 'Editor aut, záložka Kola, nová část „Kola ve hře“: průměr kola, šířka, profil pneumatiky (výška boku) a posun kola ven nebo dovnitř. Mění se vzhled i jízda: větší kola auto zvednou, širší posunou rozchod. Dá se zapnout brzdový kotouč s třmenem v barvě, kterou si zvolíš (u kol, která ho v modelu nemají), a vyhlazení disku. Novou velikost ukazuje zelený obrys v náhledu.'],
+    ['auta', 'Pneumatiky všech aut jsou hladší: víc dílků dokola, zakulacená ramena a plynulejší bok.'],
+    ['nove', 'Klakson: podrž klávesu Y (na české klávesnici je to Z vedle T), na mobilu tlačítko 📯 nahoře. Při řazení je slyšet cvaknutí řadicí páky, u automatu tišší.'],
+    ['nove', 'Připravené nahrané zvuky (ElevenLabs): motory Crewe GT W12, Falke GT V10 a 2.0 turbo (Lev 508, Vlk Grizzly), pískot pneumatik na asfaltu, drcení štěrku pod koly, nárazy ve třech silách, klakson a řazení. Začnou hrát, až bude mít klíč ElevenLabs zapnuté oprávnění Sound Effects. Do té doby hraje syntéza.'],
   ]},
   { v: '1.47.0', at: '2026-12-30T12:00:00+01:00', items: [
     ['nove', 'Pohled z kokpitu sedí v očích řidiče na jeho straně auta, ne uprostřed střechy. Při zatáčení se hlava rozhlíží do zatáčky a při brzdění, zrychlení a v zatáčkách se trochu pohupuje.'],

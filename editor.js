@@ -125,6 +125,15 @@ const html=`
   <div class="row"><label>Posun nahoru (cm)</label><input type="range" id="edWY" min="-20" max="20" step="0.5"><output id="edWYo"></output></div>
   <div class="row"><button id="edCut" class="pri">Vyříznout kola</button><button id="edUncut">Vrátit kola do karoserie</button></div>
   <div class="note" id="edWinfo"></div>
+  <div id="edFitBox"><h4>Kola ve hře – rozměry a detail</h4><div class="note">Rozměry kol, se kterými auto jezdí ve hře (fyzika i vzhled) – platí pro všechna 4 kola. Disk z modelu se zvětší nebo zmenší, pneumatiku hra postaví podle profilu. V náhledu je nová velikost zeleně (obrys disku je odhad). Výsledek uvidíš přes ▶ Vyzkoušet jízdu.</div>
+   <div class="row"><label>Průměr kola</label><input type="range" id="edFd" min="80" max="125" step="1"><output id="edFdo"></output></div>
+   <div class="row"><label>Šířka kola</label><input type="range" id="edFw" min="70" max="140" step="1"><output id="edFwo"></output></div>
+   <div class="row"><label>Profil pneu (výška boku)</label><input type="range" id="edFp" min="50" max="180" step="1"><output id="edFpo"></output></div>
+   <div class="row"><label>Posun ven / dovnitř (cm)</label><input type="range" id="edFo" min="-6" max="10" step="0.5"><output id="edFoo"></output></div>
+   <div class="row"><label><input type="checkbox" id="edFbr"> brzdový kotouč a třmen (u kol, která je v modelu nemají)</label></div>
+   <div class="row"><label>Barva třmenu</label><input type="color" id="edFbc" value="#c4161c"></div>
+   <div class="row"><label><input type="checkbox" id="edFsm"> vyhladit disk (zakulatí fazetky, ostré hrany nechá)</label></div>
+   <div class="row"><button id="edFreset">Výchozí rozměry a detail</button></div></div>
   <div id="edConvBox"><h4>Převod do hry</h4><div class="note" id="edConvN"></div>
    <div class="row"><label>Karoserie (trojúh.)</label><select id="edQB"><option value="60000">60 000 (rychlé)</option><option value="100000" selected>100 000</option><option value="125000">125 000 (detail)</option></select></div>
    <div class="row"><label>Každé kolo</label><select id="edQW"><option value="8000">8 000</option><option value="20000" selected>20 000</option><option value="35000">35 000 (detail)</option></select></div>
@@ -342,7 +351,7 @@ function ui(){
     if(!inp&&(st.tool==='knife'||st.tool==='outline'||st.tool==='winpoly')&&!e.ctrlKey&&!e.metaKey){if(e.key==='Enter'){e.preventDefault();ptsDone();return}if(e.key==='Backspace'){e.preventDefault();ptsBack();return}if(e.key==='Escape'){ptsCancel();return}}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}},true);
   window.addEventListener('beforeunload',e=>{if(M.dirty){e.preventDefault();e.returnValue=''}});
-  winUI();
+  winUI();wfitUI();
   fxUI();reUI();tab('open');syncUI();who()}
 function fold(f){$('ed').classList.toggle('fold',f);$('edFold').textContent=f?'▴':'▾'}
 function tab(k){if(k!==st.tab||$('ed').classList.contains('fold'))fold(false);st.tab=k;st.prevTool=null;document.querySelectorAll('#edTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===k));document.querySelectorAll('.edP').forEach(p=>p.classList.toggle('on',p.dataset.t===k));
@@ -368,7 +377,7 @@ function syncUI(){const d=$('ed');if(!d)return;
   $('edConvBox').style.display=M.raw?'block':'none';
   if($('edName').value!==M.name&&document.activeElement!==$('edName'))$('edName').value=M.name;
   if(M.cfg)$('edPaint').value='#'+((M.cfg.paint>>>0)||0xb3121c).toString(16).padStart(6,'0');
-  fxSync();msync();hud()}
+  fxSync();wfitSync();msync();hud()}
 function hud(){const h=$('edHud');if(!h)return;if(RE.on){h.textContent=reHud();return}if(!M.T){h.textContent='Otevři auto ze hry nebo nahraj soubor (záložka Otevřít).';return}
   let n=0;for(let t=0;t<M.del.length;t++)if(!M.del[t])n++;
   const tips={orbit:'Levé tlačítko: otáčet · pravé: posun · kolečko: zoom',mbrush:'Maluješ materiál: '+MNAME[st.mat]+' (pravé tlačítko / Alt = otáčet)',mfill:'Kbelík: klikni na plochu → '+MNAME[st.mat],mpick:'Klikni na plochu – zjistí materiál',cbrush:'Maluješ barvou (pravé tlačítko = otáčet)',cfill:'Kbelík barvy: klikni na plochu',cpick:'Kapátko: klikni na plochu',wheel:'Klikni do středu kola: '+PNAME[st.wheelSel+1],delpart:'Klikni na kus, který chceš smazat',delbrush:'Mazací štětec (pravé tlačítko = otáčet)',exh:'Klikni na koncovku výfuku – odtud bude střílet plamen',ppart:st.pp?'Díl: uprav posuvníky a dej „Vložit do modelu“ (klik = přesunout)':'Klikni na místo, kam chceš díl postavit',smooth:'Vyhlazování povrchu (pravé tlačítko = otáčet)',inflate:'Vytahování / zatlačování povrchu (pravé tlačítko = otáčet)',flat:'Vyrovnání plochy (pravé tlačítko = otáčet)'};
@@ -613,11 +622,26 @@ function wheelPanel(){const w=M.wheels[st.wheelSel],set=(id,v)=>{$(id).value=v*1
   const n=M.wheels.filter(Boolean).length,cutN=[1,2,3,4].map(k=>{let c=0;for(let t=0;t<M.tp.length;t++)if(!M.del[t]&&M.tp[t]===k)c++;return c});
   $('edWinfo').textContent=n+' / 4 kola vyznačena · vyříznuto: '+cutN.map((c,i)=>PNAME[i+1].replace('Kolo ','')+' '+c.toLocaleString('cs')).join(', ');
   if(M.raw)$('edConvN').textContent='Model má '+M.raw.nT.toLocaleString('cs')+' trojúhelníků. Převod ho zjednoduší po dílech (karoserie a každé kolo zvlášť), takže kola zůstanou detailní. Před převodem vyřízni kola a nastav natočení a délku – po převodu už to jde jen hrubě.'}
+// ---- kola ve hře (cfg.wfit): d průměr, w šířka, p výška boku pneu, o posun ven (m), br brzdy, bc barva třmenu, sm vyhladit disk – čte hra v assemble (wfitPre) ----
+function wfitGet(){return (M.cfg&&M.cfg.wfit)||{}}
+function wfitSet(k,v,def){if(!M.cfg)return;const F=Object.assign({},M.cfg.wfit||{});if(v===def||v==null||v===false)delete F[k];else F[k]=v;if(Object.keys(F).length)M.cfg.wfit=F;else delete M.cfg.wfit;M.dirty=true;wfitSync();drawWheels()}
+function wfitUI(){if(!$('edFd'))return;
+  $('edFd').oninput=e=>wfitSet('d',Math.round(+e.target.value)/100,1);$('edFw').oninput=e=>wfitSet('w',Math.round(+e.target.value)/100,1);$('edFp').oninput=e=>wfitSet('p',Math.round(+e.target.value)/100,1);
+  $('edFo').oninput=e=>wfitSet('o',Math.round(+e.target.value*10)/1000,0);$('edFbr').onchange=e=>wfitSet('br',e.target.checked?1:0,0);$('edFbc').oninput=e=>wfitSet('bc',e.target.value.toLowerCase(),'#c4161c');
+  $('edFsm').onchange=e=>wfitSet('sm',e.target.checked?1:0,0);$('edFreset').onclick=()=>{if(!M.cfg)return;delete M.cfg.wfit;M.dirty=true;wfitSync();drawWheels()}}
+function wfitSync(){if(!$('edFd'))return;const F=wfitGet(),w0=M.wheels&&M.wheels.find(Boolean),d=F.d||1,ws=F.w||1,p=F.p||1,o=F.o||0;
+  $('edFd').value=Math.round(d*100);$('edFw').value=Math.round(ws*100);$('edFp').value=Math.round(p*100);$('edFo').value=o*100;$('edFbr').checked=!!F.br;$('edFbc').value=F.bc||'#c4161c';$('edFsm').checked=!!F.sm;
+  $('edFdo').textContent=Math.round(d*100)+' %'+(w0?' · ⌀ '+Math.round(w0.R*2*d*100)+' cm':'');$('edFwo').textContent=Math.round(ws*100)+' %'+(w0?' · '+Math.round(w0.w*ws*100)+' cm':'');
+  $('edFpo').textContent=Math.round(p*100)+' %'+(w0?' · bok ≈ '+Math.round(w0.R*.36*d*p*100)+' cm':'');$('edFoo').textContent=(o>0?'+':'')+(Math.round(o*1000)/10)+' cm'+(o>0?' ven':o<0?' dovnitř':'')}
 function drawWheels(){const g=three.wg;while(g.children.length){const c=g.children.pop();c.geometry.dispose()}
   if(st.tab!=='wheels')return;
   M.wheels.forEach((w,k)=>{if(!w)return;const geo=new THREE.CylinderGeometry(w.R,w.R,w.w,32,1,true);geo.rotateX(Math.PI/2);
     const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:k===st.wheelSel?0xffb41f:0x2fa0ff,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}));m.position.set(w.x,w.y,w.z);g.add(m);
-    const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:k===st.wheelSel?0xffd24a:0x7cc4ff}));e.position.copy(m.position);g.add(e)})}
+    const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:k===st.wheelSel?0xffd24a:0x7cc4ff}));e.position.copy(m.position);g.add(e)});
+  const F=wfitGet();if(F.d||F.w||F.p||F.o)M.wheels.forEach(w=>{if(!w)return;const d=F.d||1,ws=F.w||1,p=F.p||1,o=F.o||0,R=w.R*d,W=w.w*ws,rim=Math.max(R*.42,Math.min(R*.88,R-w.R*.36*d*p)),sg=Math.sign(w.z)||1;   // nová velikost kola ve hře (zeleně), kroužek = odhad okraje disku
+    const geo=new THREE.CylinderGeometry(R,R,W,40,1,true);geo.rotateX(Math.PI/2);const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0x2fe07a,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false}));m.position.set(w.x,w.y,w.z+sg*o);g.add(m);
+    const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0x6dffa8}));e.position.copy(m.position);g.add(e);
+    const rg=new THREE.RingGeometry(rim-.004,rim+.004,48);const rm=new THREE.Mesh(rg,new THREE.MeshBasicMaterial({color:0xb6ffd2,side:THREE.DoubleSide,depthWrite:false,transparent:true,opacity:.9}));rm.position.set(w.x,w.y,w.z+sg*(o+W/2+.003));g.add(rm)})}
 function inWheel(w,x,y,z,f){const dx=x-w.x,dy=y-w.y;if(dx*dx+dy*dy>w.R*w.R*f*f)return false;const az=Math.abs(z);return Math.sign(z)===Math.sign(w.z)&&az>=w.zi-.005&&az<=w.zi+w.w+.005}
 function cutWheels(){if(!M.T)return;if(M.wheels.filter(Boolean).length<4)return msg('Nejdřív vyznač všechna 4 kola');snap();let n=0;
   for(let t=0;t<M.tp.length;t++){if(M.del[t])continue;const x=cen[t*3],y=cen[t*3+1],z=cen[t*3+2];let k=0;for(let i=0;i<4;i++)if(inWheel(M.wheels[i],x,y,z,1.02)){k=i+1;break}if(M.tp[t]!==k){M.tp[t]=k;n++}}
