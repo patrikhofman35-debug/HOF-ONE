@@ -7,9 +7,9 @@
 if(!/^\/editor\/?$/.test(location.pathname))return;
 const $=id=>document.getElementById(id);
 const MN=['paint','glass','tire','rim_alloy','headlight','taillight','plastic_black','carbon_fiber','interior_cabin','amber_lens','trim_grey','metal_exhaust','reverse_light'];
-const MNAME={paint:'Lak',glass:'Sklo',tire:'Pneumatika',rim_alloy:'Disk kola',headlight:'Přední světlo',taillight:'Zadní světlo',plastic_black:'Černý plast',carbon_fiber:'Karbon',interior_cabin:'Interiér',amber_lens:'Blinkr (oranžový)',trim_grey:'Chrom / lišty',metal_exhaust:'Výfuk (kov)',reverse_light:'Couvací světlo'};
+const MNAME={glass_layer:'Sklo – vrstva',mirror:'Zrcátko',paint:'Lak',glass:'Sklo',tire:'Pneumatika',rim_alloy:'Disk kola',headlight:'Přední světlo',taillight:'Zadní světlo',plastic_black:'Černý plast',carbon_fiber:'Karbon',interior_cabin:'Interiér',amber_lens:'Blinkr (oranžový)',trim_grey:'Chrom / lišty',metal_exhaust:'Výfuk (kov)',reverse_light:'Couvací světlo'};
 const KD={paint:[.7,.7,.7],glass:[.05,.07,.09],tire:[.05,.05,.05],rim_alloy:[.75,.77,.8],headlight:[.9,.92,.95],taillight:[.6,.05,.06],plastic_black:[.045,.045,.05],carbon_fiber:[.06,.06,.068],interior_cabin:[.17,.16,.15],amber_lens:[.95,.5,.04],trim_grey:[.3,.3,.32],metal_exhaust:[.6,.6,.62],reverse_light:[.92,.93,.95]};
-const MAPC={paint:0xd04050,glass:0x3aa0ff,tire:0x222222,rim_alloy:0xc8c8c8,headlight:0xffff66,taillight:0xff00cc,plastic_black:0x555555,carbon_fiber:0x7a5cff,interior_cabin:0xb08850,amber_lens:0xff9900,trim_grey:0xe0e0e0,metal_exhaust:0x40d0a0,reverse_light:0x66ffee};
+const MAPC={glass_layer:0x1f6fd6,mirror:0xf4f4ff,paint:0xd04050,glass:0x3aa0ff,tire:0x222222,rim_alloy:0xc8c8c8,headlight:0xffff66,taillight:0xff00cc,plastic_black:0x555555,carbon_fiber:0x7a5cff,interior_cabin:0xb08850,amber_lens:0xff9900,trim_grey:0xe0e0e0,metal_exhaust:0x40d0a0,reverse_light:0x66ffee};
 const LMATS=['headlight','taillight','reverse_light','amber_lens'];   // světla (záložka Světla a výfuky)
 const PARTS=['body','wheel_fl','wheel_fr','wheel_rl','wheel_rr'],PNAME=['Karoserie','Kolo vpředu vlevo','Kolo vpředu vpravo','Kolo vzadu vlevo','Kolo vzadu vpravo'],PSHORT=['Karoserie','Přední levé','Přední pravé','Zadní levé','Zadní pravé'];
 const ED=window.ED={open:true};
@@ -300,12 +300,23 @@ const html=`
   <div class="grid"><button data-tool="winpoly">✏ Přidat okno obrysem</button><button id="edWglass">🖌 Domalovat sklo</button><button id="edWpaint">🧽 Sklo zpět na lak</button></div>
   <div class="row"><button class="pri" id="edWgo">✓ Hotovo</button><button id="edWbk">↶ Bod</button><button id="edWno">✕ Zrušit</button></div>
   <div class="row"><label><input type="checkbox" id="edWsym" checked> souměrně (okno i na druhé straně)</label></div>
+  <h4>Vrstvy: sklo a zrcátka</h4><div class="note">Obkresli obvod okna nebo plochy zrcátka – klikej body po povrchu, klik na první bod (nebo „Hotovo“) obrys uzavře. Těsně nad karoserií vznikne nová vrstva skla nebo zrcadla, karoserie pod ní zůstane. Zrcátko ve hře ukazuje, co je za autem. Souměrně = vrstva i na druhé straně.</div>
+  <div class="grid"><button data-tool="lywin">🪟 Vrstva skla obrysem</button><button data-tool="lymir">🪞 Vrstva zrcátka obrysem</button></div>
+  <div class="row"><label>Nad povrchem (mm)</label><input type="range" id="edLyD" min="1" max="12" step="0.5"><output id="edLyDo"></output></div>
+  <div id="edLyList"></div>
   <h4>Okna, která přesahují</h4><div class="note">Sklo, které trčí z karoserie nebo jí prostupuje: „Zapustit“ ho posune o kousek dovnitř pod rám, „Oříznout“ smaže jeho část schovanou pod karoserií, „Vysunout“ ho dá těsně nad povrch.</div>
   <div class="row"><label>Posun (mm)</label><input type="range" id="edWinD" min="1" max="30" step="1"><output id="edWinDo"></output></div>
   <div class="grid"><button id="edWinIn">⬇ Zapustit skla dovnitř</button><button id="edWinTrim">✂ Oříznout přesahy skel</button><button id="edWinOut">⬆ Vysunout skla nad povrch</button></div>
   <h4>Interiér</h4><div class="note">Hra umí interiér vygenerovat (palubní deska s budíky, volant, sedačky, středový tunel, koberec). Auto s vlastním interiérem si ho nechá – tady to jde přepnout.</div>
   <div class="row"><label>Interiér</label><select id="edInt"><option value="">automaticky</option><option value="gen">vygenerovaný hrou</option><option value="model">z modelu</option><option value="off">žádný</option></select></div>
-  <div class="row"><label>Sedačky</label><input type="color" id="edIntC"><label style="min-width:0">prošití</label><input type="color" id="edIntA"></div>
+  <div class="note">Interiér na míru: „automaticky“ vybere hra podle auta (rally, terénní, veterán, luxusní, supersport, běžné). Změnu hned uvidíš v náhledu z kokpitu (👁 níž).</div>
+  <div class="row"><label>Volant</label><select id="edIsw"></select></div>
+  <div class="row"><label>Budíky</label><select id="edIga"></select></div>
+  <div class="row"><label>Řadicí páka</label><select id="edIsh"></select></div>
+  <div class="row"><label>Sedačky</label><select id="edIse"></select></div>
+  <div class="row"><label>Čalounění</label><select id="edIup"></select></div>
+  <div class="row"><button id="edIauto">↺ Vše automaticky</button></div>
+  <div class="row"><label>Barva sedaček</label><input type="color" id="edIntC"><label style="min-width:0">prošití</label><input type="color" id="edIntA"></div>
   <div class="row"><label>Palubní deska</label><input type="color" id="edIntD"><button id="edIntDef">↺ Výchozí barvy</button></div>
   <h4>Kokpit kamera (oči řidiče)</h4><div class="note">V pohledu z kokpitu sedí kamera v očích řidiče a ve hře se při zatáčení rozhlíží. Zapni náhled a posuvníky ji dolaď (táhnutím myší se rozhlížíš) – ukládá se s autem.</div>
   <div class="row"><button id="edCk">👁 Náhled z kokpitu</button><button id="edCkAuto">↺ Automaticky</button></div>
@@ -348,7 +359,7 @@ function ui(){
   $('edAuto').onclick=()=>{if(!M.T)return;snap();autoMats();rebuildMesh();msg('Materiály odhadnuty podle barev a polohy – oprav štětcem, co nesedí.')};
   for(const[id,f]of[['edWR','R'],['edWW','w'],['edWI','zi'],['edWX','dx'],['edWY','dy']])$(id).oninput=e=>wheelSlider(f,+e.target.value/100);
   window.addEventListener('keydown',e=>{if(!ED.open)return;const ae=document.activeElement,inp=ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)&&ae.type!=='range'&&ae.type!=='checkbox';
-    if(!inp&&(st.tool==='knife'||st.tool==='outline'||st.tool==='winpoly')&&!e.ctrlKey&&!e.metaKey){if(e.key==='Enter'){e.preventDefault();ptsDone();return}if(e.key==='Backspace'){e.preventDefault();ptsBack();return}if(e.key==='Escape'){ptsCancel();return}}
+    if(!inp&&(st.tool==='knife'||st.tool==='outline'||st.tool==='winpoly'||st.tool==='lywin'||st.tool==='lymir')&&!e.ctrlKey&&!e.metaKey){if(e.key==='Enter'){e.preventDefault();ptsDone();return}if(e.key==='Backspace'){e.preventDefault();ptsBack();return}if(e.key==='Escape'){ptsCancel();return}}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}},true);
   window.addEventListener('beforeunload',e=>{if(M.dirty){e.preventDefault();e.returnValue=''}});
   winUI();wfitUI();
@@ -361,11 +372,11 @@ function tab(k){if(k!==st.tab||$('ed').classList.contains('fold'))fold(false);st
   if(k!=='parts'&&st.pp){st.pp=null;drawPP()}
   if(k!=='model'&&XS)xsEnd();if(k==='model'){if(!/^(sel|selpart|selmat|move|knife|subdiv|smooth|orbit)$/.test(st.tool))setTool('sel');if(st.view!=='real'){st.view='real';rebuildMesh()}}if(three)selDraw();
   if(k!=='fx'&&st.lp!=='off'){st.lp='off';lpApply()}if(three)drawExh();
-  if(k==='win'){if(!/^(winpoly|mbrush|orbit)$/.test(st.tool))setTool('orbit');if(st.view!=='real'){st.view='real';rebuildMesh()}intSync()}else if(three&&three.ck)ckToggle(false);
+  if(k==='win'){if(!/^(winpoly|lywin|lymir|mbrush|orbit)$/.test(st.tool))setTool('orbit');if(st.view!=='real'){st.view='real';rebuildMesh()}intSync()}else if(three&&three.ck)ckToggle(false);
   if(k==='mats'&&!/^m/.test(st.tool))setTool('mbrush');if(k==='colors'&&!/^c/.test(st.tool))setTool('cbrush');if(k==='open'||k==='drive')setTool('orbit');if(k==='wheels')setTool('wheel');if(k==='shape'&&!/^del/.test(st.tool))setTool('orbit');
   if(k==='mats'&&st.view==='real'){st.view='mat';rebuildMesh()}if(k==='colors'&&st.view!=='real'){st.view='real';rebuildMesh()}if(k==='wheels'&&st.view!=='part'){st.view='part';rebuildMesh()}
   if(three)drawWheels();syncUI()}
-function setTool(t){if(XS&&!/^(move|orbit)$/.test(t))xsEnd();if(t!=='orbit'){if(t!=='knife'&&t!=='winpoly')KN.pts=[];if(t!=='outline')OL.pts=[]}st.tool=t;hlUpdate();syncUI();if(three)ptsDraw();hud();if($('edOlDraw'))$('edOlDraw').classList.toggle('on',t==='outline')}
+function setTool(t){if(XS&&!/^(move|orbit)$/.test(t))xsEnd();if(t!=='orbit'){if(t!=='knife'&&t!=='winpoly'&&t!=='lywin'&&t!=='lymir')KN.pts=[];if(t!=='outline')OL.pts=[]}st.tool=t;hlUpdate();syncUI();if(three)ptsDraw();hud();if($('edOlDraw'))$('edOlDraw').classList.toggle('on',t==='outline')}
 function syncUI(){const d=$('ed');if(!d)return;
   d.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===st.tool));
   d.querySelectorAll('[data-mat]').forEach(b=>b.classList.toggle('on',b.dataset.mat===st.mat));
@@ -380,7 +391,7 @@ function syncUI(){const d=$('ed');if(!d)return;
   fxSync();wfitSync();msync();hud()}
 function hud(){const h=$('edHud');if(!h)return;if(RE.on){h.textContent=reHud();return}if(!M.T){h.textContent='Otevři auto ze hry nebo nahraj soubor (záložka Otevřít).';return}
   let n=0;for(let t=0;t<M.del.length;t++)if(!M.del[t])n++;
-  const tips={orbit:'Levé tlačítko: otáčet · pravé: posun · kolečko: zoom',mbrush:'Maluješ materiál: '+MNAME[st.mat]+' (pravé tlačítko / Alt = otáčet)',mfill:'Kbelík: klikni na plochu → '+MNAME[st.mat],mpick:'Klikni na plochu – zjistí materiál',cbrush:'Maluješ barvou (pravé tlačítko = otáčet)',cfill:'Kbelík barvy: klikni na plochu',cpick:'Kapátko: klikni na plochu',wheel:'Klikni do středu kola: '+PNAME[st.wheelSel+1],delpart:'Klikni na kus, který chceš smazat',delbrush:'Mazací štětec (pravé tlačítko = otáčet)',exh:'Klikni na koncovku výfuku – odtud bude střílet plamen',ppart:st.pp?'Díl: uprav posuvníky a dej „Vložit do modelu“ (klik = přesunout)':'Klikni na místo, kam chceš díl postavit',smooth:'Vyhlazování povrchu (pravé tlačítko = otáčet)',inflate:'Vytahování / zatlačování povrchu (pravé tlačítko = otáčet)',flat:'Vyrovnání plochy (pravé tlačítko = otáčet)'};
+  const tips={lywin:'Vrstva skla: klikej body po obvodu okna, klik na první bod nebo Enter uzavře · Backspace = bod zpět · Esc = zrušit',lymir:'Vrstva zrcátka: klikej body po obvodu skla zrcátka, klik na první bod nebo Enter uzavře · Backspace = bod zpět · Esc = zrušit',orbit:'Levé tlačítko: otáčet · pravé: posun · kolečko: zoom',mbrush:'Maluješ materiál: '+MNAME[st.mat]+' (pravé tlačítko / Alt = otáčet)',mfill:'Kbelík: klikni na plochu → '+MNAME[st.mat],mpick:'Klikni na plochu – zjistí materiál',cbrush:'Maluješ barvou (pravé tlačítko = otáčet)',cfill:'Kbelík barvy: klikni na plochu',cpick:'Kapátko: klikni na plochu',wheel:'Klikni do středu kola: '+PNAME[st.wheelSel+1],delpart:'Klikni na kus, který chceš smazat',delbrush:'Mazací štětec (pravé tlačítko = otáčet)',exh:'Klikni na koncovku výfuku – odtud bude střílet plamen',ppart:st.pp?'Díl: uprav posuvníky a dej „Vložit do modelu“ (klik = přesunout)':'Klikni na místo, kam chceš díl postavit',smooth:'Vyhlazování povrchu (pravé tlačítko = otáčet)',inflate:'Vytahování / zatlačování povrchu (pravé tlačítko = otáčet)',flat:'Vyrovnání plochy (pravé tlačítko = otáčet)'};
   Object.assign(tips,{sel:(st.selSub?'Odebíráš z výběru':'Vybíráš plochy')+' štětcem (pravé tlačítko / Alt = otáčet)',selpart:'Klikni na kus – '+(st.selSub?'odebere':'vybere')+' celý souvislý kus',selmat:'Klikni na plochu – '+(st.selSub?'odebere':'vybere')+' souvislou plochu stejného materiálu',move:'Táhni levým tlačítkem – posouvá výběr (pravé = posun pohledu, Alt = otáčet)',
     knife:'Řez: klikej body na povrchu ('+KN.pts.length+') · Enter / dvojklik = řezat · klik na první bod = uzavřít · Backspace = zpět · Esc = zrušit',subdiv:'Jemné dělení: přejeď štětcem přes velké trojúhelníky',outline:'Obrys: klikej body v rovině ('+OL.pts.length+') · Enter nebo klik na první bod = hotovo',smooth:'Vyhlazování'+(st.fpKeep?' (drží ostré hrany)':'')+' (pravé tlačítko = otáčet)'});
   if(TOUCH)Object.assign(tips,{sel:(st.selSub?'Odebíráš':'Vybíráš')+' prstem · 2 prsty: otáčet a zoom',selpart:'Klepni na kus',selmat:'Klepni na plochu materiálu',move:'Táhni prstem – posouvá výběr · 2 prsty: otáčet a zoom',knife:'Řez: klepej body ('+KN.pts.length+') · ✓ Řezat v panelu',subdiv:'Přejeď prstem přes velké trojúhelníky',outline:'Obrys: klepej body ('+OL.pts.length+') · ✓ Hotovo v panelu'});
@@ -425,7 +436,7 @@ function orbit(cv){let drag=null;const pts=new Map();let two=null;
   const twoInfo=()=>{const[p,q]=[...pts.values()];return{x:(p.x+q.x)/2,y:(p.y+q.y)/2,d:Math.hypot(p.x-q.x,p.y-q.y)||1}};
   cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pts.size>=2){if(drag&&drag.mode==='paint')strokeEnd();drag=null;two=Object.assign(twoInfo(),{rot:st.tool!=='orbit'});three.brush.visible=false;return}
-    const paintTool=PAINT_RE.test(st.tool),clickTool=/^(mfill|mpick|cfill|cpick|wheel|delpart|exh|ppart|knife|winpoly|outline|selpart|selmat)$/.test(st.tool);
+    const paintTool=PAINT_RE.test(st.tool),clickTool=/^(mfill|mpick|cfill|cpick|wheel|delpart|exh|ppart|knife|winpoly|lywin|lymir|outline|selpart|selmat)$/.test(st.tool);
     if(e.button===0&&!e.altKey&&M.T&&st.tool==='move'){if(!selList().length){msg('Nejdřív vyber plochy (štětec, kus nebo materiál).');return}drag={mode:'move',x:e.clientX,y:e.clientY,moved:0,touch:e.pointerType==='touch'};return}
     if(e.button===0&&!e.altKey&&M.T&&(paintTool||clickTool)){drag={mode:paintTool?'paint':'click',x:e.clientX,y:e.clientY,moved:0,touch:e.pointerType==='touch'};
       // na dotyku začni malovat až po malém pohybu / chvilce – druhý prst (zoom) pak nic nepokazí
@@ -531,7 +542,7 @@ function flood(t0,ok){if(!adj)buildAdj();const n=M.del.length,seen=new Uint8Arra
 const triCol=t=>{const c=[0,0,0];for(let j=0;j<3;j++){const v=M.T[t*3+j]*3;c[0]+=M.C[v]/3;c[1]+=M.C[v+1]/3;c[2]+=M.C[v+2]/3}return c};
 const cdist=(a,b)=>Math.sqrt((a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2)/1.7;
 function mirrorTri(t){const x=cen[t*3],y=cen[t*3+1],z=-cen[t*3+2];let best=-1,bd=1e9;const n=M.del.length;for(let u=0;u<n;u++){if(M.del[u])continue;const d=(cen[u*3]-x)**2+(cen[u*3+1]-y)**2+(cen[u*3+2]-z)**2;if(d<bd){bd=d;best=u}}return bd<.0009?best:-1}
-function clickAt(e){if(st.tool==='outline')return olClick(e);if(st.tool==='knife'||st.tool==='winpoly')return knifeClick(e);const h=pick(e);if(!h&&st.tool!=='wheel')return;
+function clickAt(e){if(st.tool==='outline')return olClick(e);if(st.tool==='knife'||st.tool==='winpoly'||st.tool==='lywin'||st.tool==='lymir')return knifeClick(e);const h=pick(e);if(!h&&st.tool!=='wheel')return;
   if(st.tool==='selpart'||st.tool==='selmat')return selClick(h);
   if(st.tool==='mpick'){msg('Materiál: '+(MNAME[M.mats[M.tm[h.t]]]||M.mats[M.tm[h.t]])+' · díl: '+PNAME[M.tp[h.t]]);st.mat=M.mats[M.tm[h.t]];syncUI();return}
   if(st.tool==='cpick'){st.color=rgbHex(triCol(h.t));$('edCol').value=st.color;msg('Barva '+st.color);return}
@@ -1113,7 +1124,7 @@ function knifeSeg(p0,p1,eye){const u=p1.clone().sub(p0),len=u.length();if(len<.0
   const ok=(va,vb,s)=>{const qx=P[va*3]+(P[vb*3]-P[va*3])*s-p0.x,qy=P[va*3+1]+(P[vb*3+1]-P[va*3+1])*s-p0.y,qz=P[va*3+2]+(P[vb*3+2]-P[va*3+2])*s-p0.z,a=qx*u.x+qy*u.y+qz*u.z;if(a<-1e-5||a>len+1e-5)return false;
     const ex=qx-u.x*a,ey=qy-u.y*a,ez=qz-u.z*a;return ex*ex+ey*ey+ez*ez<D*D};
   const F=cutsFromField(W,tris,fv,ok);const r=F.cuts.size?applyCuts(W,F.cuts):{segs:[],ns:0};seamAdd(r.segs);seamAdd(F.on);return r.ns+F.on.length/2}
-const KN={pts:[],pl:null};
+const KN={pts:[],pl:null},LY={d:2};   // LY = vrstvy skla / zrcátek (odsazení mm)
 function ptsDraw(){if(!three)return;if(three.kl){three.sc.remove(three.kl);three.kl.traverse(o=>{if(o.geometry)o.geometry.dispose()})}three.kl=null;
   const draw=(pts,closed,col)=>{if(!pts.length)return;const g=new THREE.Group(),m=new THREE.LineBasicMaterial({color:col,depthTest:false,transparent:true}),sm=new THREE.MeshBasicMaterial({color:col,depthTest:false,transparent:true}),sg=new THREE.SphereGeometry(.012,8,6);
     const arr=pts.map(p=>p.clone?p:new THREE.Vector3(...p));if(arr.length>1){const lg=new THREE.BufferGeometry().setFromPoints(closed?arr.concat([arr[0]]):arr);const l=new THREE.Line(lg,m);l.renderOrder=6;g.add(l)}
@@ -1264,7 +1275,7 @@ function ppGeo(pp){if(pp.kind==='outline')return olGeo(pp);const def=!!(pp.bend|
   const G=primGeo(pp.kind,pp.L,pp.W,pp.H,{r:pp.round||0,A,sg:def?24:1});if(def)deformG(G,pp,A);return weldCrease(G.P,G.T,35)}
 
 // ---- body nože a obrysu: hotovo / zpět / zrušit ----
-function ptsDone(){if(KN.pts.length){if(st.tool==='winpoly')winPolyDo();else knifeDo()}else if(OL.pts.length)olDone()}
+function ptsDone(){if(KN.pts.length){if(st.tool==='winpoly')winPolyDo();else if(st.tool==='lywin'||st.tool==='lymir')layerPolyDo(st.tool==='lymir'?'mir':'win');else knifeDo()}else if(OL.pts.length)olDone()}
 function ptsBack(){if(KN.pts.length)KN.pts.pop();else OL.pts.pop();ptsDraw();hud()}
 function ptsCancel(){KN.pts=[];OL.pts=[];ptsDraw();hud()}
 
@@ -1300,7 +1311,7 @@ function msync(){if(!$('edSubL'))return;document.querySelectorAll('[data-ss]').f
   $('edSelSym').checked=st.selSym;$('edXsym').checked=st.xsym;$('edKsym').checked=st.ksym;$('edSeam').checked=$('edSeam2').checked=st.seamStop;$('edIsoF').checked=st.isoFlip;$('edFpM').checked=st.fpMat;$('edFpK').checked=st.fpKeep;
   document.querySelectorAll('[data-olp]').forEach(b=>b.classList.toggle('on',b.dataset.olp===OL.pl));$('edOlDraw').classList.toggle('on',st.tool==='outline');
   xsUI();kbtns()}
-ED._t={M,st,get three(){return three},exhPlace,exhAuto,flameTest,lpApply,ppPlace,ppAdd,surfBrush,fillHoles,cleanMesh,weld,gameCfg:()=>gameCfg(),tab:k=>tab(k),setTool:t=>setTool(t),openUrl:(...a)=>openUrl(...a),testDrive:()=>testDrive(),bbox:()=>bbox(),encode:()=>encode()};   // pro testy
+ED._t={M,st,KN,LY,layerPolyDo:k=>layerPolyDo(k),lyComps:()=>lyComps(),pick:e=>pick(e),get three(){return three},exhPlace,exhAuto,flameTest,lpApply,ppPlace,ppAdd,surfBrush,fillHoles,cleanMesh,weld,gameCfg:()=>gameCfg(),tab:k=>tab(k),setTool:t=>setTool(t),openUrl:(...a)=>openUrl(...a),testDrive:()=>testDrive(),bbox:()=>bbox(),encode:()=>encode()};   // pro testy
 Object.assign(ED._t,{XP,KN,OL,wids,applyCuts,knifeSeg,knifeDo,subdivTris,selOp,selList,selSet,selArr,xsStart,xsApply,xsEnd,xsCancel,selExtrude,selDup,selDetach,selDel,isoPush,isoTrim,sdSel,fpSmooth,fpRun,olPlane,olDone,ppGeo,rboxGeo,primGeo,weldCrease,sFlood,mirrorMap,ptsDone,moveDrag,selClick,subdivAt,fpBrush,drawPP,get XS(){return XS},clickAt:e=>clickAt(e),strokeAt:e=>strokeAt(e)});
 // ---------------------------------------------------------------- jízdní nastavení
 const CFGF=[['mass','Hmotnost (kg)','n',600,4000,10],['power','Výkon (kW)','n',30,1200,5],['drive','Pohon','s',[['RWD','Zadní (RWD)'],['FWD','Přední (FWD)'],['AWD','4x4 (AWD)']]],['engine','Motor','s',[['front','Vpředu'],['mid','Uprostřed'],['rear','Vzadu']]],
@@ -1339,17 +1350,24 @@ function gameCfg(){const c=Object.assign({},M.cfg);const B=bbox();c.L=Math.round
 // Interiér: cfg.int ('' automaticky, 'gen', 'model', 'off'), barvy cfg.intC / intA / intD, oči řidiče cfg.eyeD = posun od automatické polohy [dopředu, nahoru, ke středu] v m.
 // Náhled z kokpitu: stejný výpočet jako ve hře (intLayout + intGeo) nad modelem editoru, kamera v očích řidiče, vnitřek karoserie tmavý jako ve hře.
 const WIN={thr:16,d:6};
-function winUI(){$('edWinAuto').onclick=winAuto;$('edWinThr').oninput=e=>{WIN.thr=+e.target.value;intSync()};$('edWinD').oninput=e=>{WIN.d=+e.target.value;intSync()};
+function winUI(){if($('edLyD')){$('edLyD').value=LY.d;$('edLyDo').textContent=LY.d+' mm';$('edLyD').oninput=e=>{LY.d=+e.target.value;$('edLyDo').textContent=LY.d+' mm'}}$('edWinAuto').onclick=winAuto;$('edWinThr').oninput=e=>{WIN.thr=+e.target.value;intSync()};$('edWinD').oninput=e=>{WIN.d=+e.target.value;intSync()};
   $('edWinIn').onclick=winRecess;$('edWinTrim').onclick=()=>glassIso(isoTrim);$('edWinOut').onclick=()=>glassIso(isoPush);
   $('edWgo').onclick=ptsDone;$('edWbk').onclick=ptsBack;$('edWno').onclick=ptsCancel;$('edWsym').onchange=e=>{st.wsym=e.target.checked};
   $('edWglass').onclick=()=>{st.mat='glass';setTool('mbrush')};$('edWpaint').onclick=()=>{st.mat='paint';setTool('mbrush')};
   $('edInt').onchange=e=>{if(!M.cfg)return;const v=e.target.value;if(v)M.cfg.int=v;else delete M.cfg.int;M.dirty=true;ckRefresh()};
+  const IVK=[['edIsw','intSw','W'],['edIga','intGa','G'],['edIsh','intSh','S'],['edIse','intSe','SE'],['edIup','intUp','U']];
+  for(const[id,k]of IVK)if($(id))$(id).onchange=e=>{if(!M.cfg)return;const v=e.target.value;if(v)M.cfg[k]=v;else delete M.cfg[k];M.dirty=true;intSync();ckRefresh()};
+  if($('edIauto'))$('edIauto').onclick=()=>{if(!M.cfg)return;for(const[,k]of IVK)delete M.cfg[k];delete M.cfg.intC;delete M.cfg.intA;M.dirty=true;intSync();ckRefresh()};
   for(const[id,k]of[['edIntC','intC'],['edIntA','intA'],['edIntD','intD']])$(id).oninput=e=>{if(!M.cfg)return;M.cfg[k]=parseInt(e.target.value.slice(1),16);M.dirty=true;ckRefresh()};
   $('edIntDef').onclick=()=>{if(!M.cfg)return;delete M.cfg.intC;delete M.cfg.intA;delete M.cfg.intD;M.dirty=true;intSync();ckRefresh()};
   for(const[id,i]of[['edEx',0],['edEy',1],['edEz',2]])$(id).oninput=e=>{if(!M.cfg)return;const a=(M.cfg.eyeD||[0,0,0]).slice();a[i]=+e.target.value/100;if(a.every(v=>!v))delete M.cfg.eyeD;else M.cfg.eyeD=a;M.dirty=true;intSync();ckRefresh()};
   $('edCkAuto').onclick=()=>{if(!M.cfg)return;delete M.cfg.eyeD;M.dirty=true;intSync();ckRefresh()};$('edCk').onclick=()=>ckToggle()}
-function intSync(){if(!$('edInt'))return;const c=M.cfg||{},hx=v=>'#'+((v>>>0)&0xffffff).toString(16).padStart(6,'0');$('edInt').value=c.int||'';
-  $('edIntC').value=hx(c.intC!=null?c.intC:0x2b2c30);$('edIntA').value=hx(c.intA!=null?c.intA:0x8a1c22);$('edIntD').value=hx(c.intD!=null?c.intD:0x1b1c1f);
+function intSync(){if(!$('edInt'))return;try{lyList()}catch(e){}const c=M.cfg||{},hx=v=>'#'+((v>>>0)&0xffffff).toString(16).padStart(6,'0');$('edInt').value=c.int||'';
+  const IV=window.INTV,cc=Object.assign({name:M.name},c),au=IV?IV.auto(cc):null,pk=IV?IV.pick(cc):null;
+  if(IV)for(const[id,k,L]of[['edIsw','intSw','W'],['edIga','intGa','G'],['edIsh','intSh','S'],['edIse','intSe','SE'],['edIup','intUp','U']]){const e=$(id);if(!e)continue;const ak={intSw:'w',intGa:'g',intSh:'s',intSe:'se',intUp:'u'}[k],nm=id=>(IV[L].find(q=>q[0]===id)||[0,id])[1];
+    if(e.options.length!==IV[L].length+1){e.innerHTML='';const o0=document.createElement('option');o0.value='';e.appendChild(o0);for(const[v,n]of IV[L]){const o=document.createElement('option');o.value=v;o.textContent=n;e.appendChild(o)}}
+    e.options[0].textContent='automaticky – '+nm(au[ak]);e.value=c[k]||''}
+  $('edIntC').value=hx(pk?pk.cSeat:c.intC!=null?c.intC:0x2b2c30);$('edIntA').value=hx(pk?pk.cAcc:c.intA!=null?c.intA:0x8a1c22);$('edIntD').value=hx(c.intD!=null?c.intD:0x1b1c1f);
   const e=c.eyeD||[0,0,0];for(const[id,i]of[['edEx',0],['edEy',1],['edEz',2]]){$(id).value=Math.round(e[i]*100);$(id+'o').textContent=Math.round(e[i]*100)+' cm'}
   $('edWinThr').value=WIN.thr;$('edWinThrO').textContent=WIN.thr;$('edWinD').value=WIN.d;$('edWinDo').textContent=WIN.d+' mm';$('edCk').classList.toggle('on',!!(three&&three.ck));$('edWsym').checked=st.wsym;kbtns()}
 function winAuto(){if(!needModel())return;xsEnd();if(typeof winFind!=='function')return msg('Hledání oken není k dispozici.');
@@ -1378,6 +1396,33 @@ function winPolyDo(){if(KN.pts.length<3)return msg('Okno potřebuje aspoň 3 bod
   for(const L of loops)for(let i=1;i<L.length;i++)knifeSeg(L[i-1].p,L[i].p,L[i-1].eye.clone().add(L[i].eye).multiplyScalar(.5));
   computeCen();adj=null;const gi=matIdx('glass');let k=0;for(const L of loops){const ts=winInside(L);for(const t of ts)if(M.tm[t]!==gi){M.tm[t]=gi;k++}}
   KN.pts=[];ptsDraw();meshNew();intSync();msg(k?'Okno přidáno: '+k.toLocaleString('cs')+' trojúhelníků je teď sklo'+(mir?' (souměrně na obou stranách)':'')+'.':'Uvnitř obrysu jsem nenašel plochu – klikej body přímo na povrch kolem okna.',6000)}
+// ---- vrstvy (sklo / zrcátko) obrysem: kopie povrchu uvnitř obrysu odsazená o LY.d mm ven, karoserie pod ní zůstane; materiál glass_layer (hra = sklo) nebo mirror (hra = zrcátko s pohledem dozadu)
+function layerPolyDo(kind){if(KN.pts.length<3)return msg('Obrys potřebuje aspoň 3 body.');if(!needModel())return;xsEnd();
+  const loop=KN.pts.map(k=>({p:k.p.clone(),eye:k.eye.clone()}));if(loop[0].p.distanceTo(loop[loop.length-1].p)>.003)loop.push({p:loop[0].p.clone(),eye:loop[0].eye.clone()});
+  snap();const mir=st.wsym&&loop.some(k=>Math.abs(k.p.z)>.05),loops=[loop];if(mir)loops.push(loop.map(k=>({p:new THREE.Vector3(k.p.x,k.p.y,-k.p.z),eye:new THREE.Vector3(k.eye.x,k.eye.y,-k.eye.z)})));
+  for(const L of loops)for(const k of L){const q=insertPoint(k.p);if(q>=0)k.p.set(M.P[q*3],M.P[q*3+1],M.P[q*3+2])}
+  for(const L of loops)for(let i=1;i<L.length;i++)knifeSeg(L[i-1].p,L[i].p,L[i-1].eye.clone().add(L[i].eye).multiplyScalar(.5));
+  computeCen();adj=null;const mn=kind==='mir'?'mirror':'glass_layer',mi=matIdx(mn),d=LY.d/1000,col=kind==='mir'?[.82,.84,.88]:[.07,.08,.09];let nT=0,nL=0;
+  for(const L of loops){const ts=winInside(L).filter(t=>!M.del[t]&&!M.tp[t]&&!/^(glass_layer|mirror)$/.test(M.mats[M.tm[t]]||''));if(!ts.length)continue;
+    const W=wids(),id=W.id,acc=new Map(),f=[0,0,0];
+    for(const t of ts){faceN(t,f);const l=Math.hypot(f[0],f[1],f[2])||1;for(let j=0;j<3;j++){const w=id[M.T[t*3+j]];let a=acc.get(w);if(!a)acc.set(w,a=[0,0,0]);a[0]+=f[0]/l;a[1]+=f[1]/l;a[2]+=f[2]/l}}
+    const B=mbuild(),nv=new Map();
+    for(const t of ts){const q=[0,1,2].map(j=>{const v=M.T[t*3+j],w=id[v];let r=nv.get(w);if(r==null){const a=acc.get(w),l=Math.hypot(a[0],a[1],a[2])||1;r=B.v(M.P[v*3]+a[0]/l*d,M.P[v*3+1]+a[1]/l*d,M.P[v*3+2]+a[2]/l*d,col[0],col[1],col[2]);nv.set(w,r)}return r});B.add(q[0],q[1],q[2],t)}
+    const nt0=B.nt0,k=B.added;B.commit();for(let i=0;i<k;i++){M.tm[nt0+i]=mi;if(M.sel)M.sel[nt0+i]=0}nT+=k;nL++}
+  KN.pts=[];ptsDraw();meshNew();lyList();intSync();
+  msg(nT?(kind==='mir'?'Zrcátko přidáno':'Vrstva skla přidána')+(nL>1?' na obou stranách':'')+' ('+nT.toLocaleString('cs')+' trojúhelníků, '+LY.d+' mm nad povrchem). Ctrl+Z vrátí.':'Uvnitř obrysu jsem nenašel karoserii – klikej body přímo na povrch.',6000)}
+// vrstvy = souvislé kusy trojúhelníků s materiálem glass_layer / mirror (každá vrstva má vlastní vrcholy)
+function lyComps(){if(!M.T)return[];const gi=M.mats.indexOf('glass_layer'),mi=M.mats.indexOf('mirror');if(gi<0&&mi<0)return[];const n=M.del.length,par=new Map(),find=x=>{let r=x;while(par.get(r)!==r)r=par.get(r);while(par.get(x)!==r){const nx=par.get(x);par.set(x,r);x=nx}return r},un=(a,b)=>{a=find(a);b=find(b);if(a!==b)par.set(a,b)};
+  const tris=[];for(let t=0;t<n;t++){if(M.del[t])continue;const m=M.tm[t];if(m!==gi&&m!==mi)continue;tris.push(t);for(let j=0;j<3;j++){const v=M.T[t*3+j];if(!par.has(v))par.set(v,v)}un(M.T[t*3],M.T[t*3+1]);un(M.T[t*3],M.T[t*3+2])}
+  const G=new Map();for(const t of tris){const r=find(M.T[t*3]);let g=G.get(r);if(!g)G.set(r,g={k:M.tm[t]===mi?'mir':'win',t:[],x:0,y:0,z:0});g.t.push(t);const v=M.T[t*3]*3;g.x+=M.P[v];g.y+=M.P[v+1];g.z+=M.P[v+2]}
+  const out=[...G.values()];for(const g of out){g.x/=g.t.length;g.y/=g.t.length;g.z/=g.t.length}return out.sort((a,b)=>a.k.localeCompare(b.k)||b.x-a.x)}
+function lyList(){const L=$('edLyList');if(!L)return;L.innerHTML='';const C=lyComps();if(!C.length){L.innerHTML='<div class="note">Zatím žádná vrstva.</div>';return}
+  const B=bbox(),xc=(B.min[0]+B.max[0])/2,zc=(B.min[2]+B.max[2])/2,cnt={win:0,mir:0};
+  for(const g of C){cnt[g.k]++;const side=Math.abs(g.z-zc)<.12?'uprostřed':(g.z>zc?'pravá strana':'levá strana'),pos=g.x>xc+.25*(B.max[0]-B.min[0])?'vpředu':g.x<xc-.25*(B.max[0]-B.min[0])?'vzadu':'',row=document.createElement('div');row.className='row';
+    const b=document.createElement('button');b.style.flex='1';b.textContent=(g.k==='mir'?'🪞 Zrcátko ':'🪟 Sklo ')+cnt[g.k]+' · '+[pos,side].filter(Boolean).join(', ')+' · '+g.t.length.toLocaleString('cs')+' tr.';b.title='Vybrat (zvýrazní se)';
+    b.onclick=()=>{const s=selArr();s.fill(0);for(const t of g.t)s[t]=1;selDraw();msg('Vybraná vrstva je zvýrazněná.',2500)};
+    const x=document.createElement('button');x.textContent='🗑';x.title='Smazat vrstvu';x.onclick=()=>{snap();for(const t of g.t)M.del[t]=1;if(M.sel)M.sel.fill(0);meshNew();lyList();msg('Vrstva smazána (Ctrl+Z vrátí).',3000)};
+    row.append(b,x);L.appendChild(row)}}
 function glassSel(){const n=M.del.length,s=selArr(),gi=M.mats.indexOf('glass');s.fill(0);let k=0;if(gi<0)return 0;for(let t=0;t<n;t++)if(!M.del[t]&&M.tm[t]===gi){s[t]=1;k++}return k}
 function glassIso(f){if(!needModel())return;xsEnd();if(!glassSel())return msg('Model zatím nemá žádné sklo – nejdřív najdi nebo obkresli okna.');const g0=st.isoGap;st.isoGap=Math.max(.5,WIN.d/3);f();st.isoGap=g0;M.sel=null;selDraw();intSync()}
 function winRecess(){if(!needModel())return;xsEnd();const gi=M.mats.indexOf('glass'),n=M.del.length;if(gi<0)return msg('Model zatím nemá žádné sklo.');const W=wids(),id=W.id,acc=new Map(),f=[0,0,0];let cnt=0;
@@ -1398,7 +1443,7 @@ function ckToggle(on){if(!three)return;if(on==null)on=!three.ck;if(on&&!M.T)retu
 function ckClear(){if(three&&three.ckG){three.sc.remove(three.ckG);if(three.ckP)three.ckP.dispose();three.ckG=null;three.ckP=null}}
 function ckRefresh(){if(!three||!three.ck)return;ckClear();const D=edIntD();if(!D)return;let Y;try{Y=intLayout(D,M.cfg||{})}catch(e){console.warn(e);return msg('Interiér se nepodařilo spočítat: '+(e.message||e))}
   const c=M.cfg||{},mode=intMode(c,Y),g=new THREE.Group();g.position.set(D.off[0],D.off[1],D.off[2]);three.sc.add(g);three.ckG=g;
-  if(mode==='gen'){try{three.ckP=intGeo(g,{redline:7000,vTop:75},c,Y)}catch(e){console.warn('interiér',e)}}
+  if(mode==='gen'){try{three.ckP=intGeo(g,{redline:(c.redline||7000),vTop:75},Object.assign({name:M.name},c),Y)}catch(e){console.warn('interiér',e)}}
   const ck=three.ck;ck.eye=new THREE.Vector3(Y.eye[0]+D.off[0],Y.eye[1]+D.off[1],Y.eye[2]+D.off[2]);ck.Y=Y;ck.off=D.off;const U=ck.U;U.iO.value.set(D.off[0],D.off[1],D.off[2]);U.iB.value.set(Y.belt+.01,Y.belt+.55*(Y.roofD-Y.belt),Y.roofD-.06,Y.glass?(Y.hasWS===false?2:0):1);U.iE.value.set(Y.eye[0],Y.eye[1],Y.eye[2],.0144);
   U.iH.value=mode==='gen'?1:0;U.iX.value.set(Y.xBk+.05,Y.xF-.05,Y.floorY+.02,0);U.iK.value.set(Y.belt,Y.roofD,Y.hwI);U.iR.value=intRoofCut(Y);
   $('edCkInfo').textContent='Interiér: '+({gen:'vygenerovaný hrou',model:'z modelu',off:'žádný'}[mode])+(c.int?'':' (automaticky – '+(Y.seat?'model má vlastní sedačky':'model nemá vlastní interiér')+')')+' · oči '+Math.round(Y.eye[1]*100)+' cm nad zemí'+(Y.hasWS?'':' · přední sklo nenalezeno – najdi nebo obkresli okna');

@@ -1,7 +1,16 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.48.0';
+window.HOF_VERSION = '1.49.0';
 window.HOF_CHANGES = [
+  { v: '1.49.0', at: '2026-12-30T14:00:00+01:00', items: [
+    ['opravy', 'Klávesa R (Na trať) už nevyhazuje auto do výšky. Utržené kolo, které odjelo jinam, se už nepočítá do polohy auta, auto se postaví podle sklonu silnice a žádná jeho část neskončí pod zemí.'],
+    ['opravy', 'Auta po nárazu nevylétají do vzduchu. Při nárazu do zdi nebo zaparkovaného auta je zeď a kvádr už nevystřelí a kolo zaražené do podběhu auto nevyhodí nahoru. Při nárazu ve 108 km/h auto dřív vylétlo až 36 m, teď nejvýš asi 3 m (vyjede na překážku).'],
+    ['nove', 'Editor aut, Okna a interiér, Vrstvy: obkreslíš obvod okna a těsně nad karoserií vznikne vrstva skla, karoserie pod ní zůstane. Vrstvy se dají vybrat a smazat ze seznamu a jde to i souměrně na obě strany.'],
+    ['nove', 'Zrcátka: stejně obkreslíš plochu skla zrcátka a ve hře v ní uvidíš živý obraz toho, co je za autem, z kokpitu i zvenku. Levé zrcátko ukazuje levou stranu, pravé pravou.'],
+    ['nove', 'Interiér na míru pro každé auto: 16 volantů (sportovní, rally, formule, řidítka, dřevěný, veterán…), 20 sad budíků od ručičkových přes páskový tachometr po digitální displeje a závodní displej s kontrolkami, 20 řadicích pák (koule, kulisa, sekvenční, automat, otočný volič, joystick, tlačítka, pádla…), 6 typů sedaček a 8 druhů čalounění (prošívaná kůže, alcantara, kostka, kohoutí stopa…). Automaticky je vybere hra podle auta, v editoru aut (Okna a interiér) se dají přepnout s náhledem z kokpitu. Digitální budíky ukazují rychlost, otáčky a rychlostní stupeň.'],
+    ['trate', 'Trasy v editoru mapy mají vlastní místo vstupu do závodu (📍): tam hráč zastaví a dá Start, závod pak začne na startu trasy. Na minimapě je trasa vidět pod svým jménem.'],
+    ['trate', 'Původní závody v Broumově (Čtvrtka, Uličky, Rally okruh, Bahno, Trial) jsou schované: zmizely jejich brány, kruhy startů, místa na minimapě i řádky v panelu Závody. V editoru mapy se dají znovu zapnout. Kariéra je dál používá.']
+  ] },
   { v: '1.48.0', at: '2026-12-30T08:30:00+01:00', items: [
     ['nove', 'C-17 Globemaster má jemnější tvary: zašpičatělý radom místo kulaté špičky, čelní a boční skla kokpitu v tmavých rámech, hladký hrb na střeše pod křídlem, delší gondoly podvozku plynule napojené na břicho, aerodynamické pylony motorů, hřbetní náběh kýlu a kapku na spoji ocasních ploch. Lak je tmavší šedý se spárami panelů.'],
     ['nove', 'CH-47 je tmavší olivový. Boční kapotáže jsou hranatější a okna kokpitu mají rámy. Motory mají kovové lemy sání, mřížku a kužel ve výstupu, nosníky motorů jsou zaoblené.'],

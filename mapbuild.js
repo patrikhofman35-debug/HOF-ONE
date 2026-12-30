@@ -336,7 +336,9 @@
     const cl = (v, a, b, d) => { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : d };
     return (A || []).map(r => { if (!r || !Array.isArray(r.P)) return null; const P = r.P.filter(p => p && isFinite(p[0]) && isFinite(p[1])).map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
       const t = r.t === 'o' ? 'o' : 's'; if (P.length < (t === 'o' ? 3 : 2)) return null;
-      return { id: String(r.id || Math.random().toString(36).slice(2, 8)).replace(/[^a-z0-9]/gi, '').slice(0, 12) || 'r', n: String(r.n || 'Trasa').slice(0, 40), t, l: Math.round(cl(r.l, 1, 20, 2)), w: Math.round(cl(r.w, 6, 30, 14) * 10) / 10, P } }).filter(Boolean) };
+      const o = { id: String(r.id || Math.random().toString(36).slice(2, 8)).replace(/[^a-z0-9]/gi, '').slice(0, 12) || 'r', n: String(r.n || 'Trasa').slice(0, 40), t, l: Math.round(cl(r.l, 1, 20, 2)), w: Math.round(cl(r.w, 6, 30, 14) * 10) / 10, P };
+      if (Array.isArray(r.E) && isFinite(r.E[0]) && isFinite(r.E[1])) o.E = [Math.round(r.E[0] * 10) / 10, Math.round(r.E[1] * 10) / 10];   // místo vstupu do závodu (kruh, kde se zastaví a dá Start); bez něj = start
+      return o }).filter(Boolean) };
   MB.raceLen = function (r) { const P = r.P || []; let L = 0; for (let i = 1; i < P.length; i++)L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (r.t === 'o' && P.length > 2) L += Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]); return L };
   MB.toEdit = function (D) {
     const E = { roads: [], houses: D.b, objs: [], mbr: (D.mbr || []).map(MB.mbrN), farm: [], park: (D.park || []).map(p => p.slice(0, 7)), fen: D.fen ? D.fen.map(f => [f[0], f[1], f[2].slice()]) : MB.defFen(D), ford: (D.ford || []).map(f => f.slice(0, 6)), pnt: MB.pntDecode(D), bld: (D.bld || []).map(b => b.slice(0, 6).concat([Object.assign({}, b[6] || {})])), races: (D.races || []).map(r => JSON.parse(JSON.stringify(r))) };

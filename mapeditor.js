@@ -6,7 +6,7 @@
   const S = { D: null, E: null, hs: null, img: null, key: '', dirty: false, src: '', v: { cx: -300, cz: -50, k: .35 }, tool: 'sel', sel: null, hist: [], fut: [], conf: [], ci: -1, ever: 0, bver: -1,
     rcls: 2, rsw: true, otype: 'lamp', osize: 1, hmode: 'dom', hfl: 2, hrt: 2, draw: null, drag: null, snap: null, mouse: null,
     fst: 1, fh: null, pmode: 0, plamp: true, wt: 'r', wW: null, wD: null, tmode: 'up', brR: 14, brK: .5, pval: 2, stroke: null, noRoad: [],
-    rs: null, rv: null, rapp: false,
+    rs: null, rv: null, rapp: false, rent: false,
     lay: { bg: 1, houses: 1, roads: 1, objs: 1, trees: 1, river: 1, labels: 1, sites: 1, park: 1, bld: 1, fence: 1, relief: 0, paint: 1 }, ph: false, sh: 'min', tp: false };
   const OBJI = { tree: '🌳', pine: '🌲', bush: '🌿', lamp: '💡', bench: '🪑', bin: '🗑', stop: '🚏', sign: '🚫', hydrant: '🧯', cone: '🔶', barrier: '🚧', car: '🚗', container: '📦', statue: '🗿' };
   const HT = { 5: 'Rodinný / bytový dům', 6: 'Veřejná budova', 7: 'Garáž / hala' }, HCOL = { 5: '#d8c6a6', 6: '#cfa3a0', 7: '#9aa2ac' };
@@ -628,6 +628,7 @@
       if (dbl && P.length >= 2) { finishRace(); return }
       if (P.length >= 3 && Math.hypot(x - P[0][0], z - P[0][1]) < Math.max(10, 12 * mpp() * (S.tp ? 2.2 : 1))) { d.loop = true; finishRace(); return }   // klik na start = okruh
       const Lp = P[P.length - 1]; if (!Lp || Math.hypot(Lp[0] - x, Lp[1] - z) > 3) P.push([x, z]); panel(); draw(); return }
+    if (S.rent && S.rs != null && E.races[S.rs]) { chg('races', S.rs, r => { r.E = [Math.round(x * 10) / 10, Math.round(z * 10) / 10] }); S.rent = false; panel(); draw(); toast('📍 Místo vstupu do závodu nastaveno – tady hráči zastaví a dají Start, závod pak začne na startu.'); return }
     if (S.rapp && S.rs != null && E.races[S.rs]) { const c = modBegin('races', S.rs); E.races[S.rs].P.push([Math.round(x * 10) / 10, Math.round(z * 10) / 10]); commit([modEnd(c)]); S.rv = E.races[S.rs].P.length - 1; panel(); draw(); return }
     const hit = racePick(x, z); if (hit != null) { S.rs = hit; S.rv = null; S.rapp = false; panel(); if (S.ph) setSheet('mid'); draw(); return }
     if (S.rs != null) { S.rs = null; S.rv = null; S.rapp = false; panel(); draw(); return }
@@ -644,7 +645,8 @@
       ctx.beginPath(); ctx.arc(P[0][0], P[0][1], w, 0, 7); ctx.fillStyle = 'rgba(70,220,100,.25)'; ctx.fill(); ctx.strokeStyle = '#46dc64'; ctx.lineWidth = 2 * px; ctx.stroke();
       if (S.v.k > .18 || sel) { const oy = sel ? -15 * px : 0; for (let j = 1; j < P.length; j++) { const fin = !loop && !prev && j === P.length - 1; lab(fin ? 'CÍL' : String(j), P[j][0], P[j][1] + oy, fin ? 12 : 11, fin ? '#fff' : '#9ff3ea') }
         lab(loop && !prev ? 'START / CÍL' : 'START', P[0][0], P[0][1] + oy, 12, '#7dff9a'); if (!prev) lab('🏁 ' + r.n, P[0][0], P[0][1] - w - 10 * px, 13, sel ? '#ffd23a' : '#f2c27a') } };
-    E.races.forEach((r, i) => { const sel = i === S.rs; ctx.globalAlpha = S.rs == null || sel ? 1 : .45; one(r, sel) }); ctx.globalAlpha = 1;
+    E.races.forEach((r, i) => { const sel = i === S.rs; ctx.globalAlpha = S.rs == null || sel ? 1 : .45; one(r, sel);
+      if (r.E) { const ex = r.E[0], ez = r.E[1]; ctx.setLineDash([6 * px, 5 * px]); ctx.strokeStyle = '#7dd6ff'; ctx.lineWidth = 2 * px; ctx.beginPath(); ctx.moveTo(ex, ez); ctx.lineTo(r.P[0][0], r.P[0][1]); ctx.stroke(); ctx.beginPath(); ctx.arc(ex, ez, 9, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = 'rgba(125,214,255,.22)'; ctx.fill(); lab('📍 VSTUP', ex, ez, 12, '#bfeaff') } }); ctx.globalAlpha = 1;
     const rs = S.rs != null && E.races[S.rs]; if (rs && !S.draw) { const P = rs.P, n = rs.t === 'o' ? P.length : P.length - 1; for (let j = 0; j < n; j++) { const q = P[(j + 1) % P.length]; hnd((P[j][0] + q[0]) / 2, (P[j][1] + q[1]) / 2, false, true) } P.forEach((p, j) => hnd(p[0], p[1], S.rv === j)) }
     const d = S.draw; if (d && d.k === 'race' && d.P.length) { const P = d.P.concat(S.mouse ? [S.mouse] : []); one({ P, t: 's', w: 14, n: 'nová trasa' }, true, true); d.P.forEach((p, q) => hnd(p[0], p[1], q === 0 && d.P.length >= 3)) }
     ctx.textBaseline = 'alphabetic' }
@@ -663,13 +665,17 @@
       P.append(row('Délka', kmT(MB.raceLen(rs)) + (rs.t === 'o' && (rs.l || 2) > 1 ? ' · celkem ' + kmT(MB.raceLen(rs) * (rs.l || 2)) : '')), row('Kontrolní body', rCps(rs) + (rs.t === 'o' ? ' (poslední je start a cíl)' : ' (poslední je cíl)')));
       P.append(h('div', hx('Táhni body trasy, kruhový bod mezi nimi přidá nový. <kbd>Alt</kbd>+klik nebo <kbd>Delete</kbd> smaže vybraný bod. Zelený kruh je start, bílý cíl, tyrkysové kruhy jsou brány – auto jimi musí projet v pořadí.', 'Táhni body prstem, tažením kruhového bodu mezi nimi přidáš nový. Zelený kruh je start, bílý cíl, tyrkysové kruhy jsou brány – auto jimi musí projet v pořadí.'), 'hint'));
       const bDel = btn('🗑 Smazat bod', raceDelPt); bDel.disabled = S.rv == null || rs.P.length <= rMin(rs);
-      P.append(bar(btn(S.rapp ? '✓ Konec přidávání' : '➕ Přidávat body na konec', () => { S.rapp = !S.rapp; panel(); if (S.rapp) toast((S.ph ? 'Ťukáním' : 'Kliknutím') + ' do mapy přidáváš body na konec trasy.') }, S.rapp ? 'pri' : ''),
+      P.append(row('Místo vstupu', rs.E ? '📍 vlastní (' + Math.round(Math.hypot(rs.E[0] - rs.P[0][0], rs.E[1] - rs.P[0][1])) + ' m od startu)' : 'na startu'));
+      P.append(bar(btn(S.rent ? '✕ Zrušit výběr' : '📍 Místo vstupu do závodu', () => { S.rent = !S.rent; S.rapp = false; panel(); if (S.rent) toast((S.ph ? 'Ťukni' : 'Klikni') + ' do mapy, kde má být vstup do závodu (kruh, kde hráč zastaví a dá Start).') }, S.rent ? 'pri' : ''), ...(rs.E ? [btn('↺ Vstup na startu', () => chg('races', i, r => { delete r.E }))] : [])));
+      P.append(bar(btn(S.rapp ? '✓ Konec přidávání' : '➕ Přidávat body na konec', () => { S.rapp = !S.rapp; S.rent = false; panel(); if (S.rapp) toast((S.ph ? 'Ťukáním' : 'Kliknutím') + ' do mapy přidáváš body na konec trasy.') }, S.rapp ? 'pri' : ''),
         btn('⇄ Obrátit směr', () => chg('races', i, r => { r.P = r.t === 'o' ? [r.P[0]].concat(r.P.slice(1).reverse()) : r.P.slice().reverse() })), bDel));
       P.append(bar(btn('🚗 Vyzkoušet trasu', () => drive(i), 'pri'), btn('🗑 Smazat trasu', raceDel), btn('➕ Nová trasa', newRace), btn('← Všechny trasy', () => { S.rs = null; S.rv = null; S.rapp = false; panel(); draw() })));
       P.append(h('div', '🚗 Vyzkoušet tě pustí do hry rovnou na start této trasy (i s neuloženými změnami). Hráčům se trasa ukáže po 💾 uložení a 🌍 zveřejnění mapy – v panelu 🏁 Závody a v Race Hubu.', 'hint')); return }
     P.append(h('h2', '🏁 Závodní trasy'), btn('➕ Nová trasa', newRace, 'pri'), h('div', hx('Klikni do mapy (nebo na ➕ Nová trasa) a začni novou trasu – první bod je start, další kontrolní body, dvojklik dá cíl. Klik zpátky na start udělá okruh. Hotovou trasu vybereš kliknutím na ni nebo v seznamu.', 'Ťukni do mapy a začni novou trasu – první bod je start, další kontrolní body, ✓ Hotovo dá cíl. Ťuknutí zpátky na start udělá okruh. Hotovou trasu vybereš ťuknutím na ni nebo v seznamu.'), 'hint'));
     if (!E.races.length) P.append(h('div', 'Zatím tu není žádná vlastní trasa.', 'hint'));
     else { const g = h('div', null, 'pal'); E.races.forEach((r, i) => { const b = h('button', '🏁 ' + esc(r.n) + '<small style="display:block;color:var(--mu);font-size:11.5px">' + (r.t === 'o' ? 'okruh · ' + (r.l || 2) + ' ' + kolP(r.l || 2) : 'sprint') + ' · ' + kmT(MB.raceLen(r)) + ' · ' + rCps(r) + ' bran</small>'); b.onclick = () => { S.rs = i; S.rv = null; S.rapp = false; raceFocus(i); panel(); draw() }; g.appendChild(b) }); P.append(g) }
+    { const lb = h('label'), cb = h('input'); cb.type = 'checkbox'; cb.checked = !!S.D.raceOld; cb.onchange = () => { if (cb.checked) S.D.raceOld = 1; else delete S.D.raceOld; S.dirty = true; S.ever++; status(); toast(cb.checked ? 'Původní závody města se ve hře zase ukážou (brány, kruhy startů, panel Závody).' : 'Původní závody města se ve hře schovají – zůstanou jen tvoje trasy.') };
+      lb.append(cb, document.createTextNode(' zobrazit původní závody města (Čtvrtka, Uličky, Rally okruh, Bahno, Trial) – jejich brány, kruhy startů a místa v panelu Závody')); lb.style.display = 'block'; lb.style.margin = '8px 0'; P.append(lb) }
     P.append(h('div', 'Hráči trasy najdou po 💾 uložení a 🌍 zveřejnění mapy v panelu 🏁 Závody ve hře a v Race Hubu. Rekordy se ukládají pro každé auto.', 'hint')) }
   function delSel() { const s = S.sel, o = ent(s); if (!o) return;
     if (s.k === 'wat') { if (s.v != null && o.S.length > (o.t === 'l' ? 3 : 2)) { const c = modBegin('wat', s.i); MB.watTouch(o); o.S.splice(s.v, 1); if (o.W) o.W.splice(s.v, 1); if (o.L) o.L.splice(s.v, 1); s.v = null; watCommit(c); return }
@@ -698,7 +704,7 @@
   window.addEventListener('keyup', e => { if (e.key === ' ') { S.space = false; cv.style.cursor = 'crosshair' } });
 
   // ---------------------------------------------------------------- panel vpravo
-  function setTool(t) { const ch = S.tool !== t; if (t === 'race' && S.m3) set3D(false); if (t !== 'race') { S.rs = null; S.rv = null; S.rapp = false } S.tool = t; S.draw = null; S.snap = null; if (t !== 'sel') S.sel = null; document.querySelectorAll('.tl[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); panel(); if (S.ph && ch) setSheet(t === 'bridge' || t === 'sel' ? 'min' : 'mid'); draw() }
+  function setTool(t) { const ch = S.tool !== t; if (t === 'race' && S.m3) set3D(false); if (t !== 'race') { S.rs = null; S.rv = null; S.rapp = false; S.rent = false } S.tool = t; S.draw = null; S.snap = null; if (t !== 'sel') S.sel = null; document.querySelectorAll('.tl[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t)); panel(); if (S.ph && ch) setSheet(t === 'bridge' || t === 'sel' ? 'min' : 'mid'); draw() }
   const seg = (opts, cur, cb) => { const d = document.createElement('div'); d.className = 'seg'; for (const [v, t] of opts) { const b = document.createElement('button'); b.textContent = t; if (v === cur) b.className = 'on'; b.onclick = () => cb(v); d.appendChild(b) } return d };
   const row = (lab, el) => { const d = document.createElement('div'); d.className = 'row'; const l = document.createElement('label'); l.textContent = lab; d.appendChild(l); if (typeof el === 'string') { const s = document.createElement('div'); s.innerHTML = el; d.appendChild(s) } else d.appendChild(el); return d };
   const btn = (t, cb, cls) => { const b = document.createElement('button'); b.className = 'btn ' + (cls || ''); b.textContent = t; b.onclick = cb; b.style.marginTop = '8px'; return b };
