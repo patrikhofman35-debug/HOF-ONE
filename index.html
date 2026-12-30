@@ -1265,8 +1265,8 @@ function archSetup(S,arch){const P0=S.P0,N=S.N,W=S.wheels;let M=0;for(let i=0;i<
     const Re=archR(w.R,z-P0[w.i*3+2],hwK[k])+.004,dx=x-P0[w.i*3],dy=y-P0[w.i*3+1],dd=Math.hypot(dx,dy)||1e-6,sn=Math.max(0,dy/dd);alj[j]=Math.max(0,tm*sn-(dd-Re));
     if(dy>0&&Math.abs(dx)<Re){const t=dy-Math.sqrt(Re*Re-dx*dx);if(t<up[k])up[k]=Math.max(0,t)}}   // (up: free vertical travel of each wheel, for tests)
   S.arch=Object.assign({},arch,{M,iM:1/M,alj,up,tm,hw:Float32Array.from(hwK)})}
-function archCollide(S,h){const A=S.arch;if(!A)return;if(!A.vcap)A.vcap=14*h;const fix=!S.archOff,P=S.P,H=S.hub,f=H.f,u=H.u,r=H.r,I=A.I,Wt=A.W,O=A.O,W=S.wheels,invM=S.invM,N=S.N;let mx=0,mxX=0;   // (archOff: only measured - tests)
-  for(let k=0;k<4;k++){const w=W[k];if(w.gone||!w.hubOk)continue;const i3=w.i*3,hw=A.hw[k],rs=S.rad[w.i]/w.R,AL=A.alj;let bp=0,ba=0,bb=0;
+function archCollide(S,h){const A=S.arch;if(!A)return;if(!A.vcap)A.vcap=(S.tm?1.5:14)*h;   /* pružná pneu (S.tm): podběh dává kolu i karoserii jen malý ráz – kolo na pružné pneu by se jinak mezi podběhem a vedením rozkmitalo */const fix=!S.archOff,P=S.P,H=S.hub,f=H.f,u=H.u,r=H.r,I=A.I,Wt=A.W,O=A.O,W=S.wheels,invM=S.invM,N=S.N;let mx=0,mxX=0;   // (archOff: only measured - tests)
+  for(let k=0;k<4;k++){const w=W[k];if(w.gone||!w.hubOk)continue;const i3=w.i*3,hw=A.hw[k],rs=(S.rad[w.i]-(w.d0||0))/w.R,AL=A.alj;   /* w.d0: statické propružení pružné pneu – podběh se počítá z poloměru kola */let bp=0,ba=0,bb=0;
     for(let j=O[k];j<O[k+1];j++){let x=0,y=0,z=0;for(let d=0,o=j*8;d<8;d++,o++){const q=Wt[o];if(q===0)continue;const b=I[o]*3;x+=q*P[b];y+=q*P[b+1];z+=q*P[b+2]}
       const dx=x-P[i3],dy=y-P[i3+1],dz=z-P[i3+2],lat=dx*r[0]+dy*r[1]+dz*r[2];if(lat>hw||lat<-hw)continue;
       const a=dx*f[0]+dy*f[1]+dz*f[2],b=dx*u[0]+dy*u[1]+dz*u[2],d2=a*a+b*b,Re=archR(w.R,lat,hw)*rs+.004,Rc=Re-AL[j];if(d2>=Re*Re)continue;
@@ -1277,12 +1277,12 @@ function archCollide(S,h){const A=S.arch;if(!A)return;if(!A.vcap)A.vcap=14*h;con
     // would drive the car along). A wheel on the ground cannot move down: the vertical part then goes to the body alone (the body is lifted off a bottomed-out wheel).
     // The body gives way as a whole (every hull node moves the same: no beam is strained, so a hard bump stop does not dent the car); a rotation is left to the springs of the other corners
     // (a rigid rotation would push the opposite wheel into the ground in the same substep). The other wheels follow sideways / fore-aft only (their hub links), not up and down (their springs).
-    const iw=invM[w.i],fw=iw/(iw+A.iM),fh=1-fw,kv=Math.min(1,A.vcap/pen),kp=1-kv,Po=S.Po,cx=pen*nx,cy=pen*ny,cz=pen*nz,gd=w.contact?1:0;   // kv: share that becomes a velocity change (the approach of one substep, max vcap); the rest moves P and Po together = no kick
+    const pin=S.tm&&w.bx,iw=invM[w.i],fw=iw/(iw+A.iM),fh=1-fw,kv=pin?0:Math.min(1,A.vcap/pen),kp=1-kv,Po=S.Po,cx=pen*nx,cy=pen*ny,cz=pen*nz,gd=w.contact?1:0;   // kv: share that becomes a velocity change (the approach of one substep, max vcap); the rest moves P and Po together = no kick
     const dwx=cx*fw,dwy=gd?0:cy*fw,dwz=cz*fw;P[i3]+=dwx;P[i3+1]+=dwy;P[i3+2]+=dwz;if(kp>0){Po[i3]+=dwx*kp;Po[i3+1]+=dwy*kp;Po[i3+2]+=dwz*kp}
     const ex=-cx*fh,ey=-(gd?cy:cy*fh),ez=-cz*fh,vu=ex*u[0]+ey*u[1]+ez*u[2],hx=ex-vu*u[0],hy=ey-vu*u[1],hz=ez-vu*u[2];
     // karoserie dostane z podběhu nejvýš ~2,5 m/s (kolo na zemi) / 6 m/s: při čelním nárazu se kolo zaboří do podběhu a celé auto pak vystřelilo do vzduchu
     let vbn=0;{let sx=0,sy=0,sz=0,c=0;const st=Math.max(1,(N/40)|0);for(let i=0;i<N;i+=st){const q=i*3;sx+=P[q]-Po[q];sy+=P[q+1]-Po[q+1];sz+=P[q+2]-Po[q+2];c++}const el=Math.hypot(ex,ey,ez)||1;vbn=(sx*ex+sy*ey+sz*ez)/(c*el*h)}   // rychlost karoserie ve směru vytlačení
-    const el2=Math.hypot(ex,ey,ez)||1e-6,kpb=1-Math.min(1,Math.max(0,(gd?2.5:6)-vbn)*h/el2);for(let i=0;i<N;i++){const q=i*3;P[q]+=ex;P[q+1]+=ey;P[q+2]+=ez;if(kpb>0){Po[q]+=ex*kpb;Po[q+1]+=ey*kpb;Po[q+2]+=ez*kpb}}
+    const el2=Math.hypot(ex,ey,ez)||1e-6,kpb=pin?1:1-Math.min(1,Math.max(0,(S.tm?(gd?.8:2):(gd?2.5:6))-vbn)*h/el2);   /* pin: kolo opřené o kvádr (sloupek, zeď) – podběh posune karoserii bez rázu, jinak se s kvádrem přetlačují a auto skáče */for(let i=0;i<N;i++){const q=i*3;P[q]+=ex;P[q+1]+=ey;P[q+2]+=ez;if(kpb>0){Po[q]+=ex*kpb;Po[q+1]+=ey*kpb;Po[q+2]+=ez*kpb}}
     for(let m=0;m<4;m++){if(m===k||W[m].gone)continue;const q=W[m].i*3;P[q]+=hx;P[q+1]+=hy;P[q+2]+=hz;if(kp>0){Po[q]+=hx*kp;Po[q+1]+=hy*kp;Po[q+2]+=hz*kp}}}
   S.archPen=mx;S.archPenX=mxX}
 function classify(x,y,z,G){
@@ -1305,7 +1305,7 @@ function classify(x,y,z,G){
 const GRAV=9.81;const SNOWDRAG=2.6,SNOWV=5,SNOWSINK=1.5; // deep powder: extra drag that packs under the belly (planes over less than mud), the speed term saturates early, the hull sinks 1.5x deeper than in mud
 function createSim(veh,cf,opt){
   const N=veh.N,n=N+4,S={N,n,veh,cf,opt};
-  const mass=opt.mass||1500,mW=28,sprung=mass-4*mW;
+  const mass=opt.mass||1500,mW=opt.mW||28,sprung=mass-4*mW;
   S.P=new Float64Array(n*3);S.Po=new Float64Array(n*3);S.V=new Float64Array(n*3);S.F=new Float64Array(n*3);S.P0=new Float64Array(n*3);
   S.invM=new Float64Array(n);S.rad=new Float64Array(n).fill(.05);S.nd=new Float32Array(n);S.fric=new Float32Array(n).fill(.7);
   for(let i=0;i<N*3;i++)S.P0[i]=veh.nodes[i];
@@ -1347,7 +1347,7 @@ function createSim(veh,cf,opt){
     c.sort((a,b)=>a[0]-b[0]);w.hn=Int32Array.from(c.slice(0,8).map(q=>q[1]));w.hnY=w.hn.length?w.hn.reduce((a,i)=>a+S.P0[i*3+1],0)/w.hn.length:wy});
   S.sa=Int32Array.from(sa);S.sb=Int32Array.from(sb);S.sr=Float32Array.from(sr);S.sAlive=new Uint8Array(sa.length).fill(1);S.sk=new Float32Array(sa.length);S.sc=new Float32Array(sa.length);
   const zeta=opt.zeta||.32;S.bump=opt.bump||.17;S.droop=opt.droop||S.bump;
-  S.cmF=opt.cmF||.7;S.rbF=opt.rbF||1.3;S.vk=opt.vk||.55;S.dgr=opt.dgr==null?.35:opt.dgr;        // damper: soft in compression, firm in rebound, blow-off above a knee speed
+  S.cmF=opt.cmF||.7;S.rbF=opt.rbF||1.3;S.vk=opt.vk||.55;S.dgr=opt.dgr==null?.35:opt.dgr;S.bsA=opt.bsA||4;S.bsB=opt.bsB||0;        // damper: soft in compression, firm in rebound, blow-off above a knee speed
   // static wheel loads follow the lattice's own centre of gravity, so every spring carries exactly what its corner weighs and the hull sits level at the design ride height
   const W0=S.wheels;let Ms=0,gx=0,gy=0,gz=0;for(let i=0;i<N;i++){Ms+=mm[i];gx+=mm[i]*S.P0[i*3];gy+=mm[i]*S.P0[i*3+1];gz+=mm[i]*S.P0[i*3+2]}gx/=Ms;gy/=Ms;gz/=Ms;
   {const xF=(S.P0[W0[0].i*3]+S.P0[W0[1].i*3])/2,xR=(S.P0[W0[2].i*3]+S.P0[W0[3].i*3])/2,fF=Math.max(.25,Math.min(.75,(gx-xR)/((xF-xR)||1)));S.fF=fF;
@@ -1360,6 +1360,12 @@ function createSim(veh,cf,opt){
    const tgt=opt.roll!=null?opt.roll:Math.max(1,Math.min(9,.6+38*(opt.sag||.1))),hr=.1,arm=Math.max(.12,gy-hr);   // (roll axis ~10 cm above the road)
    const Kneed=Ms*GRAV*arm*(1+57.2958/tgt)*(opt.rollK||1),dK=Math.max(0,Kneed-.85*(Ksp[0]+Ksp[1])),bias=opt.arbBias!=null?opt.arbBias:.5+.8*(S.fF-.5);   // (the lattice delivers ~85% of the spring roll stiffness and ~75% of the bar's)
    S.arb=[opt.arbF!=null?opt.arbF:dK*bias/(1.125*Math.max(Ksp[0],1)),opt.arbR!=null?opt.arbR:dK*(1-bias)/(1.125*Math.max(Ksp[1],1))];S.rollInfo={tgt,arm,Kneed,Ksp,Ms,gy,hr}}
+  // pružná pneumatika (opt.tm – zatím Vlk Grizzly a Brutus 6x6): kolo není tuhý bod na zemi, ale kruh s bokem pneumatiky.
+  //  · obálka: výška středu kola se hledá v 7 bodech po obvodu (±0,9 R ve směru jízdy) – obrubník, kláda nebo kámen se „najede“ plynule od chvíle, kdy se ho dotkne přední část pneu, a ráz má složku dozadu (zpomalí), ne jen nahoru
+  //  · pneumatika je pružina (kt N/m, tlumení zt) s propružením dm; teprve za ním dosedne ráfek (tvrdý doraz, poškození)
+  //  · twinD: zadní fyzikální kolo 6x6 nese dvě nápravy ±twinD – výška je průměr obou obálek (zátěž se dělí jako u tandemu), obě kola se kreslí každé na své výšce
+  if(opt.tm){const T=opt.tm;S.tm={kt:T.kt||250000,zt:T.zt==null?.12:T.zt,dm:T.dm||.08,tw:opt.twinD||0};
+    S.wheels.forEach(w=>{const tw=S.tm.tw>0&&!w.front,kt=S.tm.kt*(tw?2:1);w.kt2=kt;w.ct2=2*S.tm.zt*Math.sqrt(kt*mW);w.d0=Math.min(.5*S.tm.dm,w.load0/kt);w.cN=0;w.eY=null;w.enx=0;w.eny=1;w.enz=0;w.twY=tw?[0,0]:null;S.rad[w.i]=w.R+w.d0})}
   // wheel arches: collision points + the nodes that carry the reaction (the suspension mounts of each wheel)
   S.nSp=sa.length;S.qux=new Float32Array(S.nSp);S.quy=new Float32Array(S.nSp);S.quz=new Float32Array(S.nSp);S.su=Float32Array.from(su);S.sk0=S.sk.slice();S.sc0=S.sc.slice();S.sr0=S.sr.slice();S.tune={spring:1,damp:1};
   // ride height (workshop slider): ground clearance of the lowest hull node at the design pose, the allowed range (cm, from the car's preset, lowering is capped by the clearance) and a per-spring bump-travel reduction used when lowered
@@ -1393,7 +1399,7 @@ function spawn(S,x,z,yaw){const c=Math.cos(yaw),s=Math.sin(yaw);softGroundClear(
       gx=Math.max(-.7,Math.min(.7,gx));gz=Math.max(-.7,Math.min(.7,gz))}}
   for(let i=0;i<S.n;i++){const px=S.P0[i*3],py=S.P0[i*3+1],pz=S.P0[i*3+2],wx=x+px*c+pz*s,wz=z-px*s+pz*c;
     S.P[i*3]=wx;S.P[i*3+1]=py+.04+(i<S.N?(S.rh||0):0)+g0+gx*(wx-x)+gz*(wz-z);S.P[i*3+2]=wz;S.Po[i*3]=S.P[i*3];S.Po[i*3+1]=S.P[i*3+1];S.Po[i*3+2]=S.P[i*3+2]}
-  S.V.fill(0);S.rest.set(S.rest0);S.alive.fill(1);S.sAlive.fill(1);S.nd.fill(0);S.hitT=0;S.temp=0;S.stall=0;S.fire=0;S.drown=0;S.fl=0;S.floodImm=0;S.wd=0;S.spawn=[x,z,yaw];S.ctrl.steer=0;gbReset(S);S.wheels.forEach(w=>{w.spin=0;w.tp=1;w.leak=0;w.bt=0;w.hit=w.hitB=w.hitC=0;S.rad[w.i]=w.R;w.sus=0;w.toe=0;w.cam=0;w.suT=0;w.hubOk=1;w.gone=0;w.gR=null;w.av=null;w.dsg=Math.random()<.5?1:-1;if(w.kmul!==1||w.cmul!==1){w.kmul=w.cmul=1;if(S.tune)applyTune(S,S.tune)}});S.tyreEv.length=0;S.tyreGrace=1.2;S.hullSink=0;
+  S.V.fill(0);S.rest.set(S.rest0);S.alive.fill(1);S.sAlive.fill(1);S.nd.fill(0);S.hitT=0;S.temp=0;S.stall=0;S.fire=0;S.drown=0;S.fl=0;S.floodImm=0;S.wd=0;S.spawn=[x,z,yaw];S.ctrl.steer=0;gbReset(S);S.wheels.forEach(w=>{w.spin=0;w.tp=1;w.leak=0;w.bt=0;w.hit=w.hitB=w.hitC=0;S.rad[w.i]=w.R+(w.d0||0);w.sus=0;w.toe=0;w.cam=0;w.suT=0;w.hubOk=1;w.gone=0;w.gR=null;w.av=null;w.dsg=Math.random()<.5?1:-1;if(w.kmul!==1||w.cmul!==1){w.kmul=w.cmul=1;if(S.tune)applyTune(S,S.tune)}});S.tyreEv.length=0;S.tyreGrace=1.2;S.hullSink=0;
   if(S.hl){const H=S.hl;H.temp=0;H.fire=0;H.wear=0;H.stall=0;H.hotRev=0}
   // safety: no node may start below the ground (a rock, a rut, a kerb under the body) – lift the whole car so the lowest one just clears it
   if(Wd&&Wd.ground){let lift=0;const off=S.off;for(let i=0;i<S.n;i++){const gy=Wd.ground(S.P[i*3],S.P[i*3+2]);if(!isFinite(gy))continue;
@@ -1521,7 +1527,8 @@ function simStep(S,dt,inp){
       const vr=((V[b*3]-V[a*3])*ux+(V[b*3+1]-V[a*3+1])*uy+(V[b*3+2]-V[a*3+2])*uz),kq=S.sk[q]*aeK,cq=S.sc[q]*aeC,kn=S.vk;
       let f=kq*d;
       if(vr>0)f+=cq*S.rbF*(vr<kn?vr:kn+(vr-kn)*S.dgr);else{const u=-vr;f-=cq*S.cmF*(u<kn?u:kn+(u-kn)*S.dgr)}
-      const bm=S.bump+S.bmpAdd[q];if(d<-bm)f+=kq*5*(d+bm);else if(d>S.droop)f+=kq*5*(d-S.droop);
+      const bm=S.bump+S.bmpAdd[q];if(S.bsB){if(d<-bm){const x=-d-bm;f-=kq*(S.bsA*x+S.bsB*x*x)}else if(d>S.droop){const x=d-S.droop;f+=kq*(3*x+S.bsB*.6*x*x)}}   // pryžový doraz: nabíhá plynule a progresivně (místo skoku na 5× tužší pružinu)
+      else if(d<-bm)f+=kq*5*(d+bm);else if(d>S.droop)f+=kq*5*(d-S.droop);
       F[a*3]+=f*ux;F[a*3+1]+=f*uy;F[a*3+2]+=f*uz;F[b*3]-=f*ux;F[b*3+1]-=f*uy;F[b*3+2]-=f*uz;
       const wk=a-N;S.qux[q]=ux;S.quy[q]=uy;S.quz[q]=uz;W[wk].dsum+=d*uy}
     // anti-roll bars: the axle's two wheels share the difference of their spring deflections (a twisted bar pushes the compressed wheel down and pulls the extended one up)
@@ -1541,13 +1548,15 @@ function simStep(S,dt,inp){
         const rf=(V[i*3]-ax)*hf[0]+(V[i*3+1]-ay)*hf[1]+(V[i*3+2]-az)*hf[2],rr=(V[i*3]-ax)*hr[0]+(V[i*3+1]-ay)*hr[1]+(V[i*3+2]-az)*hr[2];
         const Ff=-K*df-Cd*rf,Fr=-K*dr-Cd*rr,fx=Ff*hf[0]+Fr*hr[0],fy=Ff*hf[1]+Fr*hr[1],fz=Ff*hf[2]+Fr*hr[2];
         F[i*3]+=fx;F[i*3+1]+=fy;F[i*3+2]+=fz;const m=1/n;for(let q=0;q<hn.length;q++){const b=hn[q];F[b*3]-=fx*m;F[b*3+1]-=fy*m;F[b*3+2]-=fz*m}}}
+    // pružná pneumatika s obálkou (S.tm): síla pneu do kola, w.contact a w.cN (zátěž) pro tření níže; tvrdý doraz ráfku řeší collide()
+    if(S.tm)tyreSpring(S,h);
     // tires
     // fixed split between the axles: the axle that runs out of grip first caps the torque of BOTH (its share cannot grow, so the other axle cannot use its full grip) - a rear-biased split pulls better out of a corner but lets the tail go, a front-biased one is stable but pushes; 50/50 keeps the plain per-wheel model
     let sSp=1;if(S.spQ>0&&C.thr>0&&!C.brake){const pt=C.thr*C.gF/S.nDriven,Df=pt*(S.PW[0]*S.sw[0]+S.PW[1]*S.sw[1]),Dr=pt*(S.PW[2]*S.sw[2]+S.PW[3]*S.sw[3]),al=(C.tc==null?1:C.tc)>=2?1.5:1.2,cF=(W[0].cap==null?1e9:W[0].cap)+(W[1].cap==null?1e9:W[1].cap),cR=(W[2].cap==null?1e9:W[2].cap)+(W[3].cap==null?1e9:W[3].cap);
       sSp=1-S.spQ*(1-Math.min(1,Df>0?cF*.95*al/Df:9,Dr>0?cR*.95*al/Dr:9))}
     C.wsp=0;for(let k=0;k<4;k++){const w=W[k],i=w.i;w.slipV=0;if(!w.contact){w.cap=0;continue}
       if(w.gone){const sp=Math.hypot(V[i*3],V[i*3+2]);if(sp>.03){const m=1/S.invM[i],fr=Math.min(.13*m*GRAV,m*sp/h*.5);F[i*3]-=fr*V[i*3]/sp;F[i*3+2]-=fr*V[i*3+2]/sp}w.load=0;continue}   // a wheel that has flown off just rolls and scrubs on the ground
-      const Nn=Math.max(0,-F[i*3+1]+GRAV/S.invM[i]*0+(1/S.invM[i])*GRAV);w.load+=(Nn-w.load)*.2;const dfl=1-w.tp,Ln=w.load*w.mu*(1-.45*dfl)*(w.cam?1-1.6*Math.min(.14,Math.abs(w.cam)):1);
+      const Nn=S.tm&&w.cN>0?w.cN:Math.max(0,-F[i*3+1]+GRAV/S.invM[i]*0+(1/S.invM[i])*GRAV);w.load+=(Nn-w.load)*.2;   /* pružná pneu: zátěž = síla pneumatiky (na kvádru, rampě: jako dřív ze sil) */const dfl=1-w.tp,Ln=w.load*w.mu*(1-.45*dfl)*(w.cam?1-1.6*Math.min(.14,Math.abs(w.cam)):1);
       const wvx=V[i*3],wvz=V[i*3+2],vf=wvx*w.hx+wvz*w.hz,vl=-wvx*w.hz+wvz*w.hx;w.vf=vf;const WD=S.world||{},md=WD.mud?WD.mud(P[i*3],P[i*3+2]):0;w.md=md;w.sn=md>0&&WD.snowAt?WD.snowAt(P[i*3],P[i*3+2]):0;
       const rear=!w.front,hk=rear&&!S.burn?C.hbv:0,tf=Math.max(.6,Math.min(1.5,1+(w.front?-1:1)*.3*C.ax/GRAV)),Lt=Ln*tf;w.Lt=Lt;
       let Fl=-Math.max(-Ln,Math.min(Ln,vl*w.load*1.8*(1-.4*dfl)*(w.front?1+.25*AGc:1.2-.12*AGc))),Fx=0,bz=1;w.vl=vl;
@@ -1655,7 +1664,7 @@ function tyreFrame(S,dt){const W=S.wheels,C=S.ctrl,tk=S.opt.tyreK==null?1:S.opt.
     w.bt=Math.max(0,w.bt+(q*hardF*(tk>1?1.25:1)*(S.opt.mu>1.1?1.1:1)-(q>0?0:.15))*dt*(q>0?1:1));
     if(w.bt>=1&&w.tp>.97){w.leak=1.6;w.bt=.5;S.tyreEv.push({k:w.k,t:'burst',v:0})}
     if(w.leak>0){w.tp=Math.max(0,w.tp-w.leak*dt);if(w.tp<=0){w.tp=0;w.leak=0}}
-    S.rad[w.i]=w.R*(1-.2*(1-w.tp))}}
+    S.rad[w.i]=w.R*(1-.2*(1-w.tp))+(w.d0||0)}}
 // ---- suspension / axle damage: a hard hit on the wheel (kerb, wall, a rough landing) bends arms and tie rods, a crushed corner of the hull drags the mounts out of line. Effects: toe + camber error (the car pulls, grip drops), blown damper (bouncy), broken spring (the corner sags), a snapped arm (the wheel is gone), a broken half-shaft (no drive to that wheel)
 // ---- a wheel tears off: a landing from a great height, a crash into a wall, a second hard hit on an already bent corner or a ripped-out hub snaps the arms. The springs let go, the wheel flies away along its axle (and up) and rolls on by itself
 function wheelOff(S,w,hv){if(w.gone)return;const P=S.P,V=S.V,i=w.i,C=S.ctrl;w.gone=1;w.hubOk=0;w.sus=1;
@@ -1717,6 +1726,27 @@ function solveBeams(S,h){
           const nr=Math.max(.15*rest0[b],l-(T>0?1:-1)*fy[b]*alpha[b]),dr=Math.abs(nr-rest[b]);rest[b]=nr;
           const dd=dr/rest0[b];nd[bA[b]]+=dd;nd[bB[b]]+=dd;if(S.maxImpact<aT)S.maxImpact=aT}}}}
 }
+// obálka pneumatiky: nejvyšší požadovaná výška středu kola z 7 bodů po obvodu (s = −0,9…0,9 R ve směru valení), zpřesněná parabolou; normála z bodu dotyku do středu (+ boční sklon terénu)
+const TYE=new Float64Array(7);
+function tyreEnv(Wd,x,y,z,hx,hz,r,o){let best=-1e9,bj=3;
+  for(let j=0;j<7;j++){const s=(j-3)*.3*r,g=Wd.ground(x+s*hx,z+s*hz,y);let gl=0;if(j===3){gl=(Wd.gx||0)*-hz+(Wd.gz||0)*hx;gl=gl>.8?.8:gl<-.8?-.8:gl}   // boční sklon pod středem kola (hrana obrubníku má sklon přes 10:1 – omezit, jinak kolo odhodí do strany)
+    if(j===3)o.gl=gl;const yr=g+Math.sqrt(r*r-s*s);TYE[j]=yr;if(yr>best){best=yr;bj=j}}
+  let sf=(bj-3)*.3;if(bj>0&&bj<6){const a=TYE[bj-1],b=TYE[bj],c=TYE[bj+1],den=a-2*b+c;if(den<-1e-9){const dl=Math.max(-.5,Math.min(.5,.5*(a-c)/den));sf+=dl*.3;best=b-.25*(a-c)*dl}}
+  sf=Math.max(-.97,Math.min(.97,sf));const ny0=Math.sqrt(1-sf*sf),gl=o.gl,lx=-hz,lz=hx;
+  let nx=-sf*hx-gl*ny0*lx,ny=ny0,nz=-sf*hz-gl*ny0*lz;const l=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;o.y=best;o.nx=nx/l;o.ny=ny/l;o.nz=nz/l;return o}
+function tyreSpring(S,h){const T=S.tm,W=S.wheels,P=S.P,V=S.V,F=S.F,Wd=S.world,o=S._teo||(S._teo={}),o2=S._teo2||(S._teo2={});if(!Wd)return;
+  for(let k=0;k<4;k++){const w=W[k];if(w.gone){w.eY=null;w.cN=0;continue}const i3=w.i*3,x=P[i3],y=P[i3+1],z=P[i3+2],r=S.rad[w.i],hx=w.hx||1,hz=w.hz||0;
+    // vysoko ve vzduchu se obálka nepočítá (jen jeden dotaz na zem)
+    const g0=Wd.ground(x,z,y);if(y-r-g0>.6){w.eY=null;w.cN=0;w.contact=0;if(w.twY){w.twY[0]=w.twY[1]=0}continue}
+    let ey,nx,ny,nz;
+    if(w.twY&&T.tw>0){const d=T.tw;tyreEnv(Wd,x+d*hx,y,z+d*hz,hx,hz,r,o);tyreEnv(Wd,x-d*hx,y,z-d*hz,hx,hz,r,o2);
+      const a=o.y,b=o2.y,m=Math.max((a+b)/2,Math.max(a,b)-.3);ey=m;nx=o.nx+o2.nx;ny=o.ny+o2.ny;nz=o.nz+o2.nz;const l=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;nx/=l;ny/=l;nz/=l;
+      const tv=T.dm+.25;w.twY[0]=Math.max(-tv,Math.min(tv,a-m));w.twY[1]=Math.max(-tv,Math.min(tv,b-m))}   // vizuál: každá náprava tandemu na své výšce
+    else{tyreEnv(Wd,x,y,z,hx,hz,r,o);ey=o.y;nx=o.nx;ny=o.ny;nz=o.nz}
+    w.eY=ey;w.enx=nx;w.eny=ny;w.enz=nz;
+    const p=(ey-y)*ny;if(p<=0){w.cN=0;w.contact=0;continue}
+    const vn=V[i3]*nx+V[i3+1]*ny+V[i3+2]*nz,Fn=Math.max(0,w.kt2*Math.min(p,T.dm)-w.ct2*vn);
+    F[i3]+=nx*Fn;F[i3+1]+=ny*Fn;F[i3+2]+=nz*Fn;w.cN=Fn;w.contact=1}}
 function collide(S,h){
   const P=S.P,Po=S.Po,W=S.world,n=S.n,N=S.N;if(!W)return;const hsk=S.hullSink||0;
   if(W.pile)pileStep(S,h,W.pile);   // sněhová kupa za cílem průsmyku (měkký sníh)
@@ -1734,10 +1764,15 @@ function collide(S,h){
   // výška země pod uzlem se pamatuje (GC: x, z, výška); znovu se počítá, až se uzel přiblíží k zemi nebo posune do strany –
   // uzel výš nad zemí, než kam by terén mohl vystoupat (sklon ≤ 4:1 na ujeté vodorovné vzdálenosti), se zemí srazit nemůže
   let GC=S._gc;if(!GC||GC.length!==n*3||GC.w!==W||GC.ro!==W.rampsOn){GC=S._gc=new Float64Array(n*3).fill(NaN);GC.w=W;GC.ro=W.rampsOn}
+  const TM=S.tm;
   for(let i=0;i<n;i++){const i3=i*3,r=S.rad[i],isW=i>=N;let x=P[i3],y=P[i3+1],z=P[i3+2];
-    if(isW)S.wheels[i-N].contact=0;
+    const wT=isW&&TM?S.wheels[i-N]:null,soft=wT&&!wT.gone&&wT.eY!=null;
+    if(isW&&!soft)S.wheels[i-N].contact=0;
+    if(wT)wT.bx=0;
+    if(soft){const e=wT.eY-y-TM.dm;if(e>0){const nx=wT.enx,ny=wT.eny,nz=wT.enz,pe=e*ny,vn=-((P[i3]-Po[i3])*nx+(P[i3+1]-Po[i3+1])*ny+(P[i3+2]-Po[i3+2])*nz)/h;if(vn>wT.hit)wT.hit=vn;   // pneumatika je propružená až na ráfek
+        P[i3]+=nx*pe;P[i3+1]+=ny*pe;P[i3+2]+=nz*pe;wT.contact=1}}
     const ddx=x-GC[i3],ddz=z-GC[i3+1];
-    if(!(y-r-GC[i3+2]+(isW?0:hsk)>4*Math.sqrt(ddx*ddx+ddz*ddz)+.03)){
+    if(!soft&&!(y-r-GC[i3+2]+(isW?0:hsk)>4*Math.sqrt(ddx*ddx+ddz*ddz)+.03)){
     const g0=W.ground(x,z,y),gx=W.gx,gz=W.gz;GC[i3]=x;GC[i3+1]=z;GC[i3+2]=g0;const g=g0-(isW?0:hsk);
     const pen=g+r-y;
     if(pen>0){const il=1/Math.sqrt(1+gx*gx+gz*gz),nx=-gx*il,ny=il,nz=-gz*il;
@@ -1767,17 +1802,19 @@ function collide(S,h){
       else{const a=[bx.hx-Math.abs(lx),bx.hy-Math.abs(dy),bx.hz-Math.abs(lz)];let mi=a[0]<a[1]&&a[0]<a[2]?0:a[1]<a[2]?1:2;if(mi===1&&dy>=0&&side)mi=a[0]<a[2]?0:2;nxl=nyl=nzl=0;
         if(mi==0)nxl=lx>=0?1:-1;else if(mi==1)nyl=dy>=0?1:-1;else nzl=lz>=0?1:-1;pp=a[mi]+r}
       const nxw=nxl*c+nzl*s,nzw=-nxl*s+nzl*c;
-      if(isW){const vb=-((P[i3]-Po[i3])*nxw+(P[i3+1]-Po[i3+1])*nyl+(P[i3+2]-Po[i3+2])*nzw)/h,w=S.wheels[i-N];if(vb>w.hitB)w.hitB=vb}
+      if(isW&&!(soft&&nyl<.5)){const vb=-((P[i3]-Po[i3])*nxw+(P[i3+1]-Po[i3+1])*nyl+(P[i3+2]-Po[i3+2])*nzw)/h,w=S.wheels[i-N];if(vb>w.hitB)w.hitB=vb}
       const vb0=(P[i3]-Po[i3])*nxw+(P[i3+1]-Po[i3+1])*nyl+(P[i3+2]-Po[i3+2])*nzw;
+      if(soft&&nyl<.5){const hd=pp-TM.dm,iw=S.invM[i],at=1/(wT.kt2*.7*h*h),sp=Math.min(pp,TM.dm)*iw/(iw+at);   // pružná pneu do boku kvádru (sloupek, zeď, auto): nejdřív se promáčkne bok pneu (pružina), pevně až ráfek
+        if(hd>0&&-vb0/h>wT.hitB)wT.hitB=-vb0/h;pp=sp+(hd>0?hd:0);{const dv=(vb0+pp)*.35;Po[i3]+=nxw*dv;Po[i3+1]+=nyl*dv;Po[i3+2]+=nzw*dv}}   /* tlumení boku pneu: rychlost kolmo ke kvádru se v každém kroku z třetiny utlumí (jinak kolo opřené o sloupek kmitá) */
       P[i3]+=nxw*pp;P[i3+1]+=nyl*pp;P[i3+2]+=nzw*pp;
       if(bx.dyn){const im=S.invM[i];if(im>0){const jj=pp/(h*im),fxx=-nxw*jj,fzz=-nzw*jj;bx.jx+=fxx;bx.jz+=fzz;bx.jq+=fxx*(P[i3+2]-bx.cz)-fzz*(P[i3]-bx.cx)}}   // reaction on a moving car (impulse, torque about its centre)
       const dxp=P[i3]-Po[i3],dyp=P[i3+1]-Po[i3+1],dzp=P[i3+2]-Po[i3+2],dn=dxp*nxw+dyp*nyl+dzp*nzw;
       if(dn>0&&!isW){S.hitT=Math.max(S.hitT,.35)}
       const tx=dxp-dn*nxw,ty=dyp-dn*nyl,tz=dzp-dn*nzw,tl=Math.sqrt(tx*tx+ty*ty+tz*tz);
-      if(tl>1e-9){const k=Math.max(0,1-.5*pp/tl);P[i3]=Po[i3]+dn*nxw+tx*k;P[i3+1]=Po[i3+1]+dn*nyl+ty*k;P[i3+2]=Po[i3+2]+dn*nzw+tz*k}
+      if(tl>1e-9){const k=Math.max(0,1-(soft?.12:.5)*pp/tl);P[i3]=Po[i3]+dn*nxw+tx*k;   /* pružná pneu po kvádru spíš odvalí (vyšplhá, sklouzne), než aby se o něj zapřela */P[i3+1]=Po[i3+1]+dn*nyl+ty*k;P[i3+2]=Po[i3+2]+dn*nzw+tz*k}
       // vytlačení z kvádru (zeď, zaparkované auto, svodidlo) nesmí uzel vystřelit: rychlost od kvádru nejvýš původní + 1,5 m/s (náraz do nízkého kvádru auto vyhodil do vzduchu)
       {const ex=dn-Math.max(0,vb0)-1.5*h;if(ex>0){Po[i3]+=nxw*ex;Po[i3+1]+=nyl*ex;Po[i3+2]+=nzw*ex}}
-      if(isW)S.wheels[i-N].contact=1}}
+      if(isW){S.wheels[i-N].contact=1;if(wT)wT.bx=1}}}
   if(S.dyn&&S.dyn.length)dynCollide(S,h);   // auta soupeřů (multiplayer)
 }
 
@@ -7741,14 +7778,14 @@ const MODEL_PRESETS={
  falkegt:{ds:1,name:'Falke GT V10',tyreW:.8,L:4.61,mass:1380,roll:2,power:450,drive:'RWD',engine:'rear',cdA:.66,fs:.42,eff:.9,mu:1.38,redline:8400,idle:1000,vmax:92,sag:.05,zeta:.55,bump:.1,dforce:.55,diff:'lsd',bias:2.3,pops:true,flk:1.2,crack:20,snd:'v10cgt',wade:.28,zones:{xwr:.35,xwf:.701,belt:.7},
   exh:[[.05,.55,.27],[.05,.55,-.27]]},
  // Vlk Grizzly 4x4 (Tripo od uživatele, sedmimístné SUV v modré): 2,0 l turbo čtyřválec 140 kW, 4x4 s lamelovou spojkou (otevřené diferenciály), DSG, 1,73 t, ~210 km/h; kit RS: 180 kW, nižší a tužší
- grizzly:{ds:1,name:'Vlk Grizzly 4x4',rh:[-3,6],tyreW:.82,L:4.76,mass:1730,roll:4.4,power:140,drive:'AWD',engine:'front',cdA:.92,fs:.58,eff:.86,mu:1.06,redline:6500,idle:750,vmax:58,sag:.1,zeta:.46,bump:.2,dforce:.1,xcase:false,pops:false,snd:'i4tsi',wade:.5,modes:{def:'normal',comfort:{damp:.72,arb:.9},normal:{},sport:{damp:1.4,arb:1.15,pops:false}},zones:{xwr:.036,xwf:.73,belt:.682},
+ grizzly:{ds:1,name:'Vlk Grizzly 4x4',rh:[-3,6],tyreW:.82,L:4.76,mass:1730,roll:4.6,power:140,drive:'AWD',engine:'front',cdA:.92,fs:.58,eff:.86,mu:1.06,redline:6500,idle:750,vmax:58,sag:.13,zeta:.38,bump:.12,droop:.14,cmF:.5,rbF:1.4,vk:.3,dgr:.25,bsA:4,bsB:500,tm:{kt:250000,zt:.12,dm:.085},crushOff:2,offK:1.3,landV:7,susK:.8,dforce:.1,xcase:false,pops:false,snd:'i4tsi',wade:.5,modes:{def:'normal',comfort:{damp:.85,arb:.9},normal:{},sport:{damp:1.3,arb:1.15,pops:false}},zones:{xwr:.036,xwf:.73,belt:.682},
   exh:[[.08,.3,.5],[.08,.3,-.5]]},
  // Stern C63 S Hybrid (Tripo od uživatele, sportovní sedan v tmavě červené): 2,0 l turbo + elektromotor vzadu = 500 kW, trvalé AWD (s driftovým důrazem na zadní kola), 2,11 t, ~280 km/h, čtyři koncovky výfuku
  sternc63:{ds:1,name:'Stern C63 S Hybrid',cal:0xb27c40,tyreW:.8,L:4.84,mass:2110,roll:2.6,power:500,drive:'AWD',engine:'front',cdA:.66,fs:.5,eff:.88,mu:1.36,redline:7200,idle:850,vmax:78,sag:.06,zeta:.52,bump:.12,dforce:.25,diff:'lsd',bias:2.2,pops:true,flk:1.1,crack:18,snd:'r5turbo',wade:.3,modes:{def:'normal',comfort:{damp:.75,arb:.9},normal:{},sport:{damp:1.35,arb:1.2}},zones:{xwr:.126,xwf:.697,belt:.663},
   exh:[[.04,.42,.61],[.04,.42,.5],[.04,.42,-.5],[.04,.42,-.61]]},
  // Brutus 6x6 (Tripo od uživatele, šestikolový pick-up s ochranným rámem v bronzové, karbonové lemy, rezerva na zádi): V8 4,0 l biturbo 515 kW, pohon všech šesti kol s redukcí a uzávěrkami, 3,85 t, ~160 km/h.
  // Fyzika má 4 kola: přední a zadní uprostřed mezi 2. a 3. nápravou; twin = půlka rozteče zadních náprav – zadní kola se kreslí dvakrát (applyPose)
- brutus6x6:{ds:1,flipF:1,tsplit:1,offK:2,name:'Brutus 6x6',twin:.56,int:'model',rh:[-3,10],rhDef:2,steerK:1.08,agile:.45,ayA:.17,susK:.75,L:5.75,mass:3850,roll:7.5,power:515,drive:'AWD',engine:'front',cdA:1.75,fs:.44,eff:.8,mu:1.1,redline:6200,idle:700,vmax:45,sag:.2,zeta:.42,bump:.3,diff:'lsd',bias:2.6,xcase:true,lowRatio:2.3,lockLevels:2,tire:'mud',pops:true,flk:.8,snd:'v8big',wade:1.05,zones:{xwr:.365,xwf:.737,belt:.717},
+ brutus6x6:{ds:1,flipF:1,tsplit:1,offK:2,name:'Brutus 6x6',twin:.56,int:'model',rh:[-3,10],rhDef:2,steerK:1.08,agile:.45,ayA:.17,susK:.75,L:5.75,mass:3850,roll:7.5,power:515,drive:'AWD',engine:'front',cdA:1.75,fs:.44,eff:.8,mu:1.1,redline:6200,idle:700,vmax:45,sag:.22,zeta:.36,bump:.28,droop:.3,cmF:.45,rbF:1.45,vk:.35,dgr:.22,bsA:3,bsB:250,tm:{kt:220000,zt:.12,dm:.13},mW:55,crushOff:3.5,diff:'lsd',bias:2.6,xcase:true,lowRatio:2.3,lockLevels:2,tire:'mud',pops:true,flk:.8,snd:'v8big',wade:1.05,zones:{xwr:.365,xwf:.737,belt:.717},
   exh:[[2.65,.45,1.0,-.3,-.05,1],[2.65,.45,-1.0,-.3,-.05,-1]]},
  hyper:{ds:1,name:'Hypercar V12',paint:0x8c0d16,tyreW:.8,L:4.7,mass:1250,roll:1.9,power:574,drive:'RWD',engine:'rear',cdA:.66,fs:.44,eff:.9,mu:1.45,redline:8800,idle:1000,vmax:93,sag:.045,zeta:.58,bump:.09,dforce:1,pops:true,snd:'zondar',wade:.3,zones:{xwr:.184,xwf:.783,belt:.72},
   flk:1.7,crack:24,jet:1,exh:[[1.48,.37,1.0,-.35,-.04,1],[1.48,.37,-1.0,-.35,-.04,-1]]}};
@@ -9858,7 +9895,7 @@ function assemble(src,cfg,level){const noWheels=level>=2;
   const cls={};mats.forEach(n=>cls[n]=matClass(n));
   if(!mats.some(n=>cls[n]==='paint')){let b=null;for(const n of mats)if(cls[n]==='other'&&(b==null||cnt[n]>cnt[b]))b=n;if(b!=null)cls[b]='paint'}
   const lat=stage('deformační síť',()=>buildLattice(m,cf,body,{engine:cfg.engine||'front',maxNodes:cfg.maxNodes||QUAL.maxNodes,zones:cfg.zones}));
-  const sim=stage('fyzika',()=>{const TF=TIRES[cfg.tire||'road']||TIRES.road;const s=createSim(lat,cf,{tyreW:cfg.tyreW||1,dforce:cfg.dforce||0,mudK:(cfg.mudK||1)*TF.mud,tyreK:TF.tough||1,tk:TF.tk,rr:TF.rr,mass:cfg.mass,power:cfg.power,drive:cfg.drive,frontShare:cfg.fs||.55,fsT:cfg.fs,cgh:cfg.cgh,steerK:cfg.steerK,agile:cfg.agile||0,ayA:cfg.ayA,rh:cfg.rh,cdA:cfg.cdA||.75,crushScale:cfg.crush||.5,engine:cfg.engine,eff:cfg.eff,mu:(cfg.mu||1)*TF.mu,redline:cfg.redline,idle:cfg.idle,gears:cfg.gears,xcase:cfg.xcase,diff:cfg.diff,lowRatio:cfg.lowRatio,bias:cfg.bias,lockLevels:cfg.lockLevels,xmode:cfg.xmode,split:cfg.split,tsplit:cfg.tsplit,offK:cfg.offK,vmax:cfg.vmax,sag:cfg.sag,zeta:cfg.zeta,bump:cfg.bump,droop:cfg.droop,roll:cfg.roll,rollK:cfg.rollK,sagF:cfg.sagF,sagR:cfg.sagR,arbBias:cfg.arbBias,susK:cfg.susK,crushOff:cfg.crushOff,landV:cfg.landV,isr:cfg.isr});makeHealth(s);return s});
+  const sim=stage('fyzika',()=>{const TF=TIRES[cfg.tire||'road']||TIRES.road;const s=createSim(lat,cf,{tyreW:cfg.tyreW||1,dforce:cfg.dforce||0,mudK:(cfg.mudK||1)*TF.mud,tyreK:TF.tough||1,tk:TF.tk,rr:TF.rr,mass:cfg.mass,power:cfg.power,drive:cfg.drive,frontShare:cfg.fs||.55,fsT:cfg.fs,cgh:cfg.cgh,steerK:cfg.steerK,agile:cfg.agile||0,ayA:cfg.ayA,rh:cfg.rh,cdA:cfg.cdA||.75,crushScale:cfg.crush||.5,engine:cfg.engine,eff:cfg.eff,mu:(cfg.mu||1)*TF.mu,redline:cfg.redline,idle:cfg.idle,gears:cfg.gears,xcase:cfg.xcase,diff:cfg.diff,lowRatio:cfg.lowRatio,bias:cfg.bias,lockLevels:cfg.lockLevels,xmode:cfg.xmode,split:cfg.split,tsplit:cfg.tsplit,offK:cfg.offK,vmax:cfg.vmax,sag:cfg.sag,zeta:cfg.zeta,bump:cfg.bump,droop:cfg.droop,roll:cfg.roll,rollK:cfg.rollK,sagF:cfg.sagF,sagR:cfg.sagR,arbBias:cfg.arbBias,susK:cfg.susK,crushOff:cfg.crushOff,landV:cfg.landV,isr:cfg.isr,tm:cfg.tm,twinD:cfg.tm&&cfg.twin?cfg.twin:0,mW:cfg.mW,cmF:cfg.cmF,rbF:cfg.rbF,vk:cfg.vk,dgr:cfg.dgr,bsA:cfg.bsA,bsB:cfg.bsB,hubK:cfg.hubK});makeHealth(s);return s});
   const fw=!!TRK.hill||!!(typeof SOFT!=='undefined'&&SOFT.A&&SOFT.A.flat);sim.world=fw?FLATW:WORLD;const k=(TRK.M-5)%TRK.M,sx=fw?0:TRK.x[k],sz=fw?0:TRK.z[k],sy=fw?0:TRK.yaw[k];spawn(sim,sx,sz,sy);for(let f=0;f<45;f++)simStep(sim,1/60,{});sim.V.fill(0);   // (on the mountain the build test runs on a flat stub – the sanity check expects the ground near y = 0)
   const bad=sanity(sim,cf.L);if(bad){const e=new Error('kontrola fyziky: '+bad);e.sanity=1;throw e}
   const bs=[];for(let q=0;q<3;q++){const t0=performance.now();for(let f=0;f<10;f++)simStep(sim,1/60,{});bs.push((performance.now()-t0)/10)}bs.sort((x,y)=>x-y);const bench=bs[1];sim.V.fill(0);spawn(sim,sx,sz,sy);for(let f=0;f<45;f++)simStep(sim,1/60,{});sim.V.fill(0);
@@ -9925,7 +9962,7 @@ function carToWorld(r,px,py,pz,o){const R=r.vR,c0=r.sk.c0,c=r.vc,x=px-c0[0],y=py
 function snapPose(r){const sk=r.sk,S=r.sim,P=S.P,w=new Float32Array(12);S.wheels.forEach((q,k)=>{w[k*3]=P[q.i*3];w[k*3+1]=P[q.i*3+1];w[k*3+2]=P[q.i*3+2]});
   const R=sk.R,c=sk.c,c0=sk.c0,h=new Float32Array(12);S.wheels.forEach((q,k)=>{const dx=P[q.i*3]-c[0],dy=P[q.i*3+1]-c[1],dz=P[q.i*3+2]-c[2];h[k*3]=R[0]*dx+R[3]*dy+R[6]*dz+c0[0];h[k*3+1]=R[1]*dx+R[4]*dy+R[7]*dz+c0[1];h[k*3+2]=R[2]*dx+R[5]*dy+R[8]*dz+c0[2]});
   S.wheels.forEach((q,k)=>{if(q.gone){h[k*3]=S.P0[q.i*3];h[k*3+1]=S.ghY?S.ghY[k]:S.P0[q.i*3+1]-.12;h[k*3+2]=S.P0[q.i*3+2]}});   // a torn-off wheel: the arm / spring parts hang at the rest hub position
-  return{go:S.wheels.map(q=>q.gone?1:0),gR:S.wheels.map(q=>q.gone&&q.gR?q.gR.slice():null),q:sk.q.slice(),c:[sk.c[0],sk.c[1],sk.c[2]],w,h,steer:S.ctrl.steer,spin:S.wheels.map(q=>q.spin),d:S.wheels.map(q=>1-q.tp),toe:S.wheels.map(q=>q.toe||0),cam:S.wheels.map(q=>q.cam||0)}}
+  return{go:S.wheels.map(q=>q.gone?1:0),gR:S.wheels.map(q=>q.gone&&q.gR?q.gR.slice():null),q:sk.q.slice(),c:[sk.c[0],sk.c[1],sk.c[2]],w,h,steer:S.ctrl.steer,spin:S.wheels.map(q=>q.spin),d:S.wheels.map(q=>1-q.tp),toe:S.wheels.map(q=>q.toe||0),cam:S.wheels.map(q=>q.cam||0),ty:S.tm&&S.tm.tw?S.wheels.map(q=>q.twY?[q.twY[0],q.twY[1]]:null):null}}
 const _m4=new THREE.Matrix4(),_a=new THREE.Matrix4(),_b=new THREE.Matrix4(),_c4=new THREE.Matrix4();
 // kopie kola 6x6 přebírá všechno, co se na kolo přidá (pneumatika z dílny, disk z obchodu, kotouč)
 function twinSync(me,tw){let sig='';for(const c of me.children)if(c!==tw)sig+=c.uuid+(c.visible?'1':'0');if(tw.userData.sig===sig)return;tw.userData.sig=sig;for(const c of tw.children.slice())tw.remove(c);for(const c of me.children)if(c!==tw)tw.add(c.clone())}
@@ -9937,7 +9974,7 @@ function applyPose(r,al){const a=r.p0,b=r.p1;if(!a||!b)return;al=Math.max(0,Math
   r.sim.wheels.forEach((w,k)=>{const me=r.wm[k],gn=b.go&&b.go[k]&&b.gR&&b.gR[k];if(gn){const g=b.gR[k];_m4.set(g[0],g[3],g[6],0,g[1],g[4],g[7],0,g[2],g[5],g[8],0,0,0,0,1)}else{_a.makeRotationY((w.front?b.steer:0)+(b.toe?b.toe[k]:0));_m4.multiplyMatrices(_b,_a);if(b.cam&&b.cam[k]){_a.makeRotationX(b.cam[k]);_m4.multiply(_a)}}{const dd=b.d?b.d[k]:0;if(dd>.01){_a.makeScale(1+.14*dd,1-.2*dd,1);_m4.multiply(_a)}}let wx=a.w[k*3]+(b.w[k*3]-a.w[k*3])*al,wy=a.w[k*3+1]+(b.w[k*3+1]-a.w[k*3+1])*al,wz=a.w[k*3+2]+(b.w[k*3+2]-a.w[k*3+2])*al,cl=me.userData.cal;
     if(cl){if(gn){_c4.makeScale(.0001,.0001,.0001)}else{_c4.copy(_m4);const d=me.userData.tw?me.userData.twd:0;_c4.setPosition(wx+R[0]*d,wy+R[3]*d,wz+R[6]*d)}cl.matrix.copy(_c4);cl.matrixWorldNeedsUpdate=true}   // the caliper follows steering, camber and suspension but not the spin (a torn-off wheel leaves it behind: hidden)
     if(!gn){_a.makeRotationZ(-b.spin[k]);_m4.multiply(_a)}
-    const tw=me.userData.tw;if(tw){const d=me.userData.twd,dd=b.d?b.d[k]:0,a2=-2*d/(dd>.01?1+.14*dd:1),sp=gn?0:b.spin[k];twinSync(me,tw);tw.visible=!gn;tw.matrix.makeTranslation(a2*Math.cos(sp),a2*Math.sin(sp),0);tw.matrixWorldNeedsUpdate=true;if(!gn){wx+=R[0]*d;wy+=R[3]*d;wz+=R[6]*d}}   // 6x6: kolo na skutečné prostřední nápravě, kopie o rozteč dozadu (točí se s ním, nesmí obíhat kolem středu)
+    const tw=me.userData.tw;if(tw){const d=me.userData.twd,dd=b.d?b.d[k]:0,a2=-2*d/(dd>.01?1+.14*dd:1),sp=gn?0:b.spin[k],ty=!gn&&b.ty&&b.ty[k],ya=ty?(d>0?ty[0]:ty[1]):0,yb=ty?(d>0?ty[1]:ty[0]):0,dy=yb-ya;twinSync(me,tw);tw.visible=!gn;tw.matrix.makeTranslation(a2*Math.cos(sp)-dy*Math.sin(sp),a2*Math.sin(sp)+dy*Math.cos(sp),0);tw.matrixWorldNeedsUpdate=true;if(!gn){wx+=R[0]*d+R[1]*ya;wy+=R[3]*d+R[4]*ya;wz+=R[6]*d+R[7]*ya}}   // tandem: každá náprava na své výšce (S.tm, w.twY)   // 6x6: kolo na skutečné prostřední nápravě, kopie o rozteč dozadu (točí se s ním, nesmí obíhat kolem středu)
     _m4.setPosition(wx,wy,wz);me.matrix.copy(_m4);me.matrixWorldNeedsUpdate=true;if(r.knk){const kn=r.knk[k],v=!!(b.go&&b.go[k]);if(kn.visible!==v)kn.visible=v;if(v&&w.front)kn.rotation.y=b.steer*.9}});
   if(r.int&&r.int.parts)r.int.parts.sw.rotation.z=b.steer*5;
   if(r.mech)mechPose(r,al)}
@@ -13593,7 +13630,7 @@ const BUILTIN=[
  {name:'Kestrel K1',cat:'ss',note:'3D model (hypercar s GT křídlem), kit GTR závodní: slicky, velký přítlak, odlehčený (1250 kg), 735 kW, zadní pohon s LSD – postavený na nejlepší čas na okruhu; kit Silniční: 673 kW, ~350 km/h',model:MODEL_URL.p1,kits:[{id:'gtr',name:'GTR závodní',note:'slicky, přítlak, 1250 kg, 735 kW, LSD, tuhé podvozek',cfg:{tire:'slick',mu:1.5,mass:1250,power:735,dforce:1.1,cdA:.7,sag:.035,zeta:.6,roll:1.4,bump:.08,diff:'lsd',bias:2.2,vmax:100}},{id:'std',name:'Silniční',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.p1,{cam:[.5,.7]})},
  {name:'Toro V12 Furia',cat:'ss',note:'3D model (ostré kupé s velkým křídlem), atmosférický V12 6,5 l 566 kW, AWD se zadním důrazem, ~350 km/h. Neurvalá jednospojková převodovka: při řazení nahoru kopne, štěkne a vyšlehne ohnivá koule; na plný plyn ve vysokých otáčkách šlehá z koncovek souvislý plamen',model:MODEL_URL.torov12,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.torov12,{cam:[.5,.7]})},
  {name:'Crewe GT W12',cat:'ss',note:'3D model (britské luxusní GT kupé), W12 6,0 l biturbo 467 kW, trvalé AWD se zadním důrazem, 2,24 t, ~333 km/h, extrémně měkké vzduchové pérování – jede jako gauč, hladký hluboký zvuk dvanáctiválce; kit Speed: tuhý sportovní podvozek',model:MODEL_URL.crewegt,kits:[{id:'std',name:'Sériový',note:'',cfg:{}},{id:'speed',name:'Speed',note:'485 kW, tuhý sportovní podvozek, ostřejší diferenciál, ~335 km/h',cfg:{power:485,sag:.07,zeta:.52,roll:2.2,bump:.14,droop:.14,bias:2.2,vmax:93,mu:1.33,modes:{def:'sport',comfort:{spring:.55,damp:.6,arb:.55,rh:1},normal:{spring:.75,damp:.8,arb:.75,rh:.5},sport:{}}}}],cfg:Object.assign({},MODEL_PRESETS.crewegt,{cam:[.5,.72]})},
- {name:'Vlk Grizzly 4x4',cat:'suv',note:'3D model (sedmimístné rodinné SUV), 2,0 l turbo 140 kW, 4x4, DSG, 1,73 t, ~210 km/h; kit RS: 180 kW, nižší a tužší',model:MODEL_URL.grizzly,kits:[{id:'std',name:'2.0 Turbo 4x4',note:'',cfg:{}},{id:'rs',name:'RS',note:'180 kW, nižší o 15 mm, tužší pružiny, ~230 km/h',cfg:{power:180,mass:1750,sag:.08,zeta:.52,roll:3.4,mu:1.12,vmax:64,diff:'lsd',bias:1.5}}],cfg:Object.assign({},MODEL_PRESETS.grizzly,{cam:[.56,.74]})},
+ {name:'Vlk Grizzly 4x4',cat:'suv',note:'3D model (sedmimístné rodinné SUV), 2,0 l turbo 140 kW, 4x4, DSG, 1,73 t, ~210 km/h; kit RS: 180 kW, nižší a tužší',model:MODEL_URL.grizzly,kits:[{id:'std',name:'2.0 Turbo 4x4',note:'',cfg:{}},{id:'rs',name:'RS',note:'180 kW, nižší o 15 mm, tužší pružiny, ~230 km/h',cfg:{power:180,mass:1750,sag:.1,zeta:.45,cmF:.6,rbF:1.35,vk:.4,dgr:.3,bump:.1,droop:.12,roll:3.8,mu:1.12,vmax:64,diff:'lsd',bias:1.5}}],cfg:Object.assign({},MODEL_PRESETS.grizzly,{cam:[.56,.74]})},
  {name:'Lev 508 Kombi',cat:'suv',note:'3D model (rodinné kombi), 1,6 l turbo 165 kW, pohon předních kol, automat, 1,62 t, ~240 km/h; kit PSE: hybrid 265 kW, 4x4, tužší a nižší',model:MODEL_URL.lev508,kits:[{id:'std',name:'1.6 Turbo',note:'',cfg:{}},{id:'pse',name:'PSE',note:'hybrid 265 kW, pohon všech kol, nižší a tužší, ~250 km/h',cfg:{power:265,mass:1850,drive:'AWD',sag:.075,zeta:.5,roll:3,mu:1.18,vmax:69,fs:.57}}],cfg:Object.assign({},MODEL_PRESETS.lev508,{cam:[.56,.74]})},
  {name:'Stern C63 S Hybrid',cat:'ss',note:'3D model (sportovní sedan se čtyřmi koncovkami výfuku), 2,0 l turbo + elektromotor 500 kW, trvalé AWD, 2,11 t, ~280 km/h',model:MODEL_URL.sternc63,kits:[{id:'std',name:'S E Performance',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.sternc63,{cam:[.56,.74]})},
  {name:'Brutus 6x6',cat:'suv',note:'3D model (šestikolový pick-up s ochranným rámem a rezervou na zádi), V8 4,0 l biturbo 515 kW, pohon 6x6 s redukcí a uzávěrkami, 3,85 t, ~160 km/h, terénní gumy',model:MODEL_URL.brutus6x6,kits:[{id:'std',name:'700 6x6',note:'6x6, redukce, uzávěrky, terénní gumy',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.brutus6x6,{cam:[.48,.68]})},

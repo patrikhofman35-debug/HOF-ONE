@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.54.0';
+window.HOF_VERSION = '1.55.0';
 window.HOF_CHANGES = [
+  { v: '1.55.0', at: '2026-12-30T22:30:00+01:00', items: [
+    ['auta', 'Vlk Grizzly 4x4 a Brutus 6x6 mají nový podvozek. Pneumatika už není tuhý bod: je pružná a na obrubník, kládu nebo kámen najede plynule celým obvodem. Auto po nárazu do obrubníku nevyletí, neroztočí se a nepřevrátí. Na rozbité polňačce drží kola na zemi a karoserie se jen houpe.'],
+    ['auta', 'Vlk Grizzly 4x4 má komfortní pružení SUV: měkčí pružiny, pryžové dorazy s plynulým náběhem a tlumiče, které jsou při rychlých rázech měkké a ve zpětném chodu tužší. Jízdní režimy a kit RS zůstávají, RS je tužší.'],
+    ['auta', 'Brutus 6x6 má dlouhý zdvih, nízkotlaké terénní pneumatiky a těžké nápravy. Zadní tandem sleduje terén každou nápravou zvlášť: přes hrbol se zvedne jen jedno kolo, karoserie jen o polovinu, a je to vidět i na kolech.'],
+    ['auta', 'Když kolo těchto aut narazí do sloupku nebo zdi, nejdřív se promáčkne bok pneumatiky a teprve potom dosedne ráfek. Auto se tolik nestočí a kola tak snadno neupadnou.']
+  ] },
   { v: '1.54.0', at: '2026-12-30T19:30:00+01:00', items: [
     ['opravy', 'Hra se na iPhonu už nezasekne v nekonečném načítání. Když telefonu při stavbě mapy dojde paměť a Safari stránku sám obnoví, hra to pozná: zůstaneš v menu a hra tě sama nevrátí do multiplayer lobby. Uvidíš vysvětlení a další pokus poběží v úsporném režimu.'],
     ['opravy', 'Broumov na iPhonu potřebuje mnohem méně paměti. Textury se do grafiky nahrávají zmenšené a jejich kopie v paměti stránky se po nahrání uvolní. Letadla C-17 sdílejí textury a náhledy aut z menu se při startu mapy uvolní. V úsporném režimu se uvolní i kopie geometrie mapy.'],
