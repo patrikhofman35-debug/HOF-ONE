@@ -1,7 +1,12 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.53.1';
+window.HOF_VERSION = '1.54.0';
 window.HOF_CHANGES = [
+  { v: '1.54.0', at: '2026-12-30T19:30:00+01:00', items: [
+    ['opravy', 'Hra se na iPhonu už nezasekne v nekonečném načítání. Když telefonu při stavbě mapy dojde paměť a Safari stránku sám obnoví, hra to pozná: zůstaneš v menu a hra tě sama nevrátí do multiplayer lobby. Uvidíš vysvětlení a další pokus poběží v úsporném režimu.'],
+    ['opravy', 'Broumov na iPhonu potřebuje mnohem méně paměti. Textury se do grafiky nahrávají zmenšené a jejich kopie v paměti stránky se po nahrání uvolní. Letadla C-17 sdílejí textury a náhledy aut z menu se při startu mapy uvolní. V úsporném režimu se uvolní i kopie geometrie mapy.'],
+    ['opravy', 'Když hra dostane pokyn k přesunu na mapu lobby víckrát za sebou, mapa se už nenačítá a nestaví dvakrát.']
+  ] },
   { v: '1.53.1', at: '2026-12-30T18:50:00+01:00', items: [
     ['opravy', 'Když se načítání hry zasekne (déle než 45 s), objeví se tlačítka Obnovit a Spustit načisto. Druhé tlačítko zapomene naposledy vybrané auto a mapu. Chyby a zaseknuté načítání se bez osobních údajů zapisují do logu serveru, aby šlo najít, proč se hra na některých telefonech (iPhone) nenačte.']
   ] },
