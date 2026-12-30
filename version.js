@@ -9,6 +9,8 @@ window.HOF_CHANGES = [
     ['nove', 'Do C-17 vystaveného na letišti v Broumově se dá zajet autem: po rampě nahoru do nákladového prostoru. Letadlo stojí na zemi s otevřenou rampou, boky, příď i zábradlí rampy mají kolize.'],
     ['nove', 'Editor disků: nové posuvníky Velikost disku v pneu, Pneu blíž k disku a Šířka disku v pneu. Pomohou, když je mezi pneumatikou a diskem mezera. Nastavení se uloží s diskem a platí i ve hře.'],
     ['nove', 'Přepínání do vrtulníku v Broumově (admin): kulaté tlačítko 🚁 vpravo nebo klávesa F, když u žádného vrtulníku nestojíš, otevře seznam vrtulníků na zemi se vzdáleností. Po kliknutí sedíš rovnou v kokpitu, auto musí stát. Po přistání a vystoupení se auto přesune k vrtulníku.'],
+    ['nove', 'Vlastní závodní trasy v Broumově. V editoru mapy (/mapa) je nový nástroj 🏁 Závody: klikáním na mapu položíš start, kontrolní brány a cíl, nebo trasu uzavřeš do okruhu na kola. Nastavíš název, počet kol a šířku bran a tlačítkem Vyzkoušet trasu se rovnou projedeš. Po zveřejnění mapy hráči trasy najdou v panelu 🏁 Závody, v Race Hubu i u startu ve městě. Rekordy se ukládají pro každé auto a jezdit se dá i s ostatními v lobby.'],
+    ['nove', 'Během závodů ve městě svítí na místě dalšího kontrolního bodu tyrkysová brána, cíl je zlatý. HUD ukazuje vzdálenost k bráně.'],
   ]},
   { v: '1.47.0', at: '2026-12-30T12:00:00+01:00', items: [
     ['nove', 'Pohled z kokpitu sedí v očích řidiče na jeho straně auta, ne uprostřed střechy. Při zatáčení se hlava rozhlíží do zatáčky a při brzdění, zrychlení a v zatáčkách se trochu pohupuje.'],

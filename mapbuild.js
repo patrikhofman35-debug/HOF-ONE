@@ -330,8 +330,16 @@
   MB.watRivers = function (D, E) {
     if (E && E.wat) return E.wat.filter(w => w.t !== 'l').map(w => { const dn = MB.watDense(w); if (!dn.lv) { const hs = MB.terrain(D), T = MB.WAT[w.t] || MB.WAT.r; dn.lv = dn.P.map(p => hs(p[0], p[1]) + (w.d || T.d) - .2) } return Object.assign(dn, { t: w.t, n: w.n }) }).filter(r => r.P.length > 1);
     const L = D.rivers || (D.river ? [D.river] : []); return L.map(r => { const P = []; for (let i = 0; i < r.p.length; i += 2)P.push([r.p[i], r.p[i + 1]]); return { t: r.t || 'r', P, hw: r.hw, lv: r.lv } }) };
+  // závodní trasy z editoru (nástroj 🏁): { id, n název, t 's' sprint | 'o' okruh, l kola, w poloměr brány, P [[x, z], …] }
+  // sprint: P[0] start, poslední bod cíl; okruh: P[0] start i cíl, trasa se vrací na start
+  MB.racesOut = function (A) {
+    const cl = (v, a, b, d) => { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : d };
+    return (A || []).map(r => { if (!r || !Array.isArray(r.P)) return null; const P = r.P.filter(p => p && isFinite(p[0]) && isFinite(p[1])).map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
+      const t = r.t === 'o' ? 'o' : 's'; if (P.length < (t === 'o' ? 3 : 2)) return null;
+      return { id: String(r.id || Math.random().toString(36).slice(2, 8)).replace(/[^a-z0-9]/gi, '').slice(0, 12) || 'r', n: String(r.n || 'Trasa').slice(0, 40), t, l: Math.round(cl(r.l, 1, 20, 2)), w: Math.round(cl(r.w, 6, 30, 14) * 10) / 10, P } }).filter(Boolean) };
+  MB.raceLen = function (r) { const P = r.P || []; let L = 0; for (let i = 1; i < P.length; i++)L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (r.t === 'o' && P.length > 2) L += Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]); return L };
   MB.toEdit = function (D) {
-    const E = { roads: [], houses: D.b, objs: [], mbr: (D.mbr || []).map(MB.mbrN), farm: [], park: (D.park || []).map(p => p.slice(0, 7)), fen: D.fen ? D.fen.map(f => [f[0], f[1], f[2].slice()]) : MB.defFen(D), ford: (D.ford || []).map(f => f.slice(0, 6)), pnt: MB.pntDecode(D), bld: (D.bld || []).map(b => b.slice(0, 6).concat([Object.assign({}, b[6] || {})])) };
+    const E = { roads: [], houses: D.b, objs: [], mbr: (D.mbr || []).map(MB.mbrN), farm: [], park: (D.park || []).map(p => p.slice(0, 7)), fen: D.fen ? D.fen.map(f => [f[0], f[1], f[2].slice()]) : MB.defFen(D), ford: (D.ford || []).map(f => f.slice(0, 6)), pnt: MB.pntDecode(D), bld: (D.bld || []).map(b => b.slice(0, 6).concat([Object.assign({}, b[6] || {})])), races: (D.races || []).map(r => JSON.parse(JSON.stringify(r))) };
     for (const f of D.farm || []) { const P = []; for (let i = 0; i < f[1].length; i += 3)P.push([f[1][i], f[1][i + 1]]); if (P.length < 2) continue;
       const fo = f[3] && typeof f[3] === 'object' ? { o: Object.assign({}, f[3]) } : {};   // nastavení cesty z editoru (šířka, tráva, koleje, hrboly, louže, bláto)
       if (f[2] && f[2].length >= 4) { const S = []; for (let i = 0; i < f[2].length; i += 2)S.push([f[2][i], f[2][i + 1]]); E.farm.push(Object.assign({ t: f[0], S }, fo)) } else E.farm.push(Object.assign({ t: f[0], S: MB.dp(P, .3), P0: P }, fo)) }
@@ -543,6 +551,7 @@
     D.obj = E.objs.map(o => [o[0], Math.round(o[1] * 10) / 10, Math.round(o[2] * 10) / 10, Math.round((o[3] || 0) * 100) / 100, Math.round((o[4] || 1) * 100) / 100]); D.t = [];
     D.park = c.PK.filter(Boolean).map(p => p.map((v, i) => i === 2 ? Math.round(v * 1e4) / 1e4 : i < 7 ? (typeof v === 'number' ? Math.round(v * 10) / 10 : v) : v));
     D.bld = c.SB.filter(Boolean).map(b => b.map((v, i) => i === 2 ? Math.round(v * 1e4) / 1e4 : i < 5 || i === 7 ? Math.round(v * 100) / 100 : v));
+    if (E.races) D.races = MB.racesOut(E.races);
     D.fen = (E.fen || []).filter(f => f[2] && f[2].length >= 4).map(f => [f[0] | 0, Math.round((f[1] || MB.FEN[f[0] | 0].h) * 100) / 100, f[2].map(v => Math.round(v * 10) / 10)]);
     D.ford = (E.ford || []).map(f => f.map((v, i) => i === 2 ? Math.round(v * 1e4) / 1e4 : Math.round(v * 100) / 100));
     D.pnt = MB.pntEncode(E.pnt);
