@@ -332,14 +332,120 @@
     const L = D.rivers || (D.river ? [D.river] : []); return L.map(r => { const P = []; for (let i = 0; i < r.p.length; i += 2)P.push([r.p[i], r.p[i + 1]]); return { t: r.t || 'r', P, hw: r.hw, lv: r.lv } }) };
   // závodní trasy z editoru (nástroj 🏁): { id, n název, t 's' sprint | 'o' okruh, l kola, w poloměr brány, P [[x, z], …] }
   // sprint: P[0] start, poslední bod cíl; okruh: P[0] start i cíl, trasa se vrací na start
-  MB.racesOut = function (A) {
-    const cl = (v, a, b, d) => { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : d };
-    return (A || []).map(r => { if (!r || !Array.isArray(r.P)) return null; const P = r.P.filter(p => p && isFinite(p[0]) && isFinite(p[1])).map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
-      const t = r.t === 'o' ? 'o' : 's'; if (P.length < (t === 'o' ? 3 : 2)) return null;
+  // ---- síť silnic pro závodní trasy (editor mapy /mapa): křižovatky, napojené konce, nejkratší cesta po silnicích (A*) ----
+  // lines = [{P:[[x,z],…] hustá osa po ~2 m, hw: polovina šířky}] → graf {N:[{x,z,adj:[[hrana,soused,délka]]}], Ed:[{a,b,P,cum,len}], eg: mřížka úseků}
+  const RGC = 25, RGO = 1e5, rgk = (i, j) => (i + 4000) * 8192 + (j + 4000);
+  const rgAt = (E, s) => { const c = E.cum, P = E.P; s = Math.max(0, Math.min(E.len, s)); let lo = 0, hi = c.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (c[m] <= s) lo = m; else hi = m } const f = (s - c[lo]) / ((c[hi] - c[lo]) || 1e-9); return [P[lo][0] + (P[hi][0] - P[lo][0]) * f, P[lo][1] + (P[hi][1] - P[lo][1]) * f] };
+  MB.rgBuild = function (lines, blk, open) {
+    const gAdd = (m, x0, z0, x1, z1, v) => { for (let i = Math.floor(x0 / RGC); i <= Math.floor(x1 / RGC); i++) for (let j = Math.floor(z0 / RGC); j <= Math.floor(z1 / RGC); j++) { const k = rgk(i, j); let a = m.get(k); if (!a) m.set(k, a = []); a.push(v) } };
+    const L = lines.filter(l => l && l.P && l.P.length >= 2), sg = new Map();
+    L.forEach((l, li) => { const P = l.P; for (let s = 0; s < P.length - 1; s++) { const a = P[s], b = P[s + 1]; gAdd(sg, Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1]), li * RGO + s) } });
+    const PT = [], pt = p => (PT.push([p[0], p[1]]), PT.length - 1);
+    const SP = L.map(l => [{ u: 0, k: pt(l.P[0]) }, { u: l.P.length - 1, k: pt(l.P[l.P.length - 1]) }]), CON = [];
+    // 1) křížení dvou čar (bod se zapíše jen v buňce, kde leží, ať není dvakrát)
+    for (const [ck, arr] of sg) { const ci = Math.floor(ck / 8192) - 4000, cj = ck % 8192 - 4000;
+      for (let i = 0; i < arr.length; i++) for (let j = i + 1; j < arr.length; j++) { const la = Math.floor(arr[i] / RGO), lb = Math.floor(arr[j] / RGO); if (la === lb) continue;
+        const sa = arr[i] - la * RGO, sb = arr[j] - lb * RGO, p = L[la].P[sa], p2 = L[la].P[sa + 1], q = L[lb].P[sb], q2 = L[lb].P[sb + 1];
+        const rx = p2[0] - p[0], rz = p2[1] - p[1], sx = q2[0] - q[0], sz = q2[1] - q[1], den = rx * sz - rz * sx; if (Math.abs(den) < 1e-9) continue;
+        const qx = q[0] - p[0], qz = q[1] - p[1], t = (qx * sz - qz * sx) / den, u = (qx * rz - qz * rx) / den; if (t < -1e-6 || t > 1 + 1e-6 || u < -1e-6 || u > 1 + 1e-6) continue;
+        const X = [p[0] + rx * t, p[1] + rz * t]; if (Math.floor(X[0] / RGC) !== ci || Math.floor(X[1] / RGC) !== cj) continue;
+        const k = pt(X); SP[la].push({ u: sa + Math.max(0, Math.min(1, t)), k }); SP[lb].push({ u: sb + Math.max(0, Math.min(1, u)), k }) } }
+    // 2) konec čáry u jiné čáry (T-křižovatka, napojení u okraje silnice)
+    L.forEach((l, li) => { for (const e of [0, 1]) { const ei = e ? l.P.length - 1 : 0, E = l.P[ei]; let best = null;
+      for (let i = Math.floor((E[0] - 12) / RGC); i <= Math.floor((E[0] + 12) / RGC); i++) for (let j = Math.floor((E[1] - 12) / RGC); j <= Math.floor((E[1] + 12) / RGC); j++) { const arr = sg.get(rgk(i, j)); if (!arr) continue;
+        for (const v of arr) { const lb = Math.floor(v / RGO), sb = v - lb * RGO; if (lb === li && Math.abs(sb - ei) < 6) continue;
+          const a = L[lb].P[sb], b = L[lb].P[sb + 1], dx = b[0] - a[0], dz = b[1] - a[1], ll = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((E[0] - a[0]) * dx + (E[1] - a[1]) * dz) / ll)), px = a[0] + dx * t, pz = a[1] + dz * t, d = Math.hypot(E[0] - px, E[1] - pz);
+          if (d < Math.min(12, Math.max(4.5, (L[lb].hw || 3) + 6)) && (!best || d < best.d)) best = { d, lb, u: sb + t, x: px, z: pz } } }
+      if (best) { const k = pt([best.x, best.z]); SP[best.lb].push({ u: best.u, k }); CON.push([SP[li][e].k, k]) } } });
+    // 3) body blíž než 1,5 m = jeden uzel
+    const par = PT.map((_, i) => i), find = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i }, pg = new Map();
+    PT.forEach((p, i) => { const ci = Math.floor(p[0] / 2), cj = Math.floor(p[1] / 2); for (let a = ci - 1; a <= ci + 1; a++) for (let b = cj - 1; b <= cj + 1; b++) { const arr = pg.get(rgk(a, b)); if (arr) for (const k of arr) if (Math.hypot(PT[k][0] - p[0], PT[k][1] - p[1]) < 1.5) par[find(k)] = find(i) }
+      const kk = rgk(ci, cj); let arr = pg.get(kk); if (!arr) pg.set(kk, arr = []); arr.push(i) });
+    const N = [], nid = new Map(), node = k => { const r = find(k); let n = nid.get(r); if (n == null) { n = N.length; nid.set(r, n); N.push({ x: PT[r][0], z: PT[r][1], adj: [] }) } return n };
+    const Ed = [], eg = new Map();
+    const edge = (a, b, P) => { const cum = [0]; for (let i = 1; i < P.length; i++)cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const len = cum[cum.length - 1]; if (len < .05 || N[a].adj.some(q => q[1] === b && Math.abs(q[2] - len) < 1.5)) return;   // dvě čáry přes sebe = jedna hrana
+      const ei = Ed.length; Ed.push({ a, b, P, cum, len }); N[a].adj.push([ei, b, len]); N[b].adj.push([ei, a, len]);
+      for (let k = 0; k < P.length - 1; k++)gAdd(eg, Math.min(P[k][0], P[k + 1][0]), Math.min(P[k][1], P[k + 1][1]), Math.max(P[k][0], P[k + 1][0]), Math.max(P[k][1], P[k + 1][1]), ei * RGO + k) };
+    L.forEach((l, li) => { const P = l.P, S = SP[li].sort((p, q) => p.u - q.u);
+      for (let s = 0; s < S.length - 1; s++) { const A = S[s], B = S[s + 1]; if (B.u - A.u < 1e-6) continue; const na = node(A.k), nb = node(B.k);
+        const Q = [[N[na].x, N[na].z]]; for (let i = Math.floor(A.u) + 1; i < B.u - 1e-6; i++)Q.push([P[i][0], P[i][1]]); Q.push([N[nb].x, N[nb].z]);
+        if (na === nb) { if (Q.length < 3) continue; const m = Q.length >> 1, nm = N.length; N.push({ x: Q[m][0], z: Q[m][1], adj: [] }); edge(na, nm, Q.slice(0, m + 1)); edge(nm, nb, Q.slice(m)); continue }   // smyčka: uzel uprostřed
+        edge(na, nb, Q) } });
+    for (const [k1, k2] of CON) { const a = node(k1), b = node(k2); if (a !== b) edge(a, b, [[N[a].x, N[a].z], [N[b].x, N[b].z]]) }
+    const BK = (blk || []).filter(b => b && b.length >= 6).map(b => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < b.length; i += 2) { x0 = Math.min(x0, b[i]); x1 = Math.max(x1, b[i]); z0 = Math.min(z0, b[i + 1]); z1 = Math.max(z1, b[i + 1]) } return { b, x0, x1, z0, z1 } });
+    const segX = (ax, az, bx, bz, cx, cz, dx, dz) => { const d1 = (bx - ax) * (cz - az) - (bz - az) * (cx - ax), d2 = (bx - ax) * (dz - az) - (bz - az) * (dx - ax), d3 = (dx - cx) * (az - cz) - (dz - cz) * (ax - cx), d4 = (dx - cx) * (bz - cz) - (dz - cz) * (bx - cx); return d1 * d2 < 0 && d3 * d4 < 0 };
+    const viaHouse = (a, b) => BK.some(o => { if (Math.max(a.x, b.x) < o.x0 || Math.min(a.x, b.x) > o.x1 || Math.max(a.z, b.z) < o.z0 || Math.min(a.z, b.z) > o.z1) return false; const q = o.b, n = q.length;
+      for (let i = 0; i < n; i += 2) { const j = (i + 2) % n; if (segX(a.x, a.z, b.x, b.z, q[i], q[i + 1], q[j], q[j + 1])) return true } return false });
+    // 3b) malá náměstí (open = obrysy [x,z,x,z,…], do 70 m): slepé konce silnic u okraje se propojí napříč, když mezi nimi nestojí dům
+    //     (velké náměstí s parkem uprostřed se nepropojuje – kolem vede silnice)
+    for (const A of open || []) { if (!A || A.length < 6) continue; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < A.length; i += 2) { x0 = Math.min(x0, A[i]); x1 = Math.max(x1, A[i]); z0 = Math.min(z0, A[i + 1]); z1 = Math.max(z1, A[i + 1]) }
+      if (Math.hypot(x1 - x0, z1 - z0) > 70) continue;
+      const inP = (x, z) => { let c = false; for (let i = 0, j = A.length - 2; i < A.length; j = i, i += 2) { if ((A[i + 1] > z) !== (A[j + 1] > z) && x < (A[j] - A[i]) * (z - A[i + 1]) / (A[j + 1] - A[i + 1]) + A[i]) c = !c } return c };
+      const dP = (x, z) => { let m = 1e9; for (let i = 0, j = A.length - 2; i < A.length; j = i, i += 2) { const ax = A[j], az = A[j + 1], dx = A[i] - ax, dz = A[i + 1] - az, ll = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / ll)); m = Math.min(m, Math.hypot(x - ax - dx * t, z - az - dz * t)) } return m };
+      const M = []; N.forEach((n, i) => { if (n.x < x0 - 10 || n.x > x1 + 10 || n.z < z0 - 10 || n.z > z1 + 10 || new Set(n.adj.map(q => q[1])).size !== 1) return; if (inP(n.x, n.z) || dP(n.x, n.z) < 10) M.push(i) }); if (M.length > 12) continue;
+      for (let a = 0; a < M.length; a++) for (let b = a + 1; b < M.length; b++) { const i = M[a], j = M[b]; if (N[i].adj.some(q => q[1] === j) || viaHouse(N[i], N[j])) continue; edge(i, j, [[N[i].x, N[i].z], [N[j].x, N[j].z]]) } }
+    // 4) slepé konce u jiné silnice (mezera u křižovatky nebo náměstí, kus cesty kousek vedle): spojit s nejbližším uzlem do 22 m,
+    //    když se k němu po síti nedá dojet zhruba stejně krátce a spojnice nevede přes dům (blk = obrysy domů [x,z,x,z,…])
+    const ng = new Map(); N.forEach((n, i) => { const k = rgk(Math.floor(n.x / RGC), Math.floor(n.z / RGC)); let a = ng.get(k); if (!a) ng.set(k, a = []); a.push(i) });
+    const reach = (s, t, lim) => { const dist = new Map([[s, 0]]), Q = [[0, s]]; while (Q.length) { let bi = 0; for (let i = 1; i < Q.length; i++)if (Q[i][0] < Q[bi][0]) bi = i; const [c, n] = Q.splice(bi, 1)[0]; if (n === t) return true; if (c > dist.get(n)) continue;
+        for (const [, to, w] of N[n].adj) { const cc = c + w; if (cc <= lim && cc < (dist.has(to) ? dist.get(to) : Infinity)) { dist.set(to, cc); Q.push([cc, to]) } } } return false };
+    const EP = new Set(); SP.forEach(S => { EP.add(find(S[0].k)); EP.add(find(S[S.length - 1].k)) });   // uzly na koncích čar (ne křížení uprostřed)
+    const dead = []; for (const [r, n] of nid) if (EP.has(r) && N[n].adj.length <= 2) dead.push(n);
+    const outD = i => N[i].adj.map(([ei]) => { const E = Ed[ei], q = E.a === i ? rgAt(E, Math.min(6, E.len)) : rgAt(E, Math.max(0, E.len - 6)), dx = N[i].x - q[0], dz = N[i].z - q[1], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l] });
+    for (const i of dead) { const n = N[i], ci = Math.floor(n.x / RGC), cj = Math.floor(n.z / RGC), C = [], od = outD(i);
+      for (let a = ci - 2; a <= ci + 2; a++) for (let b = cj - 2; b <= cj + 2; b++) { const arr = ng.get(rgk(a, b)); if (arr) for (const m of arr) { const dx = N[m].x - n.x, dz = N[m].z - n.z, d = Math.hypot(dx, dz);
+        if (m === i || d >= 35) continue; if (d >= 22 && !od.some(o => (o[0] * dx + o[1] * dz) / d > .9)) continue;   // dál než 22 m jen ve směru silnice (pokračování za mezerou)
+        C.push([d, m, od.some(o => (o[0] * dx + o[1] * dz) / d > .9)]) } }
+      C.sort((p, q) => p[0] - q[0]); const deg1 = new Set(N[i].adj.map(a => a[1])).size === 1;
+      for (const [d, m, al] of C.slice(0, 6)) { if (!al && !deg1) continue; if (reach(i, m, 3 * d + 40) || viaHouse(n, N[m])) continue; edge(i, m, [[n.x, n.z], [N[m].x, N[m].z]]); break } }
+    return { N, Ed, eg };
+  };
+  // nejbližší místo na síti do R metrů: {e: hrana, k: úsek, x, z, d: vzdálenost, s: metry od začátku hrany}
+  MB.rgSnap = function (G, x, z, R) { let best = null;
+    for (let i = Math.floor((x - R) / RGC); i <= Math.floor((x + R) / RGC); i++) for (let j = Math.floor((z - R) / RGC); j <= Math.floor((z + R) / RGC); j++) { const arr = G.eg.get(rgk(i, j)); if (!arr) continue;
+      for (const v of arr) { const e = Math.floor(v / RGO), k = v - e * RGO, P = G.Ed[e].P, a = P[k], b = P[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], ll = dx * dx + dz * dz || 1e-9, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / ll)), px = a[0] + dx * t, pz = a[1] + dz * t, d = Math.hypot(x - px, z - pz);
+        if (d <= R && (!best || d < best.d)) best = { e, k, t, x: px, z: pz, d } } }
+    if (best) { const c = G.Ed[best.e].cum; best.s = c[best.k] + best.t * (c[best.k + 1] - c[best.k]) } return best };
+  const rgSlice = (E, s1, s2) => { if (s1 > s2) return rgSlice(E, s2, s1).reverse(); const o = [rgAt(E, s1)]; for (let i = 0; i < E.P.length; i++)if (E.cum[i] > s1 + 1e-6 && E.cum[i] < s2 - 1e-6) o.push(E.P[i].slice()); o.push(rgAt(E, s2)); return o };
+  // nejkratší cesta po síti z místa A do místa B (výsledky MB.rgSnap) → {P: [[x,z],…], L: délka} nebo null
+  MB.rgRoute = function (G, A, B) {
+    const EA = G.Ed[A.e], EB = G.Ed[B.e], h = n => Math.hypot(G.N[n].x - B.x, G.N[n].z - B.z), g = new Map(), from = new Map(), H = [];
+    const push = (f, n, c) => { H.push([f, n, c]); let i = H.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p } };
+    const pop = () => { const top = H[0], last = H.pop(); if (H.length) { H[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < H.length && H[l][0] < H[m][0]) m = l; if (r < H.length && H[r][0] < H[m][0]) m = r; if (m === i) break; [H[m], H[i]] = [H[i], H[m]]; i = m } } return top };
+    const seed = (n, c, s) => { if (c < (g.has(n) ? g.get(n) : Infinity)) { g.set(n, c); from.set(n, [-1, A.e, s]); push(c + h(n), n, c) } };
+    seed(EA.a, A.s, 0); seed(EA.b, EA.len - A.s, EA.len);
+    let best = Infinity, end = null; if (A.e === B.e) { best = Math.abs(A.s - B.s); end = 'd' }
+    while (H.length) { const [f, n, c] = pop(); if (f >= best) break; if (c > g.get(n)) continue;
+      if (n === EB.a && c + B.s < best) { best = c + B.s; end = [n, 0] } if (n === EB.b && c + EB.len - B.s < best) { best = c + EB.len - B.s; end = [n, EB.len] }
+      for (const [ei, to, w] of G.N[n].adj) { const cc = c + w; if (cc < (g.has(to) ? g.get(to) : Infinity)) { g.set(to, cc); from.set(to, [n, ei]); push(cc + h(to), to, cc) } } }
+    if (!end) return null; if (end === 'd') return { P: rgSlice(EA, A.s, B.s), L: best };
+    const seq = []; let n = end[0]; for (let guard = 0; guard < 1e6; guard++) { const fr = from.get(n); seq.push([n, fr]); if (fr[0] === -1) break; n = fr[0] }
+    seq.reverse(); const out = [], add = Q => { for (const p of Q) { const l = out[out.length - 1]; if (!l || Math.hypot(l[0] - p[0], l[1] - p[1]) > .05) out.push(p) } };
+    add(rgSlice(EA, A.s, seq[0][1][2]));
+    for (let i = 1; i < seq.length; i++) { const [nn, [pv, ei]] = seq[i], E = G.Ed[ei]; add(E.a === pv && E.b === nn ? E.P : E.P.slice().reverse()) }
+    add(rgSlice(EB, end[1], B.s)); return { P: out, L: best };
+  };
+  // jeden úsek trasy mezi body a, b: po síti (road), nebo rovně, když bod není u silnice nebo cesta nevede
+  MB.rgLeg = function (G, a, b, R) { R = R || 45; const st = { P: [[a[0], a[1]], [b[0], b[1]]], road: false }; if (!G) return st;
+    const A = MB.rgSnap(G, a[0], a[1], R), B = MB.rgSnap(G, b[0], b[1], R); if (!A || !B) return st;
+    const r = MB.rgRoute(G, A, B); if (!r || r.P.length < 2) return st; const P = r.P;
+    if (A.d > .5) P.unshift([a[0], a[1]]); else P[0] = [a[0], a[1]]; if (B.d > .5) P.push([b[0], b[1]]); else P[P.length - 1] = [b[0], b[1]];
+    return { P, road: true } };
+  MB.rgLen = P => { let s = 0; for (let i = 1; i < P.length; i++)s += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); return s };
+  // závodní trasy z editoru → herní JSON: P = [[x,z],…] (třetí prvek 1 = průjezdní bod bez brány), R = osa každého úseku po silnicích [x,z,x,z,…] (rte(r) = úseky z editoru)
+  MB.racesOut = function (A, rte) {
+    const cl = (v, a, b, d) => { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : d }, r1 = v => Math.round(v * 10) / 10;
+    return (A || []).map(r => { if (!r || !Array.isArray(r.P)) return null; const ok = r.P.every(p => p && isFinite(p[0]) && isFinite(p[1]));
+      const P = r.P.filter(p => p && isFinite(p[0]) && isFinite(p[1])).map(p => p[2] ? [r1(p[0]), r1(p[1]), 1] : [r1(p[0]), r1(p[1])]);
+      const t = r.t === 'o' ? 'o' : 's'; if (P.length < (t === 'o' ? 3 : 2)) return null; P[0] = P[0].slice(0, 2); if (t === 's') P[P.length - 1] = P[P.length - 1].slice(0, 2);
       const o = { id: String(r.id || Math.random().toString(36).slice(2, 8)).replace(/[^a-z0-9]/gi, '').slice(0, 12) || 'r', n: String(r.n || 'Trasa').slice(0, 40), t, l: Math.round(cl(r.l, 1, 20, 2)), w: Math.round(cl(r.w, 6, 30, 14) * 10) / 10, P };
-      if (Array.isArray(r.E) && isFinite(r.E[0]) && isFinite(r.E[1])) o.E = [Math.round(r.E[0] * 10) / 10, Math.round(r.E[1] * 10) / 10];   // místo vstupu do závodu (kruh, kde se zastaví a dá Start); bez něj = start
+      if (Array.isArray(r.E) && isFinite(r.E[0]) && isFinite(r.E[1])) o.E = [r1(r.E[0]), r1(r.E[1])];   // místo vstupu do závodu (kruh, kde se zastaví a dá Start); bez něj = start
+      if (r.fr) o.fr = 1;
+      else if (ok && typeof rte === 'function') { try { const L = rte(r), n = t === 'o' ? P.length : P.length - 1;
+        if (L && L.length === n) o.R = L.map(l => { const Q = l.road && l.P.length > 2 ? MB.dp(l.P, .3) : [l.P[0], l.P[l.P.length - 1]]; const f = []; for (const p of Q) f.push(r1(p[0]), r1(p[1])); return f }) } catch (e) { } }
       return o }).filter(Boolean) };
-  MB.raceLen = function (r) { const P = r.P || []; let L = 0; for (let i = 1; i < P.length; i++)L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (r.t === 'o' && P.length > 2) L += Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]); return L };
+  MB.raceLen = function (r) { if (Array.isArray(r.R) && r.R.length) { let L = 0; for (const f of r.R) for (let i = 2; i + 1 < f.length; i += 2)L += Math.hypot(f[i] - f[i - 2], f[i + 1] - f[i - 1]); return L }
+    const P = r.P || []; let L = 0; for (let i = 1; i < P.length; i++)L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (r.t === 'o' && P.length > 2) L += Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]); return L };
   MB.toEdit = function (D) {
     const E = { roads: [], houses: D.b, objs: [], mbr: (D.mbr || []).map(MB.mbrN), farm: [], park: (D.park || []).map(p => p.slice(0, 7)), fen: D.fen ? D.fen.map(f => [f[0], f[1], f[2].slice()]) : MB.defFen(D), ford: (D.ford || []).map(f => f.slice(0, 6)), pnt: MB.pntDecode(D), bld: (D.bld || []).map(b => b.slice(0, 6).concat([Object.assign({}, b[6] || {})])), races: (D.races || []).map(r => JSON.parse(JSON.stringify(r))) };
     for (const f of D.farm || []) { const P = []; for (let i = 0; i < f[1].length; i += 3)P.push([f[1][i], f[1][i + 1]]); if (P.length < 2) continue;
@@ -553,7 +659,7 @@
     D.obj = E.objs.map(o => [o[0], Math.round(o[1] * 10) / 10, Math.round(o[2] * 10) / 10, Math.round((o[3] || 0) * 100) / 100, Math.round((o[4] || 1) * 100) / 100]); D.t = [];
     D.park = c.PK.filter(Boolean).map(p => p.map((v, i) => i === 2 ? Math.round(v * 1e4) / 1e4 : i < 7 ? (typeof v === 'number' ? Math.round(v * 10) / 10 : v) : v));
     D.bld = c.SB.filter(Boolean).map(b => b.map((v, i) => i === 2 ? Math.round(v * 1e4) / 1e4 : i < 5 || i === 7 ? Math.round(v * 100) / 100 : v));
-    if (E.races) D.races = MB.racesOut(E.races);
+    if (E.races) D.races = MB.racesOut(E.races, E._rte);
     D.fen = (E.fen || []).filter(f => f[2] && f[2].length >= 4).map(f => [f[0] | 0, Math.round((f[1] || MB.FEN[f[0] | 0].h) * 100) / 100, f[2].map(v => Math.round(v * 10) / 10)]);
     D.ford = (E.ford || []).map(f => f.map((v, i) => i === 2 ? Math.round(v * 1e4) / 1e4 : Math.round(v * 100) / 100));
     D.pnt = MB.pntEncode(E.pnt);

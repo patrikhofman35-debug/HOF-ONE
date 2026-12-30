@@ -1,7 +1,13 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.49.0';
+window.HOF_VERSION = '1.50.0';
 window.HOF_CHANGES = [
+  { v: '1.50.0', at: '2026-12-30T14:45:00+01:00', items: [
+    ['trate', 'Trasy v editoru mapy vedou po silnicích: naklikáš start, brány a cíl, body se přichytí na silnici nebo polní cestu a čára mezi nimi sama najde nejkratší cestu po silnicích, jako navigace (i přes křižovatky a Malé náměstí). Shift nebo volba Vedení: Rovně = bez přichycení.'],
+    ['trate', 'Kroužek uprostřed úseku trasy přetáhneš na jinou silnici, kudy má trasa vést, a vznikne průjezdní bod bez brány. Vybraný bod jde přepnout mezi bránou a průjezdním bodem. Úsek, který k silnici nenavazuje, je čárkovaný. Trasa je v editoru růžová, ať nesplývá s hlavními silnicemi.'],
+    ['trate', 'Ve hře tě po trase vedou žluté šipky na silnici a trasa je růžově na minimapě, i s další bránou. Vzdálenost v panelu závodu se měří po trase.'],
+    ['trate', 'Zkratky neplatí: po trase jsou neviditelné body. Kdo jede mimo trasu a některý vynechá, uslyší tón, uvidí hlášku „Vynechal jsi kus trasy“ a musí se vrátit k oranžovému kruhu.']
+  ] },
   { v: '1.49.0', at: '2026-12-30T14:00:00+01:00', items: [
     ['opravy', 'Klávesa R (Na trať) už nevyhazuje auto do výšky. Utržené kolo, které odjelo jinam, se už nepočítá do polohy auta, auto se postaví podle sklonu silnice a žádná jeho část neskončí pod zemí.'],
     ['opravy', 'Auta po nárazu nevylétají do vzduchu. Při nárazu do zdi nebo zaparkovaného auta je zeď a kvádr už nevystřelí a kolo zaražené do podběhu auto nevyhodí nahoru. Při nárazu ve 108 km/h auto dřív vylétlo až 36 m, teď nejvýš asi 3 m (vyjede na překážku).'],

@@ -6621,12 +6621,21 @@ var MSR=(function(){
   // trasy z editoru mapy (/mapa, nástroj 🏁): D.races = [{id,n,t:'s'|'o',l,w,P:[[x,z],…]}]; sprint: P[0] start … poslední cíl, okruh: P[0] start i cíl
   const escR=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const kolP=n=>n===1?'kolo':n<5?'kola':'kol';
+  // trasa po silnicích: q.R[j] = osa úseku j [x,z,x,z,…] z editoru; po ní neviditelné body (h) – kdo je vynechá zkratkou, musí se vrátit; P[j][2] = průjezdní bod bez brány
   function userRaces(W){const A=W.D&&Array.isArray(W.D.races)?W.D.races:[],out=[];
     A.forEach((q,k)=>{try{const P=(q.P||[]).filter(p=>p&&isFinite(p[0])&&isFinite(p[1])),loop=q.t==='o';if(P.length<(loop?3:2))return;
-      const w=Math.max(6,Math.min(30,+q.w||14)),laps=loop?Math.max(1,Math.min(20,Math.round(+q.l||2))):1;let L=0;for(let i=1;i<P.length;i++)L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(loop)L+=Math.hypot(P[0][0]-P[P.length-1][0],P[0][1]-P[P.length-1][1]);
-      const cps=(loop?P.slice(1).concat([P[0]]):P.slice(1)).map(p=>({x:p[0],z:p[1],r:w}));
-      out.push({id:'u:'+(String(q.id||k).replace(/[^a-z0-9]/gi,'')||k),u:1,n:escR(String(q.n||'Trasa').slice(0,40)),d:(loop?'okruh · '+laps+' '+kolP(laps):'sprint z A do B')+' · '+(L>=1000?(L/1000).toFixed(1).replace('.',',')+' km':Math.round(L)+' m')+(loop&&laps>1?' na kolo':'')+' · '+cps.length+' bran',
-        start:{x:P[0][0],z:P[0][1],yaw:Math.atan2(-(P[1][1]-P[0][1]),P[1][0]-P[0][0])},laps,zone:Array.isArray(q.E)&&isFinite(q.E[0])&&isFinite(q.E[1])?{x:+q.E[0],z:+q.E[1],r:9}:{x:P[0][0],z:P[0][1],r:9},cps,len:L})}catch(e){console.warn('trasa',e)}});
+      const w=Math.max(6,Math.min(30,+q.w||14)),laps=loop?Math.max(1,Math.min(20,Math.round(+q.l||2))):1,nL=loop?P.length:P.length-1,RR=Array.isArray(q.R)&&q.R.length===nL?q.R:null;
+      const px=[],pz=[],ps=[],cps=[];let L=0;const add=(x,z)=>{if(px.length){const d=Math.hypot(x-px[px.length-1],z-pz[pz.length-1]);if(d<.05)return;L+=d}px.push(x);pz.push(z);ps.push(L)};
+      const at=s=>{let lo=0,hi=ps.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(ps[m]<=s)lo=m;else hi=m}const f=(s-ps[lo])/((ps[hi]-ps[lo])||1);return[px[lo]+(px[hi]-px[lo])*f,pz[lo]+(pz[hi]-pz[lo])*f]};
+      for(let j=0;j<nL;j++){const a=P[j],b=P[(j+1)%P.length],f0=RR&&RR[j],f=Array.isArray(f0)&&f0.length>=4&&!(f0.length&1)&&f0.every(v=>isFinite(v))?f0:[a[0],a[1],b[0],b[1]],s0=L;
+        add(a[0],a[1]);for(let i=0;i<f.length;i+=2)add(+f[i],+f[i+1]);add(b[0],b[1]);
+        const lg=L-s0,fin=j===nL-1,via=!!b[2]&&!fin;if(f.length>4)for(let s=30;s<lg-25;s+=55){const c=at(s0+s);cps.push({x:c[0],z:c[1],r:Math.max(10,w*.85),h:1,s:s0+s})}
+        cps.push({x:b[0],z:b[1],r:via?Math.max(10,w*.85):w,h:via?1:0,s:L})}
+      const ri=[],nx=[];let nr=0;for(const c of cps){ri.push(nr);if(!c.h)nr++}for(let i=cps.length-1,n=cps.length-1;i>=0;i--){if(!cps[i].h)n=i;nx[i]=n}
+      let sx=px[1],sz=pz[1];for(let i=1;i<px.length;i++)if(ps[i]>=8){sx=px[i];sz=pz[i];break}
+      out.push({id:'u:'+(String(q.id||k).replace(/[^a-z0-9]/gi,'')||k),u:1,n:escR(String(q.n||'Trasa').slice(0,40)),d:(loop?'okruh · '+laps+' '+kolP(laps):'sprint z A do B')+' · '+(L>=1000?(L/1000).toFixed(1).replace('.',',')+' km':Math.round(L)+' m')+(loop&&laps>1?' na kolo':'')+' · '+nr+' bran',
+        start:{x:P[0][0],z:P[0][1],yaw:Math.atan2(-(sz-P[0][1]),sx-P[0][0])},laps,loop,zone:Array.isArray(q.E)&&isFinite(q.E[0])&&isFinite(q.E[1])?{x:+q.E[0],z:+q.E[1],r:9}:{x:P[0][0],z:P[0][1],r:9},cps,ri,nx,nreal:nr,len:L,
+        path:{x:Float32Array.from(px),z:Float32Array.from(pz),s:Float32Array.from(ps),L}})}catch(e){console.warn('trasa',e)}});
     return out}
   function defs(){const W=WORLD;if(!W||!W.mesto)return null;if(DEFS&&DEFS.w===W)return DEFS;const T=W.track,M=T.M,D=W.drag,F=W.ford;
     const tp=i=>({x:T.x[i],z:T.z[i],r:16});
@@ -6679,7 +6688,7 @@ var MSR=(function(){
   function start(id,tele,opt){const D=defs();if(!D||!R||!R.sim)return;const r=D.list.find(q=>q.id===id);if(!r)return;opt=opt||{};
     if(!opt.remote&&net()){host(r);return}
     S.def=r;S.lane=opt.lane||0;S.net=!!opt.net;const st=r.drag?Object.assign({yaw:0},r.start.lanes[S.lane%r.start.lanes.length]):opt.net&&opt.n>1?slotSt(r,S.lane):r.start;
-    if(tele||r.drag)place(st);S.st='cd';S.cd=opt.cd||3.2;S.t=0;S.cp=0;S.lap=1;S.stuck=0;S.spl=[];S.res=null;S.go=0;$('msrRes').style.display='none';panel(false);S.last=Math.ceil(S.cd)}
+    if(tele||r.drag)place(st);S.st='cd';S.cd=opt.cd||3.2;S.t=0;S.cp=0;S.lap=1;S.stuck=0;S.spl=[];S.miss=false;S.ps=null;S.res=null;S.go=0;$('msrRes').style.display='none';panel(false);S.last=Math.ceil(S.cd)}
   function finish(ok,why){const r=S.def;S.st='done';const t=S.t,p=pos();if(typeof CAREER!=='undefined')CAREER.onMsr(r.id,ok,t);let html='<div style="color:#9aa6b2">'+r.n+'</div>';
     if(ok){const b0=getBest(r.id),nb=!b0||t<b0;if(nb)setBest(r.id,t);html+='<div class="t">'+fmtT(t)+'</div>'+(r.drag?'<div class="rw">rychlost v cíli '+Math.round(S.trap*3.6)+' km/h</div>':'')+
         '<div class="rw">'+(nb?'🏆 Nový osobní rekord'+(b0?' (o '+(b0-t).toFixed(2)+' s)':''):'rekord '+fmtT(b0))+'</div>';try{beep(880,.25,.2);setTimeout(()=>beep(1320,.35,.2),220)}catch(e){}}
@@ -6727,8 +6736,8 @@ var MSR=(function(){
   function gatherHud(){const h=$('msrHud'),r=S.def,hs=N.host===me();h.style.display='block';
     h.innerHTML='<div class="s">'+r.n+' · svolávání jezdců</div><div class="t">'+Math.max(0,Math.ceil(N.t))+' s</div><div class="ro">'+N.ro.map(u=>nick(u).replace(/</g,'&lt;')).join(' · ')+' ('+N.ro.length+'/'+cap(r)+')</div>'+
       '<div class="s">'+(hs?'ostatní v lobby vidí pozvánku – Start přenese všechny na start':'čekáš na start od '+nick(N.host).replace(/</g,'&lt;'))+'</div><div class="bts">'+(hs?'<button class="msrGo" data-h="go">Start teď</button>':'')+'<button class="msrGo" data-h="x" style="background:#2a333e;color:#fff">'+(hs?'Zrušit':'Odejít')+'</button></div>'}
-  function hud(){const h=$('msrHud');if(!h)return;if(S.st==='gather'){gatherHud();return}if(S.st!=='run'&&S.st!=='cd'){h.style.display='none';return}const r=S.def,n=r.cps?r.cps.length:1;
-    h.style.display='block';h.innerHTML='<div class="s">'+r.n+(r.laps>1?' · kolo '+S.lap+'/'+r.laps:'')+'</div><div class="t">'+fmtT(S.t)+'</div><div class="s">'+(r.drag?'402 m · '+Math.round(R.sim.ctrl.speed*3.6)+' km/h':r.ford?'neuvízni v brodu':(S.cp>=n-1&&S.lap>=(r.laps||1)?'🏁 cíl':'kontrolní bod '+Math.min(S.cp+1,n)+'/'+n)+' · '+Math.round(nextDist())+' m')+(S.spl.length?' · '+S.spl.map(fmtT).slice(-1)[0]:'')+'</div>'+(S.net&&N.ro.length>1?(()=>{const q=place2();return'<div class="ps">pozice '+q[0]+'/'+q[1]+'</div>'})():'')+'<div class="s" style="margin-top:2px;opacity:.75">Esc · zrušit</div>'}
+  function hud(){const h=$('msrHud');if(!h)return;if(S.st==='gather'){gatherHud();return}if(S.st!=='run'&&S.st!=='cd'){h.style.display='none';return}const r=S.def,n=r.nreal||(r.cps?r.cps.length:1);
+    h.style.display='block';h.innerHTML='<div class="s">'+r.n+(r.laps>1?' · kolo '+S.lap+'/'+r.laps:'')+'</div><div class="t">'+fmtT(S.t)+'</div><div class="s">'+(r.drag?'402 m · '+Math.round(R.sim.ctrl.speed*3.6)+' km/h':r.ford?'neuvízni v brodu':(nxt()>=r.cps.length-1&&S.lap>=(r.laps||1)?'🏁 cíl':'kontrolní bod '+Math.min((r.ri?r.ri[nxt()]:S.cp)+1,n)+'/'+n)+' · '+Math.round(nextDist())+' m')+(S.spl.length?' · '+S.spl.map(fmtT).slice(-1)[0]:'')+'</div>'+(S.miss?'<div class="s" style="color:#ff9a5a;font-weight:700">↩ Vynechal jsi kus trasy – vrať se k oranžovému kruhu</div>':'')+(S.net&&N.ro.length>1?(()=>{const q=place2();return'<div class="ps">pozice '+q[0]+'/'+q[1]+'</div>'})():'')+'<div class="s" style="margin-top:2px;opacity:.75">Esc · zrušit</div>'}
   function tick(dt){const on=typeof MAPID!=='undefined'&&MAPID==='mesto'&&R&&R.sim;mk();try{gateTick()}catch(e){}
     $('msrBtn').style.display=on&&S.st!=='run'&&S.st!=='cd'&&S.st!=='gather'?'block':'none';if(!on){if(S.st!=='idle')abort();$('msrZone').style.display='none';$('msrInv').style.display='none';N.inv=null;if(S.pan)panel(false);return}
     netTick(dt);if(S.st==='gather'){$('msrZone').style.display='none';hud();return}
@@ -6741,7 +6750,8 @@ var MSR=(function(){
       if(S.cd<=0){S.st='run';S.t=0;S.go=1;try{beep(1040,.35,.22)}catch(e){}setTimeout(()=>{const e=$('msrCd');if(e&&S.st!=='cd')e.style.display='none'},700)}hud();return}
     if(S.st==='run'){S.t+=dt;const r=S.def;
       if(r.drag){const L=R.L||4.5,Dg=WORLD.drag,fx=p[0]+C.fx*L/2,fz=p[2]+(C.fz||0)*L/2,dn=Dg.ux!=null?(fx-Dg.sx)*Dg.ux+(fz-Dg.sz)*Dg.uz>=Dg.len:fx>=Dg.x1,off=Dg.ux!=null?Math.abs(-(p[0]-Dg.sx)*Dg.uz+(p[2]-Dg.sz)*Dg.ux)>10:Math.abs(p[2]-Dg.z)>10;if(dn){S.trap=C.speed;finish(true)}else if(off||S.t>40)finish(false,'Mimo dráhu')}
-      else{const q=r.cps[S.cp];if(Math.hypot(p[0]-q.x,p[2]-q.z)<q.r){S.cp++;if(S.cp>=r.cps.length){if(S.lap<(r.laps||1)){S.lap++;S.cp=0;S.spl.push(S.t);try{beep(760,.2,.18)}catch(e){}}else{finish(true);hud();return}}}
+      else{const q=r.cps[S.cp];if(!(Math.hypot(p[0]-q.x,p[2]-q.z)<q.r)&&q.h&&r.nx&&!S.miss){for(let k=S.cp+1;k<=r.nx[S.cp];k++){const c=r.cps[k];if(Math.hypot(p[0]-c.x,p[2]-c.z)<c.r){S.miss=true;try{beep(300,.3,.2)}catch(e){}break}}}   // zkratka mimo trasu: další bod trasy dřív než tenhle
+        if(Math.hypot(p[0]-q.x,p[2]-q.z)<q.r){S.cp++;S.miss=false;if(S.cp>=r.cps.length){if(S.lap<(r.laps||1)){S.lap++;S.cp=0;S.spl.push(S.t);try{beep(760,.2,.18)}catch(e){}}else{finish(true);hud();return}}}
         if(r.ford){if(C.speed<1)S.stuck+=dt;else S.stuck=0;if(S.stuck>6){finish(false,'Uvízl v brodu');hud();return}}
         if(S.t>600)finish(false,'Čas vypršel')}
       hud()}}
@@ -6751,14 +6761,35 @@ var MSR=(function(){
     const tx=new THREE.CanvasTexture(c),G=new THREE.Group(),wall=new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,side:THREE.DoubleSide,color:0x27e0d0,fog:false}),ring=new THREE.MeshBasicMaterial({color:0x27e0d0,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide,fog:false});
     const cy=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,48,1,true),wall);cy.position.y=.5;cy.renderOrder=3;const rg=new THREE.Mesh(new THREE.RingGeometry(.94,1,64),ring);rg.rotation.x=-Math.PI/2;rg.position.y=.06;rg.renderOrder=3;
     G.add(cy,rg);G.visible=false;G.userData={wall,ring,cy,rg};try{sc.add(G)}catch(e){}GT=G;return G}
-  function gateTick(){const r=S.def,on=(S.st==='run'||S.st==='cd')&&r&&r.cps&&r.cps.length&&!r.drag;if(!on){if(GT)GT.visible=false;return}const G=gate(),q=r.cps[Math.min(S.cp,r.cps.length-1)],last=S.cp>=r.cps.length-1&&S.lap>=(r.laps||1);
-    let y=0;try{y=WORLD.ground(q.x,q.z)}catch(e){}if(!isFinite(y))y=0;G.position.set(q.x,y-.3,q.z);const R=Math.max(4,q.r*.62);G.scale.set(R,7+R*.25,R);const col=last?0xffc93a:0x27e0d0;G.userData.wall.color.setHex(col);G.userData.ring.color.setHex(col);G.userData.wall.opacity=.75+.25*Math.sin(performance.now()/260);G.visible=true}
-  function nextDist(){const r=S.def;if(!r||!r.cps||!r.cps.length)return 0;const p=pos(),q=r.cps[Math.min(S.cp,r.cps.length-1)];return Math.hypot(p[0]-q.x,p[2]-q.z)}
+  const nxt=()=>{const r=S.def,c=Math.min(S.cp,r.cps.length-1);return r.nx?r.nx[c]:c};   // index další skutečné brány (neviditelné body trasy se přeskočí)
+  function gateTick(){const r=S.def,on=(S.st==='run'||S.st==='cd')&&r&&r.cps&&r.cps.length&&!r.drag;if(!on){if(GT)GT.visible=false;if(AW)AW.visible=false;return}const G=gate(),k=nxt(),miss=S.miss&&r.cps[S.cp],q=miss?r.cps[S.cp]:r.cps[k],last=!miss&&k>=r.cps.length-1&&S.lap>=(r.laps||1);
+    let y=0;try{y=WORLD.ground(q.x,q.z)}catch(e){}if(!isFinite(y))y=0;G.position.set(q.x,y-.3,q.z);const R=Math.max(4,q.r*.62);G.scale.set(R,7+R*.25,R);const col=miss?0xff8a3a:last?0xffc93a:0x27e0d0;G.userData.wall.color.setHex(col);G.userData.ring.color.setHex(col);G.userData.wall.opacity=.75+.25*Math.sin(performance.now()/260);G.visible=true;
+    try{arwTick(r)}catch(e){if(AW)AW.visible=false}}
+  // šipky na silnici: 8 šipek po ose trasy před autem (trasy z editoru s osou po silnicích)
+  let AW=null;const ARN=8;
+  function arw(){if(AW)return AW;const sh=new THREE.Shape();sh.moveTo(.95,0);sh.lineTo(-.2,1.1);sh.lineTo(-.85,1.1);sh.lineTo(.3,0);sh.lineTo(-.85,-1.1);sh.lineTo(-.2,-1.1);sh.closePath();
+    const g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const m=new THREE.MeshBasicMaterial({color:0xffd23a,transparent:true,opacity:.82,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+    AW=new THREE.InstancedMesh(g,m,ARN);AW.frustumCulled=false;AW.renderOrder=2;AW.count=0;AW.visible=false;AW.userData.m4=new THREE.Matrix4();AW.userData.q=new THREE.Quaternion();AW.userData.v=new THREE.Vector3();AW.userData.sc=new THREE.Vector3(1.25,1,1.25);AW.userData.ax=new THREE.Vector3(0,1,0);try{sc.add(AW)}catch(e){}return AW}
+  function pAt(P,s){const S_=P.s;let lo=0,hi=S_.length-1;if(s<=0)hi=1;else if(s>=P.L)lo=hi-1;else while(hi-lo>1){const m=(lo+hi)>>1;if(S_[m]<=s)lo=m;else hi=m}const l=(S_[hi]-S_[lo])||1,f=Math.max(0,Math.min(1,(s-S_[lo])/l)),dx=P.x[hi]-P.x[lo],dz=P.z[hi]-P.z[lo],d=Math.hypot(dx,dz)||1;return[P.x[lo]+dx*f,P.z[lo]+dz*f,dx/d,dz/d]}
+  function arwTick(r){const P=r.path;if(!P||P.x.length<2){if(AW)AW.visible=false;return}const p=pos(),c=Math.min(S.cp,r.cps.length-1),s0=Math.max(0,(c>0?r.cps[c-1].s:0)-40),s1=Math.min(P.L,r.cps[c].s+10);
+    let bd=1e9,bs=s0;for(let i=0;i<P.x.length-1;i++){if(P.s[i+1]<s0||P.s[i]>s1)continue;const ax=P.x[i],az=P.z[i],dx=P.x[i+1]-ax,dz=P.z[i+1]-az,ll=dx*dx+dz*dz||1e-9,t=Math.max(0,Math.min(1,((p[0]-ax)*dx+(p[2]-az)*dz)/ll)),d=Math.hypot(p[0]-ax-dx*t,p[2]-az-dz*t);if(d<bd){bd=d;bs=P.s[i]+t*(P.s[i+1]-P.s[i])}}
+    S.ps=Math.max(s0,Math.min(s1,bs));const A=arw(),U=A.userData,wrap=r.loop&&S.lap<(r.laps||1),ph=(performance.now()/1000*6)%9;let n=0;
+    for(let k=0;k<ARN;k++){let s=S.ps+5+ph+k*9;if(s>P.L){if(!wrap)break;s-=P.L}const a=pAt(P,s);let y=0;try{y=WORLD.ground(a[0],a[1])}catch(e){}if(!isFinite(y))continue;
+      U.v.set(a[0],y+.07,a[1]);U.q.setFromAxisAngle(U.ax,Math.atan2(-a[3],a[2]));U.m4.compose(U.v,U.q,U.sc);A.setMatrixAt(n++,U.m4)}
+    A.count=n;A.instanceMatrix.needsUpdate=true;A.visible=n>0}
+  function nextDist(){const r=S.def;if(!r||!r.cps||!r.cps.length)return 0;const p=pos(),q=r.cps[S.miss?Math.min(S.cp,r.cps.length-1):nxt()],e=Math.hypot(p[0]-q.x,p[2]-q.z);return r.path&&S.ps!=null&&!S.miss?Math.max(e,q.s-S.ps):e}
+  // minimapa: trasa závodu (během závodu, svolávání a v zóně startu), další brána tyrkysově, vynechaný bod oranžově
+  function mini(g,MM){let r=null;if(S.st==='run'||S.st==='cd'||S.st==='gather')r=S.def;else if(S.zone&&DEFS)r=DEFS.list.find(q=>q.id===S.zone);if(!r||!r.path)return;
+    const P=r.path,n=P.x.length,k=Math.max(1,MM.c.width/(MM.c.clientWidth||230)),X=v=>v*MM.s+MM.ox,Y=v=>v*MM.s+MM.oz;g.save();g.lineCap='round';g.lineJoin='round';
+    g.beginPath();g.moveTo(X(P.x[0]),Y(P.z[0]));for(let i=1;i<n;i++)g.lineTo(X(P.x[i]),Y(P.z[i]));g.strokeStyle='rgba(0,0,0,.65)';g.lineWidth=5*k;g.stroke();g.strokeStyle='#ff4fd8';g.lineWidth=2.6*k;g.stroke();
+    const dot=(x,z,c,rr)=>{g.beginPath();g.arc(X(x),Y(z),rr*k,0,7);g.fillStyle=c;g.fill();g.strokeStyle='#0b0d10';g.lineWidth=1.2*k;g.stroke()};
+    const f=r.cps[r.cps.length-1];dot(f.x,f.z,'#ffffff',3.6);dot(P.x[0],P.z[0],'#46dc64',3.6);
+    if(S.st==='run'||S.st==='cd'){const q=r.cps[S.miss?Math.min(S.cp,r.cps.length-1):nxt()];dot(q.x,q.z,S.miss?'#ff8a3a':'#27e0d0',4.6)}g.restore()}
   function hold(){return S.st==='cd'}
   function key(e){if(typeof MAPID==='undefined'||MAPID!=='mesto')return false;if(e.code==='Digit2'||e.code==='Numpad2'){if(S.st==='run'||S.st==='cd'||S.st==='gather')return true;if(N.inv){join();return true}if(S.zone)start(S.zone,false);else panel(!S.pan);return true}
     if(e.code==='Escape'&&(S.st==='run'||S.st==='cd'||S.st==='gather')){abort();return true}return false}
   try{addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName||'';if(e.repeat||/INPUT|SELECT|TEXTAREA/.test(tg))return;if(key(e)){e.preventDefault();e.stopImmediatePropagation()}},true)}catch(e){}
-  return{tick,hold,key,start,abort,panel,defs,netMsg,join,netGo,state:()=>S,N,fmt:fmtT,best:getBest,user:()=>{const D=defs();return D?D.list.filter(r=>r.u):[]}}})();
+  return{tick,hold,key,start,abort,panel,defs,netMsg,join,netGo,mini,state:()=>S,N,fmt:fmtT,best:getBest,user:()=>{const D=defs();return D?D.list.filter(r=>r.u):[]}}})();
 // ---- hood.js ----
 // ===== Kapota / víko motoru: vyříznutí panelu z karoserie, otevření na pantu, motorový prostor a detailní motor podle typu (prohlídka aut na srazu) =====
 // Vše v souřadnicích modelu (x od zádi k přídi, y nahoru, z do stran) jako děti r.mesh, takže to drží s autem. Panel = kopie horních trojúhelníků oblasti kapoty,
@@ -10738,6 +10769,7 @@ function drawMini(){const g=MM.c.getContext('2d');g.clearRect(0,0,MM.c.width,MM.
   if(MM.big&&R&&MM.zl<2){const B=MM.big,w=MM.c.width,h=MM.c.height,Pp=R.sim.P,w1=R.sim.wheels[0].i*3,px=Pp[w1],pz=Pp[w1+2],s=MM.zl?.7:1.6;MM.s=s;MM.ox=w/2-px*s;MM.oz=h/2-pz*s;
     g.fillStyle='#2f5a3a';g.fillRect(0,0,w,h);g.save();g.imageSmoothingEnabled=true;g.setTransform(s/B.sB,0,0,s/B.sB,MM.ox+B.bx[0]*s,MM.oz+B.bx[2]*s);g.drawImage(B.c,0,0);g.restore();miniPoi(g)}
   else{if(MM.big){MM.s=MM.fs;MM.ox=MM.fox;MM.oz=MM.foz}g.drawImage(MM.bg,0,0);if(MM.big)miniPoi(g,1)}
+  if(window.MSR&&MSR.mini&&MM.big)try{MSR.mini(g,MM)}catch(e){}
   if(!R)return;const P=R.sim.P,w0=R.sim.wheels[0].i*3,x=P[w0]*MM.s+MM.ox,z=P[w0+2]*MM.s+MM.oz;
   if(MM.big){const C=R.sim.ctrl,a=Math.atan2(C.fz||0,C.fx||1),sc=Math.max(1,MM.c.width/(MM.c.clientWidth||230)*.55);g.save();g.translate(x,z);g.rotate(a);g.fillStyle='#ff5a36';g.strokeStyle='#fff';g.lineWidth=1.5*sc;g.beginPath();g.moveTo(9*sc,0);g.lineTo(-6*sc,-6*sc);g.lineTo(-3*sc,0);g.lineTo(-6*sc,6*sc);g.closePath();g.fill();g.stroke();g.restore()}
   else{g.fillStyle='#ff5a36';g.beginPath();g.arc(x,z,4.5,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()}if(DBY.on)DBY.mini(g,MM);if(typeof RIV!=='undefined')RIV.mini(g,MM);if(typeof HELI!=='undefined')HELI.mini(g,MM);if(window.HFLY)try{HFLY.mini(g,MM)}catch(e){}if(PL)PL.mini(g)}
