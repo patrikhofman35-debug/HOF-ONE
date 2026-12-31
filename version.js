@@ -1,7 +1,14 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.55.1';
+window.HOF_VERSION = '1.56.0';
 window.HOF_CHANGES = [
+  { v: '1.56.0', at: '2027-01-01T00:05:00+01:00', items: [
+    ['auta', 'Brutus 6x6 je odtahovka. Na zádi má naviják s lanem a výsuvné odtahové rameno a tahá auta ostatních hráčů v multiplayeru. Klávesa 5 zahákne lano na nejbližší auto do 18 m; když Brutus stojí na ruční brzdě, naviják lano navíjí a vytáhne auto, které zapadlo. Klávesa 6 nabere auto, které stojí předkem nebo zadkem do ~3,5 m za zádí, zvedne ho za kola a Brutus ho veze. Tažený hráč se odepne klávesou 5 nebo 6. Na mobilu jsou tlačítka Lano a Rameno. Ostatní hráči lano i rameno vidí.'],
+    ['auta', 'Realistické odpružení mají i ostatní terénní auta a SUV: Bizon XJ 1989 (i kity Rally a Expediční), Toro V8, Toro V8 Rally, Bizon Baja 4x4 a oba Baja Trophy Trucky. Mají pružné pneumatiky, plynulé dorazy a tlumiče, které jsou při rychlých rázech měkké. Auto se po nárazu do obrubníku nepřevrátí a kláda neutrhne kola. Na rozbité cestě kola drží na zemi.'],
+    ['auta', 'Výhled z kokpitu je upravený u každého auta, vzhled aut zvenku zůstal stejný. Oko řidiče je vždy aspoň ~21 cm nad spodním okrajem čelního skla, takže vidíš přes kapotu na silnici (hlavně Toro V8, Vlk Grizzly, Stern C63, Baja). Polohu hlavy mají doladěnou Zefiro, Raijin, Ronin GT-X, Crewe GT, Toro V12, Falke GT V10 a další. Ronin GT-X Rally má generovaný interiér a z kokpitu je přes jeho čelní okno konečně vidět.'],
+    ['auta', 'Generovaný interiér už nikde nevyleze ven z karoserie. Podlaha, palubní deska, sedačky i loketní opěrky se ořízne podle boků auta (bez zrcátek a klik) a podle podběhů kol.'],
+    ['mise', 'Mise vrtulník: konvoj teď na konci doprovází jeep s kulometem ráže .50. Pálí dávkami po tvém vrtulníku, zásahy poškozují trup a motor a střelec na ně řve. Jeep jde zaměřit i zničit, ale do výsledku mise se nepočítá: vyhraješ, když zničíš tři černá auta. Ve hře pro dva vidí střelec věž jeepu taky.']
+  ] },
   { v: '1.55.1', at: '2026-12-31T13:50:00+01:00', items: [
     ['mise', 'Medvěd v misi útěk, střelec ve vrtulníku a střelec na rampě CH-47 teď za boje řvou „Hul péró, vyhul ho celého, zmrde!“, zhruba každých 20–30 s a občas i při střelbě a zásahu.']
   ] },

@@ -389,6 +389,10 @@
 },
 {
 "w": "VELITEL",
+"t": "Pozor, konvoj kryje vzadu jeep s kulometem ráže padesát. Ten po vás bude pálit."
+},
+{
+"w": "VELITEL",
 "t": "A pozor, Krokodýle: sklad je prázdnej, rakety nejsou. Máte jen kanón – střelče, tohle odmákneš ručně."
 },
 {
@@ -657,6 +661,34 @@
 },
 {
 "w": "STRELEC",
+"t": "[shouts] Ještě pár zásahů a padáme! Sejmi ten jeep!"
+},
+{
+"w": "STRELEC",
+"t": "Kouří se nám z motoru, sundej ten jeep s kulometem!"
+},
+{
+"w": "STRELEC",
+"t": "Dostali jsme zásah z kulometu!"
+},
+{
+"w": "STRELEC",
+"t": "[shouts] Do prdele, ta padesátka nás trefila!"
+},
+{
+"w": "STRELEC",
+"t": "[shouts] Ten jeep vzadu má padesátku a pálí po nás!"
+},
+{
+"w": "STRELEC",
+"t": "Zase po nás kropí ta padesátka!"
+},
+{
+"w": "STRELEC",
+"t": "Kulomet z jeepu, uhni!"
+},
+{
+"w": "STRELEC",
 "t": "Rotor je na kusy, padáme, do prdele!"
 },
 {
@@ -698,6 +730,14 @@
 {
 "w": "VELITEL",
 "t": "Medvěde! Medvěde, hlas se! … Kurýre, Medvěd je ztracen. Jsi sám, šlapej na to!"
+},
+{
+"w": "STRELEC",
+"t": "[laughs] Jeep s kulometem je na kusy! Teď zbytek."
+},
+{
+"w": "STRELEC",
+"t": "Padesátka umlčena, ten hajzl hoří."
 },
 {
 "w": "STRELEC",

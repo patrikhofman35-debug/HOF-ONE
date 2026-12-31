@@ -2394,7 +2394,7 @@ function intLayout(D,cfg){const G=D.G,RP=D.RP,I=D.I,nT=I.length/3|0,L=D.L,Hh=D.H
   const xF=xB+.08;
   const xr=hx-.88,rr=roofAt(xr-.25,xr+.1,-.45,.45),bench=rr!=null&&rr>hipY+.8&&hwI>.5&&(sx0<1e8?sx0<xr+.1:true)&&(()=>{let m=1e9;for(let i=0;i<NV;i++)if(VX[i]<m)m=VX[i];return xr-.55>m+.2})();
   const xBk=bench?xr-.42:hx-.43;
-  return{eye:[ex,ey,zd],hx,hipY,zd,hwI,floorY,roofD,xB,yB,xH,yH,hasWS,glassY,swX,swY,xD,yDt,xF,bench,xr,xBk,belt,roof,y0,own,seat,glass:nG>20&&aG>.25,hwAt,roofAt}}
+  return{eye:[ex,ey,zd],hx,hipY,zd,hwI,floorY,roofD,xB,yB,xH,yH,hasWS,glassY,swX,swY,xD,yDt,xF,bench,xr,xBk,belt,roof,y0,own,seat,glass:!cfg.intNG&&nG>20&&aG>.25,hwAt,roofAt}}   // intNG: čelní okno je v modelu neprůhledná plocha – z kokpitu se zevnitř nekreslí (jako u aut bez skla)
 // --- geometry helpers: a rounded box (analytic normals) and an accumulator that merges parts with a transform and a colour into one mesh
 function intRBox(sx,sy,sz,r,seg){const g=new THREE.BoxGeometry(sx,sy,sz,seg,seg,seg),p=g.attributes.position,n=g.attributes.normal,hx=sx/2-r,hy=sy/2-r,hz=sz/2-r;
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),ix=Math.max(-hx,Math.min(hx,x)),iy=Math.max(-hy,Math.min(hy,y)),iz=Math.max(-hz,Math.min(hz,z));let dx=x-ix,dy=y-iy,dz=z-iz;const l=Math.hypot(dx,dy,dz);
@@ -2427,7 +2427,7 @@ function intMode(cfg,Y){return cfg.int==='gen'||cfg.int==='model'||cfg.int==='of
 function intBuild(ren,cfg){const D=intData(ren),Y=intLayout(D,cfg);
   const mode=intMode(cfg,Y);Y.mode=mode;
   let grp=null;if(mode==='gen')grp=intGeo(ren.mesh,ren.sim.gb,cfg,Y,()=>intHull(ren,D,Y));return intShell(ren,cfg,Y,grp)}
-// obálka karoserie pro generovaný interiér (aby nikde nevylezl ven z auta): bok = vnější kůže (|z|) v mřížce x×y po 5 cm, zrcátka a kliky pryč (minimum v okně ±15 cm po x),
+// obálka karoserie pro generovaný interiér (aby nikde nevylezl ven z auta): bok = vnější kůže (|z|) v mřížce x×y po 5 cm, zrcátka a kliky pryč (minimum v okně ±30 cm po x),
 // k tomu vnitřní boky pneumatik (podběhy); střecha = nejvyšší plocha (y) v mřížce x×z, jen kde je nad linií oken (otevřená auta se neořezávají shora). Vrací funkci, která srovná vrcholy dovnitř.
 function intHull(ren,D,Y){const RP=D.RP,I=D.I,tc=D.tc,nT=I.length/3|0,C=.05;let mnx=1e9,mny=1e9,mnz=1e9,mxx=-1e9,mxy=-1e9,mxz=-1e9;
   for(let i=0;i<RP.length;i+=3){const x=RP[i],y=RP[i+1],z=RP[i+2];if(x<mnx)mnx=x;if(x>mxx)mxx=x;if(y<mny)mny=y;if(y>mxy)mxy=y;if(z<mnz)mnz=z;if(z>mxz)mxz=z}
@@ -2435,14 +2435,14 @@ function intHull(ren,D,Y){const RP=D.RP,I=D.I,tc=D.tc,nT=I.length/3|0,C=.05;let 
   for(let t=0;t<nT;t++){if(tc[t]===2)continue;const a=I[t*3]*3,b=I[t*3+1]*3,c=I[t*3+2]*3,ax=RP[a],ay=RP[a+1],az=RP[a+2],bx=RP[b]-ax,by=RP[b+1]-ay,bz=RP[b+2]-az,cx=RP[c]-ax,cy=RP[c+1]-ay,cz=RP[c+2]-az;
     const e=Math.max(Math.hypot(bx,by,bz),Math.hypot(cx,cy,cz),Math.hypot(bx-cx,by-cy,bz-cz)),n=Math.max(1,Math.min(48,Math.ceil(e/(C*.6))));
     for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++){const u=i/n,v=j/n,x=ax+bx*u+cx*v,y=ay+by*u+cy*v,z=az+bz*u+cz*v,ix=(x-x0)/C|0,k=ix*ny+((y-y0)/C|0),q=ix*nz+((z-z0)/C|0),za=z<0?-z:z;if(za>zo[k])zo[k]=za;if(y>yt[q])yt[q]=y}}
-  const zs=new Float32Array(nx*ny).fill(1e9),R3=3;for(let ix=0;ix<nx;ix++)for(let iy=0;iy<ny;iy++){let m=1e9;for(let d=-R3;d<=R3;d++){const jx=ix+d;if(jx<0||jx>=nx)continue;const v=zo[jx*ny+iy];if(v>=0&&v<m)m=v}zs[ix*ny+iy]=m}
+  const zs=new Float32Array(nx*ny).fill(1e9),R3=6;for(let ix=0;ix<nx;ix++)for(let iy=0;iy<ny;iy++){let m=1e9;for(let d=-R3;d<=R3;d++){const jx=ix+d;if(jx<0||jx>=nx)continue;const v=zo[jx*ny+iy];if(v>=0&&v<m)m=v}zs[ix*ny+iy]=m}
   for(let ix=0;ix<nx;ix++)for(let iy=1;iy<ny;iy++){const k=ix*ny+iy;if(zs[k]<1e8)continue;for(let d=1;d<=20&&iy-d>=0;d++){const v=zs[k-d];if(v<1e8){zs[k]=v;break}}}   // díra (okno bez skla, otevřený bok): mez z nejbližší plochy pod ní
   const S=ren.sim;try{S.wheels.forEach((w,k)=>{const P0=S.P0,xw=P0[w.i*3],yw=P0[w.i*3+1],zw=Math.abs(P0[w.i*3+2]);let hw=.13;const m=ren.wm&&ren.wm[k];if(m&&m.geometry){m.geometry.computeBoundingBox();hw=Math.max(.06,Math.min(.35,m.geometry.boundingBox.max.z))}
     const lim=zw-hw-.02,r=(w.R||.35)+.07;for(let ix=Math.max(0,(xw-r-x0)/C|0);ix<=Math.min(nx-1,(xw+r-x0)/C|0);ix++)for(let iy=0;iy<ny;iy++){const x=x0+(ix+.5)*C,y=y0+(iy+.5)*C;if((x-xw)*(x-xw)+(y-yw)*(y-yw)<r*r||(Math.abs(x-xw)<r&&y<yw)){const k=ix*ny+iy;if(lim<zs[k])zs[k]=lim}}})}catch(e){}
-  const yMin=Y.belt+.1;let nC=0;
+  const yMin=Y.belt+.1,xC=(Y.xB!=null?Y.xB:1e9)-.05;let nC=0;
   const fix=P=>{for(let i=0;i<P.length;i+=3){const x=P[i],y=P[i+1],z=P[i+2],ix=Math.max(0,Math.min(nx-1,(x-x0)/C|0)),iy=Math.max(0,Math.min(ny-1,(y-y0)/C|0)),l=zs[ix*ny+iy]-.03,za=z<0?-z:z;
       if(l<1e8&&za>l){P[i+2]=z<0?-Math.max(0,l):Math.max(0,l);nC++}
-      const iz=Math.max(0,Math.min(nz-1,(P[i+2]-z0)/C|0)),top=yt[ix*nz+iz];if(top>yMin&&y>top-.025){P[i+1]=top-.025;nC++}}};
+      const iz=Math.max(0,Math.min(nz-1,(P[i+2]-z0)/C|0)),top=yt[ix*nz+iz];if((top>yMin||(x>xC&&top>-1e8))&&y>top-.025){P[i+1]=top-.025;nC++}}};   // před čelním sklem (kapota, torpédo) vždy pod plechem
   fix.n=()=>nC;return fix}
 function intGeo(parent,gb0,cfg,Y,hullF){const mob=typeof MOB!=='undefined'&&MOB,sg=mob?2:3,A=new IntAcc(),SW=new IntAcc();
   const IV=window.INTV||null,sel=IV?IV.pick(cfg):null,UA=IV?new IV.UAcc():null,UP=(g,m)=>{if(UA)UA.add(g,m);else A.add(g,m,cSeat)};   // interiér na míru (interier.js): volant, budíky, řadicí páka, sedačky, čalounění
@@ -13655,35 +13655,35 @@ const BUILTIN=[
  {name:'Bizon XJ 1989',cat:'suv',note:'3D model, 4x4 s redukcí 2,72:1, terénní',model:MODEL_URL.jeep,kits:[{id:'std',name:'Sériový',note:'4,0 l R6, 4x4 s redukcí 2,72:1, jedna uzávěrka',cfg:{}},
    {id:'rally',name:'Rally special',note:'335 kW, trvalé AWD s LSD, šotolinové gumy, tvrdý podvozek, střešní sání, světla na kapotě, čísla na dveřích',cfg:JEEP_RALLY_CFG},
    {id:'exp',name:'Expediční special',note:'nosič na střeše, šnorchl, naviják-rám, rezerva, dvoustupňové uzávěrky, redukce 4,1:1, terénní gumy',cfg:JEEP_EXP_CFG}],cfg:Object.assign({},PRESETS.jeepM,{paint:0x2d5a3d,cam:[.483,.755]})},
- {name:'Zefiro V12',cat:'ss',note:'3D model, 560 kW, zadní pohon, přítlak, střední motor',model:MODEL_URL.pagani,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},PRESETS.pagani,{paint:0x1f4fbf,cam:[.5,.8],wade:.28})},
- {name:'Raijin V10',cat:'ss',note:'3D model (originál), V10 4,8 l 440 kW, zadní pohon, plameny z výfuku, legendární zvuk',model:MODEL_URL.lexus,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.lexus,{cam:[.5,.7],wade:.3})},
- {name:'Ronin GT-X',cat:'ss',note:'3D model, V6 3,8 l biturbo 419 kW, pohon všech kol, japonský supersport',model:MODEL_URL.gtr,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.gtr,{cam:[.5,.72]})},
- {name:'Raijin V10 Widebody',cat:'ss',note:'3D model widebody coupé v japonském stylu s GT křídlem, V10 4,8 l 440 kW, zadní pohon, plameny z výfuku, legendární zvuk',model:MODEL_URL.csc,kits:[{id:'std',name:'Widebody',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.lexus,{ds:1,cam:[.5,.72],wade:.3,zones:MODEL_PRESETS.csc.zones,exh:[[.1,.33,.59],[.1,.33,-.59]],mass:1520,dforce:.85,cdA:.64})},
+ {name:'Zefiro V12',cat:'ss',note:'3D model, 560 kW, zadní pohon, přítlak, střední motor',model:MODEL_URL.pagani,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},PRESETS.pagani,{eyeD:[0,0,.14],paint:0x1f4fbf,cam:[.5,.8],wade:.28})},
+ {name:'Raijin V10',cat:'ss',note:'3D model (originál), V10 4,8 l 440 kW, zadní pohon, plameny z výfuku, legendární zvuk',model:MODEL_URL.lexus,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.lexus,{eyeD:[0,-.04,-.05],cam:[.5,.7],wade:.3})},
+ {name:'Ronin GT-X',cat:'ss',note:'3D model, V6 3,8 l biturbo 419 kW, pohon všech kol, japonský supersport',model:MODEL_URL.gtr,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.gtr,{eyeD:[.1,0,-.05],cam:[.5,.72]})},
+ {name:'Raijin V10 Widebody',cat:'ss',note:'3D model widebody coupé v japonském stylu s GT křídlem, V10 4,8 l 440 kW, zadní pohon, plameny z výfuku, legendární zvuk',model:MODEL_URL.csc,kits:[{id:'std',name:'Widebody',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.lexus,{eyeD:[0,-.04,0],ds:1,cam:[.5,.72],wade:.3,zones:MODEL_PRESETS.csc.zones,exh:[[.1,.33,.59],[.1,.33,-.59]],mass:1520,dforce:.85,cdA:.64})},
  {name:'Tempesta W16',cat:'ss',note:'3D model (originál), W16 8,0 l se 4 turby, 1 103 kW, trvalé AWD, ~420 km/h, mohutný letecký zvuk',model:MODEL_URL.chiron,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.chiron,{cam:[.52,.76]})},
- {name:'Toro V8',cat:'suv',note:'3D model (originál), V8 4,0 l biturbo 478 kW, trvalé AWD, 2,2 t, ~305 km/h, hluboký zvuk V8',model:MODEL_URL.urus,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.urus,{cam:[.56,.74]})},
- {name:'Toro V8 Rally',cat:'rally',note:'3D model, rallye kit: zvednutá karoserie na vyšších kolech, rozšířené blatníky, holé trubkové nárazníky, dvojitá koncovka výfuku uprostřed, 478 kW, AWD s LSD, šotolina',model:MODEL_URL.urusrally,kits:[{id:'std',name:'Rally kit',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.urusrally,{cam:[.55,.72]})},
+ {name:'Toro V8',cat:'suv',note:'3D model (originál), V8 4,0 l biturbo 478 kW, trvalé AWD, 2,2 t, ~305 km/h, hluboký zvuk V8',model:MODEL_URL.urus,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.urus,{eyeD:[0,.04,0],cam:[.56,.74]})},
+ {name:'Toro V8 Rally',cat:'rally',note:'3D model, rallye kit: zvednutá karoserie na vyšších kolech, rozšířené blatníky, holé trubkové nárazníky, dvojitá koncovka výfuku uprostřed, 478 kW, AWD s LSD, šotolina',model:MODEL_URL.urusrally,kits:[{id:'std',name:'Rally kit',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.urusrally,{eyeD:[0,.04,0],cam:[.55,.72]})},
  {name:'Vlk R5 Rally',cat:'rally',note:'3D model (rallyový hatchback v modro-bílo-oranžovém polepu s GT křídlem), 1,6 l turbo 260 kW, trvalé AWD s LSD, šotolinové gumy, dlouhý zdvih na skoky, ~220 km/h',model:MODEL_URL.fabia,kits:[{id:'std',name:'Rally R5',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.fabia,{cam:[.46,.72]})},
  {name:'Kestrel K1',cat:'ss',note:'3D model (hypercar s GT křídlem), kit GTR závodní: slicky, velký přítlak, odlehčený (1250 kg), 735 kW, zadní pohon s LSD – postavený na nejlepší čas na okruhu; kit Silniční: 673 kW, ~350 km/h',model:MODEL_URL.p1,kits:[{id:'gtr',name:'GTR závodní',note:'slicky, přítlak, 1250 kg, 735 kW, LSD, tuhé podvozek',cfg:{tire:'slick',mu:1.5,mass:1250,power:735,dforce:1.1,cdA:.7,sag:.035,zeta:.6,roll:1.4,bump:.08,diff:'lsd',bias:2.2,vmax:100}},{id:'std',name:'Silniční',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.p1,{cam:[.5,.7]})},
- {name:'Toro V12 Furia',cat:'ss',note:'3D model (ostré kupé s velkým křídlem), atmosférický V12 6,5 l 566 kW, AWD se zadním důrazem, ~350 km/h. Neurvalá jednospojková převodovka: při řazení nahoru kopne, štěkne a vyšlehne ohnivá koule; na plný plyn ve vysokých otáčkách šlehá z koncovek souvislý plamen',model:MODEL_URL.torov12,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.torov12,{cam:[.5,.7]})},
- {name:'Crewe GT W12',cat:'ss',note:'3D model (britské luxusní GT kupé), W12 6,0 l biturbo 467 kW, trvalé AWD se zadním důrazem, 2,24 t, ~333 km/h, extrémně měkké vzduchové pérování – jede jako gauč, hladký hluboký zvuk dvanáctiválce; kit Speed: tuhý sportovní podvozek',model:MODEL_URL.crewegt,kits:[{id:'std',name:'Sériový',note:'',cfg:{}},{id:'speed',name:'Speed',note:'485 kW, tuhý sportovní podvozek, ostřejší diferenciál, ~335 km/h',cfg:{power:485,sag:.07,zeta:.52,roll:2.2,bump:.14,droop:.14,bias:2.2,vmax:93,mu:1.33,modes:{def:'sport',comfort:{spring:.55,damp:.6,arb:.55,rh:1},normal:{spring:.75,damp:.8,arb:.75,rh:.5},sport:{}}}}],cfg:Object.assign({},MODEL_PRESETS.crewegt,{cam:[.5,.72]})},
- {name:'Vlk Grizzly 4x4',cat:'suv',note:'3D model (sedmimístné rodinné SUV), 2,0 l turbo 140 kW, 4x4, DSG, 1,73 t, ~210 km/h; kit RS: 180 kW, nižší a tužší',model:MODEL_URL.grizzly,kits:[{id:'std',name:'2.0 Turbo 4x4',note:'',cfg:{}},{id:'rs',name:'RS',note:'180 kW, nižší o 15 mm, tužší pružiny, ~230 km/h',cfg:{power:180,mass:1750,sag:.1,zeta:.45,cmF:.6,rbF:1.35,vk:.4,dgr:.3,bump:.1,droop:.12,roll:3.8,mu:1.12,vmax:64,diff:'lsd',bias:1.5}}],cfg:Object.assign({},MODEL_PRESETS.grizzly,{cam:[.56,.74]})},
+ {name:'Toro V12 Furia',cat:'ss',note:'3D model (ostré kupé s velkým křídlem), atmosférický V12 6,5 l 566 kW, AWD se zadním důrazem, ~350 km/h. Neurvalá jednospojková převodovka: při řazení nahoru kopne, štěkne a vyšlehne ohnivá koule; na plný plyn ve vysokých otáčkách šlehá z koncovek souvislý plamen',model:MODEL_URL.torov12,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.torov12,{eyeD:[0,0,-.05],cam:[.5,.7]})},
+ {name:'Crewe GT W12',cat:'ss',note:'3D model (britské luxusní GT kupé), W12 6,0 l biturbo 467 kW, trvalé AWD se zadním důrazem, 2,24 t, ~333 km/h, extrémně měkké vzduchové pérování – jede jako gauč, hladký hluboký zvuk dvanáctiválce; kit Speed: tuhý sportovní podvozek',model:MODEL_URL.crewegt,kits:[{id:'std',name:'Sériový',note:'',cfg:{}},{id:'speed',name:'Speed',note:'485 kW, tuhý sportovní podvozek, ostřejší diferenciál, ~335 km/h',cfg:{power:485,sag:.07,zeta:.52,roll:2.2,bump:.14,droop:.14,bias:2.2,vmax:93,mu:1.33,modes:{def:'sport',comfort:{spring:.55,damp:.6,arb:.55,rh:1},normal:{spring:.75,damp:.8,arb:.75,rh:.5},sport:{}}}}],cfg:Object.assign({},MODEL_PRESETS.crewegt,{eyeD:[0,.12,0],cam:[.5,.72]})},
+ {name:'Vlk Grizzly 4x4',cat:'suv',note:'3D model (sedmimístné rodinné SUV), 2,0 l turbo 140 kW, 4x4, DSG, 1,73 t, ~210 km/h; kit RS: 180 kW, nižší a tužší',model:MODEL_URL.grizzly,kits:[{id:'std',name:'2.0 Turbo 4x4',note:'',cfg:{}},{id:'rs',name:'RS',note:'180 kW, nižší o 15 mm, tužší pružiny, ~230 km/h',cfg:{power:180,mass:1750,sag:.1,zeta:.45,cmF:.6,rbF:1.35,vk:.4,dgr:.3,bump:.1,droop:.12,roll:3.8,mu:1.12,vmax:64,diff:'lsd',bias:1.5}}],cfg:Object.assign({},MODEL_PRESETS.grizzly,{eyeD:[0,.08,0],cam:[.56,.74]})},
  {name:'Lev 508 Kombi',cat:'suv',note:'3D model (rodinné kombi), 1,6 l turbo 165 kW, pohon předních kol, automat, 1,62 t, ~240 km/h; kit PSE: hybrid 265 kW, 4x4, tužší a nižší',model:MODEL_URL.lev508,kits:[{id:'std',name:'1.6 Turbo',note:'',cfg:{}},{id:'pse',name:'PSE',note:'hybrid 265 kW, pohon všech kol, nižší a tužší, ~250 km/h',cfg:{power:265,mass:1850,drive:'AWD',sag:.075,zeta:.5,roll:3,mu:1.18,vmax:69,fs:.57}}],cfg:Object.assign({},MODEL_PRESETS.lev508,{cam:[.56,.74]})},
- {name:'Stern C63 S Hybrid',cat:'ss',note:'3D model (sportovní sedan se čtyřmi koncovkami výfuku), 2,0 l turbo + elektromotor 500 kW, trvalé AWD, 2,11 t, ~280 km/h',model:MODEL_URL.sternc63,kits:[{id:'std',name:'S E Performance',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.sternc63,{cam:[.56,.74]})},
+ {name:'Stern C63 S Hybrid',cat:'ss',note:'3D model (sportovní sedan se čtyřmi koncovkami výfuku), 2,0 l turbo + elektromotor 500 kW, trvalé AWD, 2,11 t, ~280 km/h',model:MODEL_URL.sternc63,kits:[{id:'std',name:'S E Performance',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.sternc63,{eyeD:[.1,.04,.14],cam:[.56,.74]})},
  {name:'Brutus 6x6',cat:'suv',note:'3D model (šestikolový pick-up s ochranným rámem a rezervou na zádi), V8 4,0 l biturbo 515 kW, pohon 6x6 s redukcí a uzávěrkami, 3,85 t, ~160 km/h, terénní gumy',model:MODEL_URL.brutus6x6,kits:[{id:'std',name:'700 6x6',note:'6x6, redukce, uzávěrky, terénní gumy',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.brutus6x6,{cam:[.48,.68]})},
- {name:'Falke GT V10',cat:'ss',note:'3D model (otevřený supersport s motorem uprostřed), atmosférický V10 5,7 l 450 kW, zadní pohon s LSD, 1,38 t, ~330 km/h, ostrý mechanický jekot V10',model:MODEL_URL.falkegt,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.falkegt,{cam:[.5,.7]})},
+ {name:'Falke GT V10',cat:'ss',note:'3D model (otevřený supersport s motorem uprostřed), atmosférický V10 5,7 l 450 kW, zadní pohon s LSD, 1,38 t, ~330 km/h, ostrý mechanický jekot V10',model:MODEL_URL.falkegt,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.falkegt,{eyeD:[0,0,.07],cam:[.5,.7]})},
  {name:'Hypercar V12',cat:'ss',note:'3D model (hypercar s GT křídlem), V12 6,3 l 574 kW, zadní pohon, střední motor, BOČNÍ VÝFUKY: při řazení a po sundání plynu střílí dlouhé zlaté plameny; kit Závodní: slicky, přítlak',model:MODEL_URL.hyper,kits:[{id:'gtr',name:'Závodní',note:'slicky, větší přítlak, 1150 kg, 640 kW, LSD',cfg:{tire:'slick',mu:1.55,mass:1150,power:640,dforce:1.3,cdA:.7,sag:.035,zeta:.6,roll:1.4,bump:.08,diff:'lsd',bias:2.2,vmax:96}},{id:'std',name:'Silniční',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.hyper,{paint:0xe9a10c,cam:[.5,.7]})},
  {name:'Rosso V8',cat:'ss',note:'3D model (originál), V8 4,3 l 360 kW, zadní pohon, řezaná plochá klika – zvuk jako superbike, ~315 km/h',model:MODEL_URL.f430,kits:[{id:'std',name:'Sériový',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.f430,{cam:[.52,.74]})},
  {name:'Strada R5 Rally',cat:'rally',note:'3D model (originál), 340 kW, trvalé AWD s LSD, šotolinové gumy, dlouhý zdvih na skoky, ~220 km/h',model:MODEL_URL.r5,kits:[{id:'std',name:'Rally R5',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.r5,{cam:[.46,.72]})},
- {name:'Ronin GT-X Rally',cat:'rally',note:'3D model (originál z Tripo): rallyový Ronin s rampou 6 přídavných světel na kapotě, velkým křídlem a polepem, 440 kW, trvalé AWD s LSD, šotolinové gumy, dlouhý zdvih na skoky',model:MODEL_URL.gtrrally,kits:[{id:'std',name:'Rally special',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.gtrrally,{cam:[.5,.72]})},
- {name:'Rallye Special RX',cat:'rally',note:'3D model (originál, livrej), 360 kW, trvalé AWD s LSD, šotolinové gumy, agilní řízení, zadní křídlo',model:MODEL_URL.rallyx,kits:[{id:'std',name:'Rally RX',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.rallyx,{cam:[.47,.71]})},
+ {name:'Ronin GT-X Rally',cat:'rally',note:'3D model (originál z Tripo): rallyový Ronin s rampou 6 přídavných světel na kapotě, velkým křídlem a polepem, 440 kW, trvalé AWD s LSD, šotolinové gumy, dlouhý zdvih na skoky',model:MODEL_URL.gtrrally,kits:[{id:'std',name:'Rally special',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.gtrrally,{int:'gen',intNG:1,cam:[.5,.72]})},
+ {name:'Rallye Special RX',cat:'rally',note:'3D model (originál, livrej), 360 kW, trvalé AWD s LSD, šotolinové gumy, agilní řízení, zadní křídlo',model:MODEL_URL.rallyx,kits:[{id:'std',name:'Rally RX',note:'AWD, LSD, dlouhý zdvih, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.rallyx,{eyeD:[0,-.04,0],cam:[.47,.71]})},
  {name:'Bizon XJ (zjednodušený)',cat:'legacy',note:'procedurální model s kity (GT Racing)',kits:KITS.jeep,cfg:Object.assign({},PRESETS.jeep,{paint:0x3d6a4c})},
  {name:'Albion GT9',cat:'legacy',note:'ZÁSTUPNÝ tvar – nahraj svůj .OBJ',kits:KITS.db9,cfg:Object.assign({},PRESETS.db9,{paint:0x9ea4ad,wade:.3})},
- {name:'Baja Trophy Truck 7600 k (3D model)',cat:'rally',note:'3D model (livrej), 7 600 koní, 4x4 s LSD, dlouhý zdvih odpružení, ruční výrobek z kovových trubek',model:MODEL_URL.bajax,kits:[{id:'std',name:'Trophy Truck',note:'AWD, LSD, dlouhý zdvih',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.bajax,{cam:[.46,.68]})},
- {name:'Armádní Jeep XJ',cat:'ai',note:'jen pro AI (doprovod s kulometem v misi útěk)',model:MODEL_URL.armyjeep,kits:[{id:'std',name:'Army',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.armyjeep,{cam:[.5,.7]})},
+ {name:'Baja Trophy Truck 7600 k (3D model)',cat:'rally',note:'3D model (livrej), 7 600 koní, 4x4 s LSD, dlouhý zdvih odpružení, ruční výrobek z kovových trubek',model:MODEL_URL.bajax,kits:[{id:'std',name:'Trophy Truck',note:'AWD, LSD, dlouhý zdvih',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.bajax,{eyeD:[0,.04,0],cam:[.46,.68]})},
+ {name:'Armádní Jeep XJ',cat:'ai',note:'jen pro AI (doprovod s kulometem v misi útěk)',model:MODEL_URL.armyjeep,kits:[{id:'std',name:'Army',note:'',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.armyjeep,{eyeD:[0,.04,0],cam:[.5,.7]})},
 {name:'Bizon Baja 4x4',cat:'suv',note:'3D model (zvednutý čtyřdveřový terénní vůz na 42" gumách, střešní nosič, rezerva na zádi), V8 6,4 l 350 kW, 4x4 s LSD a redukcí, dlouhý zdvih, terénní gumy',model:MODEL_URL.bizonbaja,kits:[{id:'std',name:'Trail',note:'4x4, LSD, redukce, terénní gumy',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.bizonbaja,{cam:[.5,.7]})},
  {name:'Falke RS Rally Special',cat:'rally',note:'3D model (zvednuté kupé s motorem vzadu jako rallyový speciál, rozšířené černé blatníky, pruhy Rallye), plochý šestiválec 3,0 biturbo 353 kW, AWD s LSD, šotolinové gumy. Pověstně přesné řízení, dlouhý zdvih, zesílený podvozek a karoserie: zvládne i velké skoky',model:MODEL_URL.falkers,kits:[{id:'std',name:'Rally Special',note:'AWD, LSD, dlouhý zdvih, zesílený podvozek',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.falkers,{cam:[.5,.7]})},
  {name:'Tatran 603 Rally',cat:'rally',note:'3D model (československý sedan s motorem V8 vzadu jako rallyový speciál, otevřené víko motoru, čtyři světlomety), vzduchem chlazený V8 2,5 l 225 kW (rallyová úprava), zadní pohon s LSD, šotolinové gumy',model:MODEL_URL.tatran,kits:[{id:'std',name:'Rally',note:'zadní pohon, LSD, šotolina',cfg:{}}],cfg:Object.assign({},MODEL_PRESETS.tatran,{cam:[.5,.7]})},
- {name:'Baja Trophy Truck 7600 k',cat:'legacy',note:'7 600 koní, 4x4, dlouhý zdvih odpružení',kits:KITS.baja,cfg:Object.assign({},PRESETS.baja,{paint:0xe0a21a,wade:.6})}];
+ {name:'Baja Trophy Truck 7600 k',cat:'legacy',note:'7 600 koní, 4x4, dlouhý zdvih odpružení',kits:KITS.baja,cfg:Object.assign({},PRESETS.baja,{eyeD:[0,.08,0],paint:0xe0a21a,wade:.6})}];
 BUILTIN.forEach(b=>GAR.list.push({name:b.name,note:b.note,builtin:b}));
 // komunitní auta z editoru modelů (/editor): seznam ze serveru, model se stáhne až při výběru (jako u vestavěných aut)
 function addCommCar(c){const url='/api/cars/'+encodeURIComponent(c.id)+'/model?v='+(c.v||1),cfg=Object.assign({},c.cfg||{});delete cfg.name;delete cfg.tune;
@@ -14585,7 +14585,7 @@ var RMP=(function(){
 // ================= ODTAHOVKA (Brutus 6x6): navijak s lanem a zadní odtahové rameno – tahá auta ostatních hráčů v multiplayeru =================
 // Každý klient počítá jen svoje auto. Tahač (A) posílá všem v session ['tw',cíl,režim,délka lana,bod A (x,y,z v rámu A),konec auta B,bod B] – při změně hned, jinak 2× za s; 'x' = odepnout.
 // Tažený (B) z toho a z polohy A (RMP, předpověď) dostává do svého auta sílu lana / ramene, A dostává opačnou sílu podle polohy B. Mezi tahačem a taženým se nekoliduje.
-//  * 5 = lano: zahákne nejbližší auto do 18 m (za předek nebo zadek – co je blíž), znovu 5 = odepnout. Když tahač stojí, navijak lano zkracuje (vytáhne auto, které zapadlo).
+//  * 5 = lano: zahákne nejbližší auto do 18 m (za předek nebo zadek – co je blíž), znovu 5 = odepnout. Když tahač stojí na ruční brzdě, naviják lano zkracuje (vytáhne auto, které zapadlo).
 //  * 6 = odtahové rameno: auto předkem nebo zadkem do ~3,5 m za zádí tahače – rameno ho zvedne za kola a tahač ho veze. Znovu 6 = položit a odepnout.
 //  * Tažený se může kdykoli odepnout klávesou 5 nebo 6. Ostatní hráči vidí lano / rameno taky.
 var TOW=(function(){
@@ -14595,13 +14595,14 @@ var TOW=(function(){
   const inSess=()=>{try{const st=MP.state();return!!(st&&st.sess)&&window.RMP&&RMP.ws()}catch(e){return false}};
   const isTower=r=>!!(r&&r.cfg&&r.cfg.tow);
   const now=()=>performance.now()/1000;
+  const raceOn=()=>{try{return MP.racing()&&!MP.free()&&!MP.scrap()}catch(e){return false}};   // závod / mise (lobby a volná jízda = můžeš tahat; Scrapmatch taky)
   // ---------- body: rozměry auta v klidovém rámu (rám P0 = rám modelu), body tažení
   function geo(S){if(S._tg)return S._tg;const P0=S.P0,N=S.N;let x0=1e9,x1=-1e9,gy=0,k=0;for(let i=0;i<N;i++){const x=P0[i*3];if(x<x0)x0=x;if(x>x1)x1=x}
     for(const w of S.wheels){gy+=P0[w.i*3+1]-(w.R||.33);k++}gy/=k||1;
     const ax=f=>{let x=0,y=0,n=0;for(const w of S.wheels)if(!!w.front===f){x+=P0[w.i*3];y+=P0[w.i*3+1];n++}return n?[x/n,y/n]:[f?x1-.9:x0+.9,gy+.33]};
     return S._tg={x0,x1,gy,fa:ax(true),ra:ax(false)}}
   // bod na mém autě (rám P0): lano tahače = tažné oko vzadu, rameno = kolébka 0,9 m za zádí; tažené auto: oko vpředu / vzadu, rameno = náprava
-  function towerPt(S,mode){const g=geo(S);return mode==='b'?[g.x0-.9,g.gy+.62,0]:[g.x0+.04,g.gy+.58,0]}
+  function towerPt(S,mode){const g=geo(S);return mode==='b'?[g.x0-1.05,g.gy+.88,0]:[g.x0+.04,g.gy+.58,0]}   // rameno: náprava taženého ~20 cm nad normální výškou (pružina se pod váhou předku prohne ~0,3 m)
   function towedPt(S,mode,end){const g=geo(S);if(mode==='b'){const a=end==='r'?g.ra:g.fa;return[a[0],a[1],0]}return end==='r'?[g.x0+.04,g.gy+.42,0]:[g.x1-.04,g.gy+.42,0]}
   // váhy uzlů mřížky kolem bodu (síla se rozloží na okolí, ne do jednoho uzlu – nepromáčkne plech, dá auto do natočení)
   function weights(S,p){const P0=S.P0,N=S.N,s2=.85*.85,I=[],W=[];let mw=0;for(let i=0;i<N;i++){const dx=P0[i*3]-p[0],dy=P0[i*3+1]-p[1],dz=P0[i*3+2]-p[2],w=Math.exp(-(dx*dx+dy*dy+dz*dz)/s2);if(w<.03)continue;I.push(i);W.push(w);mw+=w/S.invM[i]}
@@ -14615,7 +14616,7 @@ var TOW=(function(){
   function push(S,ws,F,dt){if(!(ws.mw>0))return;const ax=F[0]*dt/ws.mw,ay=F[1]*dt/ws.mw,az=F[2]*dt/ws.mw,V=S.V;for(let k=0;k<ws.I.length;k++){const i=ws.I[k],w=ws.W[k];V[i*3]+=ax*w;V[i*3+1]+=ay*w;V[i*3+2]+=az*w}}
   // poloha bodu na autě soupeře (RMP: T = poloha počátku jeho rámu, q = natočení)
   function rcPt(rc,lp,o){qToR(rc.q,_R);o[0]=rc.T[0]+_R[0]*lp[0]+_R[1]*lp[1]+_R[2]*lp[2];o[1]=rc.T[1]+_R[3]*lp[0]+_R[4]*lp[1]+_R[5]*lp[2];o[2]=rc.T[2]+_R[6]*lp[0]+_R[7]*lp[1]+_R[8]*lp[2];return o}
-  function rcEnd(rc,mode,end){const b=rc.box||[0,.7,0,2.2,.7,.95],gy=b[1]-b[4];if(mode==='b'){const x=end==='r'?b[0]-b[3]+.9:b[0]+b[3]-.9;return[x,gy+.33,b[2]]}return[end==='r'?b[0]-b[3]+.04:b[0]+b[3]-.04,gy+.42,b[2]]}
+  function rcEnd(rc,mode,end){const b=rc.box||[0,.7,0,2.2,.7,.95],gy=b[1]-b[4];if(mode==='b'){const x=end==='r'?b[0]-b[3]+.9:b[0]+b[3]-.9;return[x,gy+.42,b[2]]}return[end==='r'?b[0]-b[3]+.04:b[0]+b[3]-.04,gy+.42,b[2]]}
   // ---------- síla: lano (jen tah, tlumené) a rameno (pružina do bodu kolébky); parametry podle hmotnosti taženého auta – obě strany počítají stejně
   const _f=[0,0,0];
   function force(mode,L,pA,vA,pB,vB,mB){const dx=pB[0]-pA[0],dy=pB[1]-pA[1],dz=pB[2]-pA[2],d=Math.hypot(dx,dy,dz)||1e-6;   // síla na B (na A opačná)
@@ -14632,7 +14633,7 @@ var TOW=(function(){
     if(tg===my&&m==='ok'){if(X.out&&X.out.slug===u){const n=i=>{const v=+d[i];return isFinite(v)?v:0};X.out.pB=[n(3),n(4),n(5)];sendOut()}return}
     if(m!=='r'&&m!=='b')return;const n=i=>{const v=+d[i];return isFinite(v)?v:0};
     const st={mode:m,L:Math.max(1,Math.min(RL+2,n(3))),pA:[n(4),n(5),n(6)],end:d[7]==='r'?'r':'f',pB:d.length>=11?[n(8),n(9),n(10)]:null,t:now()};
-    if(tg===my){if(!R||!R.sim)return;const S=R.sim,cur=X.inn;if(X.out||(MP.racing&&MP.racing())){send(['tw',u,'x']);return}   // sám někoho táhnu / jedu závod: nejde
+    if(tg===my){if(!R||!R.sim)return;const S=R.sim,cur=X.inn;if(X.out||raceOn()){send(['tw',u,'x']);return}   // sám někoho táhnu / jedu závod: nejde
       if(!cur||cur.from!==u||cur.mode!==st.mode||cur.end!==st.end){const lp=towedPt(S,st.mode,st.end);X.inn=Object.assign(st,{from:u,ws:weights(S,lp),lp,gone:0});send(['tw',u,'ok',f3(lp[0]),f3(lp[1]),f3(lp[2])]);
         toast(st.mode==='b'?'🚜 '+nick(u)+' tě nabral na odtahové rameno (5 = odepnout)':'🔗 '+nick(u)+' tě zaháknul lanem (5 = odepnout)')}
       else Object.assign(cur,{L:st.L,pA:st.pA,t:st.t})}
@@ -14644,28 +14645,28 @@ var TOW=(function(){
   function key(mode){if(X.inn){endIn(false);return}if(!R||!R.sim)return;if(!isTower(R)){toast('Lano a odtahové rameno má jen Brutus 6x6 (tahá auta ostatních hráčů v multiplayeru)');return}
     if(X.out){const was=X.out.mode;release(false);if(was===mode)return}
     if(!inSess()){toast('Odtahovka tahá auta ostatních hráčů – funguje v multiplayeru (session / Město)');return}
-    if(MP.racing&&MP.racing()){toast('Během závodu session se tahat nedá');return}
+    if(raceOn()){toast('Během závodu session se tahat nedá');return}
     const S=R.sim,pa=towerPt(S,mode),wsA=weights(S,pa),pA=ptOf(S,wsA,[0,0,0]);let best=null,bd=mode==='b'?BL:RL,bend='f';
     for(const rc of RMP.cars.values()){if(!rc.shown||!rc.s||rc.virt)continue;for(const end of['f','r']){const p=rcPt(rc,rcEnd(rc,mode,end),[0,0,0]),dd=Math.hypot(p[0]-pA[0],p[1]-pA[1],p[2]-pA[2]);if(dd<bd){bd=dd;best=rc;bend=end}}}
     if(!best){toast(mode==='b'?'🚜 Za zádí není žádné auto (couvni k němu na ~3 m předkem nebo zadkem)':'🔗 V dosahu lana ('+RL+' m) není žádné auto jiného hráče');return}
     X.out={slug:best.slug,mode,end:bend,L:mode==='r'?Math.min(RL,bd+.3):0,pA:pa,wsA,pB:null,gone:0,t0:now()};sendOut();
-    toast(mode==='b'?'🚜 Rameno nabralo '+best.nick+' – vezeš ho (6 = položit)':'🔗 Lano na '+best.nick+' ('+bd.toFixed(1).replace('.',',')+' m) · když stojíš, navijak táhne · 5 = odepnout')}
+    toast(mode==='b'?'🚜 Rameno nabralo '+best.nick+' – vezeš ho (6 = položit)':'🔗 Lano na '+best.nick+' ('+bd.toFixed(1).replace('.',',')+' m) · stůj na ruční brzdě a naviják ho přitáhne · 5 = odepnout')}
   // ---------- fyzika (každý krok 1/60 s před simStep mého auta)
   const _pA=[0,0,0],_pB=[0,0,0],_vA=[0,0,0],_vB=[0,0,0];
   function step(S,dt){const t=now();
     if(X.out){const o=X.out,rc=RMP.peer(o.slug);if(!rc||!rc.shown||!rc.s||!inSess()){o.gone+=dt;if(o.gone>3)release(true);return}o.gone=0;
       if(!isTower(R)||R.sim!==S){release(true);return}if(o.wsA.S!==S){o.wsA=weights(S,o.pA);o.wsA.S=S}
       ptOf(S,o.wsA,_pA);velOf(S,o.wsA,_vA);rcPt(rc,o.pB||rcEnd(rc,o.mode,o.end),_pB);const v=rc.v||[0,0,0];_vB[0]=v[0];_vB[1]=v[1];_vB[2]=v[2];
-      if(o.mode==='r'){const d=Math.hypot(_pB[0]-_pA[0],_pB[1]-_pA[1],_pB[2]-_pA[2]);if(Math.abs(S.ctrl.vfwd||0)<1.2&&o.L>3){const L0=o.L;o.L=Math.max(3,o.L-.75*dt);if(d<o.L-1.5)o.L=Math.max(3,d+.3);if(Math.abs(o.L-L0)>1e-4)o.reel=1}else o.reel=0;
+      if(o.mode==='r'){const d=Math.hypot(_pB[0]-_pA[0],_pB[1]-_pA[1],_pB[2]-_pA[2]);if(Math.abs(S.ctrl.vfwd||0)<1.2&&S.ctrl.hand&&o.L>3){const L0=o.L;o.L=Math.max(3,o.L-.75*dt);if(d<o.L-1.5)o.L=Math.max(3,d+.3);if(Math.abs(o.L-L0)>1e-4)o.reel=1}else o.reel=0;
         if(d>RL+6){release(false);return}}
       else{const d=Math.hypot(_pB[0]-_pA[0],_pB[2]-_pA[2]);if(d>BL+3){release(false);return}}
-      const mB=rc.mass||1400,F=force(o.mode,o.L,_pA,_vA,_pB,_vB,mB);o.T=Math.hypot(F[0],F[1],F[2]);_f2[0]=-F[0];_f2[1]=-F[1];_f2[2]=-F[2];push(S,o.wsA,_f2,dt);
+      o.d=Math.hypot(_pB[0]-_pA[0],_pB[1]-_pA[1],_pB[2]-_pA[2]);const mB=rc.mass||1400,F=force(o.mode,o.L,_pA,_vA,_pB,_vB,mB);o.T=Math.hypot(F[0],F[1],F[2]);_f2[0]=-F[0];_f2[1]=-F[1];_f2[2]=-F[2];push(S,o.wsA,_f2,dt);
       if(t-X.sendT>(o.reel?.25:.5))sendOut()}
     if(X.inn){const i=X.inn,rc=RMP.peer(i.from);if(!rc||!rc.shown||!rc.s||t-i.t>4||!inSess()){i.gone+=dt;if(i.gone>2.5||t-i.t>6){endIn(true);return}if(!rc||!rc.shown)return}else i.gone=0;
       if(i.ws.S!==S){i.lp=towedPt(S,i.mode,i.end);i.ws=weights(S,i.lp);i.ws.S=S}
       rcPt(rc,i.pA,_pA);const v=rc.v||[0,0,0];_vA[0]=v[0];_vA[1]=v[1];_vA[2]=v[2];ptOf(S,i.ws,_pB);velOf(S,i.ws,_vB);
       {const d=Math.hypot(_pB[0]-_pA[0],_pB[1]-_pA[1],_pB[2]-_pA[2]);if(d>(i.mode==='r'?RL+8:BL+4)){endIn(false);return}}   // tahač se přenesl / utrhlo se
-      const F=force(i.mode,i.L,_pA,_vA,_pB,_vB,S.opt.mass||1400);i.T=Math.hypot(F[0],F[1],F[2]);push(S,i.ws,F,dt)}}
+      i.d=Math.hypot(_pB[0]-_pA[0],_pB[1]-_pA[1],_pB[2]-_pA[2]);i.dy=_pA[1]-_pB[1];const F=force(i.mode,i.L,_pA,_vA,_pB,_vB,S.opt.mass||1400);i.T=Math.hypot(F[0],F[1],F[2]);push(S,i.ws,F,dt)}}
   const _f2=[0,0,0];
   function pair(slug){return!!((X.out&&X.out.slug===slug)||(X.inn&&X.inn.from===slug))}
   // ---------- vzhled: lano (11 bodů, průvěs když je volné) a rameno se zvedákem kol na zádi každého Brutusu
@@ -14682,11 +14683,11 @@ var TOW=(function(){
     const x0=g0.x0,gy=g0.gy;add(g,new THREE.BoxGeometry(.42,.16,.34),M.d,x0+.26,gy+.5,0);                                    // skříň ramene pod zádí
     add(g,new THREE.CylinderGeometry(.09,.09,.36,14),M.r,x0+.16,gy+.7,0,Math.PI/2);add(g,new THREE.CylinderGeometry(.11,.11,.03,14),M.y,x0+.16,gy+.7,.19,Math.PI/2);add(g,new THREE.CylinderGeometry(.11,.11,.03,14),M.y,x0+.16,gy+.7,-.19,Math.PI/2);   // naviják
     add(g,new THREE.TorusGeometry(.05,.014,6,12),M.r,x0+.02,gy+.58,0,0,Math.PI/2);                                            // tažné oko
-    const arm=new THREE.Group();arm.position.set(x0+.18,gy+.5,0);g.add(arm);add(arm,new THREE.BoxGeometry(1.1,.11,.15),M.y,-.55,0,0);   // výsuvné rameno
-    const cb=new THREE.Group();cb.position.set(-1.08,.04,0);arm.add(cb);add(cb,new THREE.BoxGeometry(.12,.1,.62),M.y,0,0,0);
+    const arm=new THREE.Group();arm.position.set(x0+.18,gy+.5,0);g.add(arm);add(arm,new THREE.BoxGeometry(1.25,.11,.15),M.y,-.62,0,0);   // výsuvné rameno
+    const cb=new THREE.Group();cb.position.set(-1.23,.04,0);arm.add(cb);add(cb,new THREE.BoxGeometry(.12,.1,.62),M.y,0,0,0);
     const wings=[];for(const s of[-1,1]){const wg=new THREE.Group();wg.position.set(0,0,s*.3);cb.add(wg);add(wg,new THREE.BoxGeometry(.1,.08,.5),M.y,0,0,s*.25);add(wg,new THREE.BoxGeometry(.42,.05,.06),M.d,-.2,-.02,s*.36);add(wg,new THREE.BoxGeometry(.42,.05,.06),M.d,-.2,-.02,s*.08);wings.push([wg,s])}
     r.mesh.add(g);B={g,arm,cb,wings,k:0,x0};X.booms.set(r,B);return B}
-  function boomPose(B,k,dt){B.k+=(k-B.k)*Math.min(1,dt*2.2);const e=B.k;B.arm.position.x=B.x0+.18+.85*(1-e);B.arm.rotation.z=-.06*e;for(const[wg,s]of B.wings)wg.rotation.y=s*(1-e)*1.45;B.g.visible=true}
+  function boomPose(B,k,dt){B.k+=(k-B.k)*Math.min(1,dt*2.2);const e=B.k;B.arm.position.x=B.x0+.18+1.0*(1-e);B.arm.rotation.z=.15*e;for(const[wg,s]of B.wings){wg.rotation.y=s*(1-e)*1.45;wg.visible=e>.08}B.g.visible=true}
   function frame(dt){const t=now();
     // rameno na každém Brutusu (můj + soupeři); vysunuté, když je zrovna na rameni auto
     if(R&&isTower(R)){const B=boomOf(R);if(B)boomPose(B,X.out&&X.out.mode==='b'?1:0,dt)}
