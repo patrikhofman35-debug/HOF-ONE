@@ -1,7 +1,10 @@
 // Verze hry a seznam změn ("Co je nového"). Při každém nasazení přidej nahoru nový záznam a zvyš HOF_VERSION.
 // typ: nove | opravy | auta | trate | web
-window.HOF_VERSION = '1.55.0';
+window.HOF_VERSION = '1.55.1';
 window.HOF_CHANGES = [
+  { v: '1.55.1', at: '2026-12-31T13:50:00+01:00', items: [
+    ['mise', 'Medvěd v misi útěk, střelec ve vrtulníku a střelec na rampě CH-47 teď za boje řvou „Hul péró, vyhul ho celého, zmrde!“, zhruba každých 20–30 s a občas i při střelbě a zásahu.']
+  ] },
   { v: '1.55.0', at: '2026-12-30T22:30:00+01:00', items: [
     ['auta', 'Vlk Grizzly 4x4 a Brutus 6x6 mají nový podvozek. Pneumatika už není tuhý bod: je pružná a na obrubník, kládu nebo kámen najede plynule celým obvodem. Auto po nárazu do obrubníku nevyletí, neroztočí se a nepřevrátí. Na rozbité polňačce drží kola na zemi a karoserie se jen houpe.'],
     ['auta', 'Vlk Grizzly 4x4 má komfortní pružení SUV: měkčí pružiny, pryžové dorazy s plynulým náběhem a tlumiče, které jsou při rychlých rázech měkké a ve zpětném chodu tužší. Jízdní režimy a kit RS zůstávají, RS je tužší.'],

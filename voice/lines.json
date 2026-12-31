@@ -37,6 +37,10 @@
 },
 {
 "w": "MEDVED",
+"t": "[shouts] Hul péró, vyhul ho celého, zmrde!"
+},
+{
+"w": "MEDVED",
 "t": "[shouts] Tumáš, ty čuráku!"
 },
 {
@@ -722,6 +726,10 @@
 {
 "w": "STRELEC",
 "t": "Zámek, pal!"
+},
+{
+"w": "STRELEC",
+"t": "[shouts] Hul péró, vyhul ho celého, zmrde!"
 },
 {
 "w": "STRELEC",
